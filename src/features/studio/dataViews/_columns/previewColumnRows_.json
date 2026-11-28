@@ -14,6 +14,8 @@
         "column.distinctValues.label": { "en": "Distinct", "es": "Distintos" },
         "column.emptyValues.label": { "en": "Empty", "es": "Vacío" },
         "column.format.label": { "en": "Format", "es": "Formato" },
+        "column.format.noValues.text": { "en": "No values", "es": "Sin valores" },
+        "column.format.tooLong.text": { "en": "All values more than 50 characters", "es": "Todos los valores tienen más de 50 caracteres" },
         "column.invalidValues.label": { "en": "Invalid", "es": "No válidos" },
         "column.label": { "en": "Name", "es": "Nombre" },
         "column.length.label": { "en": "Length", "es": "Longitud" },

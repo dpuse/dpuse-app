@@ -297,9 +297,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   link with its arrow, is muted text that darkens and underlines on hover. The last breadcrumb names the current item,
   so it stays in the text colour even when it can be clicked, and only its hover underline shows it.
 - **Steps** ─ the task bar is a control, like tabs, not a row of links, so its labels are neutral text: the darkest
-  colour for the current step, the text colour for the others and faint grey for a locked one. Each step's state is in
-  its circle and the line after it, in the accent colour for the current and done steps and grey for the rest. A step that can be
-  opened underlines on hover, as a link does.
+  colour for the current step, the text colour for the others, dimmed as any disabled control is for a locked one. Each
+  step's state is in its circle and the line after it, in the accent colour for the current and done steps and grey for
+  the rest. A step that can be opened underlines on hover, as a link does.
 - **Icons on hover** ─ an icon-only control, including a breadcrumb shown as its icon alone, takes the grey hover fill
   (`hover:state-hover active:state-press`). An icon beside text in a link belongs to the link, so it underlines with it
   and takes no fill.
@@ -326,6 +326,10 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   headers around it. No bar.
 - **One light grey** ─ `surface-muted` is the single light grey for what is set apart: the column header row
   (`tab-bar`) and empty value cells (`empty-tint`). Never a near-match: point a new use at `surface-muted`.
+- **Disabled** ─ `opacity-50` over the element's normal look, for every disabled control, link, menu item, step and
+  breadcrumb, so icons, borders and text fade together in both appearances. Never a grey text colour instead. Where the
+  element's own opacity does another job, such as showing the splitter's buttons, or its fill must stay solid, as the
+  pill's does, the opacity goes on its content (`disabled:*:opacity-50`).
 - **On/off toggles** ─ a darker grey (`IconButton` `is-pressed`, which sets `aria-pressed`), e.g. bold, because they
   are not a choice from a set.
 - **Floating pill** ─ solid `bg-pill`, because a translucent fill would show the content it floats over. Its fill,

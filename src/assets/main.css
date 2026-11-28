@@ -340,7 +340,7 @@
     }
     &:is([aria-disabled='true'], :disabled) {
         background-image: none;
-        color: var(--color-subtle);
+        opacity: 50%;
         cursor: not-allowed;
     }
 }

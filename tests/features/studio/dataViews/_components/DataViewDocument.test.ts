@@ -130,7 +130,27 @@ describe('DataViewDocument', () => {
         expect(readReading({})).toContainEqual(['Detected encodings', 'Not applicable']);
     });
 
-    it('says a table’s file type does not apply, muted, and has no reading part', () => {
+    it('says the encoding used is the highest the browser can decode, and marks those it cannot among those detected', () => {
+        const encodingCandidates = [
+            { confidenceLevel: 0.3, id: 'cp437' as const },
+            { confidenceLevel: 0.3, id: 'cp850' as const },
+            { confidenceLevel: 0.29, id: 'macroman' as const }
+        ];
+        const wrapper = mountDocument({
+            properties: {
+                detectedReadingConfig: { encodingConfidenceLevel: 0.29, encodingSourceId: 'detection' },
+                encodingCandidates,
+                itemReading: buildItemReading({ encodingId: 'macroman' })
+            }
+        });
+        const candidatesValue = wrapper.findAll('dd').find((value) => value.text().startsWith('cp437'));
+
+        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'macroman (29% confidence, highest that can be decoded)']);
+        expect(candidatesValue?.findAll('span.text-subtle > span:first-child').length).toBe(2);
+        expect(candidatesValue?.text()).toContain("† Can't be decoded in the browser");
+    });
+
+    it('says a table’s file type does not apply, muted, and that reading does not apply', () => {
         const wrapper = mountDocument({ properties: { dataViewConnection: buildDataViewConnection({ itemTypeId: 'table', itemTypeLabel: 'Table' }) } });
 
         expect(findSectionTitles(wrapper)).toContain('Table');
@@ -141,7 +161,7 @@ describe('DataViewDocument', () => {
             ['Last modified', 'Unknown']
         ]);
         expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toEqual(['Not applicable', 'Not applicable']);
-        expect(findPartTitles(wrapper)).not.toContain('Reading');
+        expect(readPartNote(wrapper, 'Reading')).toBe('Not applicable');
     });
 
     it('describes an item whose title says more than its name', () => {
@@ -222,10 +242,15 @@ describe('DataViewDocument', () => {
         expect(findPartTitles(wrapper)).toEqual(['Details', 'Reading', 'Auditing', 'Loading']);
     });
 
+    it('says a data view not loaded yet has not been loaded', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
+
+        expect(findPartTitles(wrapper)).toEqual(['Details', 'Reading', 'Auditing', 'Loading']);
+        expect(readPartNote(wrapper, 'Loading')).toBe('Not loaded yet');
+    });
+
     it('shows the audit and the last load once there are some', () => {
         const contentAuditConfig = buildContentAuditConfig();
-
-        expect(findPartTitles(mountDocument())).not.toEqual(expect.arrayContaining(['Auditing', 'Loading']));
         const wrapper = mountDocument({ properties: { contentAuditConfig, dataViewId: 'loaded' } });
         expect(readDetails(wrapper, 'Auditing')).toEqual(expect.arrayContaining([['Amount', '956 bytes (100%)'], ['Records', '20']]));
         expect(readDetails(wrapper, 'Loading')[0]).toEqual(['Duration', '2.0 sec']);
@@ -322,6 +347,13 @@ function readDetails(wrapper: VueWrapper, partTitle: string): string[][] {
     const labels = [...part.querySelectorAll('dt')].map((term) => term.textContent.trim());
     const values = [...part.querySelectorAll('dd')].map((definition) => definition.textContent.trim());
     return labels.map((label, index) => [label, values[index] ?? '']);
+}
+
+// The note a part shows in place of its facts, such as 'Not loaded yet'.
+function readPartNote(wrapper: VueWrapper, partTitle: string): string | undefined {
+    const part = wrapper.findAll('h3').find((heading) => heading.text() === partTitle)?.element.parentElement;
+    if (!part) throw new Error(`No '${partTitle}' part.`);
+    return part.querySelector('p')?.textContent.trim();
 }
 
 // The headings of the item section's parts, such as its details and its parse.

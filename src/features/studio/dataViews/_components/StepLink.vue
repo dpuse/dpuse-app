@@ -36,7 +36,7 @@ const { label, stepNumber, to } = defineProps<{
     <!-- Disabled ─ A step that cannot be opened from here, such as the one on screen, keeps its place dimmed, so the
          links never come and go. A link with no address, which screen readers announce as a dimmed link. Hover
          changes nothing, so it never looks as if it can be clicked. -->
-    <a v-else aria-disabled="true" :aria-label="label" class="flex flex-none cursor-default items-center gap-x-1 px-1 py-0.5 text-muted no-underline opacity-50 hover:text-muted hover:no-underline" data-region="StepLink" role="link">
+    <a v-else aria-disabled="true" :aria-label="label" class="flex flex-none cursor-default items-center gap-x-1 px-1 py-0.5 text-accent no-underline opacity-50 hover:text-accent hover:no-underline" data-region="StepLink" role="link">
         <span aria-hidden="true" class="flex size-4 items-center justify-center rounded-full border-[1.25px] border-current text-[0.625rem] font-semibold">
             <span class="[text-box:trim-both_cap_alphabetic]">{{ stepNumber }}</span>
         </span>

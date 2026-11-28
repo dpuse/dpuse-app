@@ -28,7 +28,7 @@ const { disabled, disabledReason, icon, isLabelHidden, isStepAction, label } = d
 <template>
     <ActionWrapper
         :aria-label="label"
-        class="inline-flex h-full items-center gap-x-1 border-l border-pill-border px-3 focus-visible:-outline-offset-2! disabled:opacity-100! disabled:hover:bg-pill! [&:disabled>*]:opacity-40"
+        class="inline-flex h-full items-center gap-x-1 border-l border-pill-border px-3 focus-visible:-outline-offset-2! disabled:opacity-100! disabled:hover:bg-pill! [&:disabled>*]:opacity-50"
         :class="PILL_FILL_CLASSES"
         :disabled="disabled"
         :title="disabled && disabledReason ? disabledReason : label"

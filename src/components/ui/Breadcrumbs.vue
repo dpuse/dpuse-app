@@ -47,7 +47,7 @@ const enrichedItems = computed(() =>
                 :class="[
                     item.icon ? 'flex-none' : 'max-w-full min-w-0 overflow-hidden',
                     isDisabled
-                        ? 'cursor-default text-muted'
+                        ? 'cursor-default text-content opacity-50'
                         : 'cursor-pointer transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring',
                     // The last crumb is the current item, so it reads as text and turns blue only on hover, while still
                     // working as a link, e.g. one that scrolls a list back to the item.

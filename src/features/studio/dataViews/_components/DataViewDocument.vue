@@ -11,7 +11,7 @@ import { type RouteLocationRaw, useRoute } from 'vue-router';
 
 // ── DPUse Framework
 import type { ConnectionNodeConfig, ContentAuditConfig, EncodingDetectionConfig, ReadingConfig } from '@dpuse/dpuse-shared';
-import { formatNumberAsDecimalNumber, formatNumberAsStorageSize, localiseConfigs } from '@dpuse/dpuse-shared';
+import { formatNumberAsDecimalNumber, formatNumberAsStorageSize, getEncodingTypeConfigs, localiseConfigs } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
@@ -43,17 +43,27 @@ interface StepLink {
     to: RouteLocationRaw | undefined; // Undefined for a step that cannot be opened from here, which shows the link disabled.
 }
 
+// A piece of a fact's value, for a value shown in parts, such as a list in which some entries are muted.
+interface DetailValuePart {
+    isMarked: boolean; // Muted, with a '†' that the fact's footnote explains.
+    text: string;
+}
+
 // A part of the item's section and its facts. A fact that is undefined is not known, and shows as 'Unknown'. One that is
 // null does not apply to this item, such as a delimiter for a format that has none, and shows as 'Not applicable', muted.
+// A part with nothing to list yet, or that does not apply, shows a note in place of its facts.
 interface DetailSection {
     id: string;
     title: string;
-    details: { isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined }[];
+    details: { footnote?: string; isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined; valueParts?: DetailValuePart[] }[];
+    note?: string;
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const COLLAPSED_COLUMN_COUNT = 10; // Columns the table shows until the user asks for the rest.
+const COLLAPSED_COLUMN_COUNT = 10;
+const FOOTNOTE_MARK = '†'; // Marks an entry its fact's footnote explains.
+const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser can decode. // Columns the table shows until the user asks for the rest.
 const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that only name a container, e.g. a legacy Office file, so the item's own extension names it better.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
@@ -144,8 +154,9 @@ const itemDetailSection = computed<DetailSection | undefined>(() => {
     };
 });
 
-// ── Item Parts ─ What reading, auditing and loading the item found. Reading is for a file, and auditing and loading are
-// there once they have happened.
+// ── Item Parts ─ What reading, auditing and loading the item found. An item is read and audited as soon as it is
+// chosen, so those parts are always there. Reading does not apply to an item that is not a file, and a data view not
+// loaded yet says so.
 const parserLabel = computed(() => {
     const parserId = itemReading?.parserId;
     if (parserId == null) return;
@@ -161,17 +172,36 @@ const issueCountText = computed(() => {
     if (count === 0) return t(TEXT, 'issue.none.text');
     return t(TEXT, count === 1 ? 'issue.one.text' : 'issue.other.text', { count });
 });
+// The detected encodings as list parts, so those the browser cannot decode can be muted and marked. The list's own
+// words, such as commas, come from the locale.
+const encodingCandidateParts = computed<DetailValuePart[] | undefined>(() => {
+    if (encodingCandidates == null || encodingCandidates.length === 0) return;
+    const candidateTexts = encodingCandidates.map(({ confidenceLevel, id }) => constructEncodingCandidateText(id, confidenceLevel));
+    let elementIndex = 0;
+    return new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).formatToParts(candidateTexts).map(({ type, value }) => {
+        if (type !== 'element') return { isMarked: false, text: value };
+        const candidate = encodingCandidates[elementIndex++];
+        return { isMarked: UNDECODABLE_ENCODING_IDS.has(candidate.id), text: value };
+    });
+});
 const loadTiming = computed(() => (dataViewId == null ? undefined : findDataViewLoadTiming(dataViewId)));
 const sections = computed(() => {
-    const detailSections: DetailSection[] = [];
-    if (itemReading && itemIsFile.value) {
-        detailSections.push({
+    const readingTitle = t(TEXT, 'detail.reading.title');
+    let readingSection: DetailSection | undefined;
+    if (!itemIsFile.value) readingSection = constructNoteSection('reading', readingTitle, t(TEXT, 'detail.notApplicable.text'));
+    else if (itemReading != null) {
+        readingSection = {
             id: 'reading',
-            title: t(TEXT, 'detail.reading.title'),
+            title: readingTitle,
             // In the order a file is read: decoded, recognised, then parsed.
             details: [
                 { labelKey: 'detail.encoding.label', value: constructEncodingText(itemReading) },
-                { labelKey: 'detail.encodingCandidates.label', value: constructEncodingCandidatesText() },
+                {
+                    footnote: encodingCandidateParts.value?.some(({ isMarked }) => isMarked) === true ? t(TEXT, 'detail.encodingCandidates.undecodable.text') : undefined,
+                    labelKey: 'detail.encodingCandidates.label',
+                    value: constructEncodingCandidatesText(),
+                    valueParts: encodingCandidateParts.value
+                },
                 {
                     labelKey: 'detail.unreadableCharacters.label',
                     value: itemReading.replacementCharacterCount == null ? undefined : formatCount(itemReading.replacementCharacterCount)
@@ -183,11 +213,13 @@ const sections = computed(() => {
                 { labelKey: 'detail.hasHeaders.label', value: constructHeadersText(itemReading) },
                 { labelKey: 'detail.issues.label', value: issueCountText.value }
             ]
-        });
+        };
     }
-    if (contentAuditConfig) detailSections.push(constructAuditSection(contentAuditConfig));
-    if (loadTiming.value) detailSections.push(constructLoadSection(loadTiming.value));
-    return detailSections;
+    return [
+        readingSection,
+        contentAuditConfig ? constructAuditSection(contentAuditConfig) : undefined,
+        loadTiming.value ? constructLoadSection(loadTiming.value) : constructNoteSection('load', t(TEXT, 'detail.load.title'), t(TEXT, 'detail.load.pending.text'))
+    ];
 });
 
 // ── Columns
@@ -201,7 +233,6 @@ const shownItemParts = computed(() =>
     [itemDetailSection.value, ...sections.value]
         .filter((section) => section != null)
         .map((section) => resolveShownDetails(section))
-        .filter((section) => section.details.length > 0)
 );
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -224,6 +255,10 @@ function resolveShownDetails(section: DetailSection): DetailSection {
     return { ...section, details };
 }
 
+function constructNoteSection(id: string, title: string, note: string): DetailSection {
+    return { id, title, details: [], note };
+}
+
 // The encoding the sample was decoded with, and why: the user's choice, or how detection found it. A chosen encoding the
 // browser cannot decode is named, because the text was decoded as UTF-8 instead.
 function constructEncodingText(reading: SavedItemReading): string | undefined {
@@ -234,7 +269,17 @@ function constructEncodingText(reading: SavedItemReading): string | undefined {
         chosenEncodingId == null
             ? constructEncodingSourceText(detectedReadingConfig?.encodingSourceId, detectedReadingConfig?.encodingConfidenceLevel)
             : t(TEXT, 'encodingSource.choice.text');
-    return sourceText == null ? encoding : t(TEXT, 'detail.sourced.text', { source: sourceText, value: encoding });
+    if (sourceText == null) return encoding;
+    const isBetterSkipped = chosenEncodingId == null && detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterUndecodableCandidate(encoding);
+    return t(TEXT, isBetterSkipped ? 'detail.encoding.highestDecodable.text' : 'detail.sourced.text', { source: sourceText, value: encoding });
+}
+
+// Whether detection ranked an encoding the browser cannot decode above the one used, which is why a less likely one was
+// used.
+function hasBetterUndecodableCandidate(encoding: string): boolean {
+    const candidates = encodingCandidates ?? [];
+    const usedIndex = candidates.findIndex(({ id }) => id === encoding);
+    return candidates.slice(0, usedIndex === -1 ? candidates.length : usedIndex).some(({ id }) => UNDECODABLE_ENCODING_IDS.has(id));
 }
 
 // Every encoding detection found, best first, each with how sure it was. An item whose encoding was not detected, such
@@ -242,11 +287,14 @@ function constructEncodingText(reading: SavedItemReading): string | undefined {
 function constructEncodingCandidatesText(): string | null {
     if (encodingCandidates == null) return null;
     if (encodingCandidates.length === 0) return t(TEXT, 'detail.encodingCandidates.none.text');
-    const percentFormat = new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 });
-    const candidateTexts = encodingCandidates.map(({ confidenceLevel, id }) =>
-        confidenceLevel == null ? id : t(TEXT, 'detail.encodingCandidates.candidate.text', { confidence: percentFormat.format(confidenceLevel), encoding: id })
-    );
+    const candidateTexts = encodingCandidates.map(({ confidenceLevel, id }) => constructEncodingCandidateText(id, confidenceLevel));
     return new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).format(candidateTexts);
+}
+
+function constructEncodingCandidateText(id: string, confidenceLevel: number | undefined): string {
+    if (confidenceLevel == null) return id;
+    const confidence = new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
+    return t(TEXT, 'detail.encodingCandidates.candidate.text', { confidence, encoding: id });
 }
 
 function constructEncodingSourceText(encodingSourceId: ReadingConfig['encodingSourceId'], confidenceLevel: number | undefined): string | undefined {
@@ -427,12 +475,26 @@ function formatDateTime(timestamp: number): string {
             <template v-if="connectionNodeConfig">
                 <div v-for="part in shownItemParts" :key="part.id" class="mb-5 last:mb-0">
                     <h3 class="mb-1.5 text-base">{{ part.title }}</h3>
+                    <p v-if="part.note" class="text-sm text-muted">{{ part.note }}</p>
                     <dl
+                        v-else
                         class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
                     >
                         <template v-for="detail in part.details" :key="detail.labelKey">
                             <dt class="text-muted">{{ t(TEXT, detail.labelKey) }}</dt>
-                            <dd class="m-0 min-w-0 wrap-break-word" :class="{ 'text-muted': detail.isMuted }">{{ detail.value }}</dd>
+                            <!-- A value in parts marks the entries its footnote explains. 'text-subtle', because in
+                                 light mode 'text-muted' is too close to the text colour to set them apart. The '†' is
+                                 only seen, so screen readers hear the footnote's words after each marked entry. -->
+                            <dd v-if="detail.valueParts" class="relative m-0 min-w-0 wrap-break-word">
+                                <template v-for="(valuePart, valuePartIndex) in detail.valueParts" :key="valuePartIndex">
+                                    <span v-if="valuePart.isMarked" class="text-subtle"
+                                        >{{ valuePart.text }}<span aria-hidden="true">&thinsp;{{ FOOTNOTE_MARK }}</span><span class="sr-only"> ({{ detail.footnote }})</span></span
+                                    >
+                                    <template v-else>{{ valuePart.text }}</template>
+                                </template>
+                                <span v-if="detail.footnote" aria-hidden="true" class="mt-0.5 block text-xs text-subtle">{{ FOOTNOTE_MARK }} {{ detail.footnote }}</span>
+                            </dd>
+                            <dd v-else class="m-0 min-w-0 wrap-break-word" :class="{ 'text-muted': detail.isMuted }">{{ detail.value }}</dd>
                         </template>
                     </dl>
                 </div>

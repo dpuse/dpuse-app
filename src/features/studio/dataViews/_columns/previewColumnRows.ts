@@ -167,7 +167,7 @@ export function constructPreviewColumnRows(itemReading: Pick<ItemReading, 'colum
             emptyValueText: formatCount(columnConfig.emptyValueCount, numberFormat),
             lengthText: formatLength(columnConfig, numberFormat),
             notationText: formatNotation(itemReading, index, isNumeric),
-            formatText: constructMostCommonFormat(columnConfig.validFormats)?.format ?? '' // How many values have it, the table shows as a bar.
+            formatText: formatMostCommonFormat(columnConfig, count) // How many values have it, the table shows as a bar.
         };
     });
 }
@@ -310,6 +310,15 @@ function formatDecimalSeparator(decimalSeparatorId: ColumnAuditConfig['decimalSe
 function formatDateOrder(dateOrderId: ColumnAuditConfig['dateOrderId']): string {
     if (dateOrderId == null) return '';
     return t(TEXT, dateOrderId === 'dayFirst' ? 'column.dateOrder.dayFirst.text' : 'column.dateOrder.monthFirst.text');
+}
+
+// A column with no format says why. The engine gives every value of 50 characters or fewer a format, so text with
+// values but no format has only longer values.
+function formatMostCommonFormat(columnConfig: ColumnAuditConfig, validValueCount: number): string {
+    const mostCommonFormat = constructMostCommonFormat(columnConfig.validFormats);
+    if (mostCommonFormat != null) return mostCommonFormat.format;
+    if (validValueCount === 0) return t(TEXT, 'column.format.noValues.text');
+    return columnConfig.dataTypeId === 'string' ? t(TEXT, 'column.format.tooLong.text') : '';
 }
 
 // How many of a column's values fit its current type, of those it holds. A header record's own value is not data.

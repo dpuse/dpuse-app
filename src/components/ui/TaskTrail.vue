@@ -98,7 +98,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
         </template>
 
         <!-- Empty Text -->
-        <span v-else-if="items.length === 0 && emptyText" class="min-w-0 truncate text-hint italic">{{ emptyText }}</span>
+        <span v-else-if="items.length === 0 && emptyText" class="min-w-0 truncate text-subtle italic">{{ emptyText }}</span>
 
         <!-- Crumbs ─ An icon-only crumb is named by its tooltip, because the icon alone may not say what it is. -->
         <template v-for="(item, index) in items" v-else :key="item.id">

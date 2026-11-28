@@ -577,22 +577,37 @@ const dataFormatOptions = computed<SelectOption[]>(() => {
     return [constructAutoOption(detectedText, false, constructDataFormatSourceText(detectedReadingConfig.value?.dataFormatSourceId)), ...options];
 });
 
-// Only encodings the browser can decode. Each shows its code alone, because its group label names the language, so the
-// closed select stays short. Auto says how the encoding was found. The best few candidates detection found come first,
-// each with its confidence. Their ids carry a prefix, because each encoding is also listed in its own group below.
+// Every encoding, and those the browser cannot decode are disabled and say so. Each shows its code alone, because its
+// group label names the language, so the closed select stays short. Auto says how the encoding was found. The best few
+// decodable candidates detection found come first, each with its confidence, after any better ones that cannot be
+// decoded, so the reader sees why those were passed over. Their ids carry a prefix, because each encoding is also
+// listed in its own group below.
 const encodingOptions = computed<SelectOption[]>(() => {
-    const encodingTypeConfigs = getEncodingTypeConfigs(localeId.value).filter((encodingTypeConfig) => encodingTypeConfig.isDecodable);
-    const decodableIds = new Set<string>(encodingTypeConfigs.map(({ id }) => id));
+    const encodingTypeConfigs = getEncodingTypeConfigs(localeId.value);
+    const decodableIds = new Set<string>(encodingTypeConfigs.filter(({ isDecodable }) => isDecodable).map(({ id }) => id));
     const detectedGroupLabel = t(TEXT, 'encodingGroup.detected.label');
-    const candidateOptions: SelectOption[] = (detectedEncodingCandidates.value ?? [])
-        .filter(({ id }) => decodableIds.has(id))
-        .slice(0, ENCODING_CANDIDATE_LIMIT)
-        .map(({ confidenceLevel, id }) => ({
-            groupLabel: detectedGroupLabel,
-            id: `${DETECTED_ENCODING_OPTION_PREFIX}${id}`,
-            label: confidenceLevel == null ? id : t(TEXT, 'encodingCandidate.label', { confidence: formatPercent(confidenceLevel), encoding: id })
-        }));
-    const options: SelectOption[] = encodingTypeConfigs.map(({ groupLabel, id }) => ({ groupLabel: groupLabel === '' ? undefined : groupLabel, id, label: id }));
+    const candidates = detectedEncodingCandidates.value ?? [];
+    const shownCandidates: EncodingDetectionConfig[] = [];
+    let decodableCount = 0;
+    for (const candidate of candidates) {
+        if (decodableCount === ENCODING_CANDIDATE_LIMIT) break;
+        shownCandidates.push(candidate);
+        if (decodableIds.has(candidate.id)) decodableCount++;
+    }
+    const candidateOptions: SelectOption[] = shownCandidates.map(({ confidenceLevel, id }) => {
+        const isDisabled = !decodableIds.has(id);
+        const confidence = confidenceLevel == null ? undefined : formatPercent(confidenceLevel);
+        let label: string = id;
+        if (isDisabled) label = confidence == null ? t(TEXT, 'encoding.undecodable.label', { encoding: id }) : t(TEXT, 'encodingCandidate.undecodable.label', { confidence, encoding: id });
+        else if (confidence != null) label = t(TEXT, 'encodingCandidate.label', { confidence, encoding: id });
+        return { groupLabel: detectedGroupLabel, id: `${DETECTED_ENCODING_OPTION_PREFIX}${id}`, isDisabled, label };
+    });
+    const options: SelectOption[] = encodingTypeConfigs.map(({ groupLabel, id, isDecodable }) => ({
+        groupLabel: groupLabel === '' ? undefined : groupLabel,
+        id,
+        isDisabled: !isDecodable,
+        label: isDecodable ? id : t(TEXT, 'encoding.undecodable.label', { encoding: id })
+    }));
     const detectedReading = detectedReadingConfig.value;
     const sourceText = constructEncodingSourceText(detectedReading?.encodingSourceId, detectedReading?.encodingConfidenceLevel);
     return [constructAutoOption(detectedEncodingId.value, detectedEncodingIsAssumed.value, sourceText), ...candidateOptions, ...options];

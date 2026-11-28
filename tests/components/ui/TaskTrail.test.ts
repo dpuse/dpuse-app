@@ -91,7 +91,7 @@ describe('TaskTrail', () => {
     it('shows the empty text, pale, while there are no crumbs', async () => {
         const wrapper = await mountTrail({ emptyText: 'Select a data view', items: [], label: 'Trail' });
 
-        expect(wrapper.get('.text-hint').text()).toBe('Select a data view');
+        expect(wrapper.get('.text-subtle').text()).toBe('Select a data view');
         wrapper.unmount();
     });
 

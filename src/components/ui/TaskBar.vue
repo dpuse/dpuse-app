@@ -36,14 +36,14 @@ function constructMarkerClass(item: TaskBarItem): string {
         available: 'border-muted bg-surface text-muted',
         current: 'border-accent bg-accent text-surface',
         done: 'border-accent bg-surface text-accent',
-        locked: 'border-subtle bg-surface text-subtle'
+        locked: 'border-muted bg-surface text-muted opacity-50'
     };
     return classes[constructStepStateId(item)];
 }
 
 // A step that can be opened underlines on hover, as every link does. The current step is already open.
 function constructLabelClass(item: TaskBarItem): string {
-    const classes = { available: 'text-content group-hover:underline', current: 'text-emphasis', done: 'text-content group-hover:underline', locked: 'text-subtle' };
+    const classes = { available: 'text-content group-hover:underline', current: 'text-emphasis', done: 'text-content group-hover:underline', locked: 'text-content opacity-50' };
     return classes[constructStepStateId(item)];
 }
 
@@ -84,8 +84,8 @@ function localiseLine(line: LocaleLabel): string {
                     :to="item.to"
                 >
                     <!-- Marker beside the label rather than above it, which keeps the bar to two lines. Solid blue for the
-                         current step, a blue outline and a tick for a done one, a grey outline for one still to do, and a
-                         faint one for a locked step. -->
+                         current step, a blue outline and a tick for a done one, a grey outline for one still to do, and that
+                         outline dimmed for a locked step. -->
                     <div
                         aria-hidden="true"
                         class="flex size-5 flex-none items-center justify-center rounded-full border-[1.25px] text-xs font-semibold"

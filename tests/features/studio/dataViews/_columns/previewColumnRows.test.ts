@@ -130,6 +130,14 @@ describe('constructPreviewColumnRows', () => {
         expect(constructMostCommonFormat({})).toBeUndefined();
     });
 
+    it('says why a column has no format: no values, or text too long to have one', () => {
+        const emptyColumn = buildItemReading(false, { validFormats: {} });
+        const longTextColumn = buildItemReading(false, { inferenceCounts: { 'string.plain': 2 }, validFormats: {} });
+
+        expect(constructPreviewColumnRows(emptyColumn)[0]?.formatText).toBe('No values');
+        expect(constructPreviewColumnRows(longTextColumn)[0]?.formatText).toBe('All values more than 50 characters');
+    });
+
     it('names a derived column as derived, because the item does not hold it', () => {
         const itemReading = buildItemReading(false, { derivedFromColumnIndex: 0, label: { en: 'Amount currency' } });
 
