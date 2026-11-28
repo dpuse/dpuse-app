@@ -577,7 +577,7 @@ const dataFormatOptions = computed<SelectOption[]>(() => {
     return [constructAutoOption(detectedText, false, constructDataFormatSourceText(detectedReadingConfig.value?.dataFormatSourceId)), ...options];
 });
 
-// Every encoding, and those the browser cannot decode are disabled and say so. Each shows its code alone, because its
+// Every encoding, and those that cannot be decoded are disabled and say so. Each shows its code alone, because its
 // group label names the language, so the closed select stays short. Auto says how the encoding was found. The best few
 // decodable candidates detection found come first, each with its confidence, after any better ones that cannot be
 // decoded, so the reader sees why those were passed over. Their ids carry a prefix, because each encoding is also

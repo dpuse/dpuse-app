@@ -139,7 +139,7 @@ const AUDITED_DATA_VIEW = {
     id: 'dataView1'
 };
 const SIZED_DATA_VIEW = { ...AUDITED_DATA_VIEW, connectionNodeConfig: { size: 1000 } }; // An item whose size is known, so a load can show how far it has got.
-const LOAD_TIMING = { conversionDuration: 0, duration: 0, parseDuration: 0, retrieveDuration: 0, sourceWaitDuration: 0, storeDuration: 0, totalDuration: 0 }; // Its parts are given by 'constructLoadTimingParts'.
+const LOAD_TIMING = { conversionDuration: 0, duration: 0, loadedAt: 0, parseDuration: 0, recordCount: 0, retrieveDuration: 0, sourceWaitDuration: 0, storeDuration: 0, totalDuration: 0 }; // Its parts are given by 'constructLoadTimingParts'.
 const STORE_CONFIGS: DataViewStoreConfig[] = [
     { icon: null, iconDark: null, id: 'dpuse-connector-duckdb-wasm', isPlanned: false, label: 'DuckDB' },
     { icon: null, iconDark: null, id: 'dpuse-connector-pglite', isPlanned: true, label: 'PGlite' },

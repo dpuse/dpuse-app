@@ -30,7 +30,9 @@ vi.mock('@/features/studio/dataViews/_state/dataViewStore', async (importOrigina
 const LOAD_TIMING: DataViewLoadTiming = {
     conversionDuration: 100,
     duration: 1900,
+    loadedAt: Date.UTC(2026, 10, 28, 12, 0),
     parseDuration: 300,
+    recordCount: 20,
     retrieveDuration: 1000,
     sourceWaitDuration: 200,
     storeDuration: 500,
@@ -77,7 +79,7 @@ describe('DataViewDocument', () => {
         expect(details).toEqual([
             ['Description', 'Not applicable'],
             ['File type', 'text/csv'],
-            ['Size', '956 bytes'],
+            ['Total size', '956 bytes'],
             ['Last modified', 'Unknown']
         ]);
         expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'utf-8 (valid UTF-8)']); // The encoding is how the file is read, not a fact about the file.
@@ -130,9 +132,9 @@ describe('DataViewDocument', () => {
         expect(readReading({})).toContainEqual(['Detected encodings', 'Not applicable']);
     });
 
-    it('says the encoding used is the highest the browser can decode, and marks those it cannot among those detected', () => {
+    it('says the encoding used is the highest the browser decodes, and marks those that cannot be decoded among those detected', () => {
         const encodingCandidates = [
-            { confidenceLevel: 0.3, id: 'cp437' as const },
+            { confidenceLevel: 0.31, id: 'cp500' as const },
             { confidenceLevel: 0.3, id: 'cp850' as const },
             { confidenceLevel: 0.29, id: 'macroman' as const }
         ];
@@ -143,11 +145,11 @@ describe('DataViewDocument', () => {
                 itemReading: buildItemReading({ encodingId: 'macroman' })
             }
         });
-        const candidatesValue = wrapper.findAll('dd').find((value) => value.text().startsWith('cp437'));
+        const candidatesValue = wrapper.findAll('dd').find((value) => value.text().startsWith('cp500'));
 
-        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'macroman (29% confidence, highest that can be decoded)']);
-        expect(candidatesValue?.findAll('span.text-subtle > span:first-child').length).toBe(2);
-        expect(candidatesValue?.text()).toContain("† Can't be decoded in the browser");
+        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'macroman (29% confidence, highest the browser decodes)']);
+        expect(candidatesValue?.findAll('span.text-subtle > span:first-child').length).toBe(1);
+        expect(candidatesValue?.text()).toContain("† Can't be decoded");
     });
 
     it('says a table’s file type does not apply, muted, and that reading does not apply', () => {
@@ -157,7 +159,7 @@ describe('DataViewDocument', () => {
         expect(readDetails(wrapper, 'Details')).toEqual([
             ['Description', 'Not applicable'],
             ['File type', 'Not applicable'],
-            ['Size', '956 bytes'],
+            ['Total size', '956 bytes'],
             ['Last modified', 'Unknown']
         ]);
         expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toEqual(['Not applicable', 'Not applicable']);
@@ -236,7 +238,7 @@ describe('DataViewDocument', () => {
     });
 
     it('puts the item section after the columns, with its details, reading, audit and load as parts in that order', () => {
-        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded' } });
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
 
         expect(findSectionTitles(wrapper)).toEqual(['Columns', 'File']);
         expect(findPartTitles(wrapper)).toEqual(['Details', 'Reading', 'Auditing', 'Loading']);
@@ -249,18 +251,45 @@ describe('DataViewDocument', () => {
         expect(readPartNote(wrapper, 'Loading')).toBe('Not loaded yet');
     });
 
+    it('says a data view whose last load is out of date has not been loaded', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: false } });
+
+        expect(readPartNote(wrapper, 'Loading')).toBe('Not loaded yet');
+    });
+
     it('shows the audit and the last load once there are some', () => {
         const contentAuditConfig = buildContentAuditConfig();
-        const wrapper = mountDocument({ properties: { contentAuditConfig, dataViewId: 'loaded' } });
-        expect(readDetails(wrapper, 'Auditing')).toEqual(expect.arrayContaining([['Amount', '956 bytes (100%)'], ['Records', '20']]));
-        expect(readDetails(wrapper, 'Loading')[0]).toEqual(['Duration', '2.0 sec']);
+        const wrapper = mountDocument({ properties: { contentAuditConfig, dataViewId: 'loaded', isLoaded: true } });
+        expect(readDetails(wrapper, 'Auditing')).toEqual(expect.arrayContaining([['Audited size', '956 bytes (100%)'], ['Records', '20']]));
+        expect(readDetails(wrapper, 'Loading').slice(0, 2)).toEqual([
+            ['Records', '20'],
+            ['Duration', '2.00 sec']
+        ]);
+        expect(readDetails(wrapper, 'Loading').at(-1)?.[0]).toBe('Loaded at');
+    });
+
+    it('indents the parts of a load’s time under its duration, and the parts of its reading time a level further', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
+        const part = wrapper.findAll('h3').find((heading) => heading.text() === 'Loading')?.element.parentElement;
+        const readLabels = (selector: string): string[] => [...(part?.querySelectorAll(selector) ?? [])].map((term) => term.textContent.trim());
+
+        expect(readLabels('dt.pl-4')).toEqual(['Reading', 'Converting values', 'Storing', 'Other']);
+        expect(readLabels('dt.pl-8')).toEqual(['Waiting for data', 'Starting the read', 'Parsing']);
+    });
+
+    it('indents the parts of an audit’s time under its duration', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
+        const part = wrapper.findAll('h3').find((heading) => heading.text() === 'Auditing')?.element.parentElement;
+        const indentedLabels = [...(part?.querySelectorAll('dt.pl-4') ?? [])].map((term) => term.textContent.trim());
+
+        expect(indentedLabels).toEqual(['Waiting for data', 'Parsing', 'Auditing values', 'Other']);
     });
 
     it('shows a part of an audit’s time that was not timed apart as zero, and the ones that were as timed', () => {
         const firstAudit = readDetails(mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } }), 'Auditing');
         const timedAudit = readDetails(mountDocument({ properties: { contentAuditConfig: { ...buildContentAuditConfig(), sourceWaitDuration: 30 } } }), 'Auditing');
 
-        expect(firstAudit).toContainEqual(['Waiting for data', '0 sec']);
+        expect(firstAudit).toContainEqual(['Waiting for data', '0.00 sec']);
         expect(timedAudit).toContainEqual(['Waiting for data', '0.03 sec']);
     });
 

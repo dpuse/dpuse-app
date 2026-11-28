@@ -15,6 +15,7 @@ import { formatNumberAsDecimalNumber, formatNumberAsStorageSize, getEncodingType
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
+import { formatStatusPercentage } from './_statusBar';
 import { isDerivedColumn } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { resolveDataViewStore } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { SavedItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
@@ -24,7 +25,6 @@ import { toolConfigs } from '@/state/configs';
 import { constructDataFormatLabel, constructRecordDelimiterLabel, constructValueDelimiterLabel } from './readingLabels';
 import { constructLoadTimingParts, type DataViewLoadTiming, findDataViewLoadTiming } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { DataViewConnection, DataViewStepId } from '@/features/studio/dataViews/_state/dataViewSummary';
-import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from './_statusBar';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
@@ -55,7 +55,7 @@ interface DetailValuePart {
 interface DetailSection {
     id: string;
     title: string;
-    details: { footnote?: string; isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined; valueParts?: DetailValuePart[] }[];
+    details: { footnote?: string; indentLevel?: 1 | 2; isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined; valueParts?: DetailValuePart[] }[];
     note?: string;
 }
 
@@ -63,7 +63,8 @@ interface DetailSection {
 
 const COLLAPSED_COLUMN_COUNT = 10;
 const FOOTNOTE_MARK = '†'; // Marks an entry its fact's footnote explains.
-const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser can decode. // Columns the table shows until the user asks for the rest.
+const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser or iconv-lite can decode. // Columns the table shows until the user asks for the rest.
+const NON_BROWSER_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ textDecoderId }) => textDecoderId == null).map(({ id }) => id)); // Detection passes these over, though iconv-lite decodes most of them when chosen.
 const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that only name a container, e.g. a legacy Office file, so the item's own extension names it better.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
@@ -172,7 +173,7 @@ const issueCountText = computed(() => {
     if (count === 0) return t(TEXT, 'issue.none.text');
     return t(TEXT, count === 1 ? 'issue.one.text' : 'issue.other.text', { count });
 });
-// The detected encodings as list parts, so those the browser cannot decode can be muted and marked. The list's own
+// The detected encodings as list parts, so those that cannot be decoded can be muted and marked. The list's own
 // words, such as commas, come from the locale.
 const encodingCandidateParts = computed<DetailValuePart[] | undefined>(() => {
     if (encodingCandidates == null || encodingCandidates.length === 0) return;
@@ -184,7 +185,7 @@ const encodingCandidateParts = computed<DetailValuePart[] | undefined>(() => {
         return { isMarked: UNDECODABLE_ENCODING_IDS.has(candidate.id), text: value };
     });
 });
-const loadTiming = computed(() => (dataViewId == null ? undefined : findDataViewLoadTiming(dataViewId)));
+const loadTiming = computed(() => (dataViewId == null || !isLoaded ? undefined : findDataViewLoadTiming(dataViewId))); // A load made out of date, such as by a new audit, is no longer shown.
 const sections = computed(() => {
     const readingTitle = t(TEXT, 'detail.reading.title');
     let readingSection: DetailSection | undefined;
@@ -259,8 +260,8 @@ function constructNoteSection(id: string, title: string, note: string): DetailSe
     return { id, title, details: [], note };
 }
 
-// The encoding the sample was decoded with, and why: the user's choice, or how detection found it. A chosen encoding the
-// browser cannot decode is named, because the text was decoded as UTF-8 instead.
+// The encoding the sample was decoded with, and why: the user's choice, or how detection found it. A chosen encoding that
+// cannot be decoded is named, because the text was decoded as UTF-8 instead.
 function constructEncodingText(reading: SavedItemReading): string | undefined {
     const encoding = reading.decodedEncodingId ?? reading.encodingId;
     if (encoding == null) return;
@@ -270,16 +271,16 @@ function constructEncodingText(reading: SavedItemReading): string | undefined {
             ? constructEncodingSourceText(detectedReadingConfig?.encodingSourceId, detectedReadingConfig?.encodingConfidenceLevel)
             : t(TEXT, 'encodingSource.choice.text');
     if (sourceText == null) return encoding;
-    const isBetterSkipped = chosenEncodingId == null && detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterUndecodableCandidate(encoding);
+    const isBetterSkipped = chosenEncodingId == null && detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterNonBrowserCandidate(encoding);
     return t(TEXT, isBetterSkipped ? 'detail.encoding.highestDecodable.text' : 'detail.sourced.text', { source: sourceText, value: encoding });
 }
 
-// Whether detection ranked an encoding the browser cannot decode above the one used, which is why a less likely one was
-// used.
-function hasBetterUndecodableCandidate(encoding: string): boolean {
+// Whether detection ranked an encoding the browser cannot decode above the one used. Detection only picks the browser's
+// encodings, so a less likely one was used.
+function hasBetterNonBrowserCandidate(encoding: string): boolean {
     const candidates = encodingCandidates ?? [];
     const usedIndex = candidates.findIndex(({ id }) => id === encoding);
-    return candidates.slice(0, usedIndex === -1 ? candidates.length : usedIndex).some(({ id }) => UNDECODABLE_ENCODING_IDS.has(id));
+    return candidates.slice(0, usedIndex === -1 ? candidates.length : usedIndex).some(({ id }) => NON_BROWSER_ENCODING_IDS.has(id));
 }
 
 // Every encoding detection found, best first, each with how sure it was. An item whose encoding was not detected, such
@@ -368,11 +369,11 @@ function constructAuditSection(auditConfig: ContentAuditConfig): DetailSection {
             { labelKey: 'detail.emptyLines.label', value: formatOptionalCount(auditConfig.emptyLineCount) },
             { labelKey: 'detail.commentLines.label', value: formatOptionalCount(auditConfig.commentLineCount) },
             { labelKey: 'detail.unevenRecords.label', value: formatOptionalCount(auditConfig.invalidFieldLengthCount) },
-            { labelKey: 'detail.duration.label', value: formatFinishedDuration(auditConfig.duration) },
-            { labelKey: 'detail.sourceWait.label', value: formatOptionalDuration(auditConfig.sourceWaitDuration) }, // Part of the duration.
-            { labelKey: 'detail.parsing.label', value: formatOptionalDuration(auditConfig.parseDuration) }, // Part of the duration.
-            { labelKey: 'detail.columnAudit.label', value: formatOptionalDuration(auditConfig.columnAuditDuration) }, // Part of the duration.
-            { labelKey: 'detail.other.label', value: formatOptionalDuration(constructAuditOtherDuration(auditConfig)) }, // The rest of the duration.
+            { labelKey: 'detail.duration.label', value: formatTimingDuration(auditConfig.duration) },
+            { labelKey: 'detail.sourceWait.label', value: formatTimingDuration(auditConfig.sourceWaitDuration), indentLevel: 1 }, // Part of the duration.
+            { labelKey: 'detail.parsing.label', value: formatTimingDuration(auditConfig.parseDuration), indentLevel: 1 }, // Part of the duration.
+            { labelKey: 'detail.columnAudit.label', value: formatTimingDuration(auditConfig.columnAuditDuration), indentLevel: 1 }, // Part of the duration.
+            { labelKey: 'detail.other.label', value: formatTimingDuration(constructAuditOtherDuration(auditConfig)), indentLevel: 1 }, // The rest of the duration.
             { labelKey: 'detail.audited.label', value: formatDateTime(auditConfig.asAt) }
         ]
     };
@@ -393,14 +394,16 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
         id: 'load',
         title: t(TEXT, 'detail.load.title'),
         details: [
-            { labelKey: 'detail.duration.label', value: formatFinishedDuration(parts.total) },
-            { labelKey: 'detail.reading.label', value: formatFinishedDuration(parts.reading) },
-            { labelKey: 'detail.sourceWait.label', value: formatOptionalDuration(parts.waiting) }, // Part of reading.
-            { labelKey: 'detail.startingRead.label', value: formatOptionalDuration(parts.starting) }, // Part of reading.
-            { labelKey: 'detail.parsing.label', value: formatOptionalDuration(parts.parsing) }, // Part of reading.
-            { labelKey: 'detail.converting.label', value: formatFinishedDuration(parts.converting) },
-            { labelKey: 'detail.storing.label', value: formatFinishedDuration(parts.storing) },
-            { labelKey: 'detail.other.label', value: formatFinishedDuration(parts.other) }
+            { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
+            { labelKey: 'detail.duration.label', value: formatTimingDuration(parts.total) },
+            { labelKey: 'detail.reading.label', value: formatTimingDuration(parts.reading), indentLevel: 1 },
+            { labelKey: 'detail.sourceWait.label', value: formatTimingDuration(parts.waiting), indentLevel: 2 }, // Part of reading.
+            { labelKey: 'detail.startingRead.label', value: formatTimingDuration(parts.starting), indentLevel: 2 }, // Part of reading.
+            { labelKey: 'detail.parsing.label', value: formatTimingDuration(parts.parsing), indentLevel: 2 }, // Part of reading.
+            { labelKey: 'detail.converting.label', value: formatTimingDuration(parts.converting), indentLevel: 1 },
+            { labelKey: 'detail.storing.label', value: formatTimingDuration(parts.storing), indentLevel: 1 },
+            { labelKey: 'detail.other.label', value: formatTimingDuration(parts.other), indentLevel: 1 },
+            { labelKey: 'detail.loaded.label', value: formatDateTime(timing.loadedAt) }
         ]
     };
 }
@@ -413,11 +416,15 @@ function formatOptionalCount(count: number | undefined): string | undefined {
     return count == null ? undefined : formatCount(count);
 }
 
-// A part of an audit's or a load's time that was not timed apart took none of its own, so it shows as zero: an item's
-// first audit has no wait, because its bytes were fetched before it started, and a source that holds typed values has
-// no parser. A plain zero, because 'formatFinishedDuration' shows a zero as a time too short to show.
-function formatOptionalDuration(milliseconds: number | undefined): string {
-    return milliseconds == null ? formatElapsedDuration(0) : formatFinishedDuration(milliseconds);
+// Every timing shows two decimal places, so the parts of a duration can be added up by eye. A part that was not timed
+// apart took none of its own, so it shows as zero: an item's first audit has no wait, because its bytes were fetched
+// before it started, and a source that holds typed values has no parser. A time under 0.01 seconds reads as under that
+// limit, so a quick step does not read as 0.
+function formatTimingDuration(milliseconds: number | undefined): string {
+    const secondsFormat = new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' });
+    if (milliseconds == null) return secondsFormat.format(0);
+    const seconds = milliseconds / 1000;
+    return seconds < 0.01 ? `<${secondsFormat.format(0.01)}` : secondsFormat.format(seconds);
 }
 
 function formatDateTime(timestamp: number): string {
@@ -481,7 +488,7 @@ function formatDateTime(timestamp: number): string {
                         class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
                     >
                         <template v-for="detail in part.details" :key="detail.labelKey">
-                            <dt class="text-muted">{{ t(TEXT, detail.labelKey) }}</dt>
+                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1, 'pl-8': detail.indentLevel === 2 }">{{ t(TEXT, detail.labelKey) }}</dt>
                             <!-- A value in parts marks the entries its footnote explains. 'text-subtle', because in
                                  light mode 'text-muted' is too close to the text colour to set them apart. The '†' is
                                  only seen, so screen readers hear the footnote's words after each marked entry. -->

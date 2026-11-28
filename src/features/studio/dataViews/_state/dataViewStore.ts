@@ -55,6 +55,8 @@ export type DataViewStoreConfig = Pick<LocalisedConfig<ConnectionConfig>, 'icon'
 // The engine's timing of a load, and the whole load as the user waits for it. In milliseconds.
 export interface DataViewLoadTiming extends LoadTiming {
     totalDuration: number; // Also starting the engine's connectors, and dropping the table the load replaces.
+    recordCount: number; // The records the load stored.
+    loadedAt: number; // When the load finished, as a timestamp.
 }
 
 // A load's time in parts that add up to 'total', in milliseconds. A part is undefined when the source does not have it.
@@ -156,6 +158,7 @@ export async function loadDataViewRecords(
     };
     const loadStartedAt = performance.now();
     let loadTiming: LoadTiming | undefined;
+    let loadedRecordCount = 0;
     runningLoadCount.value++;
     try {
         const { processRequest } = await establishEngineWorker();
@@ -172,13 +175,14 @@ export async function loadDataViewRecords(
             loadedColumnsVersions.value = { ...loadedColumnsVersions.value, [loadKey]: columnsVersion };
             loadInvalidValueCounts.value = { ...loadInvalidValueCounts.value, [loadKey]: loadResult.invalidValueCounts };
             loadTiming = loadResult.timing;
+            loadedRecordCount = loadResult.recordCount;
         }
         return loadResult;
     } finally {
         runningLoadCount.value--; // The table is recorded by now, so Save and Discard can go ahead.
         await dropUnwantedTables(storeConnectorId); // The earlier table after a success, or the new one after a failure.
         if (loadTiming != null) {
-            lastLoadTimings.value = { ...lastLoadTimings.value, [dataViewConfig.id]: { ...loadTiming, totalDuration: performance.now() - loadStartedAt } };
+            lastLoadTimings.value = { ...lastLoadTimings.value, [dataViewConfig.id]: { ...loadTiming, totalDuration: performance.now() - loadStartedAt, recordCount: loadedRecordCount, loadedAt: Date.now() } };
         }
     }
 }

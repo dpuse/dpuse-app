@@ -357,10 +357,12 @@ describe('dataViewStore', () => {
         const keptTiming = findDataViewLoadTiming(timedDataView.id);
         expect(keptTiming).toMatchObject(timing);
         expect(keptTiming?.totalDuration).toBeGreaterThanOrEqual(0); // The whole load as the user waits for it, measured here.
+        expect(keptTiming?.recordCount).toBe(9);
+        expect(keptTiming?.loadedAt).toBeGreaterThan(0);
     });
 
     it('splits a load’s time into parts that add up to its total, and reading into waiting, starting and parsing', () => {
-        const timing = { conversionDuration: 2000, duration: 11_500, parseDuration: 2500, retrieveDuration: 4000, sourceWaitDuration: 1000, storeDuration: 6000, totalDuration: 13_000 };
+        const timing = { conversionDuration: 2000, duration: 11_500, loadedAt: 0, parseDuration: 2500, recordCount: 0, retrieveDuration: 4000, sourceWaitDuration: 1000, storeDuration: 6000, totalDuration: 13_000 };
 
         const parts = constructLoadTimingParts(timing);
 
