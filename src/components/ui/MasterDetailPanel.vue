@@ -7,7 +7,7 @@
 
 // ── External Dependencies & Registrations
 import { computed, provide, ref, useTemplateRef, watch } from 'vue';
-import { onKeyStroke, useElementBounding, useElementSize, useEventListener } from '@vueuse/core';
+import { debounceFilter, onKeyStroke, useElementBounding, useElementSize, useEventListener, useLocalStorage } from '@vueuse/core';
 
 // ── Local Framework
 import { t } from '@/state/locale';
@@ -15,6 +15,7 @@ import { TEXT } from './MasterDetailPanel_.json';
 import { GRID_DETAIL_SPLIT_THRESHOLD_PX, gridDetailIsSheetKey, gridDetailIsSplitKey } from '@/components/ui/grid/gridDetail';
 
 // ── Static Components
+import PaneSplitter from '@/components/ui/PaneSplitter.vue';
 import SheetHeader from '@/components/ui/SheetHeader.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -31,14 +32,17 @@ const SHEET_SUMMARY_HEIGHT = '6rem'; // Shows the top of the detail at the sheet
 const SHEET_TOP_GAP_PX = 8; // The sheet stops this far below the top of the screen at its whole height, as far in as it sits from the sides.
 const SHEET_CLOSE_HEIGHT_PX = 60; // A sheet let go below this, which is well under its summary's height, closes.
 const SHEET_STEP_DRAG_PX = 40; // A drag shorter than this leaves the sheet where it was.
+const SPLITTER_DEFAULT_PERCENT = 50; // The master pane's share of the width until the user moves the splitter.
+const SPLITTER_PERCENT_SAVE_DEBOUNCE_MS = 250; // A drag moves the splitter many times a second, so the split is saved once it settles.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { selectedItem, isDetailInitiallyClosed, maxDetailWidth, maxMasterWidth } = defineProps<{
+const { selectedItem, isDetailInitiallyClosed, maxDetailWidth, maxMasterWidth, splitterStorageKey } = defineProps<{
     selectedItem?: T;
     isDetailInitiallyClosed?: boolean; // Shows the master pane, not the detail, for the first selection on a narrow screen, as when the user comes back up to the list. A panel with a summary shows the summary.
     maxDetailWidth?: string;
     maxMasterWidth?: string;
+    splitterStorageKey?: string; // Puts a splitter between the panes side by side, so the user can resize them, and keeps the split in local storage under this key. The fixed widths then no longer apply. Read once, as the panel is set up.
 }>();
 
 const slots = defineSlots<{
@@ -60,6 +64,13 @@ const firstSelectionIsClosed = ref(isDetailInitiallyClosed); // Cleared once the
 const shownNarrowPaneId = ref<'detail' | 'master'>(); // The pane shown on a narrow screen. Unset while the old pane fades out.
 const { height: bodyHeight, width: bodyWidth } = useElementSize(bodyElement);
 const { bottom: bodyBottom } = useElementBounding(bodyElement);
+const masterPanePercent =
+    splitterStorageKey == null
+        ? ref(SPLITTER_DEFAULT_PERCENT)
+        : useLocalStorage(splitterStorageKey, SPLITTER_DEFAULT_PERCENT, {
+              eventFilter: debounceFilter(SPLITTER_PERCENT_SAVE_DEBOUNCE_MS),
+              serializer: { read: (value) => Number(value) || SPLITTER_DEFAULT_PERCENT, write: String }
+          });
 
 // ── Sheet Drag ─ Only meaningful while the sheet's handle is being dragged.
 const sheetDragStartHeight = ref(0);
@@ -82,6 +93,12 @@ const narrowPaneId = computed(() => (!hasDetailSummary && detailPosition.value =
 const detailIsShown = computed(() => isSplit.value || detailPosition.value !== 'closed'); // In whole or in part.
 const detailPaneIsVisible = computed(() => isSplit.value || shownNarrowPaneId.value === 'detail');
 const masterPaneIsVisible = computed(() => isSplit.value || shownNarrowPaneId.value === 'master');
+const splitterIsShown = computed(() => splitterStorageKey != null && isSplit.value); // Only side by side: a narrow screen shows one pane, or a sheet over the master pane.
+// Half the splitter comes off the master pane's share, as in 'App.vue', so an even split leaves the two the same width.
+const masterPaneStyle = computed(() => {
+    if (splitterIsShown.value) return { flex: 'none', width: `calc(${String(masterPanePercent.value)}% - var(--pane-splitter-width) / 2)` };
+    return { maxWidth: isSplit.value ? maxMasterWidth : undefined };
+});
 // For a caller whose header or actions sit outside the panel, where the slots cannot reach. Narrow only once measured,
 // because the width reads 0 until then.
 defineExpose({ detailPaneIsVisible, masterPaneIsVisible, isNarrow: computed(() => bodyIsMeasured.value && !isSplit.value), isSplit });
@@ -104,7 +121,10 @@ const sheetHeight = computed(() => {
             return sheetFullHeight.value;
     }
 });
-const detailPaneStyle = computed(() => (sheetIsUsed.value ? { height: sheetHeight.value, maxHeight: sheetFullHeight.value } : { maxWidth: isSplit.value ? maxDetailWidth : undefined }));
+const detailPaneStyle = computed(() => {
+    if (sheetIsUsed.value) return { height: sheetHeight.value, maxHeight: sheetFullHeight.value };
+    return { maxWidth: isSplit.value && !splitterIsShown.value ? maxDetailWidth : undefined };
+});
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -248,11 +268,15 @@ function resolveSheetPosition(steps: number): DetailPosition {
                     v-show="masterPaneIsVisible"
                     class="flex min-h-0 min-w-0 flex-1 flex-col"
                     :inert="sheetIsUsed && detailPosition === 'full'"
-                    :style="{ maxWidth: isSplit ? maxMasterWidth : undefined }"
+                    :style="masterPaneStyle"
                 >
                     <slot name="master" :detail-is-shown="detailIsShown" :dismiss-detail="handleDismissDetail" :is-split="isSplit" :open-detail="handleOpenDetail" />
                 </div>
             </Transition>
+
+            <!-- Pane Splitter ─ Only side by side, and only when the caller keeps a split. It draws the line between the
+                 panes, so the detail pane then has no border of its own. -->
+            <PaneSplitter v-if="splitterIsShown" v-model="masterPanePercent" />
 
             <!-- Detail (Right) Pane ─ On a narrow screen it fades, and the master pane appears once its fade-out ends. As a
                  sheet it lies over the foot of the master pane, which keeps its size, so a diagram is not redrawn each
@@ -268,7 +292,7 @@ function resolveSheetPosition(steps: number): DetailPosition {
                     :class="[
                         sheetIsUsed ? 'absolute inset-x-2 bottom-0 z-51 flex flex-col overflow-hidden rounded-t-3xl border-x border-t bg-surface shadow-sheet' : 'relative flex-1',
                         sheetIsUsed && sheetDragHeight === undefined ? 'transition-[height,visibility] duration-300 ease-out motion-reduce:transition-none' : '',
-                        { 'border-l': isSplit, invisible: sheetIsUsed && detailPosition === 'closed' && sheetDragHeight === undefined }
+                        { 'border-l': isSplit && !splitterIsShown, invisible: sheetIsUsed && detailPosition === 'closed' && sheetDragHeight === undefined }
                     ]"
                     :data-position="sheetIsUsed ? detailPosition : undefined"
                     :role="sheetIsUsed ? 'region' : undefined"

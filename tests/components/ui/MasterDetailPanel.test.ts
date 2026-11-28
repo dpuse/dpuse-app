@@ -5,6 +5,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
 import MasterDetailPanel from '@/components/ui/MasterDetailPanel.vue';
+import PaneSplitter from '@/components/ui/PaneSplitter.vue';
 import { TEXT as SHEET_TEXT } from '@/components/ui/SheetHeader_.json';
 import SheetHeader from '@/components/ui/SheetHeader.vue';
 import { t } from '@/state/locale';
@@ -20,6 +21,7 @@ vi.mock('@vueuse/core', async (importOriginal) => ({
 
 const BODY_HEIGHT = 800;
 const NARROW_WIDTH = 400;
+const SPLITTER_STORAGE_KEY = 'test-splitterPercent';
 const WIDE_WIDTH = 1200;
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -32,6 +34,7 @@ const wrappers: VueWrapper[] = [];
 describe('master detail panel', () => {
     afterEach(() => {
         for (const wrapper of wrappers.splice(0)) wrapper.unmount();
+        localStorage.removeItem(SPLITTER_STORAGE_KEY);
     });
 
     it('shows both panes side by side when there is room', () => {
@@ -94,6 +97,25 @@ describe('master detail panel', () => {
 
         expect(wrapper.get('[data-test="master"]').isVisible()).toBe(true);
         expect(wrapper.get('[data-test="detail"]').isVisible()).toBe(true);
+    });
+
+    describe('with a splitter', () => {
+        it('puts a splitter between the panes side by side, sized from the saved split, in place of the fixed widths', () => {
+            localStorage.setItem(SPLITTER_STORAGE_KEY, '30');
+            const wrapper = mountPanel(WIDE_WIDTH, { maxDetailWidth: '65ch', selectedItem: { id: 'a' }, splitterStorageKey: SPLITTER_STORAGE_KEY });
+            const masterPane = wrapper.get('[data-test="master"]').element.parentElement;
+            const detailPane = wrapper.get('[data-test="detail"]').element.closest<HTMLElement>('.\\@container');
+
+            expect(wrapper.findComponent(PaneSplitter).exists()).toBe(true);
+            expect(masterPane?.style.width).toBe('calc(30% - var(--pane-splitter-width) / 2)');
+            expect(detailPane?.style.maxWidth).toBe('');
+            expect(detailPane?.classList.contains('border-l')).toBe(false);
+        });
+
+        it('has no splitter on a narrow screen, or when the caller keeps no split', () => {
+            expect(mountPanel(NARROW_WIDTH, { selectedItem: { id: 'a' }, splitterStorageKey: SPLITTER_STORAGE_KEY }).findComponent(PaneSplitter).exists()).toBe(false);
+            expect(mountPanel(WIDE_WIDTH, { selectedItem: { id: 'a' } }).findComponent(PaneSplitter).exists()).toBe(false);
+        });
     });
 
     describe('with a summary', () => {
@@ -227,7 +249,11 @@ describe('master detail panel', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function mountPanel(width: number, properties: { selectedItem?: { id: string }; isDetailInitiallyClosed?: boolean }, hasSummary = false): VueWrapper {
+function mountPanel(
+    width: number,
+    properties: { isDetailInitiallyClosed?: boolean; maxDetailWidth?: string; selectedItem?: { id: string }; splitterStorageKey?: string },
+    hasSummary = false
+): VueWrapper {
     bodyWidth.value = width;
     const wrapper = mount(MasterDetailPanel, {
         attachTo: document.body, // 'isVisible' reads the styles of an element on the page.
