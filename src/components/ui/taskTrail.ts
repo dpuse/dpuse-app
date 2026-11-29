@@ -19,7 +19,7 @@ export interface TaskTrailItem {
     compactIcon?: Component; // Shown in place of the label while the trail is too narrow for every label, e.g. a folder's.
     configIcon?: { icon: string | null | undefined; iconDark?: string | null | undefined }; // A config's own icon.
     icon?: Component; // An icon for a crumb with no config icon.
-    iconClass?: string; // Tints 'icon', e.g. an item's kind in the DPUse green.
+    iconClass?: string; // Tints 'icon', e.g. an item's kind in neutral grey.
     iconStrokeWidth?: number; // Defaults to 1.5.
     isLabelHidden?: boolean; // Shows only the icon. The label becomes the tooltip.
     select?: () => void;

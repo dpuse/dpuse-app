@@ -9,6 +9,7 @@
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
 import {
+    ArrowUpDownIcon,
     BracesIcon,
     CheckIcon,
     ChevronDownIcon,
@@ -169,6 +170,8 @@ import ConfigCard from '@/components/ui/config/ConfigCard.vue';
 import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
 import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDocument.vue';
+import EncodingDialog from './EncodingDialog.vue';
+import type { EncodingPreview } from './EncodingDialog.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import GridDetailPanel from '@/components/ui/grid/GridDetailPanel.vue';
 import HeadersIcon from './HeadersIcon.vue';
@@ -301,6 +304,12 @@ const SAMPLE_ISSUE_SEVERITIES: Record<SampleIssueSeverityId, { bandClass: string
 const SAMPLE_ISSUE_SEVERITY_IDS: SampleIssueSeverityId[] = ['error', 'warning', 'info']; // Most serious first.
 
 const AUTO_OPTION_ID = 'auto'; // The selects' value for 'read it as detected'. No format, encoding or value delimiter has this id.
+const ICONV_ENCODING_IDS = new Set<string>(
+    getEncodingTypeConfigs()
+        .filter(({ iconvLiteDecoderId, textDecoderId }) => textDecoderId == null && iconvLiteDecoderId != null)
+        .map(({ id }) => id)
+); // The encodings the browser has no decoder for, which iconv reads. Each is tagged in the encoding select and the compare dialog.
+const COMPARE_ENCODINGS_OPTION_ID = 'compare'; // The encoding select's entry that opens the compare dialog. No encoding has this id.
 const HEADERS_OPTION_IDS = { no: 'no', yes: 'yes' }; // The headers select's other values.
 const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that only name a container, e.g. a legacy Excel or Word file, so the item's own extension names it better.
 
@@ -392,6 +401,7 @@ const readingIsChanged = ref(false); // The user changed the item or how it is r
 // selects' Auto option always names what detection found.
 const selectedDataFormatId = ref<DataFormatId>();
 const selectedEncodingId = ref<string>();
+const encodingDialogIsOpen = ref(false);
 const selectedParserId = ref<string>(); // The config id of the tool chosen to read the item.
 const selectedValueDelimiterId = ref<ValueDelimiterId>();
 const selectedHasHeaders = ref<boolean>();
@@ -600,18 +610,34 @@ const encodingOptions = computed<SelectOption[]>(() => {
         let label: string = id;
         if (isDisabled) label = confidence == null ? t(TEXT, 'encoding.undecodable.label', { encoding: id }) : t(TEXT, 'encodingCandidate.undecodable.label', { confidence, encoding: id });
         else if (confidence != null) label = t(TEXT, 'encodingCandidate.label', { confidence, encoding: id });
-        return { groupLabel: detectedGroupLabel, id: `${DETECTED_ENCODING_OPTION_PREFIX}${id}`, isDisabled, label };
+        return { groupLabel: detectedGroupLabel, id: `${DETECTED_ENCODING_OPTION_PREFIX}${id}`, isDisabled, label, ...constructIconvTag(id) };
     });
     const options: SelectOption[] = encodingTypeConfigs.map(({ groupLabel, id, isDecodable }) => ({
         groupLabel: groupLabel === '' ? undefined : groupLabel,
         id,
         isDisabled: !isDecodable,
-        label: isDecodable ? id : t(TEXT, 'encoding.undecodable.label', { encoding: id })
+        label: isDecodable ? id : t(TEXT, 'encoding.undecodable.label', { encoding: id }),
+        ...constructIconvTag(id)
     }));
     const detectedReading = detectedReadingConfig.value;
     const sourceText = constructEncodingSourceText(detectedReading?.encodingSourceId, detectedReading?.encodingConfidenceLevel);
-    return [constructAutoOption(detectedEncodingId.value, detectedEncodingIsAssumed.value, sourceText), ...candidateOptions, ...options];
+    const autoOption = { ...constructAutoOption(detectedEncodingId.value, detectedEncodingIsAssumed.value, sourceText), ...constructIconvTag(detectedEncodingId.value) };
+    return [autoOption, ...candidateOptions, ...options];
 });
+// The decodable encodings detection found, which each show a sample of the text in the compare dialog.
+const sampledEncodingOptionIds = computed(() => {
+    const optionIds: string[] = [];
+    for (const { id, isDisabled } of encodingOptions.value as { id: string; isDisabled?: boolean }[]) {
+        if (isDisabled !== true && id.startsWith(DETECTED_ENCODING_OPTION_PREFIX)) optionIds.push(id);
+    }
+    return optionIds;
+});
+// The encoding select's list: an entry that opens the compare dialog, then the encodings. The dialog lists only the
+// encodings.
+const encodingSelectOptions = computed<SelectOption[]>(() => [
+    { hasSeparatorAfter: true, id: COMPARE_ENCODINGS_OPTION_ID, label: t(TEXT, 'encoding.compare.label') },
+    ...encodingOptions.value
+]);
 
 // The tools that read the previewed format, and every tool that parses any format. The select lists them all, so the
 // user sees what the app can parse, grouped by the format each reads. A parser that does not read the previewed format
@@ -749,11 +775,29 @@ const previewValueDelimiterId = computed({
         selectedValueDelimiterId.value = valueDelimiterId === AUTO_OPTION_ID ? undefined : (valueDelimiterId as ValueDelimiterId); // The other options are all value delimiter ids.
     }
 });
+// The entry of the encoding in use. A detected encoding is listed twice, under 'Detected' and under its language, and
+// only the encoding itself is kept. Its detected entry is the one shown as chosen, because it is listed first and says
+// how sure detection was. An encoding that was not detected, or cannot be decoded, has only its language entry.
+const encodingOptionId = computed(() => {
+    const encodingId = selectedEncodingId.value;
+    if (encodingId == null) return AUTO_OPTION_ID;
+    const detectedOptionId = `${DETECTED_ENCODING_OPTION_PREFIX}${encodingId}`;
+    const options = encodingOptions.value as { id: string; isDisabled?: boolean }[];
+    return options.some(({ id, isDisabled }) => isDisabled !== true && id === detectedOptionId) ? detectedOptionId : encodingId;
+});
+// The encoding select's value. While the compare dialog is open it is the compare entry, and the encoding again once the
+// dialog closes. A select left on the compare entry could not open the dialog a second time, because choosing the entry
+// it already shows changes nothing.
 const previewEncodingId = computed({
-    get: () => selectedEncodingId.value ?? AUTO_OPTION_ID,
+    get: () => (encodingDialogIsOpen.value ? COMPARE_ENCODINGS_OPTION_ID : encodingOptionId.value),
     set: (encodingId: string) => {
+        // The compare entry is not an encoding. It opens the dialog and the encoding stays as it is.
+        if (encodingId === COMPARE_ENCODINGS_OPTION_ID) {
+            encodingDialogIsOpen.value = true;
+            return;
+        }
         readingIsChanged.value = true;
-        selectedEncodingId.value = encodingId === AUTO_OPTION_ID ? undefined : encodingId.replace(DETECTED_ENCODING_OPTION_PREFIX, ''); // A detected candidate chooses its encoding.
+        selectedEncodingId.value = resolveEncodingOptionId(encodingId);
     }
 });
 const previewParserId = computed({
@@ -1138,6 +1182,16 @@ watch(storeTakeover, (takeover) => {
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Chosen in the compare dialog, which takes the encoding the same way the select does.
+function handleChooseEncoding(optionId: string): void {
+    encodingDialogIsOpen.value = false;
+    if (optionId !== encodingOptionId.value) previewEncodingId.value = optionId;
+}
+
+function handleCloseEncodingDialog(): void {
+    encodingDialogIsOpen.value = false;
+}
+
 // Reads the list and the open item again once the store is free.
 function handleRetryHeldStore(): void {
     storeIsHeldElsewhere.value = false;
@@ -1500,6 +1554,7 @@ function constructPreviewOptions(connectionNodeConfig: ConnectionNodeConfig, isN
     const isOwnItem = !isNewReadChoice && isDataViewItem(connectionNodeConfig);
     const savedPreviewSize = isOwnItem ? dataViewConfig.value?.sampleConfig?.size : undefined;
     return {
+        canReuseBytes: isNewReadChoice, // Only a read choice changed, so the engine can read the bytes it already has. A first read or a retry fetches.
         chunkSize: savedPreviewSize != null && savedPreviewSize > 0 ? savedPreviewSize : undefined, // A preview that grew reads as much again.
         dataFormatId: selectedDataFormatId.value,
         encodingId: selectedEncodingId.value,
@@ -1805,6 +1860,36 @@ function resetColumnChoices(itemReading: ItemReading): void {
 // Auto, naming what detection found once it is known. A closed select shows only the value, to save room, and its muted
 // italics say it is a default. The line after it sets it apart from the values it chooses between.
 // Auto names what detection found, and how it was found when that is known.
+// The tag for an encoding only iconv decodes, to spread into its option. Empty for any other encoding.
+function constructIconvTag(encodingId: string | undefined): { tag?: string } {
+    return encodingId != null && ICONV_ENCODING_IDS.has(encodingId) ? { tag: t(TEXT, 'encoding.iconv.label') } : {};
+}
+
+// The encoding an option of the encoding select stands for. Undefined for Auto, which reads the item as detected. A
+// detected candidate stands for its encoding.
+function resolveEncodingOptionId(optionId: string): string | undefined {
+    return optionId === AUTO_OPTION_ID ? undefined : optionId.replace(DETECTED_ENCODING_OPTION_PREFIX, '');
+}
+
+// The item's text and records as one encoding reads them, for the compare dialog. Read the way the item is read now,
+// with the same choice of headers, from the bytes the engine already has, so stepping through the encodings does not
+// fetch the item each time.
+async function readEncodingPreview(optionId: string): Promise<EncodingPreview> {
+    const connectionConfig = assertDefined(activeConnectionConfig.value, 'No connection for this item.');
+    const connectionNodeConfig = assertDefined(activeConnectionObjectConfig.value, 'No item to read.');
+    const { processRequest } = await establishEngineWorker();
+    const options: PreviewObjectOptions = { ...constructPreviewOptions(connectionNodeConfig, true), encodingId: resolveEncodingOptionId(optionId) };
+    const previewObjectResult = (await processRequest('previewObject', connectionConfig, options)) as PreviewObjectResult;
+    const hasHeaders = activeItemReading.value?.hasHeaders === true;
+    const itemReading = applyPreviewHeaders(constructItemReading(previewObjectResult), hasHeaders);
+    return {
+        columnLabels: constructPreviewColumnLabels(itemReading),
+        replacementCharacterCount: itemReading.replacementCharacterCount,
+        rows: constructPreviewRows(itemReading.parsedRecords.slice(hasHeaders ? 1 : 0)),
+        text: itemReading.text
+    };
+}
+
 function constructAutoOption(detectedText?: string, isAssumed = false, sourceText?: string): SelectOption {
     let label = t(TEXT, 'readOption.auto.label');
     if (detectedText != null && sourceText != null) label = t(TEXT, 'readOption.autoFound.label', { source: sourceText, value: detectedText });
@@ -2141,13 +2226,20 @@ function constructPreviewColumnWidth(itemReading: ItemReading, label: string, co
     return Math.max(fittedWidth, MINIMUM_FITTED_PREVIEW_COLUMN_WIDTH_PX);
 }
 
+// The table's rows, each holding a record's values by column position.
+function constructPreviewRows(records: ItemReading['parsedRecords']): Record<string, string | null>[] {
+    return records.map((record) => Object.fromEntries(record.map((value, index) => [String(index), value])) as Record<string, string | null>);
+}
+
+function constructPreviewColumnLabels(itemReading: ItemReading): string[] {
+    return itemReading.columnConfigs.filter((config) => !isDerivedColumn(config)).map((config, index) => config.label.en ?? String(index));
+}
+
 function showPreviewTable(itemReading: ItemReading): void {
     showPreviewColumns(itemReading);
 
     const dataOffset = itemReading.hasHeaders === true ? 1 : 0;
-    const previewRows = itemReading.parsedRecords
-        .slice(dataOffset)
-        .map((record) => Object.fromEntries(record.map((value, index) => [String(index), value])) as Record<string, string | null>);
+    const previewRows = constructPreviewRows(itemReading.parsedRecords.slice(dataOffset));
 
     previewTableDataSource.value = {
         rowCount: previewRows.length,
@@ -2160,7 +2252,7 @@ function showPreviewTable(itemReading: ItemReading): void {
 // A derived column, such as a currency column, is not in the item's records, so the records table leaves it out. It
 // comes after every column of the item, so the others keep their positions.
 function showPreviewColumns(itemReading: ItemReading): void {
-    const previewColumnLabels = itemReading.columnConfigs.filter((config) => !isDerivedColumn(config)).map((config, index) => config.label.en ?? String(index));
+    const previewColumnLabels = constructPreviewColumnLabels(itemReading);
 
     // Columns are keyed by position, not header text. TanStack reads a dot in an 'accessorKey' as a nested path, and two
     // columns with the same header text would share one key.
@@ -2371,11 +2463,33 @@ const infoString = ref('');
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :label="t(TEXT, 'encoding.label')"
                             label-hidden
-                            :options="encodingOptions"
+                            :options="encodingSelectOptions"
                             :tone="encodingSelectTone"
                         >
                             <template #icon><LanguagesIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" /></template>
+                            <!-- Compare Icon ─ Only the entry that opens the compare dialog has one, the icon in the dialog's
+                                 title. The margins put it in the column the tick of a chosen option takes, so its label
+                                 lines up with the others. -->
+                            <template #option-icon="{ option }">
+                                <ArrowUpDownIcon
+                                    v-if="option.id === COMPARE_ENCODINGS_OPTION_ID"
+                                    aria-hidden="true"
+                                    class="-mr-1 -ml-6 size-5 flex-none text-muted"
+                                    :stroke-width="1.5"
+                                />
+                            </template>
                         </SelectInput>
+                        <!-- Compare Encodings ─ Opened from the encoding select's first entry. Mounted only while open,
+                             so every opening starts on the encoding in use. -->
+                        <EncodingDialog
+                            v-if="encodingDialogIsOpen"
+                            :initial-option-id="encodingOptionId"
+                            :options="encodingOptions"
+                            :read-preview="readEncodingPreview"
+                            :sampled-option-ids="sampledEncodingOptionIds"
+                            @choose="handleChooseEncoding"
+                            @close="handleCloseEncodingDialog"
+                        />
                         <SelectInput
                             v-if="previewFormatText && !readingIsFixed"
                             v-model="previewDataFormatId"

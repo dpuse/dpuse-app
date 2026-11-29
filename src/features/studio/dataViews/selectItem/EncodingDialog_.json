@@ -1,0 +1,16 @@
+{
+    "TEXT": {
+        "cancel.label": { "en": "Cancel", "es": "Cancelar" },
+        "compare.title": { "en": "Compare Encodings", "es": "Comparar codificaciones" },
+        "encodings.aria": { "en": "Encodings", "es": "Codificaciones" },
+        "preview.aria": { "en": "Text read with the selected encoding", "es": "Texto leído con la codificación seleccionada" },
+        "preview.failed.error": { "en": "The text could not be read with this encoding.", "es": "No se pudo leer el texto con esta codificación." },
+        "preview.pending.text": { "en": "Reading…", "es": "Leyendo…" },
+        "splitter.aria": { "en": "Resize the text and the records", "es": "Redimensionar el texto y los registros" },
+        "table.aria": { "en": "Records read with the selected encoding", "es": "Registros leídos con la codificación seleccionada" },
+        "unreadable.none.text": { "en": "No unreadable characters", "es": "Sin caracteres ilegibles" },
+        "unreadable.one.text": { "en": "{count} unreadable character", "es": "{count} carácter ilegible" },
+        "unreadable.other.text": { "en": "{count} unreadable characters", "es": "{count} caracteres ilegibles" },
+        "use.label": { "en": "Use encoding", "es": "Usar codificación" }
+    }
+}

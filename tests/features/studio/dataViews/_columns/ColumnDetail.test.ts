@@ -670,6 +670,22 @@ describe('ColumnDetail', () => {
     });
 });
 
+    it('says every value appears once when the values are too long to list', async () => {
+        const column = buildColumn({ dataTypeId: 'string', validDistinctValueCount: 2, validSingleValueCount: 2, validValueCount: 2 });
+        const wrapper = await openTab(mountPanel([column]), t(TEXT, 'tab.values.label'));
+
+        expect(wrapper.find('[role="tabpanel"] p').text()).toBe(t(TEXT, 'uniformCount.one.text'));
+        expect(wrapper.find('[role="tabpanel"]').text()).not.toContain(t(TEXT, 'seenOnce.other.text', { count: '2' }));
+        expect(wrapper.findAll('[role="tabpanel"] li')).toHaveLength(0);
+    });
+
+    it('does not call the values other when none are listed above them', async () => {
+        const column = buildColumn({ dataTypeId: 'string', validDistinctValueCount: 2, validSingleValueCount: 1, validValueCount: 3 });
+        const wrapper = await openTab(mountPanel([column]), t(TEXT, 'tab.values.label'));
+
+        expect(wrapper.findAll('[role="tabpanel"] li').map((row) => row.text())).toStrictEqual([`${t(TEXT, 'valueCount.other.text', { count: '2' })}3`]);
+    });
+
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function buildColumn(overrides: Partial<ColumnAuditConfig>): ColumnAuditConfig {

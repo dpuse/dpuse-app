@@ -32,7 +32,7 @@ describe('resolveItemIcon', () => {
         ['table', SheetIcon],
         ['apiEndpoint', BracesIcon],
         [undefined, SheetIcon]
-    ] as const)('shows the green kind icon for a %s item, whatever its format', (itemTypeId, icon) => {
-        expect(resolveItemIcon(NO_ICON, 'dtv', itemTypeId)).toStrictEqual({ icon, iconClass: 'text-[#488f86]', iconStrokeWidth: 1.75 });
+    ] as const)('shows the grey kind icon for a %s item, whatever its format', (itemTypeId, icon) => {
+        expect(resolveItemIcon(NO_ICON, 'dtv', itemTypeId)).toStrictEqual({ icon, iconClass: 'text-[#52525b] dark:text-[#a1a1aa]', iconStrokeWidth: 1.75 });
     });
 });

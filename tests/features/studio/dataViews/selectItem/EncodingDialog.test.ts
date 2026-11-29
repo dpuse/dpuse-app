@@ -1,0 +1,291 @@
+// ── External Dependencies & Registrations
+import { describe, expect, it, vi } from 'vitest';
+import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+
+// ── Local Framework
+import EncodingDialog from '@/features/studio/dataViews/selectItem/EncodingDialog.vue';
+import type { EncodingPreview } from '@/features/studio/dataViews/selectItem/EncodingDialog.vue';
+import type { SelectOption } from '@/components/ui/SelectInput.vue';
+import Table from '@/components/ui/table/Table.vue';
+import TextViewer from '@/components/ui/text/TextViewer.vue';
+
+// ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A read the test finishes when it chooses, to put reads in a given order.
+interface HeldRead {
+    finish: (preview: EncodingPreview) => void;
+    promise: Promise<EncodingPreview>;
+}
+
+// What the dialog hands the table.
+interface TableProperties {
+    columnDefinitions: { header: unknown }[];
+    dataSource: { getRows: (start: number, end: number) => Promise<{ rows: unknown[] }>; rowCount: number };
+}
+
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const OPTIONS: SelectOption[] = [
+    { hasSeparatorAfter: true, id: 'auto', label: 'Auto' },
+    { groupLabel: 'Western', id: 'windows-1252', label: 'windows-1252' },
+    { groupLabel: 'Cyrillic', id: 'windows-1251', label: 'windows-1251' }
+];
+
+const PREVIEWS: Record<string, EncodingPreview> = {
+    auto: { columnLabels: ['Имя'], replacementCharacterCount: 0, rows: [{ 0: 'Анна' }], text: 'Имя\n' },
+    'windows-1251': { columnLabels: ['Имя'], replacementCharacterCount: 1, rows: [{ 0: 'Анна' }], text: 'Имя\u{FFFD}\n' },
+    'windows-1252': { columnLabels: ['Èìÿ'], replacementCharacterCount: 3, rows: [{ 0: 'Àííà' }], text: 'Èìÿ\n' }
+};
+
+// ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+describe('EncodingDialog', () => {
+    it('opens on the encoding in use and shows the text as it reads it', async () => {
+        const { readPreview, wrapper } = mountDialog('windows-1252');
+        await flushPromises();
+
+        expect(wrapper.find('dialog').element.hasAttribute('open')).toBe(true);
+        expect(findOption(wrapper, 'windows-1252').attributes('aria-selected')).toBe('true');
+        expect(readPreview).toHaveBeenCalledExactlyOnceWith('windows-1252');
+        expect(readText(wrapper)).toBe('Èìÿ\n');
+    });
+
+    it('reads the text again with each encoding selected, and says how cleanly it read', async () => {
+        const { readPreview, wrapper } = mountDialog('auto');
+        await flushPromises();
+        expect(readStatus(wrapper)).toBe('Auto No unreadable characters');
+
+        await selectOption(wrapper, 'windows-1251');
+        expect(readPreview).toHaveBeenLastCalledWith('windows-1251');
+        expect(readText(wrapper)).toBe('Имя�\n');
+        expect(readStatus(wrapper)).toBe('windows-1251 1 unreadable character');
+
+        await selectOption(wrapper, 'windows-1252');
+        expect(readStatus(wrapper)).toBe('windows-1252 3 unreadable characters');
+    });
+
+    it('shows the records under the text, with the names and values as the selected encoding reads them', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+        expect(readTableLabels(wrapper)).toEqual(['Имя']);
+        expect(await readTableRows(wrapper)).toEqual([{ 0: 'Анна' }]);
+
+        await selectOption(wrapper, 'windows-1252');
+
+        expect(readTableLabels(wrapper)).toEqual(['Èìÿ']);
+        expect(await readTableRows(wrapper)).toEqual([{ 0: 'Àííà' }]);
+    });
+
+    it('shows the text alone for an item that is not a table', async () => {
+        const { wrapper } = mountDialog('auto', () => Promise.resolve({ columnLabels: [], replacementCharacterCount: 0, rows: [], text: '# Title\n' }));
+        await flushPromises();
+
+        expect(wrapper.findComponent(Table).exists()).toBe(false);
+        expect(wrapper.find('[role="separator"]').exists()).toBe(false);
+        expect(readText(wrapper)).toBe('# Title\n');
+    });
+
+    it('puts a named bar between the text and the records, to give either more room', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+
+        expect(wrapper.find('[role="separator"]').attributes('aria-label')).toBe('Resize the text and the records');
+    });
+
+    it('keeps the last text on show while the next encoding is read', async () => {
+        const heldRead = holdRead();
+        const { wrapper } = mountDialog('auto', (optionId) => (optionId === 'auto' ? Promise.resolve(PREVIEWS.auto) : heldRead.promise));
+        await flushPromises();
+
+        await selectOption(wrapper, 'windows-1252');
+        expect(readText(wrapper)).toBe('Имя\n');
+
+        heldRead.finish(PREVIEWS['windows-1252']);
+        await flushPromises();
+        expect(readText(wrapper)).toBe('Èìÿ\n');
+    });
+
+    it('ignores a slow read that finishes after a later one', async () => {
+        const slowRead = holdRead();
+        const { wrapper } = mountDialog('auto', (optionId) => (optionId === 'windows-1252' ? slowRead.promise : Promise.resolve(PREVIEWS[optionId])));
+        await flushPromises();
+
+        await selectOption(wrapper, 'windows-1252');
+        await selectOption(wrapper, 'windows-1251');
+        slowRead.finish(PREVIEWS['windows-1252']);
+        await flushPromises();
+
+        expect(readText(wrapper)).toBe('Имя�\n');
+    });
+
+    it('says when an encoding could not be read, clears the text and will not use it', async () => {
+        const { wrapper } = mountDialog('auto', (optionId) => (optionId === 'windows-1252' ? Promise.reject(new Error('No decoder.')) : Promise.resolve(PREVIEWS[optionId])));
+        await flushPromises();
+
+        await selectOption(wrapper, 'windows-1252');
+
+        expect(readStatus(wrapper)).toBe('windows-1252 The text could not be read with this encoding.');
+        expect(readText(wrapper)).toBeUndefined();
+        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeDefined();
+
+        findOption(wrapper, 'windows-1252').element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+        expect(wrapper.emitted('choose')).toBeUndefined();
+
+        await selectOption(wrapper, 'windows-1251');
+        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeUndefined();
+    });
+
+    it('shows a sample of the text under each encoding asked to show one, read once each', async () => {
+        const { readPreview, wrapper } = mountDialog('auto', undefined, ['windows-1251', 'windows-1252']);
+        await flushPromises();
+
+        expect(readSample(wrapper, 'windows-1251')).toBe('Имя\u{FFFD}');
+        expect(readSample(wrapper, 'windows-1252')).toBe('Èìÿ');
+        expect(readSample(wrapper, 'Auto')).toBeUndefined();
+
+        await selectOption(wrapper, 'windows-1252'); // Already read for its sample, so it is not read again.
+        expect(readPreview.mock.calls.map(([optionId]) => optionId)).toEqual(['auto', 'windows-1251', 'windows-1252']);
+        expect(readText(wrapper)).toBe('Èìÿ\n');
+    });
+
+    it('takes the sample from around the first character that is not ASCII, on its own line and cut to fit', async () => {
+        const text = `id,name\n1,plain\n2,abcdefghij Zoë ${'x'.repeat(60)}\n3,Ünal\n`;
+        const { wrapper } = mountDialog('auto', () => Promise.resolve({ columnLabels: [], replacementCharacterCount: 0, rows: [], text }), ['windows-1252']);
+        await flushPromises();
+
+        const sample = readSample(wrapper, 'windows-1252');
+
+        expect(sample?.startsWith('hij Zoë x')).toBe(true); // The six characters before the 'ë' lead in.
+        expect(sample).toHaveLength(40);
+        expect(sample).not.toContain('\n');
+    });
+
+    it('shows no sample for text that is all ASCII, or for an encoding that could not be read', async () => {
+        const { wrapper } = mountDialog(
+            'auto',
+            (optionId) =>
+                optionId === 'windows-1252'
+                    ? Promise.reject(new Error('No decoder.'))
+                    : Promise.resolve({ columnLabels: [], replacementCharacterCount: 0, rows: [], text: 'a,b\n' }),
+            ['windows-1251', 'windows-1252']
+        );
+        await flushPromises();
+
+        expect(readSample(wrapper, 'windows-1251')).toBeUndefined();
+        expect(readSample(wrapper, 'windows-1252')).toBeUndefined();
+    });
+
+    it('keeps a sample out of what a screen reader hears as the option', async () => {
+        const { wrapper } = mountDialog('auto', undefined, ['windows-1252']);
+        await flushPromises();
+
+        expect(findOption(wrapper, 'windows-1252').find('[aria-hidden="true"]').text()).toBe('Èìÿ');
+    });
+
+    it('shows an encoding’s tag beside its name, such as the tool that reads it', async () => {
+        const options = OPTIONS.map((option) => (option.id === 'windows-1251' ? { ...option, tag: 'iconv' } : option));
+        const wrapper = mount(EncodingDialog, {
+            attachTo: document.body,
+            global: { stubs: { Table: true } },
+            props: { initialOptionId: 'auto', options, readPreview: (optionId: string) => Promise.resolve(PREVIEWS[optionId]) }
+        });
+        await flushPromises();
+
+        expect(findOption(wrapper, 'windows-1251').find('span > span + span').text()).toBe('iconv');
+        expect(findOption(wrapper, 'windows-1252').find('span > span + span').exists()).toBe(false);
+    });
+
+    it('hands back the selected encoding on "Use encoding", and on Enter in the list', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+        await selectOption(wrapper, 'windows-1251');
+
+        await findButton(wrapper, 'Use encoding').trigger('click');
+        findOption(wrapper, 'windows-1251').element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+
+        expect(wrapper.emitted('choose')).toEqual([['windows-1251'], ['windows-1251']]);
+    });
+
+    it('closes without choosing on Cancel', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+        await selectOption(wrapper, 'windows-1251');
+
+        await findButton(wrapper, 'Cancel').trigger('click');
+
+        expect(wrapper.emitted('close')).toHaveLength(1);
+        expect(wrapper.emitted('choose')).toBeUndefined();
+    });
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function mountDialog(
+    initialOptionId: string,
+    read: (optionId: string) => Promise<EncodingPreview> = (optionId) => Promise.resolve(PREVIEWS[optionId]),
+    sampledOptionIds: string[] = []
+): { readPreview: ReturnType<typeof vi.fn<(optionId: string) => Promise<EncodingPreview>>>; wrapper: VueWrapper } {
+    const readPreview = vi.fn(read);
+    const wrapper = mount(EncodingDialog, {
+        attachTo: document.body,
+        global: { stubs: { Table: true } },
+        props: { initialOptionId, options: OPTIONS, readPreview, sampledOptionIds }
+    }); // The table has its own tests, so only what it is handed is read.
+    return { readPreview, wrapper };
+}
+
+function holdRead(): HeldRead {
+    const heldRead: Partial<HeldRead> = {};
+    heldRead.promise = new Promise<EncodingPreview>((resolve) => {
+        heldRead.finish = resolve;
+    });
+    return heldRead as HeldRead;
+}
+
+function findOption(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
+    const option = wrapper.findAll('[role="option"]').find((candidate) => candidate.find('span > span').text() === label); // The label alone, without a mark beside it or a sample under it.
+    if (!option) throw new Error(`No '${label}' option.`);
+    return option;
+}
+
+// The sample under an option's label. Undefined when it shows none.
+function readSample(wrapper: VueWrapper, label: string): string | undefined {
+    const sample = findOption(wrapper, label).find('bdi');
+    return sample.exists() ? sample.text() : undefined;
+}
+
+function findButton(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
+    const button = wrapper.findAll('button').find((candidate) => candidate.text() === label);
+    if (!button) throw new Error(`No '${label}' button.`);
+    return button;
+}
+
+async function selectOption(wrapper: VueWrapper, label: string): Promise<void> {
+    await findOption(wrapper, label).trigger('click');
+    await flushPromises();
+}
+
+// The text handed to the viewer, which has its own tests.
+function readText(wrapper: VueWrapper): string | undefined {
+    return wrapper.findComponent(TextViewer).props('text');
+}
+
+function readTableLabels(wrapper: VueWrapper): unknown[] {
+    return readTableProperties(wrapper).columnDefinitions.map(({ header }) => header);
+}
+
+async function readTableRows(wrapper: VueWrapper): Promise<unknown[]> {
+    const { dataSource } = readTableProperties(wrapper);
+    const { rows } = await dataSource.getRows(0, dataSource.rowCount);
+    return rows;
+}
+
+// Found by name, because the table is a generic component, whose props the test utilities cannot type.
+function readTableProperties(wrapper: VueWrapper): TableProperties {
+    return wrapper.findComponent({ name: 'Table' }).props() as TableProperties;
+}
+
+// The line above the text: the encoding, then how cleanly it read.
+function readStatus(wrapper: VueWrapper): string {
+    return wrapper.find('[aria-live="polite"]').text().replaceAll(/\s+/gu, ' ');
+}

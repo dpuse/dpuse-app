@@ -69,9 +69,11 @@ export function readContextDiagramFocus(parameters: Record<string, unknown>): Co
     return { areaId: readPathPart(areaId), modelId: readPathPart(modelId), entityId: readPathPart(entityId), eventId: readPathPart(eventId) };
 }
 
-// The diagram at a level, with an event query selected under its event when one is given.
+// The diagram at a level, with an event query selected under its event when one is given. A part of the path with no
+// value is null, which is how the router is told to leave an optional part out.
 export function constructContextDiagramRoute({ areaId, modelId, entityId, eventId }: ContextDiagramFocus, query: LocationQuery, eventQueryId?: string): RouteLocationRaw {
-    return { name: 'eventQueryDiagram', params: { areaId, modelId, entityId, eventId, eventQueryId }, query };
+    const parameters = { areaId: areaId ?? null, modelId: modelId ?? null, entityId: entityId ?? null, eventId: eventId ?? null, eventQueryId: eventQueryId ?? null };
+    return { name: 'eventQueryDiagram', params: parameters, query };
 }
 
 // The context, then the area, model, entity and event drilled down to. Each crumb above the level shown goes back up to

@@ -25,7 +25,7 @@ export function useSetupRoute(): SetupRoute {
     const routeName = computed(() => route.name);
 
     function setRouteId(id?: string): void {
-        void ignoreReportedNavigationFailure(router.replace({ name: route.name ?? undefined, params: { id }, query: route.query }));
+        void ignoreReportedNavigationFailure(router.replace({ name: route.name ?? undefined, params: { id: id ?? null }, query: route.query }));
     }
 
     return { routeId, routeName, setRouteId };

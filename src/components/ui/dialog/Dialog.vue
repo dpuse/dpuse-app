@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { useTemplateRef } from 'vue';
+import { type Component, useTemplateRef } from 'vue';
 
 // ── Static Components
 import CloseButton from '@/components/ui/action/CloseButton.vue';
@@ -20,12 +20,13 @@ import DialogHeader from '@/components/ui/dialog/DialogHeader.vue';
 //
 // URL-driven dialogs are mounted only while open and pass a literal true for 'isOpen'.
 const {
+    icon,
     isOpen,
     maxWidth = '48rem',
     minHeight,
     sizing = 'full',
     title
-} = defineProps<{ isOpen: boolean; maxWidth?: string; minHeight?: string; sizing?: 'full' | 'reserved'; title?: string }>();
+} = defineProps<{ icon?: Component; isOpen: boolean; maxWidth?: string; minHeight?: string; sizing?: 'full' | 'reserved'; title?: string }>(); // 'icon' is drawn before the title.
 const emit = defineEmits<{ close: [] }>();
 defineSlots<{ default: () => unknown }>();
 
@@ -65,7 +66,7 @@ function handleRequestClose(): void {
         :style="{ 'container-type': 'inline-size', '--dialog-modal-max-width': maxWidth, '--dialog-modal-min-height': minHeight ?? '0px' }"
         @close="handleClose"
     >
-        <DialogHeader v-if="title" class="flex-none" :title="title" />
+        <DialogHeader v-if="title" class="flex-none" :icon="icon" :title="title" />
 
         <slot />
 

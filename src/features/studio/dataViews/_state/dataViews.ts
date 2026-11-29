@@ -154,14 +154,18 @@ export function isDataViewUntitled(label: string): boolean {
 
 // The diagram or the list, with the data view selected, or else the diagram at the level given. The diagram's path
 // names the data view's connector and connection before the data view. A data view whose connection has gone has
-// neither, so it is selected in the list instead, where its panel says the connection has gone.
+// neither, so it is selected in the list instead, where its panel says the connection has gone. A part of the path with
+// no value is null, which is how the router is told to leave an optional part out.
 export function constructDataViewsViewRoute(
     viewId: DataViewsViewId,
     query: LocationQuery,
     { dataView, focus = {} }: { dataView?: Pick<DataViewConfig, 'connectionId' | 'id'>; focus?: DataViewDiagramFocus } = {}
 ): RouteLocationNamedRaw {
-    if (viewId === 'list') return { name: 'dataViewList', params: { dataViewId: dataView?.id }, query };
-    if (dataView == null) return { name: 'dataViewDiagram', params: { connectorId: focus.connectorId, connectionId: focus.connectorId == null ? undefined : focus.connectionId }, query };
+    if (viewId === 'list') return { name: 'dataViewList', params: { dataViewId: dataView?.id ?? null }, query };
+    if (dataView == null) {
+        const connectionId = focus.connectorId == null ? null : (focus.connectionId ?? null);
+        return { name: 'dataViewDiagram', params: { connectorId: focus.connectorId ?? null, connectionId }, query };
+    }
 
     const connectorId = findConnectionLocalisedConfig(dataView.connectionId)?.connectorConfig.id;
     return connectorId == null

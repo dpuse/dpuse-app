@@ -152,6 +152,21 @@ describe('DataViewDocument', () => {
         expect(candidatesValue?.text()).toContain("† Can't be decoded");
     });
 
+    it('says an encoding the browser does not decode is the highest that can be decoded, when one above it cannot be', () => {
+        const wrapper = mountDocument({
+            properties: {
+                detectedReadingConfig: { encodingConfidenceLevel: 0.3, encodingSourceId: 'detection' },
+                encodingCandidates: [
+                    { confidenceLevel: 0.31, id: 'cp500' as const },
+                    { confidenceLevel: 0.3, id: 'cp850' as const }
+                ],
+                itemReading: buildItemReading({ encodingId: 'cp850' })
+            }
+        });
+
+        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'cp850 (30% confidence, highest that can be decoded)']);
+    });
+
     it('says a table’s file type does not apply, muted, and that reading does not apply', () => {
         const wrapper = mountDocument({ properties: { dataViewConnection: buildDataViewConnection({ itemTypeId: 'table', itemTypeLabel: 'Table' }) } });
 

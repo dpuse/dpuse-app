@@ -41,7 +41,7 @@ const viewItems = computed((): TaskLayoutView[] => {
             ? { name: 'eventQueryDiagram', query: route.query }
             : constructContextDiagramRoute(resolveEventQueryDiagramFocus({}, selectedEventQueryConfig.value), route.query, eventQueryId);
     return [
-        { id: 'eventQueryList', icon: LayoutGridIcon, label: t(TEXT, 'list.label'), to: { name: 'eventQueryList', params: { eventQueryId }, query: route.query } },
+        { id: 'eventQueryList', icon: LayoutGridIcon, label: t(TEXT, 'list.label'), to: { name: 'eventQueryList', params: { eventQueryId: eventQueryId ?? null }, query: route.query } },
         { id: 'eventQueryDiagram', icon: GraphStarIcon, label: t(TEXT, 'diagram.label'), to: diagramRoute }
     ];
 });
@@ -75,7 +75,7 @@ const viewIsLoading = computed(() => navigationPendingDepth.value === 1);
 // shows nothing selected. The first store chosen after the session check is not a move.
 watch(workspaceStoreId, (_newWorkspaceStoreId, oldWorkspaceStoreId) => {
     if (oldWorkspaceStoreId == null || route.name !== 'eventQueryList' || route.params.eventQueryId === '') return;
-    void ignoreReportedNavigationFailure(router.replace({ name: 'eventQueryList', params: { eventQueryId: undefined }, query: route.query }));
+    void ignoreReportedNavigationFailure(router.replace({ name: 'eventQueryList', params: { eventQueryId: null }, query: route.query }));
 });
 </script>
 

@@ -237,6 +237,17 @@ close path) and none of the look.
 Floating notices sit above the bottom row of controls (the session button and the pill actions), never over it:
 `bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.75rem)]`.
 
+### Separator lines
+
+- **Edge to edge.** A line between two regions (a header, body or footer, or panes side by side) touches both edges of
+  its container, in a dialog as in the app.
+- **One line per boundary.** A header draws the line under it and a footer the line above it. A body never draws a line
+  on its outer edge, because a second line beside the header's or footer's reads as a double border.
+- **Padding belongs to the content.** Prose and forms take the 16px padding. A list, viewer, table or diagram sits
+  flush against the lines around it.
+- **Inset lines only inside a region**, such as between the rows of one list. Never between regions. A line inside a
+  list takes the same 8px inset as the rows' fill, so the line and a selected or hovered row share their edges.
+
 ### Saving
 
 A config in the workspace store changes only when the user clicks Save. It is the user's own work and may sync to the

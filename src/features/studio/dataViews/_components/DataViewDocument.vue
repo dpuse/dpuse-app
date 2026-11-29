@@ -64,7 +64,7 @@ interface DetailSection {
 const COLLAPSED_COLUMN_COUNT = 10;
 const FOOTNOTE_MARK = '†'; // Marks an entry its fact's footnote explains.
 const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser or iconv-lite can decode. // Columns the table shows until the user asks for the rest.
-const NON_BROWSER_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ textDecoderId }) => textDecoderId == null).map(({ id }) => id)); // Detection passes these over, though iconv-lite decodes most of them when chosen.
+const NON_BROWSER_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ textDecoderId }) => textDecoderId == null).map(({ id }) => id)); // Detection passes over those nothing decodes, and those only iconv-lite decodes when it is under 10% sure of them.
 const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that only name a container, e.g. a legacy Office file, so the item's own extension names it better.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
@@ -272,11 +272,15 @@ function constructEncodingText(reading: SavedItemReading): string | undefined {
             : t(TEXT, 'encodingSource.choice.text');
     if (sourceText == null) return encoding;
     const isBetterSkipped = chosenEncodingId == null && detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterNonBrowserCandidate(encoding);
-    return t(TEXT, isBetterSkipped ? 'detail.encoding.highestDecodable.text' : 'detail.sourced.text', { source: sourceText, value: encoding });
+    if (!isBetterSkipped) return t(TEXT, 'detail.sourced.text', { source: sourceText, value: encoding });
+    // An encoding only iconv-lite decodes was not decoded by the browser, so the wording must not say it was.
+    const textKey = NON_BROWSER_ENCODING_IDS.has(encoding) ? 'detail.encoding.highestDecodable.text' : 'detail.encoding.highestBrowserDecodable.text';
+    return t(TEXT, textKey, { source: sourceText, value: encoding });
 }
 
-// Whether detection ranked an encoding the browser cannot decode above the one used. Detection only picks the browser's
-// encodings, so a less likely one was used.
+// Whether detection ranked an encoding the browser cannot decode above the one used, so a less likely one was used.
+// Detection passes over an encoding nothing decodes, and one only iconv-lite decodes when it is under 10% sure of it.
+// Every encoding ranked above the one used is one of those.
 function hasBetterNonBrowserCandidate(encoding: string): boolean {
     const candidates = encodingCandidates ?? [];
     const usedIndex = candidates.findIndex(({ id }) => id === encoding);

@@ -30,6 +30,8 @@
         "decimalSeparator.comma.label": { "en": "Decimal comma", "es": "Coma decimal" },
         "decimalSeparator.point.label": { "en": "Decimal point", "es": "Punto decimal" },
         "detail.title": { "en": "Summary", "es": "Resumen" },
+        "encoding.compare.label": { "en": "Compare encodings…", "es": "Comparar codificaciones…" },
+        "encoding.iconv.label": { "en": "iconv", "es": "iconv" },
         "encoding.label": { "en": "Encoding", "es": "Codificación" },
         "encoding.undecodable.label": { "en": "{encoding} (can't be decoded)", "es": "{encoding} (no se puede decodificar)" },
         "encodingCandidate.label": { "en": "{encoding} ({confidence})", "es": "{encoding} ({confidence})" },

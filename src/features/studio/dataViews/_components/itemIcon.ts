@@ -37,8 +37,9 @@ export function resolveItemIcon(
     if ([icon, iconDark].some((svg) => svg != null && svg !== '')) return { configIcon: { icon, iconDark } };
     if (itemTypeId === 'file' && dataFormatId != null && dataFormatId !== 'unknown') return { configIcon: DATA_FORMAT_ICON_CONFIGS[dataFormatId] };
 
-    // A table or API endpoint has no format icon, so its kind's icon takes the DPUse green and stroke weight the
-    // delimited-text format icon uses. A file still to be previewed stays grey until its format icon replaces it.
+    // A table or API endpoint has no format icon, so its kind's icon takes the neutral grey and stroke weight the
+    // delimited-text format icon uses. A file still to be previewed keeps the text colour until its format icon
+    // replaces it.
     const typeIcon = itemTypeId ? ITEM_TYPE_ICONS[itemTypeId] : SheetIcon;
-    return itemTypeId === 'file' ? { icon: typeIcon, iconStrokeWidth: 1.5 } : { icon: typeIcon, iconClass: 'text-[#488f86]', iconStrokeWidth: 1.75 };
+    return itemTypeId === 'file' ? { icon: typeIcon, iconStrokeWidth: 1.5 } : { icon: typeIcon, iconClass: 'text-[#52525b] dark:text-[#a1a1aa]', iconStrokeWidth: 1.75 };
 }

@@ -306,7 +306,7 @@ describe('data view diagram', () => {
             expect(readPeopleIcon()).toContain('stroke="#5686d6"');
 
             await wrapper.setProps({ dataViewLocalisedConfigs: [{ id: 'b', label: 'People', connectionId: 'local', connectionNodeConfig: { label: 'People' } }] });
-            expect(readPeopleIcon()).toContain('stroke="#488f86"');
+            expect(readPeopleIcon()).toContain('stroke="#52525b"');
             expect(readPeopleIcon()).toContain('<rect width="18" height="18"');
         });
     });

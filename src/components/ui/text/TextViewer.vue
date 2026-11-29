@@ -93,7 +93,7 @@ defineExpose({ scrollToLine });
                 <span
                     ref="lineNumbers"
                     aria-hidden="true"
-                    class="sticky left-0 box-content flex-none border-r border-separator bg-surface pr-2 pl-0.5 text-right text-subtle select-none"
+                    class="sticky left-0 box-content flex-none border-r border-separator bg-surface px-2 text-right text-subtle select-none"
                     :class="lineItem.highlightClasses?.number"
                     :style="{ width: lineNumberWidth }"
                     >{{ lineItem.lineNumber }}</span

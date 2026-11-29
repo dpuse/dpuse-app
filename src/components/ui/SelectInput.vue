@@ -3,6 +3,9 @@
 import { ChevronDownIcon } from '@lucide/vue';
 import { computed, useId } from 'vue';
 
+// ── Local Framework
+import { groupSelectOptions } from './selectInput';
+
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface SelectOption {
@@ -12,12 +15,7 @@ export interface SelectOption {
     id: string;
     isDisabled?: boolean;
     label: string;
-}
-
-interface SelectOptionGroup {
-    id: string;
-    label: string | undefined;
-    options: SelectOption[];
+    tag?: string; // A short note at the right end of the option in the open list, e.g. the tool that reads it. A browser that draws its own list shows it after the label.
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -62,16 +60,7 @@ const selectedOptionId = defineModel<string>({ default: '' });
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Options next to each other with the same group label form one group. An option without one stands alone.
-const optionGroups = computed(() => {
-    const groups: SelectOptionGroup[] = [];
-    for (const option of options) {
-        const lastGroup = groups.at(-1);
-        if (option.groupLabel != null && lastGroup?.label === option.groupLabel) lastGroup.options.push(option);
-        else groups.push({ id: `${String(groups.length)}-${option.id}`, label: option.groupLabel, options: [option] });
-    }
-    return groups;
-});
+const optionGroups = computed(() => groupSelectOptions(options));
 
 const selectedOption = computed(() => options.find((option) => option.id === selectedOptionId.value));
 const selectedOptionLabel = computed(() => selectedOption.value?.closedLabel ?? selectedOption.value?.label ?? '');
@@ -111,12 +100,19 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
             >
                 <template v-for="optionGroup in optionGroups" :key="optionGroup.id">
                     <optgroup v-if="optionGroup.label" :label="optionGroup.label">
+                        <!-- Group Label ─ A browser that draws the styled list shows this in place of the 'label'
+                             attribute, so it can be given the group label's look. Any other browser shows the attribute. -->
+                        <legend>{{ optionGroup.label }}</legend>
                         <option v-for="option in optionGroup.options" :key="option.id" :disabled="option.isDisabled" :value="option.id">
                             <slot name="option-icon" :option="option" />{{ option.label }}
+                            <span v-if="option.tag" class="ml-auto pl-4 text-xs text-muted">{{ option.tag }}</span>
                         </option>
                     </optgroup>
                     <template v-for="option in optionGroup.options" v-else :key="option.id">
-                        <option :disabled="option.isDisabled" :value="option.id"><slot name="option-icon" :option="option" />{{ option.label }}</option>
+                        <option :disabled="option.isDisabled" :value="option.id">
+                            <slot name="option-icon" :option="option" />{{ option.label }}
+                            <span v-if="option.tag" class="ml-auto pl-4 text-xs text-muted">{{ option.tag }}</span>
+                        </option>
                         <hr v-if="option.hasSeparatorAfter" />
                     </template>
                 </template>

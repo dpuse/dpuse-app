@@ -488,7 +488,12 @@ describe('data views', () => {
             expect(constructDataViewsViewRoute('diagram', QUERY, { dataView: SALES })).toStrictEqual({ name: 'dataViewList', params: { dataViewId: 'a' }, query: QUERY });
         });
 
-        it('opens the diagram at the level given, and leaves out a connection given without its connector', () => {
+        // The router warns when an optional part of the path is removed with undefined, so a part with no value is null.
+        it('opens the list with no data view selected, as null', () => {
+            expect(constructDataViewsViewRoute('list', QUERY)).toStrictEqual({ name: 'dataViewList', params: { dataViewId: null }, query: QUERY });
+        });
+
+        it('opens the diagram at the level given, and leaves out, as null, a connection given without its connector', () => {
             expect(constructDataViewsViewRoute('diagram', QUERY, { focus: { connectorId: 'dropbox', connectionId: 'work' } })).toStrictEqual({
                 name: 'dataViewDiagram',
                 params: { connectorId: 'dropbox', connectionId: 'work' },
@@ -496,7 +501,7 @@ describe('data views', () => {
             });
             expect(constructDataViewsViewRoute('diagram', QUERY, { focus: { connectionId: 'work' } })).toStrictEqual({
                 name: 'dataViewDiagram',
-                params: { connectorId: undefined, connectionId: undefined },
+                params: { connectorId: null, connectionId: null },
                 query: QUERY
             });
         });

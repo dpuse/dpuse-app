@@ -29,6 +29,7 @@ export async function executePreviewConnectorItem(arguments_: unknown): Promise<
     try {
         const engine = await establishEngineWorker();
         const options: PreviewObjectOptions = {
+            canReuseBytes: false,
             chunkSize: undefined,
             dataFormatId: undefined,
             encodingId: undefined,

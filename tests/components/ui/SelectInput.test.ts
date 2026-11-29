@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 // ── Local Framework
+import { groupSelectOptions } from '@/components/ui/selectInput';
 import SelectInput from '@/components/ui/SelectInput.vue';
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -45,6 +46,58 @@ describe('SelectInput', () => {
 
         expect(options.map((option) => option.find('img').attributes('data-option-id'))).toEqual(['a', 'b']);
         expect(options.map((option) => option.text())).toEqual(['A', 'B']);
+    });
+
+    it('shows an option’s tag after its label, at the right end of the option', () => {
+        const wrapper = mount(SelectInput, {
+            props: {
+                label: 'Encoding',
+                modelValue: 'a',
+                options: [
+                    { id: 'a', label: 'utf-8' },
+                    { id: 'b', label: 'cp850', tag: 'iconv' }
+                ]
+            }
+        });
+        const options = wrapper.findAll('option');
+
+        expect(options[0]?.find('span').exists()).toBe(false);
+        expect(options[1]?.find('span').text()).toBe('iconv');
+        expect(options[1]?.find('span').classes()).toContain('ml-auto');
+        expect(options[1]?.text().replaceAll(/\s+/gu, ' ')).toBe('cp850 iconv'); // What a browser that draws its own list shows.
+    });
+});
+
+// Grouping is in 'selectInput.ts', shared with 'OptionList'. Its tests are here because a test file named for it would
+// be this file on a file system that ignores case.
+describe('groupSelectOptions', () => {
+    it('puts options next to each other with the same group label in one group', () => {
+        const groups = groupSelectOptions([
+            { groupLabel: 'Western', id: 'a' },
+            { groupLabel: 'Western', id: 'b' },
+            { groupLabel: 'Cyrillic', id: 'c' }
+        ]);
+
+        expect(groups.map(({ label, options }) => [label, options.map(({ id }) => id)])).toEqual([
+            ['Western', ['a', 'b']],
+            ['Cyrillic', ['c']]
+        ]);
+    });
+
+    it('leaves each option without a group label on its own', () => {
+        const groups = groupSelectOptions([{ id: 'a' }, { id: 'b' }]);
+
+        expect(groups.map(({ label, options }) => [label, options.map(({ id }) => id)])).toEqual([
+            [undefined, ['a']],
+            [undefined, ['b']]
+        ]);
+    });
+
+    it('starts a new group when the same label comes back after another', () => {
+        const groups = groupSelectOptions([{ groupLabel: 'Western', id: 'a' }, { id: 'b' }, { groupLabel: 'Western', id: 'c' }]);
+
+        expect(groups).toHaveLength(3);
+        expect(new Set(groups.map(({ id }) => id)).size).toBe(3); // Each group's id is its own, for use as a key.
     });
 });
 

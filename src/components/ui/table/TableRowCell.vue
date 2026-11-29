@@ -15,7 +15,7 @@ defineSlots<{
         <template v-else>
             <slot name="icon" />
             <slot name="value">
-                <span class="truncate text-sm text-emphasis dark:text-zinc-300">{{ value ?? '' }}</span>
+                <span class="truncate text-sm text-content">{{ value ?? '' }}</span>
             </slot>
         </template>
     </div>

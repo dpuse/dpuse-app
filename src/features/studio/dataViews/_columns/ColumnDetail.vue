@@ -358,14 +358,16 @@ const frequencyRows = computed((): CountBarRow[] => {
     const numberFormat = new Intl.NumberFormat(localeId.value);
     const otherCount = (columnConfig.value?.validValueCount ?? 0) - mostFrequentRows.map((row): number => row.count).reduce((total, count) => total + count, 0);
     const otherDistinctCount = (validDistinctValueCount.value ?? 0) - mostFrequentRows.length;
-    const label = t(TEXT, countsAreEstimated.value ? 'otherValues.estimated.text' : 'otherValues.text', { count: numberFormat.format(otherDistinctCount) });
+    const label = constructOtherValuesLabel(otherDistinctCount, mostFrequentRows.length > 0, countsAreEstimated.value);
     return [...mostFrequentRows, { barPercent: undefined, count: otherCount, countText: numberFormat.format(otherCount), key: 'other', label }];
 });
 const uniformCountText = computed(() => {
     if (countsAreEstimated.value) return; // An estimated count cannot show that every value appears as often.
     const distinctCount = validDistinctValueCount.value;
     const listedRows = validChartRows.value.filter((row) => row.barPercent != null);
-    const count = listedRows[0]?.count;
+    // Values too long to list leave no row to read a count from. They are still each seen once when the engine counted
+    // as many seen once as there are distinct values.
+    const count = listedRows[0]?.count ?? (columnConfig.value?.validSingleValueCount === distinctCount ? 1 : undefined);
     const isUniform = count != null && distinctCount != null && distinctCount > 1 && listedRows.every((row) => row.count === count);
     if (!isUniform || (columnConfig.value?.validValueCount ?? 0) !== distinctCount * count) return;
     const numberFormat = new Intl.NumberFormat(localeId.value);
@@ -601,9 +603,18 @@ function constructValueChartRows(
         count: otherCount,
         countText: numberFormat.format(otherCount),
         key: 'other',
-        label: t(TEXT, isEstimated ? 'otherValues.estimated.text' : 'otherValues.text', { count: numberFormat.format(otherDistinctCount) })
+        label: constructOtherValuesLabel(otherDistinctCount, listedRows.length > 0, isEstimated)
     };
     return [...frequentRows.map((row) => constructBarRow(row)), otherRow, ...leastRows.map((row) => constructBarRow(row))];
+}
+
+// The label of the line that sums the values not listed. With no values listed, as when every value is too long to
+// list, the line sums them all, so it does not call them 'other'.
+function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: boolean, isEstimated: boolean): string {
+    const values = { count: new Intl.NumberFormat(localeId.value).format(otherDistinctCount) };
+    if (hasListedRows) return t(TEXT, isEstimated ? 'otherValues.estimated.text' : 'otherValues.text', values);
+    if (isEstimated) return t(TEXT, 'valueCount.estimated.text', values);
+    return t(TEXT, otherDistinctCount === 1 ? 'valueCount.one.text' : 'valueCount.other.text', values);
 }
 </script>
 

@@ -292,7 +292,7 @@ async function handleDeleteEventQuery(eventQueryLocalisedConfig: LocalisedConfig
 // none the diagram stays at the level it shows.
 function updateEventQueryIdParameter(eventQueryId?: string): void {
     if (currentViewId.value === 'list') {
-        void ignoreReportedNavigationFailure(router.replace({ name: 'eventQueryList', params: { eventQueryId }, query: route.query }));
+        void ignoreReportedNavigationFailure(router.replace({ name: 'eventQueryList', params: { eventQueryId: eventQueryId ?? null }, query: route.query }));
         return;
     }
     const eventQuery = eventQueryLocalisedConfigs.value.find((config) => config.id === eventQueryId);

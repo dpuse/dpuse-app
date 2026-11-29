@@ -72,4 +72,13 @@ describe('constructContextDiagramRoute', () => {
 
         expect(constructContextDiagramRoute(focus, QUERY, 'a')).toStrictEqual({ name: 'eventQueryDiagram', params: { ...focus, eventQueryId: 'a' }, query: QUERY });
     });
+
+    // The router warns when an optional part of the path is removed with undefined.
+    it('leaves out, as null, every part of the path that has no value', () => {
+        expect(constructContextDiagramRoute({ areaId: 'hr' }, QUERY)).toStrictEqual({
+            name: 'eventQueryDiagram',
+            params: { areaId: 'hr', modelId: null, entityId: null, eventId: null, eventQueryId: null },
+            query: QUERY
+        });
+    });
 });

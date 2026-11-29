@@ -222,8 +222,8 @@ function redirectToDataViewsView(to: RouteLocation): RouteLocationRaw {
     const { dvConnection, dvConnector, dvView } = to.query;
     const query = removeOldDataViewsQuery(to.query);
     if (dvView !== 'diagram' && typeof dvConnector !== 'string') return { name: 'dataViewList', query };
-    const connectorId = typeof dvConnector === 'string' ? dvConnector : undefined;
-    const connectionId = connectorId != null && typeof dvConnection === 'string' ? dvConnection : undefined;
+    const connectorId = typeof dvConnector === 'string' ? dvConnector : null; // Null leaves an optional part out of the path.
+    const connectionId = connectorId != null && typeof dvConnection === 'string' ? dvConnection : null;
     return { name: 'dataViewDiagram', params: { connectorId, connectionId }, query };
 }
 

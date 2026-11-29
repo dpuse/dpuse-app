@@ -344,12 +344,16 @@
         cursor: not-allowed;
     }
 }
+/* Darker than the items and underlined, because the items are not indented under it and the label must still stand
+   apart from them. The same look as a group label in 'OptionList'. */
 @utility menu-group-label {
-    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-separator);
+    color: var(--color-emphasis);
     font-size: var(--text-xs);
-    font-weight: 500;
+    font-weight: 600;
     line-height: var(--text-xs--line-height);
-    padding: --spacing(1) --spacing(2) --spacing(0.5);
+    margin-bottom: --spacing(1);
+    padding: --spacing(2) --spacing(2) --spacing(1);
 }
 @utility menu-separator {
     border-color: var(--color-separator);
@@ -403,9 +407,10 @@
         max-block-size: min(24rem, calc(100% - --spacing(2) - env(safe-area-inset-top)));
         position-area: block-start span-inline-end; /* eslint-disable-line css/no-invalid-at-rules -- The lint's at-rule data predates 'position-area' in '@position-try'. */
     }
-    .select-picker optgroup {
+    /* The label is a '<legend>', which a 'base-select' list draws in place of the 'label' attribute, so it can be styled
+       by itself. The group around it only keeps the label's colour and size from reaching nothing else. */
+    .select-picker optgroup > legend {
         @apply menu-group-label;
-        padding-inline: 0;
     }
     .select-picker option {
         @apply menu-item;

@@ -132,6 +132,7 @@
         "valueCount.distinct.estimated.text": { "en": "{count} values, about {distinctCount} distinct", "es": "{count} valores, unos {distinctCount} distintos" },
         "valueCount.distinct.one.text": { "en": "1 value, 1 distinct", "es": "1 valor, 1 distinto" },
         "valueCount.distinct.other.text": { "en": "{count} values, {distinctCount} distinct", "es": "{count} valores, {distinctCount} distintos" },
+        "valueCount.estimated.text": { "en": "About {count} values", "es": "Unos {count} valores" },
         "valueCount.one.text": { "en": "1 value", "es": "1 valor" },
         "valueCount.other.text": { "en": "{count} values", "es": "{count} valores" },
         "wholeDigits.one.text": { "en": "1 whole digit", "es": "1 dígito entero" },
