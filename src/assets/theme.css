@@ -59,7 +59,7 @@
 @theme inline {
     --color-backdrop: var(--backdrop); /* Sidebar (secondary) background */
     --color-surface: var(--surface); /* Content (primary) background */
-    --color-surface-muted: var(--surface-muted); /* The one light grey for what is set apart: column headers and empty cells */
+    --color-surface-muted: var(--surface-muted); /* The one light grey for what is set apart: column headers, a preview's head and empty cells */
     --color-tab-bar: var(--tab-bar); /* Row behind a table's column tabs */
     --color-card: var(--card); /* ConfigCard background */
     --color-card-hover: var(--card-hover); /* ConfigCard background (hover) */
@@ -224,7 +224,9 @@
     --selected: var(--selected-tint, color-mix(in srgb, black 6%, transparent));
     --selected-hover: var(--selected-hover-tint, color-mix(in srgb, black 9%, transparent));
     --hover-row: color-mix(in srgb, black 3%, transparent); /* A light grey for rail options and list rows, so a hovered row never looks like the tinted selection. */
-    --option-mark: var(--option-color, var(--content)); /* Marks where the user is at full strength, as the selected tint does faintly: the studio option's colour, or the text colour where it has none. Follows dark mode through '--content'. */
+    /* Marks where the user is at full strength, as the selected tint does faintly: the studio option's colour, or the
+       text colour where it has none. Follows dark mode through '--content'. */
+    --option-mark: var(--option-color, var(--content));
     --selected-border: var(--selected-border-tint, var(--color-zinc-300)); /* Edge of a selected card, in its fill's colour. */
     /* The floating pill takes the studio option's colour too, so a page's main action matches its selections: the
        selected tints made solid over the surface, because a pill floats over content. Its text is the option's colour

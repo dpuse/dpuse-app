@@ -1,6 +1,7 @@
 // ── External Dependencies & Registrations
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { type Ref, ref } from 'vue';
 
 // ── Local Framework
 import EncodingDialog from '@/features/studio/dataViews/selectItem/EncodingDialog.vue';
@@ -8,6 +9,7 @@ import type { EncodingPreview } from '@/features/studio/dataViews/selectItem/Enc
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import Table from '@/components/ui/table/Table.vue';
 import TextViewer from '@/components/ui/text/TextViewer.vue';
+import { viewportIsWide } from '@/state/device';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -23,6 +25,15 @@ interface TableProperties {
     dataSource: { getRows: (start: number, end: number) => Promise<{ rows: unknown[] }>; rowCount: number };
 }
 
+// ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Every media query reads false in tests, so the viewport width is a ref each test can set.
+vi.mock('@/state/device', async (importOriginal) => ({
+    // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Vitest's documented pattern for typing 'importOriginal'.
+    ...(await importOriginal<typeof import('@/state/device')>()),
+    viewportIsWide: ref(true)
+}));
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const OPTIONS: SelectOption[] = [
@@ -37,9 +48,17 @@ const PREVIEWS: Record<string, EncodingPreview> = {
     'windows-1252': { columnLabels: ['Èìÿ'], replacementCharacterCount: 3, rows: [{ 0: 'Àííà' }], text: 'Èìÿ\n' }
 };
 
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const viewportIsWideMock = viewportIsWide as unknown as Ref<boolean>; // Writable, because the mock replaces it with a plain ref.
+
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('EncodingDialog', () => {
+    beforeEach(() => {
+        viewportIsWideMock.value = true;
+    });
+
     it('opens on the encoding in use and shows the text as it reads it', async () => {
         const { readPreview, wrapper } = mountDialog('windows-1252');
         await flushPromises();
@@ -74,6 +93,16 @@ describe('EncodingDialog', () => {
 
         expect(readTableLabels(wrapper)).toEqual(['Èìÿ']);
         expect(await readTableRows(wrapper)).toEqual([{ 0: 'Àííà' }]);
+    });
+
+    it('shows the text alone on a narrow screen, where a table would get a few narrow columns', async () => {
+        viewportIsWideMock.value = false;
+        const { wrapper } = mountDialog('auto', () => Promise.resolve({ columnLabels: ['Name'], replacementCharacterCount: 0, rows: [{ 0: 'Zoë' }], text: 'Name\nZoë\n' }));
+        await flushPromises();
+
+        expect(wrapper.findComponent(Table).exists()).toBe(false);
+        expect(wrapper.find('[role="separator"]').exists()).toBe(false);
+        expect(readText(wrapper)).toBe('Name\nZoë\n');
     });
 
     it('shows the text alone for an item that is not a table', async () => {

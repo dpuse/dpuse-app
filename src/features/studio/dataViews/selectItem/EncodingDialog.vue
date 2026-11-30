@@ -14,6 +14,7 @@ import type { DataSource } from '@/composables/useDataWindow';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import type { TableFeatureSet } from '@/components/ui/table/tableFeatures.ts';
 import { TEXT } from './EncodingDialog_.json';
+import { viewportIsWide } from '@/state/device';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
@@ -225,11 +226,12 @@ function segmentCharacters(text: string): string[] {
          and the text and the table have the most room. -->
     <Dialog :icon="ArrowUpDownIcon" is-open max-width="calc(100vw - 3rem)" sizing="full" :title="t(TEXT, 'compare.title')" @close="handleClose">
         <!-- Body ─ The encodings beside the text from 'md' up, and above it on a narrow screen, where the list takes at
-             most two fifths of the height so the text is always in view. -->
+             most three fifths of the height so the text is always in view. A narrow screen has no table, which leaves
+             the list more room. -->
         <div class="flex min-h-0 flex-1 flex-col md:flex-row">
             <OptionList
                 v-model="selectedOptionId"
-                class="max-h-2/5 flex-none border-b border-separator md:max-h-none md:w-80 md:border-r md:border-b-0"
+                class="max-h-3/5 flex-none border-b border-separator md:max-h-none md:w-80 md:border-r md:border-b-0"
                 :label="t(TEXT, 'encodings.aria')"
                 :options="options"
                 @confirm="handleChoose"
@@ -252,22 +254,26 @@ function segmentCharacters(text: string): string[] {
             </OptionList>
 
             <!-- Preview ─ Names the encoding and how cleanly it read, and is read out as the selection moves. The space
-                 between the two parts is for screen readers, which would otherwise run them together. -->
+                 between the two parts is for screen readers, which would otherwise run them together. The head is light
+                 grey, as a table's column headers are, so it reads as the start of the preview rather than one more row
+                 of the list above it on a narrow screen. -->
             <section :aria-label="t(TEXT, 'preview.aria')" class="flex min-h-0 min-w-0 flex-1 flex-col">
-                <p aria-live="polite" class="flex flex-none flex-wrap items-baseline gap-x-3 border-b border-separator px-4 py-2 text-sm">
+                <p aria-live="polite" class="flex flex-none flex-wrap items-baseline gap-x-3 border-b border-separator bg-surface-muted px-4 py-2 text-sm">
                     <span class="text-emphasis">{{ selectedOptionLabel }}</span>
                     {{ ' ' }}
                     <span :class="previewHasWarning ? 'text-warning-text' : 'text-muted'">{{ previewStatusText }}</span>
                 </p>
-                <!-- Text over Table ─ Half the height each to start with, and the bar between them is dragged, or moved with
-                     the arrow keys, to give either more room. Each keeps at least a fifth of the height. An item that is
-                     not a table shows its text alone, with no bar. The panels have an id and an order because the table's
-                     comes and goes, and Reka UI needs both to place it. -->
+                <!-- Text over Table ─ Half the height each to start with, and the bar between them is dragged, or moved
+                     with the arrow keys, to give either more room. Each keeps at least a fifth of the height. An item
+                     that is not a table shows its text alone, with no bar, and so does a narrow screen, where a table
+                     would get a few narrow columns. A wrong encoding shows in the text itself, so the text alone is
+                     enough to choose. The panels have an id and an order because the table's comes and goes, and Reka
+                     UI needs both to place it. -->
                 <SplitterGroup class="min-h-0 flex-1" direction="vertical">
                     <SplitterPanel id="text" class="flex min-h-0 flex-col" :default-size="50" :min-size="20" :order="1">
                         <TextViewer class="min-h-0 flex-1" :text="preview?.text" />
                     </SplitterPanel>
-                    <template v-if="tableColumnDefinitions.length > 0">
+                    <template v-if="viewportIsWide && tableColumnDefinitions.length > 0">
                         <!-- Bar ─ Looks as the app's own pane splitter does, turned on its side: a thin bar that darkens on
                              hover, focus and drag, with three grip dots. It shows focus by darkening, not by a ring,
                              because it is only a few pixels tall. 'outline-hidden' keeps an outline in forced-colors
