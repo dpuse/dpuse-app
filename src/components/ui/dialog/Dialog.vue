@@ -63,21 +63,24 @@ function handleScrollContent(event: Event): void {
 </script>
 
 <template>
-    <!-- Below 'md' the panel takes the whole screen and slides up from the bottom, with the rounded top of the sheets
-         and 'ConfirmDialog', so every overlay on a narrow screen arrives the same way. Its foot is padded clear of the
-         iPhone's home indicator. From 'md' up the panel is a floating box. 'md:mt-6 md:mb-auto' pins it 24px from the
-         top rather than centring it, so a dialog whose height changes, such as the sign-in flow moving between steps,
-         moves only its bottom edge and does not shift content under the cursor. The minimum height stops a 'reserved'
-         dialog collapsing around its loading spinner and jumping when the body arrives. 'full' keeps the height of
+    <!-- Below 'md' the panel lies over the page as the detail sheet does: 8px in from the sides, stopping 8px below the
+         notch, with the sheet's rounded top, border and shadow. It slides up from the bottom, as 'ConfirmDialog' does,
+         so every overlay on a narrow screen arrives the same way. Its foot is padded clear of the iPhone's home
+         indicator. From 'md' up the panel is a floating box. 'md:mt-6 md:mb-auto' pins it 24px from the top rather than
+         centring it, so a dialog whose height changes, such as the sign-in flow moving between steps, moves only its
+         bottom edge and does not shift content under the cursor. The minimum height stops a 'reserved' dialog
+         collapsing around its loading spinner and jumping when the body arrives. 'full' keeps the height of
          'size-full', because its bodies lay themselves out with 'flex-1', which needs a real height to divide up.
          'reserved' fits its content with 'h-fit' rather than 'h-auto': the UA pins a modal dialog with 'inset: 0', so
          'auto' would fill the viewport. -->
     <DialogBase
         ref="dialogBaseReference"
         :class="[
-            'hidden flex-col overflow-y-hidden bg-surface text-content dialog-backdrop shadow-dialog open:flex max-md:dialog-sheet md:dialog-fade',
-            'm-0 size-full max-h-full max-w-full max-md:rounded-t-3xl',
-            'pt-[calc(env(safe-area-inset-top))] pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:pb-[env(safe-area-inset-bottom)]',
+            'hidden flex-col overflow-y-hidden bg-surface text-content dialog-backdrop open:flex max-md:dialog-sheet md:dialog-fade md:shadow-dialog',
+            'm-0 size-full max-h-full max-w-full',
+            'max-md:mx-2 max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)] max-md:w-[calc(100%-1rem)]',
+            'max-md:rounded-t-3xl max-md:border-x max-md:border-t max-md:border-separator max-md:shadow-sheet',
+            'pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:pb-[env(safe-area-inset-bottom)] md:pt-[calc(env(safe-area-inset-top))]',
             'md:mx-auto md:mt-6 md:mb-auto md:max-h-[calc(100%-48px)] md:min-h-(--dialog-modal-min-height) md:w-(--dialog-modal-max-width) md:max-w-[calc(100vw-2rem)] md:rounded-lg',
             sizing === 'full' ? '' : 'md:h-fit'
         ]"
@@ -95,7 +98,7 @@ function handleScrollContent(event: Event): void {
              then takes the look of a neutral control floating over content, as a sheet's ✕ does. The border is always
              there, clear until it shows, so the button never changes size. -->
         <CloseButton
-            class="absolute top-[calc(env(safe-area-inset-top)+12px)] right-(--safe-right-offset) border transition-[background-color,border-color,box-shadow] duration-200 md:top-3 md:right-3"
+            class="absolute top-3 right-[calc(env(safe-area-inset-right)+12px)] border transition-[background-color,border-color,box-shadow] duration-200 md:right-3"
             :class="!title && contentIsScrolled ? 'border-separator bg-surface shadow-md' : 'border-transparent'"
             @click="handleRequestClose"
         />

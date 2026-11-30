@@ -11,7 +11,7 @@ const { icon, title } = defineProps<{
 </script>
 
 <template>
-    <div class="flex items-center justify-start gap-x-2 border-b border-separator p-4 text-lg font-light" data-region="DialogHeader">
+    <div class="flex items-center justify-start gap-x-2 border-b border-separator p-4 document-title" data-region="DialogHeader">
         <component :is="icon" v-if="icon" aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
         {{ title }}
     </div>

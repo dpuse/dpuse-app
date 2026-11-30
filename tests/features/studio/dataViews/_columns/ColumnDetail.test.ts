@@ -1,6 +1,6 @@
 // ── External Dependencies & Registrations
 import { describe, expect, it } from 'vitest';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { type DOMWrapper, mount, type VueWrapper } from '@vue/test-utils';
 
 // ── DPUse Framework
 import type { ColumnAuditConfig } from '@dpuse/dpuse-shared';
@@ -44,7 +44,7 @@ describe('ColumnDetail', () => {
         await wrapper.findAll('[role="tab"]')[1]?.trigger('click');
         await wrapper.setProps({ columnIndex: 1 });
 
-        expect(wrapper.find('[aria-selected="true"]').text()).toBe(t(TEXT, 'tab.overview.label'));
+        expect(findTabName(wrapper.get('[aria-selected="true"]'))).toBe(t(TEXT, 'tab.overview.label'));
     });
 
     it('moves between tabs with the arrow keys', async () => {
@@ -608,15 +608,12 @@ describe('ColumnDetail', () => {
         const notes = noteList.findAll('li').map((note) => note.text());
 
         expect(notes).toStrictEqual([t(TEXT, 'formatIssue.decimalSeparatorMixed.text'), t(TEXT, 'formatIssue.currencyMixed.text')]);
-        expect(wrapper.text()).not.toContain(t(TEXT, 'formatIssue.none.text'));
     });
 
-    it('says the format is clear only when the engine checked it', async () => {
-        const checkedWrapper = await openTab(mountPanel([buildColumn({ formatIssueIds: [], validFormats: { '9.9': 2 } })]), t(TEXT, 'tab.formats.label'));
-        const uncheckedWrapper = await openTab(mountPanel([buildColumn({ dataTypeId: 'string', validFormats: { Xx: 2 } })]), t(TEXT, 'tab.formats.label'));
+    it('shows no note on the Formats tab when the engine found no format issue', async () => {
+        const wrapper = await openTab(mountPanel([buildColumn({ formatIssueIds: [], validFormats: { '9.9': 2 } })]), t(TEXT, 'tab.formats.label'));
 
-        expect(checkedWrapper.find('[role="tabpanel"]').text()).toContain(t(TEXT, 'formatIssue.none.text'));
-        expect(uncheckedWrapper.find('[role="tabpanel"]').text()).not.toContain(t(TEXT, 'formatIssue.none.text'));
+        expect(wrapper.find('[role="tabpanel"] .text-warning-text').exists()).toBe(false);
     });
 
     it('shows the Formats tab for an unclear format even with no formats to list', () => {
@@ -716,7 +713,12 @@ function mountPanel(columnConfigs: ColumnAuditConfig[], properties: object = {})
 }
 
 function findTabLabels(wrapper: VueWrapper): string[] {
-    return wrapper.findAll('[role="tab"]').map((tab) => tab.text());
+    return wrapper.findAll('[role="tab"]').map((tab) => findTabName(tab));
+}
+
+// A tab shown as an icon alone is named by its 'aria-label'.
+function findTabName(tab: DOMWrapper<Element>): string {
+    return tab.attributes('aria-label') ?? tab.text();
 }
 
 // Each heading's title and the counts beside it, apart, so the space between them in the layout does not matter.
@@ -746,7 +748,7 @@ function findAxisEnds(wrapper: VueWrapper): string[] {
 async function openTab(wrapper: VueWrapper, label: string): Promise<VueWrapper> {
     await wrapper
         .findAll('[role="tab"]')
-        .find((tab) => tab.text() === label)
+        .find((tab) => findTabName(tab) === label)
         ?.trigger('click');
     return wrapper;
 }

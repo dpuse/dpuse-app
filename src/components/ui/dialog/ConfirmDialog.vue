@@ -53,12 +53,12 @@ function handleConfirm(): void {
 
 <template>
     <!-- 'alertdialog' tells assistive technology that this interrupts to ask for a decision, and reads the message with
-         the title. Below 'md' it is a sheet that slides up from the bottom edge; from 'md' up it fades and scales as
-         'Dialog' does. -->
+         the title. Below 'md' it is a sheet that slides up from the bottom edge, 8px in from the sides with the detail
+         sheet's border and shadow, as 'Dialog' is; from 'md' up it fades and scales as 'Dialog' does. -->
     <DialogBase
         :aria-describedby="`${idPrefix}-message`"
         :aria-labelledby="`${idPrefix}-title`"
-        class="fixed inset-x-0 top-auto bottom-0 m-0 hidden max-h-[80dvh] w-full max-w-none flex-col rounded-t-3xl border-x-0 border-t border-b-0 border-separator bg-surface p-0 text-content dialog-backdrop open:flex max-md:dialog-sheet md:inset-0 md:m-auto md:h-fit md:w-md md:max-w-[calc(100vw-2rem)] md:dialog-fade md:rounded-lg md:border md:shadow-dialog"
+        class="fixed inset-x-2 top-auto bottom-0 m-0 hidden max-h-[80dvh] w-[calc(100%-1rem)] max-w-none flex-col rounded-t-3xl border-x border-t border-b-0 border-separator bg-surface p-0 text-content dialog-backdrop open:flex max-md:dialog-sheet max-md:shadow-sheet md:inset-0 md:m-auto md:h-fit md:w-md md:max-w-[calc(100vw-2rem)] md:dialog-fade md:rounded-lg md:border md:shadow-dialog"
         data-region="ConfirmDialog"
         :is-open="isOpen"
         role="alertdialog"

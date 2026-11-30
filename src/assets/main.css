@@ -56,9 +56,7 @@
         font-weight: 500; /* Medium rather than semibold, so a document does not outweigh the dashboard around it. */
     }
     .dpuse-prose h1 {
-        font-size: 1.375rem;
-        letter-spacing: -0.02em;
-        line-height: 1.875rem;
+        @apply document-title;
     }
     .dpuse-prose h2 {
         border-top: 1px solid var(--color-separator);
@@ -228,6 +226,16 @@
    closing plays the opening in reverse. Without it the dialog and its backdrop stay fully visible for the length of
    the transition and then vanish together, which reads as a flash. 'overlay' and 'display' keep the element in the top
    layer while it animates out. */
+
+/* The title of a document, and of a dialog, so a dialog on a narrow screen reads as the detail sheet does. Medium
+   rather than semibold, so a document does not outweigh the dashboard around it. */
+@utility document-title {
+    color: var(--color-emphasis);
+    font-size: 1.375rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.875rem;
+}
 
 /* Fades and scales, for a dialog floating in the middle of the screen. */
 @utility dialog-fade {

@@ -2,7 +2,7 @@
 // ── External Dependencies & Registrations
 import { ArrowDownNarrowWideIcon, ArrowUpWideNarrowIcon, AsteriskIcon, ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
-import { FingerprintPatternIcon, KeyRoundIcon, RulerIcon, TagsIcon, TriangleAlertIcon } from '@lucide/vue';
+import { FingerprintPatternIcon, InfoIcon, KeyRoundIcon, RulerIcon, TagsIcon, TriangleAlertIcon } from '@lucide/vue';
 
 // ── DPUse Framework
 import type { ColumnAuditConfig, FormatIssueId } from '@dpuse/dpuse-shared';
@@ -230,10 +230,8 @@ const digitsText = computed(() => {
 // The notes above the formats, run together as one paragraph.
 const formatNotesText = computed(() => [lengthText.value, digitsText.value, otherFormatsText.value].filter((text) => text != null).join(' '));
 
-// Why the column's format is unclear. The engine checks only numbers, dates and yes/no values, and leaves the list
-// unset for any other column, so only a checked column is said to be clear.
+// Why the column's format is unclear. The engine checks only numbers, dates and yes/no values.
 const formatIssues = computed(() => (columnConfig.value?.formatIssueIds ?? []).map((id) => ({ id, text: t(TEXT, FORMAT_ISSUE_TEXT_KEYS[id]) })));
-const isFormatChecked = computed(() => columnConfig.value?.formatIssueIds != null);
 
 // ── Values ─ Every column has the same three blocks: the invalid values, how the valid values are spread, and the
 // lowest and highest valid values. The invalid and valid values share one bar scale, so how common an invalid value is
@@ -420,7 +418,7 @@ const detailTabs = computed(() => {
     const invalidCount = columnConfig.value?.invalidValueCount ?? 0;
     const invalidCountText = invalidCount > 0 ? t(TEXT, 'tab.invalidCount.label', { count: new Intl.NumberFormat(localeId.value).format(invalidCount) }) : undefined;
     return [
-        { id: 'overview' as const, invalidCountText: undefined, isShown: true, label: t(TEXT, 'tab.overview.label') },
+        { icon: InfoIcon, id: 'overview' as const, invalidCountText: undefined, isShown: true, label: t(TEXT, 'tab.overview.label') }, // An icon, as the data view's details tab is, so all three tabs fit on a phone.
         { id: 'values' as const, invalidCountText, isShown: valueCount.value > 0, label: t(TEXT, 'tab.values.label') },
         {
             id: 'formats' as const,
@@ -627,15 +625,18 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                 <ActionWrapper
                     v-for="(tab, tabIndex) in detailTabs"
                     :key="tab.id"
+                    :aria-label="tab.icon ? tab.label : undefined"
                     :aria-selected="tab.id === currentTabId"
                     class="flex flex-none items-center text-sm whitespace-nowrap"
                     :class="[TAB_CLASSES, tab.id === currentTabId ? TAB_SELECTED_CLASSES : TAB_UNSELECTED_CLASSES]"
                     role="tab"
                     :tabindex="tab.id === currentTabId ? 0 : -1"
+                    :title="tab.icon ? tab.label : undefined"
                     @click="selectedTabId = tab.id"
                     @keydown="handleNavigateTabs($event, tabIndex)"
                 >
-                    {{ tab.label }}
+                    <component :is="tab.icon" v-if="tab.icon" aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
+                    {{ tab.icon ? '' : tab.label }}
                     <span v-if="tab.invalidCountText" class="ml-1 text-danger-text">{{ tab.invalidCountText }}</span>
                 </ActionWrapper>
             </div>
@@ -817,7 +818,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
 
             <!-- Formats ─ Every format up to the limit, most common first, as bars like the Values tab's. A note above
                  them, as on the Values tab, says how long text is or how many digits numbers have, and sums the formats
-                 past the limit. Above that, why the format is unclear, or that it is clear. -->
+                 past the limit. Above that, why the format is unclear. -->
             <template v-else-if="currentTabId === 'formats'">
                 <ul v-if="formatIssues.length > 0" class="mt-0 mb-1.5 list-none p-0 text-warning-text">
                     <li v-for="formatIssue in formatIssues" :key="formatIssue.id" class="flex items-start gap-x-1.5">
@@ -825,7 +826,6 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                         {{ formatIssue.text }}
                     </li>
                 </ul>
-                <p v-else-if="isFormatChecked" class="mt-0 mb-1.5 text-muted">{{ t(TEXT, 'formatIssue.none.text') }}</p>
                 <p v-if="formatNotesText" class="mt-0 mb-1.5 text-muted">{{ formatNotesText }}</p>
                 <CountBarList :bar-color-class="VALID_BAR_COLOR_CLASS" :label="headers.formatText" :rows="formatChartRows" />
             </template>

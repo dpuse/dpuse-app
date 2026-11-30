@@ -69,10 +69,6 @@
             "en": "Only a few values show the decimal separator, yet they decide how many more are read. Check the decimal separator.",
             "es": "Solo unos pocos valores muestran el separador decimal, pero deciden cómo se leen muchos más. Revise el separador decimal."
         },
-        "formatIssue.none.text": {
-            "en": "Format is clear. Every value reads only one way.",
-            "es": "Formato claro. Cada valor se lee de una sola manera."
-        },
         "formatIssue.percentageMixed.text": {
             "en": "Percentages and plain numbers are mixed, so values may be on different scales, such as 50% and 50.",
             "es": "Se mezclan porcentajes y números simples, así que los valores pueden estar en escalas distintas, como 50% y 50."
