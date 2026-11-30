@@ -1,5 +1,5 @@
 {
-  "version": "1.0.336",
+  "version": "1.0.337",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -5316,8 +5316,8 @@
       }
     },
     "vue-router": {
-      "version": "5.5.3",
-      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.5.3.tgz",
+      "version": "5.6.0",
+      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.6.0.tgz",
       "overridden": false,
       "dependencies": {
         "@pinia/colada": {},

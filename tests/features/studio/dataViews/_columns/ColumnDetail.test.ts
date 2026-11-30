@@ -44,7 +44,7 @@ describe('ColumnDetail', () => {
         await wrapper.findAll('[role="tab"]')[1]?.trigger('click');
         await wrapper.setProps({ columnIndex: 1 });
 
-        expect(findTabName(wrapper.get('[aria-selected="true"]'))).toBe(t(TEXT, 'tab.overview.label'));
+        expect(findTabName(wrapper.find('[aria-selected="true"]'))).toBe(t(TEXT, 'tab.overview.label'));
     });
 
     it('moves between tabs with the arrow keys', async () => {
