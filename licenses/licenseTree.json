@@ -1,5 +1,5 @@
 {
-  "version": "1.0.331",
+  "version": "1.0.332",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -2623,13 +2623,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.13.55",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.13.55.tgz",
+      "version": "3.13.56",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.13.56.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.19.14",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.19.14.tgz",
+          "version": "3.19.15",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.19.15.tgz",
           "overridden": false
         },
         "vue": {
@@ -3245,7 +3245,7 @@
           "version": "8.74.0"
         },
         "eslint-plugin-vue": {
-          "version": "10.12.1"
+          "version": "10.13.0"
         },
         "eslint": {
           "version": "10.16.0"
@@ -3363,8 +3363,8 @@
           "version": "6.0.3"
         },
         "vue-eslint-parser": {
-          "version": "10.4.1",
-          "resolved": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.1.tgz",
+          "version": "10.4.2",
+          "resolved": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.2.tgz",
           "overridden": false,
           "dependencies": {
             "debug": {
@@ -3903,8 +3903,8 @@
       }
     },
     "eslint-plugin-vue": {
-      "version": "10.12.1",
-      "resolved": "https://registry.npmjs.org/eslint-plugin-vue/-/eslint-plugin-vue-10.12.1.tgz",
+      "version": "10.13.0",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-vue/-/eslint-plugin-vue-10.13.0.tgz",
       "overridden": false,
       "dependencies": {
         "@eslint-community/eslint-utils": {
@@ -3985,7 +3985,7 @@
           "version": "7.8.6"
         },
         "vue-eslint-parser": {
-          "version": "10.4.1"
+          "version": "10.4.2"
         },
         "xml-name-validator": {
           "version": "5.0.0",
@@ -4011,7 +4011,7 @@
           "version": "17.14.0"
         },
         "vue-eslint-parser": {
-          "version": "10.4.1"
+          "version": "10.4.2"
         }
       }
     },
@@ -4850,7 +4850,7 @@
           }
         },
         "@tanstack/vue-virtual": {
-          "version": "3.13.55"
+          "version": "3.13.56"
         },
         "@vueuse/core": {
           "version": "14.4.0",

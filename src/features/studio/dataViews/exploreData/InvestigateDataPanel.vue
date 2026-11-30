@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
-import { ChevronDownIcon, SlidersHorizontalIcon, TriangleAlertIcon } from '@lucide/vue';
 import { type Component, computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { DatabaseSearchIcon, TriangleAlertIcon } from '@lucide/vue';
 import { useConfirmDialog, useIntervalFn } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -29,6 +29,7 @@ import {
     constructLoadTimingParts,
     constructStoredColumnConfigs,
     type DataViewColumnValueCounts,
+    type DataViewStoreConfig,
     findDataViewInvalidValueCounts,
     findDataViewLoadTiming,
     forgetDataViewLoad,
@@ -61,6 +62,7 @@ import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX }
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
 import { localeId, t } from '@/state/locale';
+import { TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -75,7 +77,7 @@ import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import ItemChangedNotice from '@/features/studio/dataViews/_components/ItemChangedNotice.vue';
-import { Menu } from '@/components/ui/menu';
+import SelectInput from '@/components/ui/SelectInput.vue';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import StatusBar from '@/features/studio/dataViews/_components/StatusBar.vue';
 import Table from '@/components/ui/table/Table.vue';
@@ -107,6 +109,7 @@ const DATE_FORMAT_OPTIONS: Partial<Record<DataSubtypeId, Intl.DateTimeFormatOpti
     date: { dateStyle: 'medium', timeZone: 'UTC' },
     time: { timeStyle: 'medium', timeZone: 'UTC' }
 };
+const AUTO_STORE_OPTION_ID = 'auto'; // The store select's value for 'use the default store'. No store has this id.
 const COLUMN_WIDTH_PX = 160; // Until the first records arrive.
 const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' };
 const MAX_FRACTION_DIGITS = 20;
@@ -173,6 +176,17 @@ const storeIsChoosable = computed(() => storeConfigs.value.filter((storeConfig) 
 const currentStoreConfig = computed(() => storeConfigs.value.find((storeConfig) => storeConfig.id === storeConnectorId.value));
 const defaultStoreConfig = computed(() => storeConfigs.value.find((storeConfig) => storeConfig.id === INVESTIGATE_STORE_CONNECTOR_ID));
 const storeIsAuto = computed(() => dataViewConfig.value?.storeConnectorId == null); // No store chosen, so the data view uses the default one.
+// Auto comes first, set apart by a line, and names the default store, as on the item step.
+const storeOptions = computed((): SelectOption[] => [
+    {
+        closedLabel: defaultStoreConfig.value?.label,
+        hasSeparatorAfter: true,
+        id: AUTO_STORE_OPTION_ID,
+        label: t(TEXT, 'store.auto.label', { label: defaultStoreConfig.value?.label ?? '' })
+    },
+    ...storeConfigs.value.map(({ id, isPlanned, label }) => ({ id, isDisabled: isPlanned, label }))
+]);
+const selectedStoreOptionId = computed(() => dataViewConfig.value?.storeConnectorId ?? AUTO_STORE_OPTION_ID);
 
 const messageKey = computed(() => {
     return investigateState.value.typeId === 'notLoaded' && hasEarlierLoad.value ? 'load.changed.text' : MESSAGE_KEYS[investigateState.value.typeId];
@@ -508,11 +522,12 @@ function handleStepColumn(direction: -1 | 1): void {
     tableComponent.value?.scrollColumnIntoView(constructColumnKey(nextColumnIndex)); // Brings the tab into view, as on the item step.
 }
 
-// A choice becomes the data view's unsaved choice, as on the item step. No store means Auto. A different store takes the
+// A choice becomes the data view's unsaved choice, as on the item step. Auto saves no store. A different store takes the
 // records, so they are loaded into it, and the panel lets go of the old store so another tab can use it. A choice that
 // leaves the records where they are, such as Auto while the default store already holds them, loads nothing.
-function handleChooseStore(chosenStoreConnectorId?: string): void {
+function handleSelectStore(storeOptionId: string): void {
     const config = dataViewConfig.value;
+    const chosenStoreConnectorId = storeOptionId === AUTO_STORE_OPTION_ID ? undefined : storeOptionId; // The other options are all store ids.
     if (config == null || chosenStoreConnectorId === config.storeConnectorId) return;
     const storeIsChanged = resolveStoreConnectorId({ storeConnectorId: chosenStoreConnectorId }) !== storeConnectorId.value;
     changeDataView({ ...config, storeConnectorId: chosenStoreConnectorId });
@@ -618,6 +633,12 @@ function didShowStoreError(error: unknown): boolean {
         default:
             return false;
     }
+}
+
+// The store an option in the store select stands for. Auto stands for the default store, so it shows that store's icon.
+function findStoreOptionConfig(storeOptionId: string): DataViewStoreConfig | undefined {
+    const optionStoreConnectorId = storeOptionId === AUTO_STORE_OPTION_ID ? INVESTIGATE_STORE_CONNECTOR_ID : storeOptionId;
+    return storeConfigs.value.find((storeConfig) => storeConfig.id === optionStoreConnectorId);
 }
 
 // Numbers sit to the right, with digits of one width, so they can be compared by size.
@@ -801,75 +822,69 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                     scroll-area-padding-bottom="calc(var(--vertical-scroll-bottom-screen-inset) - var(--status-bar-height))"
                     :selected-column-id="selectedColumnIndex == null ? undefined : constructColumnKey(selectedColumnIndex)"
                 >
-                    <!-- Actions ─ In the table's toolbar, beside its column picker. -->
-                    <template #toolbar-end>
-                        <!-- Column Search ─ Opens over the whole toolbar, as on the item step. -->
-                        <ColumnSearch v-if="columnSearchOptions.length > 1" :options="columnSearchOptions" @select="handleSelectColumn" />
+                    <!-- Actions ─ In the table's toolbar. Transform sits beside the column picker, because both change what the
+                         table shows, and search and the store sit at the right end. In a toolbar short of room they show
+                         their icons alone, with the label as a tooltip. -->
+                    <template #toolbar-start="{ labelsAreHidden }">
+                        <!-- Transform ─ A control like the column picker, not a link, because it opens and closes a panel. Shown
+                             pressed while the panel is open. -->
                         <ActionWrapper
                             aria-controls="dpuse-transform-panel"
                             :aria-expanded="transformIsOpen"
-                            class="inline-flex items-center gap-x-1 text-accent hover:underline"
+                            class="flex flex-none items-center gap-1.5 rounded px-2 py-1 text-muted"
+                            :class="transformIsOpen ? TOGGLED_CLASSES : UNSELECTED_CLASSES"
+                            :title="labelsAreHidden ? t(TEXT, 'transform.label') : undefined"
                             @click="handleToggleTransform"
                         >
-                            <SlidersHorizontalIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-                            {{ t(TEXT, 'transform.label') }}
+                            <DatabaseSearchIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
+                            <span :class="{ 'sr-only': labelsAreHidden }">{{ t(TEXT, 'transform.label') }}</span>
                         </ActionWrapper>
-                        <!-- Store ─ Shows where the records are, in italics while it is the default no one chose. A menu of the
-                             stores when there is more than one, so the records can move to another store without going back
-                             to the item step. Auto comes first, as on the item step, and names the default store. Choosing
-                             a different store loads the records into it. -->
-                        <Menu.Root v-if="storeIsChoosable" class="flex">
-                            <template #trigger="{ triggerAttributes }">
-                                <ActionWrapper
-                                    v-bind="triggerAttributes"
-                                    :aria-label="t(TEXT, 'store.aria', { label: currentStoreConfig?.label ?? '' })"
-                                    class="inline-flex items-center gap-x-1 text-accent hover:underline"
-                                >
-                                    <span class="flex size-5 flex-none">
-                                        <ConfigIcon class="size-full" :icon="currentStoreConfig?.icon" :icon-dark="currentStoreConfig?.iconDark" />
-                                    </span>
-                                    <span :class="{ italic: storeIsAuto }">{{ currentStoreConfig?.label }}</span>
-                                    <ChevronDownIcon aria-hidden="true" class="size-3.5 flex-none" :stroke-width="2" />
-                                </ActionWrapper>
+                    </template>
+                    <template #toolbar-end="{ labelsAreHidden }">
+                        <!-- Column Search ─ Opens over the whole toolbar, as on the item step. -->
+                        <ColumnSearch v-if="columnSearchOptions.length > 1" :options="columnSearchOptions" @select="handleSelectColumn" />
+                        <!-- Store ─ Shows where the records are, in italics while it is the default no one chose. A select of the
+                             stores when there is more than one, as on the item step, so the records can move to another store
+                             without going back to it. Choosing a different store loads the records into it. -->
+                        <SelectInput
+                            v-if="storeIsChoosable"
+                            class="flex-none"
+                            is-compact
+                            :is-default="storeIsAuto"
+                            :is-value-hidden="labelsAreHidden"
+                            :label="t(TEXT, 'load.again.store.aria')"
+                            label-hidden
+                            :model-value="selectedStoreOptionId"
+                            :options="storeOptions"
+                            :tone="storeIsAuto ? undefined : 'info'"
+                            @update:model-value="handleSelectStore"
+                        >
+                            <template #icon>
+                                <span class="flex size-5 flex-none">
+                                    <ConfigIcon class="size-full" :icon="currentStoreConfig?.icon" :icon-dark="currentStoreConfig?.iconDark" />
+                                </span>
                             </template>
-                            <Menu.Content :label="t(TEXT, 'load.again.store.aria')" placement="bottom-end">
-                                <Menu.Item :is-checked="storeIsAuto" kind="radio" @select="handleChooseStore()">
-                                    <template #icon>
-                                        <span class="flex size-5 flex-none">
-                                            <ConfigIcon class="size-full" :icon="defaultStoreConfig?.icon" :icon-dark="defaultStoreConfig?.iconDark" />
-                                        </span>
-                                    </template>
-                                    {{ t(TEXT, 'store.auto.label', { label: defaultStoreConfig?.label ?? '' }) }}
-                                </Menu.Item>
-                                <Menu.Separator />
-                                <Menu.Item
-                                    v-for="storeConfig in storeConfigs"
-                                    :key="storeConfig.id"
-                                    :is-checked="!storeIsAuto && storeConfig.id === storeConnectorId"
-                                    :is-disabled="storeConfig.isPlanned"
-                                    kind="radio"
-                                    @select="handleChooseStore(storeConfig.id)"
-                                >
-                                    <template #icon>
-                                        <span class="flex size-5 flex-none">
-                                            <ConfigIcon
-                                                class="size-full"
-                                                :class="{ 'opacity-60 grayscale': storeConfig.isPlanned }"
-                                                :icon="storeConfig.icon"
-                                                :icon-dark="storeConfig.iconDark"
-                                            />
-                                        </span>
-                                    </template>
-                                    {{ storeConfig.label }}
-                                </Menu.Item>
-                            </Menu.Content>
-                        </Menu.Root>
+                            <template #option-icon="{ option }">
+                                <span class="flex size-5 flex-none">
+                                    <ConfigIcon
+                                        class="size-full"
+                                        :class="{ 'opacity-60 grayscale': findStoreOptionConfig(option.id)?.isPlanned }"
+                                        :icon="findStoreOptionConfig(option.id)?.icon"
+                                        :icon-dark="findStoreOptionConfig(option.id)?.iconDark"
+                                    />
+                                </span>
+                            </template>
+                        </SelectInput>
                         <!-- With one store there is no choice, so it only shows where the records are. -->
-                        <span v-else-if="currentStoreConfig" class="inline-flex items-center gap-x-1 text-muted">
+                        <span
+                            v-else-if="currentStoreConfig"
+                            class="inline-flex flex-none items-center gap-x-1 text-muted"
+                            :title="labelsAreHidden ? currentStoreConfig.label : undefined"
+                        >
                             <span class="flex size-5 flex-none">
                                 <ConfigIcon class="size-full" :icon="currentStoreConfig.icon" :icon-dark="currentStoreConfig.iconDark" />
                             </span>
-                            {{ currentStoreConfig.label }}
+                            <span :class="{ 'sr-only': labelsAreHidden }">{{ currentStoreConfig.label }}</span>
                         </span>
                     </template>
                     <!-- Column Name ─ Opens the column's detail over the records, or closes it on the selected tab, as on the

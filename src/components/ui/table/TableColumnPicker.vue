@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="T extends RowData">
 // ── External Dependencies & Registrations
-import { onClickOutside } from '@vueuse/core';
-import { Settings2Icon } from '@lucide/vue';
-import { ref, useTemplateRef } from 'vue';
+import { Columns3CogIcon } from '@lucide/vue';
+import { useEventListener } from '@vueuse/core';
+import { type CSSProperties, ref, useId, useTemplateRef } from 'vue';
 import type { RowData, Table } from '@tanstack/vue-table';
 
 import { t } from '@/state/locale';
@@ -11,45 +11,90 @@ import { TEXT } from './TableColumnPicker_.json';
 // ── Static Components
 import type { TableFeatureSet } from './tableFeatures';
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const LIST_GAP_PX = 4; // Between the button and the list below it.
+const VIEWPORT_MARGIN_PX = 8; // Keeps the list clear of the window's edges.
+
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { table } = defineProps<{ table: Table<TableFeatureSet, T> }>();
+const { isLabelHidden, table } = defineProps<{
+    isLabelHidden?: boolean; // Shows the icon alone, in a toolbar short of room. The label is still read out.
+    table: Table<TableFeatureSet, T>;
+}>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const open = ref(false);
-const pickerElement = useTemplateRef<HTMLDivElement>('picker');
+const listId = useId();
+const triggerId = useId();
+const listIsOpen = ref(false);
+const listPosition = ref<CSSProperties>({});
+const triggerElement = useTemplateRef<HTMLButtonElement>('trigger');
+const listElement = useTemplateRef<HTMLDivElement>('list');
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-onClickOutside(pickerElement, () => {
-    open.value = false;
+// The open list is placed once and does not follow the page, so it closes rather than drift from its button, as a menu
+// does.
+useEventListener(globalThis, 'resize', () => {
+    if (listElement.value?.matches(':popover-open') === true) listElement.value.hidePopover();
 });
+
+// ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The list opens below its button, lined up with the button's start. Placed before it shows, so it never appears in the
+// wrong place first.
+function handlePlaceList(event: ToggleEvent): void {
+    listIsOpen.value = event.newState === 'open';
+    const triggerBounds = triggerElement.value?.getBoundingClientRect();
+    if (triggerBounds == null || event.newState !== 'open') return;
+    const top = triggerBounds.bottom + LIST_GAP_PX;
+    listPosition.value = {
+        left: `${String(Math.max(VIEWPORT_MARGIN_PX, triggerBounds.left))}px`,
+        maxHeight: `${String(innerHeight - top - VIEWPORT_MARGIN_PX)}px`,
+        maxWidth: `${String(document.documentElement.clientWidth - 2 * VIEWPORT_MARGIN_PX)}px`,
+        top: `${String(top)}px`
+    };
+}
 </script>
 
 <template>
     <div class="flex items-center" data-region="TableColumnPicker">
-        <div ref="picker" class="relative">
-            <button class="flex items-center gap-1.5 rounded px-2 py-1 text-sm text-muted hover:state-hover" @click.stop="open = !open">
-                <Settings2Icon class="size-5 flex-none" :stroke-width="1.5" />
-                {{ t(TEXT, 'columns.label') }}
-            </button>
+        <button
+            :id="triggerId"
+            ref="trigger"
+            :aria-expanded="listIsOpen"
+            class="relative flex items-center gap-1.5 rounded px-2 py-1 text-sm text-muted hover:state-hover"
+            :popovertarget="listId"
+            :title="isLabelHidden ? t(TEXT, 'columns.label') : undefined"
+            type="button"
+        >
+            <Columns3CogIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
+            <span :class="{ 'sr-only': isLabelHidden }">{{ t(TEXT, 'columns.label') }}</span>
+        </button>
 
-            <div v-if="open" class="absolute top-full left-0 z-50 min-w-48 rounded border border-separator bg-card shadow-md">
-                <label
-                    v-for="col in table.getAllColumns().filter((c) => c.getCanHide())"
-                    :key="col.id"
-                    class="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:state-hover"
-                >
-                    <input
-                        type="checkbox"
-                        class="size-3.5 rounded accent-zinc-600 dark:accent-zinc-400"
-                        :checked="col.getIsVisible()"
-                        @change="col.toggleVisibility(!col.getIsVisible())"
-                    />
-                    <span class="text-xs text-content">{{ String(col.columnDef.header) }}</span>
-                </label>
-            </div>
+        <!-- Column List ─ In the top layer, so the toolbar, which clips what does not fit, cannot cut it off. The browser
+             closes it on Escape or a click outside. Styled as a menu, but with checkboxes in place of ticks, because
+             several columns can be shown or hidden while it stays open, where a menu closes on each choice. -->
+        <div
+            :id="listId"
+            ref="list"
+            :aria-labelledby="triggerId"
+            class="inset-auto m-0 min-w-48 overflow-y-auto menu-panel"
+            popover="auto"
+            role="group"
+            :style="listPosition"
+            @beforetoggle="handlePlaceList"
+        >
+            <label v-for="col in table.getAllColumns().filter((c) => c.getCanHide())" :key="col.id" class="menu-item">
+                <input
+                    type="checkbox"
+                    class="size-3.5 flex-none rounded accent-accent"
+                    :checked="col.getIsVisible()"
+                    @change="col.toggleVisibility(!col.getIsVisible())"
+                />
+                <span class="min-w-0 flex-1">{{ String(col.columnDef.header) }}</span>
+            </label>
         </div>
     </div>
 </template>

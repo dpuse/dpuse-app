@@ -2,8 +2,8 @@
 // ── External Dependencies & Registrations
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { type ColumnDef, type ColumnPinningState, type ColumnSizingState, type ColumnVisibilityState, useTable } from '@tanstack/vue-table';
-import { computed, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
-import { useElementSize, useEventListener, useResizeObserver } from '@vueuse/core';
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { useElementSize, useEventListener, useMutationObserver, useResizeObserver } from '@vueuse/core';
 
 // ── Local Framework
 import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX } from './tableColumnWidth';
@@ -76,7 +76,8 @@ defineSlots<{
     'header-label-end'?(properties: { columnId: string }): unknown; // Rendered at the end of each column's label.
     'header-label-start'?(properties: { columnId: string }): unknown; // Rendered at the start of each column's label.
     'pinned-cell'?(properties: { columnId: string; rowIndex: number; value: unknown }): unknown; // Rendered in place of a left pinned cell's value, e.g. a button.
-    'toolbar-end'?(): unknown; // Rendered at the right end of the toolbar, for actions on the whole table.
+    'toolbar-end'?(properties: { labelsAreHidden: boolean }): unknown; // Rendered at the right end of the toolbar, for actions on the whole table. Shows icons alone while 'labelsAreHidden'.
+    'toolbar-start'?(properties: { labelsAreHidden: boolean }): unknown; // Rendered after the column picker, for actions that change which columns and rows show. Shows icons alone while 'labelsAreHidden'.
 }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -91,6 +92,14 @@ const savedScrollLeft = ref(0); // Where the table was left, because a browser c
 const savedScrollTop = ref(0);
 const verticalThumb = useTemplateRef<InstanceType<typeof ScrollThumb>>('verticalThumb');
 const horizontalThumb = useTemplateRef<InstanceType<typeof ScrollThumb>>('horizontalThumb');
+
+// ── Toolbar ─ Fits by its own width rather than the screen's, because the panel holding the table can be narrow on any
+// screen.
+const toolbarElement = useTemplateRef<HTMLDivElement>('toolbar');
+const { width: toolbarWidth } = useElementSize(toolbarElement);
+const toolbarLabelsAreHidden = ref(false);
+const toolbarFitId = ref(0); // Counts fits, so a fit that a newer one overtook stops.
+const toolbarIsFitting = ref(false); // A fit changes the toolbar's content itself, such as a select dropping its value, which must not start another fit.
 
 // ── State - Columns ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -193,6 +202,17 @@ const columnResizeIsHidden = computed(() => isCollapsedToPinned || (isHeaderTabb
 useEventListener(scrollElement, 'scroll', saveScroll, { passive: true });
 useResizeObserver(scrollElement, restoreScroll);
 
+// Fits the toolbar again whenever its room or its content changes, such as a new language or a different store name.
+// Changes made by a fit itself are ignored, or each fit would set off the next.
+watch(toolbarWidth, fitToolbar, { flush: 'post' });
+useMutationObserver(
+    toolbarElement,
+    () => {
+        if (!toolbarIsFitting.value) void fitToolbar();
+    },
+    { characterData: true, childList: true, subtree: true }
+);
+
 // Only a change to which columns start hidden resets them, so a column the user showed stays shown as the rows load.
 watch(
     () => hiddenColumnIds.join('\n'),
@@ -262,6 +282,22 @@ function restoreScroll(): void {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// The toolbar is one row. When its labels do not fit it shows icons alone. Measured rather than set by width, because
+// what fits depends on the actions and the language. Laid out and measured before the browser paints, so the labels never flicker.
+async function fitToolbar(): Promise<void> {
+    const element = toolbarElement.value;
+    if (element == null || toolbarWidth.value === 0) return;
+    const fitId = ++toolbarFitId.value;
+    toolbarIsFitting.value = true;
+    toolbarLabelsAreHidden.value = false;
+    await nextTick();
+    if (fitId !== toolbarFitId.value) return;
+    toolbarLabelsAreHidden.value = element.scrollWidth > element.clientWidth;
+    // The observer hears of each change before 'nextTick' resolves, so it still sees the fit running.
+    await nextTick();
+    if (fitId === toolbarFitId.value) toolbarIsFitting.value = false;
+}
+
 // A tabbed header row has no gap above its tabs, so the selected tab's top border meets the top of the row, as in VS
 // Code's panel tabs. The row is as tall as a data row, so the header and the rows below form one even grid.
 function constructHeaderRowHeightClass(hasDetail: boolean): string {
@@ -280,12 +316,20 @@ function constructHeaderClass(columnId: string): string | undefined {
 <template>
     <div class="relative flex h-full flex-col overflow-y-hidden" data-region="Table">
         <!-- Toolbar ─ 40px high, as the other toolbars on the data view screens are. Positioned, so a control in it can
-             open over the whole row. No bottom line over a tabbed header, whose grey row already marks where the table
-             starts. -->
-        <div v-if="!isColumnPickerHidden" class="relative flex h-10 flex-none items-center gap-x-3 px-page text-sm" :class="{ 'border-b border-separator': !isHeaderTabbed }">
+             open over the whole row. Clipped, so on a screen too narrow even for its icons it is cut off rather than
+             pushing past the page's edge. No bottom line over a tabbed header, whose grey row already marks where the
+             table starts. -->
+        <div
+            v-if="!isColumnPickerHidden"
+            ref="toolbar"
+            class="relative flex h-10 flex-none items-center gap-x-3 overflow-x-clip px-page text-sm"
+            :class="{ 'border-b border-separator': !isHeaderTabbed }"
+        >
             <!-- '-ml-2' cancels the button's padding, so its icon lines up with the page edge. -->
-            <TableColumnPicker class="mr-auto -ml-2" :table="table" />
-            <slot name="toolbar-end" />
+            <TableColumnPicker class="-ml-2" :is-label-hidden="toolbarLabelsAreHidden" :table="table" />
+            <slot name="toolbar-start" :labels-are-hidden="toolbarLabelsAreHidden" />
+            <span aria-hidden="true" class="flex-1" />
+            <slot name="toolbar-end" :labels-are-hidden="toolbarLabelsAreHidden" />
         </div>
 
         <div :aria-label="label" class="relative flex min-h-0 flex-1 flex-col" role="table">

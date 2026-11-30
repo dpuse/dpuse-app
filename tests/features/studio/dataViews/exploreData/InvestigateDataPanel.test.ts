@@ -1,7 +1,7 @@
 // ── External Dependencies & Registrations
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type VNode } from 'vue';
-import { mount, RouterLinkStub } from '@vue/test-utils';
+import { type DOMWrapper, mount, RouterLinkStub } from '@vue/test-utils';
 
 // ── DPUse Framework
 import { constructStoreError } from '@dpuse/dpuse-shared';
@@ -109,7 +109,9 @@ vi.mock('vue-router', async (importOriginal) => ({
 
 // The table scrolls and measures, which jsdom cannot, so it is stood in for and what it is given is checked. It renders
 // the panel's toolbar actions, and each column's name, marks and value bar through the panel's own 'header-label' and
-// 'header-label-end' slots, so a column's detail can be opened from them.
+// 'header-label-end' slots, so a column's detail can be opened from them. 'tableToolbar' stands for the table's own fit
+// of its toolbar, which hides the actions' labels when they do not fit.
+const tableToolbar = { labelsAreHidden: false };
 const TableStub = defineComponent({
     props: {
         columnDefinitions: { type: Array<{ accessorKey: string }>, required: true },
@@ -120,7 +122,8 @@ const TableStub = defineComponent({
         (properties, { slots }) =>
         (): VNode =>
             h('div', [
-                slots['toolbar-end']?.(),
+                slots['toolbar-start']?.({ labelsAreHidden: tableToolbar.labelsAreHidden }),
+                slots['toolbar-end']?.({ labelsAreHidden: tableToolbar.labelsAreHidden }),
                 ...properties.columnDefinitions.map((columnDefinition) => slots['header-label']?.({ columnId: columnDefinition.accessorKey })),
                 ...properties.columnDefinitions.map((columnDefinition) => slots['header-label-end']?.({ columnId: columnDefinition.accessorKey }))
             ])
@@ -163,6 +166,7 @@ afterEach(() => {
     itemChange.changedAt = undefined;
     itemChange.isShown = false;
     storeTakeover.value = undefined;
+    tableToolbar.labelsAreHidden = false;
     history.replaceState(null, '');
     vi.clearAllMocks();
 });
@@ -647,22 +651,38 @@ describe('InvestigateDataPanel', () => {
         const wrapper = mountPanel();
         await settle();
 
-        const trigger = wrapper.find(`[aria-label="${t(TEXT, 'store.aria', { label: 'SQLite' })}"]`);
-        expect(trigger.text()).toContain('SQLite');
+        const storeSelect = findStoreSelect(wrapper);
+        expect(storeSelect.element.selectedOptions.item(0)?.text).toBe(t(TEXT, 'store.auto.label', { label: 'SQLite' }));
+        expect(wrapper.get('[data-region="SelectInput"] [aria-hidden="true"]').text()).toBe('SQLite'); // The closed select names the store alone.
         expect(wrapper.text()).not.toContain(t(TEXT, 'load.again.label'));
     });
 
-    it('lists Auto first in the store menu, ticked while no store is chosen, naming the default store', async () => {
+    it('shows the toolbar actions as icons alone when the table hides its labels, keeping their names', async () => {
+        dataView.config = AUDITED_DATA_VIEW;
+        vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
+        tableToolbar.labelsAreHidden = true;
+        const wrapper = mountPanel();
+        await settle();
+
+        const transformButton = wrapper.get('[aria-controls="dpuse-transform-panel"]');
+        expect(transformButton.attributes('title')).toBe(t(TEXT, 'transform.label'));
+        expect(transformButton.get('span').classes()).toContain('sr-only');
+        expect(transformButton.text()).toBe(t(TEXT, 'transform.label')); // Still read out by screen readers.
+        expect(findStoreSelect(wrapper).attributes('title')).toBe(`${t(TEXT, 'load.again.store.aria')}: SQLite`);
+        expect(wrapper.get('[data-region="SelectInput"] [aria-hidden="true"]').text()).toBe('');
+    });
+
+    it('lists Auto first in the store select, chosen while no store is chosen, naming the default store', async () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
         const wrapper = mountPanel();
         await settle();
 
-        await wrapper.get(`[aria-label="${t(TEXT, 'store.aria', { label: 'SQLite' })}"]`).trigger('click');
-        const storeItems = wrapper.findAll('[role="menuitemradio"]');
+        const storeOptions = findStoreSelect(wrapper).findAll('option');
 
-        expect(storeItems.map((storeItem) => storeItem.text())).toEqual([t(TEXT, 'store.auto.label', { label: 'SQLite' }), 'DuckDB', 'PGlite', 'SQLite']);
-        expect(storeItems.map((storeItem) => storeItem.attributes('aria-checked'))).toEqual(['true', 'false', 'false', 'false']);
+        expect(storeOptions.map((storeOption) => storeOption.text())).toEqual([t(TEXT, 'store.auto.label', { label: 'SQLite' }), 'DuckDB', 'PGlite', 'SQLite']);
+        expect(storeOptions.map((storeOption) => storeOption.element.selected)).toEqual([true, false, false, false]);
+        expect(storeOptions.map((storeOption) => storeOption.element.disabled)).toEqual([false, false, true, false]); // PGlite is planned.
     });
 
     it('keeps a store choice in the data view, and loads only when the records move to another store', async () => {
@@ -670,20 +690,16 @@ describe('InvestigateDataPanel', () => {
         vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
         const wrapper = mountPanel();
         await settle();
-        const chooseStore = async (label: string): Promise<void> => {
-            await wrapper.get(`[aria-label="${t(TEXT, 'store.aria', { label: 'SQLite' })}"]`).trigger('click');
-            await wrapper
-                .findAll('[role="menuitemradio"]')
-                .find((storeItem) => storeItem.text() === label)
-                ?.trigger('click');
+        const chooseStore = async (storeConnectorId: string): Promise<void> => {
+            await findStoreSelect(wrapper).setValue(storeConnectorId);
             await settle();
         };
 
-        await chooseStore('SQLite'); // Auto already means SQLite, so the records stay where they are.
+        await chooseStore('dpuse-connector-sqlite-wasm'); // Auto already means SQLite, so the records stay where they are.
         expect(changeDataView).toHaveBeenLastCalledWith(expect.objectContaining({ storeConnectorId: 'dpuse-connector-sqlite-wasm' }));
         expect(loadDataViewRecords).not.toHaveBeenCalled();
 
-        await chooseStore('DuckDB');
+        await chooseStore('dpuse-connector-duckdb-wasm');
         expect(changeDataView).toHaveBeenLastCalledWith(expect.objectContaining({ storeConnectorId: 'dpuse-connector-duckdb-wasm' }));
         expect(loadDataViewRecords).toHaveBeenCalledOnce();
     });
@@ -819,6 +835,12 @@ describe('InvestigateDataPanel', () => {
 
 function mountPanel(): ReturnType<typeof mount> {
     return mount(InvestigateDataPanel, { global: { stubs: { Table: TableStub } } });
+}
+
+// Found by its label, which only screen readers see, as a user of one would find it.
+function findStoreSelect(wrapper: ReturnType<typeof mount>): DOMWrapper<HTMLSelectElement> {
+    const storeLabel = wrapper.findAll('label').find((label) => label.text() === t(TEXT, 'load.again.store.aria'));
+    return wrapper.find<HTMLSelectElement>(`select[id="${String(storeLabel?.attributes('for'))}"]`);
 }
 
 function constructRecordsText(recordCount: number): string {

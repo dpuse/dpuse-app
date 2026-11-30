@@ -34,7 +34,7 @@ import {
     TriangleAlertIcon
 } from '@lucide/vue';
 import { type Component, computed, type CSSProperties, markRaw, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
-import { until, useConfirmDialog, useElementSize } from '@vueuse/core';
+import { until, useConfirmDialog, useElementSize, useEventListener } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 
 // ── DPUse Framework
@@ -1134,6 +1134,12 @@ watch(
     { flush: 'post' }
 );
 
+// The folded read choices are placed once and do not follow the page, so they close rather than drift from their
+// button, as a menu does.
+useEventListener(globalThis, 'resize', () => {
+    if (readChoicesPopoverElement.value?.matches(':popover-open') === true) readChoicesPopoverElement.value.hidePopover();
+});
+
 // Widening the toolbar puts the read choices back in its row, which would leave their popover open and empty.
 watch(readChoicesAreFolded, (areFolded) => {
     if (!areFolded && readChoicesPopoverElement.value?.matches(':popover-open') === true) readChoicesPopoverElement.value.hidePopover();
@@ -1948,6 +1954,16 @@ function resolveHasHeaders(optionId: string): boolean | undefined {
     return optionId === AUTO_OPTION_ID ? detectedHasHeaders.value : optionId === HEADERS_OPTION_IDS.yes;
 }
 
+// The parser an option in the parser select stands for. Auto stands for the one that read the preview.
+function resolveOptionParserId(optionId: string): string | undefined {
+    return optionId === AUTO_OPTION_ID ? resolvedParserId.value : optionId;
+}
+
+// The store an option in the store select stands for. Auto stands for the default store.
+function resolveOptionStoreConnectorId(optionId: string): string {
+    return optionId === AUTO_OPTION_ID ? INVESTIGATE_STORE_CONNECTOR_ID : optionId;
+}
+
 // The delimiter an option in the value delimiter select stands for. Auto stands for the one detected.
 function resolveValueDelimiterId(optionId: string): ValueDelimiterId | undefined {
     return optionId === AUTO_OPTION_ID ? detectedValueDelimiterId.value : VALUE_DELIMITER_CONFIGS.find(({ id }) => id === optionId)?.id;
@@ -2419,12 +2435,13 @@ const infoString = ref('');
                 @ignore="ignoreItemChange"
                 @refresh="handleRefreshChangedItem"
             />
-            <!-- Preview Toolbar ─ One row over the preview only, so the breadcrumbs keep the whole header row. No bottom line
-                 over the table, whose grey tab row already marks where the preview starts. -->
+            <!-- Preview Toolbar ─ One row over the preview only, so the breadcrumbs keep the whole header row. Clipped, so
+                 on a screen too narrow even for its last stage it is cut off rather than pushing past the page's edge. No
+                 bottom line over the table, whose grey tab row already marks where the preview starts. -->
             <div
                 v-if="itemFailure == null"
                 ref="previewToolbar"
-                class="relative flex h-10 flex-none items-center gap-x-2 px-page text-xs text-muted"
+                class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip px-page text-sm text-muted"
                 :class="{ 'border-b border-separator': currentPreviewTabId !== 'table' || activeItemReading == null }"
             >
                 <!-- Read Choices ─ How the item is read and where it loads. A value truncates as the row narrows, but
@@ -2580,8 +2597,8 @@ const infoString = ref('');
                                     <ConfigIcon
                                         class="size-full"
                                         :class="{ 'opacity-60 grayscale': option.id !== AUTO_OPTION_ID && !isParserUsable(option.id) }"
-                                        :icon="findParserToolConfig(option.id)?.icon"
-                                        :icon-dark="findParserToolConfig(option.id)?.iconDark"
+                                        :icon="findParserToolConfig(resolveOptionParserId(option.id))?.icon"
+                                        :icon-dark="findParserToolConfig(resolveOptionParserId(option.id))?.iconDark"
                                     />
                                 </span>
                             </template>
@@ -2730,9 +2747,9 @@ const infoString = ref('');
                                 <span class="flex size-5 flex-none">
                                     <ConfigIcon
                                         class="size-full"
-                                        :class="{ 'opacity-60 grayscale': findStoreConfig(option.id)?.isPlanned }"
-                                        :icon="findStoreConfig(option.id)?.icon"
-                                        :icon-dark="findStoreConfig(option.id)?.iconDark"
+                                        :class="{ 'opacity-60 grayscale': findStoreConfig(resolveOptionStoreConnectorId(option.id))?.isPlanned }"
+                                        :icon="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.icon"
+                                        :icon-dark="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.iconDark"
                                     />
                                 </span>
                             </template>
