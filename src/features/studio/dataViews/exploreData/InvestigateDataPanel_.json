@@ -13,6 +13,7 @@
         "dateOrder.monthFirst.label": { "en": "Month first", "es": "Mes primero" },
         "decimalSeparator.comma.label": { "en": "Decimal comma", "es": "Coma decimal" },
         "decimalSeparator.point.label": { "en": "Decimal point", "es": "Punto decimal" },
+        "detail.title": { "en": "Summary", "es": "Resumen" },
         "invalid.check.label": { "en": "Check this column", "es": "Revisar esta columna" },
         "invalid.text": {
             "en": "{count} values in {label} did not fit its type, so they loaded blank.",
@@ -61,9 +62,12 @@
             "en": "This browser has no storage for investigating records, as in some private windows.",
             "es": "Este navegador no tiene almacenamiento para investigar registros, como en algunas ventanas privadas."
         },
+        "tab.details.label": { "en": "Details", "es": "Detalles" },
+        "tab.table.label": { "en": "Table", "es": "Tabla" },
         "transform.apply.label": { "en": "Apply", "es": "Aplicar" },
         "transform.close.aria": { "en": "Close transform", "es": "Cerrar la transformación" },
         "transform.label": { "en": "Transform", "es": "Transformar" },
-        "transform.title": { "en": "Transform", "es": "Transformar" }
+        "transform.title": { "en": "Transform", "es": "Transformar" },
+        "views.aria": { "en": "View the data as", "es": "Ver los datos como" }
     }
 }

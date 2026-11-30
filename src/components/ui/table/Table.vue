@@ -30,6 +30,7 @@ const ROW_HEIGHT_PX = 36; // One line of text with a little room, so a screen sh
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 interface Properties {
+    bodyAttributes?: Record<string, boolean | string | undefined>; // Set on the area below the toolbar, such as the role and name of a tab panel the rows are shown in.
     columnDefinitions: ColumnDef<TableFeatureSet, T>[];
     constructCellClass?: (columnId: string, rowIndex: number) => string | undefined; // Marks a cell by what it holds. Every cell is positioned, so a mark can be a layer inside it.
     constructCellTitle?: (columnId: string, rowIndex: number) => string | undefined; // Says in words what a mark on a cell means, on hover.
@@ -38,9 +39,11 @@ interface Properties {
     maxBlocksInCache?: number; // Maximum blocks held in memory before LRU eviction. Default: 10.
     isColumnFitToVisibleRows?: boolean; // A double click on a column's edge fits it to the rows on screen, for a table that holds only some of its rows. Otherwise it returns to the column's starting width.
     isColumnMenuHidden?: boolean; // Leaves out each column's pin and hide menu, for a table that must show every column as it is.
+    isColumnPickerDisabled?: boolean; // Dims the column picker, for a table whose rows are covered by something else for now.
     isColumnPickerHidden?: boolean; // Leaves out the toolbar that shows and hides columns, for a table that only previews data.
     isCollapsedToPinned?: boolean; // Shows only the pinned columns, for a table sharing its space with a detail panel. The rest stay defined, so they return as they were.
     isHeaderTabbed?: boolean; // Draws each column's header as a tab, for a table whose headers also choose the column a detail panel shows.
+    isToolbarLineShown?: boolean; // Draws the toolbar's bottom line over a tabbed header too, while something else covers the header and rows.
     label?: string; // Names the table for screen readers.
     hiddenColumnIds?: string[]; // Columns hidden from the start. The column picker can show them.
     pinnedColumnIds?: string[]; // Columns pinned to the left from the start.
@@ -49,6 +52,7 @@ interface Properties {
     scrollAreaPaddingBottom?: string; // Room after the last row, as a grid's scroll area has. Less where the table already ends above a status bar.
 }
 const {
+    bodyAttributes,
     columnDefinitions,
     constructCellClass,
     constructCellTitle,
@@ -58,8 +62,10 @@ const {
     isCollapsedToPinned,
     isColumnFitToVisibleRows,
     isColumnMenuHidden,
+    isColumnPickerDisabled,
     isColumnPickerHidden,
     isHeaderTabbed,
+    isToolbarLineShown,
     label,
     hiddenColumnIds = [],
     pinnedColumnIds = [],
@@ -76,8 +82,8 @@ defineSlots<{
     'header-label-end'?(properties: { columnId: string }): unknown; // Rendered at the end of each column's label.
     'header-label-start'?(properties: { columnId: string }): unknown; // Rendered at the start of each column's label.
     'pinned-cell'?(properties: { columnId: string; rowIndex: number; value: unknown }): unknown; // Rendered in place of a left pinned cell's value, e.g. a button.
-    'toolbar-end'?(properties: { labelsAreHidden: boolean }): unknown; // Rendered at the right end of the toolbar, for actions on the whole table. Shows icons alone while 'labelsAreHidden'.
-    'toolbar-start'?(properties: { labelsAreHidden: boolean }): unknown; // Rendered after the column picker, for actions that change which columns and rows show. Shows icons alone while 'labelsAreHidden'.
+    'toolbar-end'?(properties: { labelsAreHidden: boolean }): unknown; // Rendered at the right end of the toolbar, after the column picker, for actions that change how the table is viewed. Shows icons alone while 'labelsAreHidden'.
+    'toolbar-start'?(properties: { labelsAreHidden: boolean }): unknown; // Rendered at the start of the toolbar, for actions that change what the rows hold. Shows icons alone while 'labelsAreHidden'.
 }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -318,286 +324,314 @@ function constructHeaderClass(columnId: string): string | undefined {
         <!-- Toolbar ─ 40px high, as the other toolbars on the data view screens are. Positioned, so a control in it can
              open over the whole row. Clipped, so on a screen too narrow even for its icons it is cut off rather than
              pushing past the page's edge. No bottom line over a tabbed header, whose grey row already marks where the
-             table starts. -->
+             table starts, unless something else covers the header. That line is an inset shadow rather than a border,
+             because a border takes 1px from the toolbar's 40px, which would move its controls and tabs as it comes and
+             goes. The tabs' bars then sit on it. -->
         <div
             v-if="!isColumnPickerHidden"
             ref="toolbar"
-            class="relative flex h-10 flex-none items-center gap-x-3 overflow-x-clip px-page text-sm"
-            :class="{ 'border-b border-separator': !isHeaderTabbed }"
+            class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip px-page text-sm"
+            :class="{ 'border-b border-separator': !isHeaderTabbed, 'shadow-[inset_0_-1px_0_var(--color-separator)]': isHeaderTabbed && isToolbarLineShown }"
         >
-            <!-- '-ml-2' cancels the button's padding, so its icon lines up with the page edge. -->
-            <TableColumnPicker class="-ml-2" :is-label-hidden="toolbarLabelsAreHidden" :table="table" />
             <slot name="toolbar-start" :labels-are-hidden="toolbarLabelsAreHidden" />
             <span aria-hidden="true" class="flex-1" />
+            <!-- Column Picker ─ With the actions that change how the table is viewed, because showing or hiding a column
+                 changes what is on screen, not what the rows hold. -->
+            <TableColumnPicker :is-disabled="isColumnPickerDisabled" :is-label-hidden="toolbarLabelsAreHidden" :table="table" />
             <slot name="toolbar-end" :labels-are-hidden="toolbarLabelsAreHidden" />
         </div>
 
-        <div :aria-label="label" class="relative flex min-h-0 flex-1 flex-col" role="table">
-            <!-- Room at the end, as a grid's scroll area has, so the last rows can scroll up clear of a floating button. -->
-            <div :id="scrollElementId" ref="scroller" class="min-h-0 flex-1 scrollbar-none overflow-auto overscroll-none" :style="{ paddingBottom: scrollAreaPaddingBottom }">
-                <div :style="{ minWidth: contentMinWidth }">
-                    <!-- Header ─ Sticky inside the one scroller, so the browser moves it sideways with the columns in the same frame
+        <div class="relative flex min-h-0 flex-1 flex-col" v-bind="bodyAttributes">
+            <div :aria-label="label" class="relative flex min-h-0 flex-1 flex-col" role="table">
+                <!-- Room at the end, as a grid's scroll area has, so the last rows can scroll up clear of a floating button. -->
+                <div :id="scrollElementId" ref="scroller" class="min-h-0 flex-1 scrollbar-none overflow-auto overscroll-none" :style="{ paddingBottom: scrollAreaPaddingBottom }">
+                    <div :style="{ minWidth: contentMinWidth }">
+                        <!-- Header ─ Sticky inside the one scroller, so the browser moves it sideways with the columns in the same frame
                      and keeps it at the top as the rows scroll. Above the rows, whose pinned cells are sticky too. -->
-                    <div ref="header" class="sticky top-0 z-3" role="rowgroup">
-                        <div
-                            class="flex border-b"
-                            :class="[
-                                constructHeaderRowHeightClass($slots['header-detail'] != null),
-                                headerBackgroundClass,
-                                isHeaderTabbed ? 'border-separator' : 'border-boundary'
-                            ]"
-                            :style="{ minWidth: contentMinWidth }"
-                            role="row"
-                        >
-                            <div class="shrink-0" :style="{ width: EDGE_INSET_PX + 'px' }" />
-
-                            <!-- Left pinned headers -->
+                        <div ref="header" class="sticky top-0 z-3" role="rowgroup">
                             <div
-                                v-for="leftLeafHeader in leftLeafHeaders"
-                                :key="leftLeafHeader.id"
-                                class="sticky"
+                                class="flex border-b"
                                 :class="[
+                                    constructHeaderRowHeightClass($slots['header-detail'] != null),
                                     headerBackgroundClass,
-                                    isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
-                                    constructHeaderClass(leftLeafHeader.column.id)
+                                    isHeaderTabbed ? 'border-separator' : 'border-boundary'
                                 ]"
-                                role="columnheader"
-                                :style="{
-                                    left: leftLeafHeader.column.getStart('start') + 'px',
-                                    width: isCollapsedToPinned ? undefined : leftLeafHeader.column.getSize() + 'px',
-                                    zIndex: 2
-                                }"
+                                :style="{ minWidth: contentMinWidth }"
+                                role="row"
                             >
-                                <TableHeaderCell
-                                    :header="leftLeafHeader"
-                                    :is-first="leftLeafHeader.id === firstLeafHeaderId"
-                                    :is-menu-hidden="isColumnMenuHidden"
-                                    :is-resize-hidden="columnResizeIsHidden"
-                                    :is-selected="leftLeafHeader.column.id === selectedColumnId"
-                                    :is-tabbed="isHeaderTabbed"
-                                    @fit-width="handleFitColumn(leftLeafHeader.column.id)"
-                                >
-                                    <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="leftLeafHeader.column.id" /></template>
-                                    <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="leftLeafHeader.column.id" /></template>
-                                    <template v-if="$slots['header-label-start']" #label-start><slot name="header-label-start" :column-id="leftLeafHeader.column.id" /></template>
-                                    <template v-if="$slots['header-label']" #label><slot name="header-label" :column-id="leftLeafHeader.column.id" /></template>
-                                </TableHeaderCell>
-                            </div>
+                                <div class="shrink-0" :style="{ width: EDGE_INSET_PX + 'px' }" />
 
-                            <!-- Center headers: flat when below threshold, virtualised when above -->
-                            <template v-if="!columnVirtualisationIsRequired">
+                                <!-- Left pinned headers -->
                                 <div
-                                    v-for="centerLeafHeader in centerLeafHeaders"
-                                    :key="centerLeafHeader.id"
-                                    class="relative h-full shrink-0"
-                                    :class="constructHeaderClass(centerLeafHeader.column.id)"
+                                    v-for="leftLeafHeader in leftLeafHeaders"
+                                    :key="leftLeafHeader.id"
+                                    class="sticky"
+                                    :class="[
+                                        headerBackgroundClass,
+                                        isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
+                                        constructHeaderClass(leftLeafHeader.column.id)
+                                    ]"
                                     role="columnheader"
-                                    :style="{ width: centerLeafHeader.column.getSize() + 'px' }"
+                                    :style="{
+                                        left: leftLeafHeader.column.getStart('start') + 'px',
+                                        width: isCollapsedToPinned ? undefined : leftLeafHeader.column.getSize() + 'px',
+                                        zIndex: 2
+                                    }"
                                 >
                                     <TableHeaderCell
-                                        :header="centerLeafHeader"
-                                        :is-first="centerLeafHeader.id === firstLeafHeaderId"
+                                        :header="leftLeafHeader"
+                                        :is-first="leftLeafHeader.id === firstLeafHeaderId"
                                         :is-menu-hidden="isColumnMenuHidden"
                                         :is-resize-hidden="columnResizeIsHidden"
-                                        :is-selected="centerLeafHeader.column.id === selectedColumnId"
+                                        :is-selected="leftLeafHeader.column.id === selectedColumnId"
                                         :is-tabbed="isHeaderTabbed"
-                                        @fit-width="handleFitColumn(centerLeafHeader.column.id)"
+                                        @fit-width="handleFitColumn(leftLeafHeader.column.id)"
                                     >
-                                        <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="centerLeafHeader.column.id" /></template>
-                                        <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="centerLeafHeader.column.id" /></template>
+                                        <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="leftLeafHeader.column.id" /></template>
+                                        <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="leftLeafHeader.column.id" /></template>
                                         <template v-if="$slots['header-label-start']" #label-start
-                                            ><slot name="header-label-start" :column-id="centerLeafHeader.column.id"
+                                            ><slot name="header-label-start" :column-id="leftLeafHeader.column.id"
                                         /></template>
-                                        <template v-if="$slots['header-label']" #label><slot name="header-label" :column-id="centerLeafHeader.column.id" /></template>
+                                        <template v-if="$slots['header-label']" #label><slot name="header-label" :column-id="leftLeafHeader.column.id" /></template>
                                     </TableHeaderCell>
                                 </div>
-                            </template>
 
-                            <div v-else class="relative shrink-0" :style="{ width: totalCenterWidth + 'px' }">
+                                <!-- Center headers: flat when below threshold, virtualised when above -->
+                                <template v-if="!columnVirtualisationIsRequired">
+                                    <div
+                                        v-for="centerLeafHeader in centerLeafHeaders"
+                                        :key="centerLeafHeader.id"
+                                        class="relative h-full shrink-0"
+                                        :class="constructHeaderClass(centerLeafHeader.column.id)"
+                                        role="columnheader"
+                                        :style="{ width: centerLeafHeader.column.getSize() + 'px' }"
+                                    >
+                                        <TableHeaderCell
+                                            :header="centerLeafHeader"
+                                            :is-first="centerLeafHeader.id === firstLeafHeaderId"
+                                            :is-menu-hidden="isColumnMenuHidden"
+                                            :is-resize-hidden="columnResizeIsHidden"
+                                            :is-selected="centerLeafHeader.column.id === selectedColumnId"
+                                            :is-tabbed="isHeaderTabbed"
+                                            @fit-width="handleFitColumn(centerLeafHeader.column.id)"
+                                        >
+                                            <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="centerLeafHeader.column.id" /></template>
+                                            <template v-if="$slots['header-label-end']" #label-end
+                                                ><slot name="header-label-end" :column-id="centerLeafHeader.column.id"
+                                            /></template>
+                                            <template v-if="$slots['header-label-start']" #label-start
+                                                ><slot name="header-label-start" :column-id="centerLeafHeader.column.id"
+                                            /></template>
+                                            <template v-if="$slots['header-label']" #label><slot name="header-label" :column-id="centerLeafHeader.column.id" /></template>
+                                        </TableHeaderCell>
+                                    </div>
+                                </template>
+
+                                <div v-else class="relative shrink-0" :style="{ width: totalCenterWidth + 'px' }">
+                                    <div
+                                        v-for="virtualColumn in virtualColumns"
+                                        :key="virtualColumn.index"
+                                        class="absolute top-0 h-full"
+                                        :class="constructHeaderClass(centerLeafHeaders[virtualColumn.index]!.column.id)"
+                                        role="columnheader"
+                                        :style="{ left: virtualColumn.start + 'px', width: virtualColumn.size + 'px' }"
+                                    >
+                                        <TableHeaderCell
+                                            :header="centerLeafHeaders[virtualColumn.index]!"
+                                            :is-menu-hidden="isColumnMenuHidden"
+                                            :is-resize-hidden="columnResizeIsHidden"
+                                            :is-selected="centerLeafHeaders[virtualColumn.index]!.column.id === selectedColumnId"
+                                            :is-tabbed="isHeaderTabbed"
+                                            @fit-width="handleFitColumn(centerLeafHeaders[virtualColumn.index]!.column.id)"
+                                        >
+                                            <template v-if="$slots['header-detail']" #detail
+                                                ><slot name="header-detail" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
+                                            /></template>
+                                            <template v-if="$slots['header-label-end']" #label-end
+                                                ><slot name="header-label-end" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
+                                            /></template>
+                                            <template v-if="$slots['header-label-start']" #label-start
+                                                ><slot name="header-label-start" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
+                                            /></template>
+                                            <template v-if="$slots['header-label']" #label
+                                                ><slot name="header-label" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
+                                            /></template>
+                                        </TableHeaderCell>
+                                    </div>
+                                </div>
+
+                                <!-- Right pinned headers -->
                                 <div
-                                    v-for="virtualColumn in virtualColumns"
-                                    :key="virtualColumn.index"
-                                    class="absolute top-0 h-full"
-                                    :class="constructHeaderClass(centerLeafHeaders[virtualColumn.index]!.column.id)"
+                                    v-for="rightLeafHeader in rightLeafHeaders"
+                                    :key="rightLeafHeader.id"
+                                    class="sticky shrink-0 border-l border-boundary"
+                                    :class="[headerBackgroundClass, constructHeaderClass(rightLeafHeader.column.id)]"
                                     role="columnheader"
-                                    :style="{ left: virtualColumn.start + 'px', width: virtualColumn.size + 'px' }"
+                                    :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 2 }"
                                 >
                                     <TableHeaderCell
-                                        :header="centerLeafHeaders[virtualColumn.index]!"
+                                        :header="rightLeafHeader"
                                         :is-menu-hidden="isColumnMenuHidden"
                                         :is-resize-hidden="columnResizeIsHidden"
-                                        :is-selected="centerLeafHeaders[virtualColumn.index]!.column.id === selectedColumnId"
+                                        :is-selected="rightLeafHeader.column.id === selectedColumnId"
                                         :is-tabbed="isHeaderTabbed"
-                                        @fit-width="handleFitColumn(centerLeafHeaders[virtualColumn.index]!.column.id)"
+                                        @fit-width="handleFitColumn(rightLeafHeader.column.id)"
                                     >
-                                        <template v-if="$slots['header-detail']" #detail
-                                            ><slot name="header-detail" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
-                                        /></template>
-                                        <template v-if="$slots['header-label-end']" #label-end
-                                            ><slot name="header-label-end" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
-                                        /></template>
+                                        <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="rightLeafHeader.column.id" /></template>
+                                        <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="rightLeafHeader.column.id" /></template>
                                         <template v-if="$slots['header-label-start']" #label-start
-                                            ><slot name="header-label-start" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
+                                            ><slot name="header-label-start" :column-id="rightLeafHeader.column.id"
                                         /></template>
-                                        <template v-if="$slots['header-label']" #label
-                                            ><slot name="header-label" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
-                                        /></template>
+                                        <template v-if="$slots['header-label']" #label><slot name="header-label" :column-id="rightLeafHeader.column.id" /></template>
                                     </TableHeaderCell>
                                 </div>
-                            </div>
 
-                            <!-- Right pinned headers -->
-                            <div
-                                v-for="rightLeafHeader in rightLeafHeaders"
-                                :key="rightLeafHeader.id"
-                                class="sticky shrink-0 border-l border-boundary"
-                                :class="[headerBackgroundClass, constructHeaderClass(rightLeafHeader.column.id)]"
-                                role="columnheader"
-                                :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 2 }"
-                            >
-                                <TableHeaderCell
-                                    :header="rightLeafHeader"
-                                    :is-menu-hidden="isColumnMenuHidden"
-                                    :is-resize-hidden="columnResizeIsHidden"
-                                    :is-selected="rightLeafHeader.column.id === selectedColumnId"
-                                    :is-tabbed="isHeaderTabbed"
-                                    @fit-width="handleFitColumn(rightLeafHeader.column.id)"
-                                >
-                                    <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="rightLeafHeader.column.id" /></template>
-                                    <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="rightLeafHeader.column.id" /></template>
-                                    <template v-if="$slots['header-label-start']" #label-start><slot name="header-label-start" :column-id="rightLeafHeader.column.id" /></template>
-                                    <template v-if="$slots['header-label']" #label><slot name="header-label" :column-id="rightLeafHeader.column.id" /></template>
-                                </TableHeaderCell>
+                                <div v-if="!isCollapsedToPinned" class="shrink-0" :style="{ width: END_INSET_PX + 'px' }" />
                             </div>
-
-                            <div v-if="!isCollapsedToPinned" class="shrink-0" :style="{ width: END_INSET_PX + 'px' }" />
                         </div>
-                    </div>
 
-                    <!-- Virtual rows spacer -->
-                    <div class="relative" role="rowgroup" :style="{ height: totalSize + 'px' }">
-                        <div
-                            v-for="(vRow, i) in virtualRows"
-                            :key="vRow.index"
-                            class="group absolute top-0 flex border-b border-boundary bg-surface"
-                            role="row"
-                            :style="{ transform: `translateY(${vRow.start}px)`, height: vRow.size + 'px', minWidth: contentMinWidth, width: '100%' }"
-                        >
-                            <div class="shrink-0" :style="{ width: EDGE_INSET_PX + 'px' }" />
-
-                            <!-- Left pinned cells -->
-                            <TableCell
-                                v-for="leftLeafHeader in leftLeafHeaders"
-                                :key="leftLeafHeader.id"
-                                :value="visibleRowData[i]?.[leftLeafHeader.column.id]"
-                                :loading="visibleRowData[i] === undefined"
-                                class="sticky bg-surface group-hover:bg-card"
-                                :class="[
-                                    isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
-                                    { 'state-selected': vRow.index === selectedRowIndex },
-                                    constructCellClass?.(leftLeafHeader.column.id, vRow.index)
-                                ]"
-                                :title="constructCellTitle?.(leftLeafHeader.column.id, vRow.index)"
-                                :style="{
-                                    left: leftLeafHeader.column.getStart('start') + 'px',
-                                    width: isCollapsedToPinned ? undefined : leftLeafHeader.column.getSize() + 'px',
-                                    zIndex: 1
-                                }"
+                        <!-- Virtual rows spacer -->
+                        <div class="relative" role="rowgroup" :style="{ height: totalSize + 'px' }">
+                            <div
+                                v-for="(vRow, i) in virtualRows"
+                                :key="vRow.index"
+                                class="group absolute top-0 flex border-b border-boundary bg-surface"
+                                role="row"
+                                :style="{ transform: `translateY(${vRow.start}px)`, height: vRow.size + 'px', minWidth: contentMinWidth, width: '100%' }"
                             >
-                                <template v-if="$slots['pinned-cell']" #value
-                                    ><slot name="pinned-cell" :column-id="leftLeafHeader.column.id" :row-index="vRow.index" :value="visibleRowData[i]?.[leftLeafHeader.column.id]"
-                                /></template>
-                                <template v-else-if="$slots['cell-value']" #value
-                                    ><slot name="cell-value" :column-id="leftLeafHeader.column.id" :row-index="vRow.index" :value="visibleRowData[i]?.[leftLeafHeader.column.id]"
-                                /></template>
-                                <template v-if="$slots['cell-icon']" #icon
-                                    ><slot name="cell-icon" :column-id="leftLeafHeader.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
-                                /></template>
-                            </TableCell>
+                                <div class="shrink-0" :style="{ width: EDGE_INSET_PX + 'px' }" />
 
-                            <!-- Center cells: flat when below threshold, virtualised when above -->
-                            <template v-if="!columnVirtualisationIsRequired">
+                                <!-- Left pinned cells -->
                                 <TableCell
-                                    v-for="centerLeafHeader in centerLeafHeaders"
-                                    :key="centerLeafHeader.id"
-                                    :value="visibleRowData[i]?.[centerLeafHeader.column.id]"
+                                    v-for="leftLeafHeader in leftLeafHeaders"
+                                    :key="leftLeafHeader.id"
+                                    :value="visibleRowData[i]?.[leftLeafHeader.column.id]"
                                     :loading="visibleRowData[i] === undefined"
-                                    class="relative shrink-0"
-                                    :class="constructCellClass?.(centerLeafHeader.column.id, vRow.index)"
-                                    :title="constructCellTitle?.(centerLeafHeader.column.id, vRow.index)"
-                                    :style="{ width: centerLeafHeader.column.getSize() + 'px' }"
+                                    class="sticky bg-surface group-hover:bg-card"
+                                    :class="[
+                                        isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
+                                        { 'state-selected': vRow.index === selectedRowIndex },
+                                        constructCellClass?.(leftLeafHeader.column.id, vRow.index)
+                                    ]"
+                                    :title="constructCellTitle?.(leftLeafHeader.column.id, vRow.index)"
+                                    :style="{
+                                        left: leftLeafHeader.column.getStart('start') + 'px',
+                                        width: isCollapsedToPinned ? undefined : leftLeafHeader.column.getSize() + 'px',
+                                        zIndex: 1
+                                    }"
+                                >
+                                    <template v-if="$slots['pinned-cell']" #value
+                                        ><slot
+                                            name="pinned-cell"
+                                            :column-id="leftLeafHeader.column.id"
+                                            :row-index="vRow.index"
+                                            :value="visibleRowData[i]?.[leftLeafHeader.column.id]"
+                                    /></template>
+                                    <template v-else-if="$slots['cell-value']" #value
+                                        ><slot
+                                            name="cell-value"
+                                            :column-id="leftLeafHeader.column.id"
+                                            :row-index="vRow.index"
+                                            :value="visibleRowData[i]?.[leftLeafHeader.column.id]"
+                                    /></template>
+                                    <template v-if="$slots['cell-icon']" #icon
+                                        ><slot name="cell-icon" :column-id="leftLeafHeader.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
+                                    /></template>
+                                </TableCell>
+
+                                <!-- Center cells: flat when below threshold, virtualised when above -->
+                                <template v-if="!columnVirtualisationIsRequired">
+                                    <TableCell
+                                        v-for="centerLeafHeader in centerLeafHeaders"
+                                        :key="centerLeafHeader.id"
+                                        :value="visibleRowData[i]?.[centerLeafHeader.column.id]"
+                                        :loading="visibleRowData[i] === undefined"
+                                        class="relative shrink-0"
+                                        :class="constructCellClass?.(centerLeafHeader.column.id, vRow.index)"
+                                        :title="constructCellTitle?.(centerLeafHeader.column.id, vRow.index)"
+                                        :style="{ width: centerLeafHeader.column.getSize() + 'px' }"
+                                    >
+                                        <template v-if="$slots['cell-value']" #value
+                                            ><slot
+                                                name="cell-value"
+                                                :column-id="centerLeafHeader.column.id"
+                                                :row-index="vRow.index"
+                                                :value="visibleRowData[i]?.[centerLeafHeader.column.id]"
+                                        /></template>
+                                        <template v-if="$slots['cell-icon']" #icon
+                                            ><slot name="cell-icon" :column-id="centerLeafHeader.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
+                                        /></template>
+                                    </TableCell>
+                                </template>
+
+                                <div v-else class="relative shrink-0 group-hover:bg-card" :style="{ width: totalCenterWidth + 'px' }">
+                                    <TableCell
+                                        v-for="virtualColumn in virtualColumns"
+                                        :key="virtualColumn.index"
+                                        :value="visibleRowData[i]?.[centerLeafHeaders[virtualColumn.index]!.column.id]"
+                                        :loading="visibleRowData[i] === undefined"
+                                        class="absolute top-0 h-full"
+                                        :class="constructCellClass?.(centerLeafHeaders[virtualColumn.index]!.column.id, vRow.index)"
+                                        :title="constructCellTitle?.(centerLeafHeaders[virtualColumn.index]!.column.id, vRow.index)"
+                                        :style="{ left: virtualColumn.start + 'px', width: virtualColumn.size + 'px' }"
+                                    >
+                                        <template v-if="$slots['cell-value']" #value
+                                            ><slot
+                                                name="cell-value"
+                                                :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
+                                                :row-index="vRow.index"
+                                                :value="visibleRowData[i]?.[centerLeafHeaders[virtualColumn.index]!.column.id]"
+                                        /></template>
+                                        <template v-if="$slots['cell-icon']" #icon
+                                            ><slot name="cell-icon" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
+                                        /></template>
+                                    </TableCell>
+                                </div>
+
+                                <!-- Right pinned cells -->
+                                <TableCell
+                                    v-for="rightLeafHeader in rightLeafHeaders"
+                                    :key="rightLeafHeader.id"
+                                    :value="visibleRowData[i]?.[rightLeafHeader.column.id]"
+                                    :loading="visibleRowData[i] === undefined"
+                                    class="sticky shrink-0 border-l border-boundary bg-surface group-hover:bg-card"
+                                    :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 1 }"
                                 >
                                     <template v-if="$slots['cell-value']" #value
                                         ><slot
                                             name="cell-value"
-                                            :column-id="centerLeafHeader.column.id"
+                                            :column-id="rightLeafHeader.column.id"
                                             :row-index="vRow.index"
-                                            :value="visibleRowData[i]?.[centerLeafHeader.column.id]"
+                                            :value="visibleRowData[i]?.[rightLeafHeader.column.id]"
                                     /></template>
                                     <template v-if="$slots['cell-icon']" #icon
-                                        ><slot name="cell-icon" :column-id="centerLeafHeader.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
+                                        ><slot name="cell-icon" :column-id="rightLeafHeader.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
                                     /></template>
                                 </TableCell>
-                            </template>
 
-                            <div v-else class="relative shrink-0 group-hover:bg-card" :style="{ width: totalCenterWidth + 'px' }">
-                                <TableCell
-                                    v-for="virtualColumn in virtualColumns"
-                                    :key="virtualColumn.index"
-                                    :value="visibleRowData[i]?.[centerLeafHeaders[virtualColumn.index]!.column.id]"
-                                    :loading="visibleRowData[i] === undefined"
-                                    class="absolute top-0 h-full"
-                                    :class="constructCellClass?.(centerLeafHeaders[virtualColumn.index]!.column.id, vRow.index)"
-                                    :title="constructCellTitle?.(centerLeafHeaders[virtualColumn.index]!.column.id, vRow.index)"
-                                    :style="{ left: virtualColumn.start + 'px', width: virtualColumn.size + 'px' }"
-                                >
-                                    <template v-if="$slots['cell-value']" #value
-                                        ><slot
-                                            name="cell-value"
-                                            :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
-                                            :row-index="vRow.index"
-                                            :value="visibleRowData[i]?.[centerLeafHeaders[virtualColumn.index]!.column.id]"
-                                    /></template>
-                                    <template v-if="$slots['cell-icon']" #icon
-                                        ><slot name="cell-icon" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
-                                    /></template>
-                                </TableCell>
+                                <div v-if="!isCollapsedToPinned" class="shrink-0" :style="{ width: END_INSET_PX + 'px' }" />
                             </div>
-
-                            <!-- Right pinned cells -->
-                            <TableCell
-                                v-for="rightLeafHeader in rightLeafHeaders"
-                                :key="rightLeafHeader.id"
-                                :value="visibleRowData[i]?.[rightLeafHeader.column.id]"
-                                :loading="visibleRowData[i] === undefined"
-                                class="sticky shrink-0 border-l border-boundary bg-surface group-hover:bg-card"
-                                :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 1 }"
-                            >
-                                <template v-if="$slots['cell-value']" #value
-                                    ><slot name="cell-value" :column-id="rightLeafHeader.column.id" :row-index="vRow.index" :value="visibleRowData[i]?.[rightLeafHeader.column.id]"
-                                /></template>
-                                <template v-if="$slots['cell-icon']" #icon
-                                    ><slot name="cell-icon" :column-id="rightLeafHeader.column.id" :row="visibleRowData[i]" :row-index="vRow.index"
-                                /></template>
-                            </TableCell>
-
-                            <div v-if="!isCollapsedToPinned" class="shrink-0" :style="{ width: END_INSET_PX + 'px' }" />
                         </div>
                     </div>
                 </div>
+
+                <!-- Vertical Scroll Thumb ─ Starts below the header, because the header never scrolls out of view. -->
+                <ScrollThumb
+                    ref="verticalThumb"
+                    orientation="vertical"
+                    :scroll-element="scrollElement"
+                    :cross-inset-end="horizontalThumb?.visible ? SCROLL_THUMB_CROSS_INSET : 0"
+                    :inset-start="headerHeight"
+                />
+                <ScrollThumb
+                    ref="horizontalThumb"
+                    orientation="horizontal"
+                    :scroll-element="scrollElement"
+                    :cross-inset-end="verticalThumb?.visible ? SCROLL_THUMB_CROSS_INSET : 0"
+                />
+
+                <TableResizeLine :scroll-element="scrollElement" :table="table" />
             </div>
-
-            <!-- Vertical Scroll Thumb ─ Starts below the header, because the header never scrolls out of view. -->
-            <ScrollThumb
-                ref="verticalThumb"
-                orientation="vertical"
-                :scroll-element="scrollElement"
-                :cross-inset-end="horizontalThumb?.visible ? SCROLL_THUMB_CROSS_INSET : 0"
-                :inset-start="headerHeight"
-            />
-            <ScrollThumb ref="horizontalThumb" orientation="horizontal" :scroll-element="scrollElement" :cross-inset-end="verticalThumb?.visible ? SCROLL_THUMB_CROSS_INSET : 0" />
-
-            <TableResizeLine :scroll-element="scrollElement" :table="table" />
         </div>
     </div>
 </template>

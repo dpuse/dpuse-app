@@ -22,7 +22,10 @@ export interface ColumnSearchOption {
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { options } = defineProps<{ options: ColumnSearchOption[] }>();
+const { disabled, options } = defineProps<{
+    disabled?: boolean; // Dimmed while the columns are not on screen to find.
+    options: ColumnSearchOption[];
+}>();
 
 const emit = defineEmits<{ select: [columnIndex: number] }>();
 
@@ -69,7 +72,8 @@ function handleClose(): void {
             :id="buttonId"
             :aria-expanded="fieldIsOpen"
             :aria-label="t(TEXT, 'search.aria')"
-            class="flex h-7 flex-none items-center rounded-md px-1 hover:state-hover active:state-press"
+            class="flex h-7 flex-none items-center rounded-md px-1 not-disabled:hover:state-hover not-disabled:active:state-press"
+            :disabled="disabled"
             :title="t(TEXT, 'search.aria')"
             @click="handleOpen"
         >

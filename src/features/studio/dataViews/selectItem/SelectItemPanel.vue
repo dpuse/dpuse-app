@@ -25,7 +25,7 @@ import {
     ListTreeIcon,
     MoveRightIcon,
     RefreshCwIcon,
-    RotateCwIcon,
+    ScanSearchIcon,
     ScanTextIcon,
     SeparatorVerticalIcon,
     SheetIcon,
@@ -331,7 +331,7 @@ const PREVIEW_INVALID_ICON_WIDTH_PX = 20; // The icon beside an invalid value: 1
 const PREVIEW_SCROLL_PADDING_BOTTOM = 'calc(var(--vertical-scroll-bottom-screen-inset) - var(--status-bar-height))'; // The usual room after the last row, less the status bar's height, because the preview already ends above it.
 
 // ── Toolbar Stages ─ The toolbar is one row, so as it runs short of room it gives some up, a step at a time. First
-// the selects' values truncate, down to a few letters. Then the values go, leaving the icons, the audit status
+// the format's name truncates, down to a few letters. Then the values go, leaving the icons, the audit status
 // shortens, the tabs fold into a menu, and last the read choices fold into one button. The first stage that fits is
 // shown, measured rather than set by width, because what fits depends on the values and the language.
 const PREVIEW_TOOLBAR_STAGES: PreviewToolbarStage[] = [
@@ -608,7 +608,8 @@ const encodingOptions = computed<SelectOption[]>(() => {
         const isDisabled = !decodableIds.has(id);
         const confidence = confidenceLevel == null ? undefined : formatPercent(confidenceLevel);
         let label: string = id;
-        if (isDisabled) label = confidence == null ? t(TEXT, 'encoding.undecodable.label', { encoding: id }) : t(TEXT, 'encodingCandidate.undecodable.label', { confidence, encoding: id });
+        if (isDisabled)
+            label = confidence == null ? t(TEXT, 'encoding.undecodable.label', { encoding: id }) : t(TEXT, 'encodingCandidate.undecodable.label', { confidence, encoding: id });
         else if (confidence != null) label = t(TEXT, 'encodingCandidate.label', { confidence, encoding: id });
         return { groupLabel: detectedGroupLabel, id: `${DETECTED_ENCODING_OPTION_PREFIX}${id}`, isDisabled, label, ...constructIconvTag(id) };
     });
@@ -693,15 +694,15 @@ const valueDelimiterOptions = computed<SelectOption[]>(() => {
 const valueDelimiterIsChoosable = computed(() => !readingIsFixed.value && activeItemReading.value?.dataFormatId === 'dtv');
 const previewHeadersAreChoosable = computed(() => !readingIsFixed.value && activeItemReading.value?.dataFormatId === 'dtv' && activeItemReading.value.parsedRecords.length > 0);
 
-// The encoding, format, value delimiter and headers, in the order of their choices, with the same icons. Only delimited
+// The format, encoding, value delimiter and headers, in the order of their choices, with the same icons. Only delimited
 // text has a value delimiter and headers. Only a file shows them, because a table or an API endpoint is not read as a file.
 const fixedReadSettings = computed((): FixedReadSetting[] => {
     const itemReading = activeItemReading.value;
     if (itemReading == null || !readingIsFixed.value || !itemIsFile.value) return [];
     const isDelimitedText = itemReading.dataFormatId === 'dtv';
     const settings: (FixedReadSetting | undefined)[] = [
-        itemReading.encodingId == null ? undefined : { icon: LanguagesIcon, id: 'encoding', labelKey: 'encoding.label', value: itemReading.encodingId },
         previewFormatText.value == null ? undefined : { icon: FileTextIcon, id: 'format', labelKey: 'format.label', value: previewFormatText.value },
+        itemReading.encodingId == null ? undefined : { icon: LanguagesIcon, id: 'encoding', labelKey: 'encoding.label', value: itemReading.encodingId },
         !isDelimitedText || itemReading.valueDelimiterId == null
             ? undefined
             : { icon: SeparatorVerticalIcon, id: 'valueDelimiter', labelKey: 'valueDelimiter.label', value: constructValueDelimiterLabel(itemReading.valueDelimiterId) },
@@ -831,8 +832,9 @@ const previewToolbarStage = computed(() => assertDefined(PREVIEW_TOOLBAR_STAGES[
 const auditStatusIsShort = computed(() => previewToolbarStage.value.auditStatusIsShort);
 const readChoicesAreFolded = computed(() => previewToolbarStage.value.readChoicesAreFolded);
 const readChoiceValuesAreHidden = computed(() => previewToolbarStage.value.readChoiceValuesAreHidden);
+const auditLabelIsHidden = computed(() => readChoiceValuesAreHidden.value || readChoicesAreFolded.value); // Audit stays in the row when the read choices fold, so it shows its icon alone there too.
 const previewTabsAreFolded = computed(() => previewToolbarStage.value.previewTabsAreFolded);
-const readChoiceSelectClass = computed(() => (readChoicesAreFolded.value || readChoiceValuesAreHidden.value ? 'flex-none' : 'min-w-22')); // Only a value in the row truncates.
+const formatChoiceClass = computed(() => (readChoicesAreFolded.value || readChoiceValuesAreHidden.value ? 'flex-none' : 'min-w-22')); // Only the format's name truncates, because its long names still say something when cut short. Every other value and label shows whole or not at all.
 const readChoicesPopoverId = `${elementIdPrefix}-read-choices`;
 
 // How much of the item has been audited, in one form at every stage, with the running figures and time while an audit
@@ -2437,16 +2439,19 @@ const infoString = ref('');
             />
             <!-- Preview Toolbar ─ One row over the preview only, so the breadcrumbs keep the whole header row. Clipped, so
                  on a screen too narrow even for its last stage it is cut off rather than pushing past the page's edge. No
-                 bottom line over the table, whose grey tab row already marks where the preview starts. -->
+                 bottom line over the table, whose grey tab row already marks where the preview starts. The line is an
+                 inset shadow rather than a border, because a border takes 1px from the toolbar's 40px, which would move
+                 its controls and tabs as it comes and goes. The tabs' bars then sit on it. -->
             <div
                 v-if="itemFailure == null"
                 ref="previewToolbar"
                 class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip px-page text-sm text-muted"
-                :class="{ 'border-b border-separator': currentPreviewTabId !== 'table' || activeItemReading == null }"
+                :class="{ 'shadow-[inset_0_-1px_0_var(--color-separator)]': currentPreviewTabId !== 'table' || activeItemReading == null }"
             >
-                <!-- Read Choices ─ How the item is read and where it loads. A value truncates as the row narrows, but
-                     only to 'min-w-22', a few letters, because less says nothing. Past that the toolbar's next stage
-                     hides the values, and in the last the selects fold into a popover below one button. 'Teleport'
+                <!-- Read Choices ─ How the item is read and where it loads. Only the format's name truncates as the row
+                     narrows, and only to 'min-w-22', a few letters, because less says nothing. The other values are too
+                     short to say anything once cut, so the toolbar's next stage hides them all instead, and in the last
+                     the selects fold into a popover below one button. 'Teleport'
                      moves the same selects there, so they keep their state. -->
                 <ActionWrapper
                     v-if="previewFormatText && readChoicesAreFolded"
@@ -2462,56 +2467,19 @@ const infoString = ref('');
                     <!-- In the row the wrapper takes no box of its own ('contents'), so each select is one of the toolbar's
                          own items, and the toolbar overflows, and moves to its next stage, once they can shrink no more. -->
                     <div :class="readChoicesAreFolded ? 'flex flex-col items-start gap-y-1' : 'contents'">
-                        <!-- Read Order ─ The order an item is read in: its encoding, its format, the parser for that format, the value
-                             delimiter that splits each line, and whether the first record is headers. Then the audit, which reads the
-                             item that way, and last the store the records go into. A setting the item's source decides shows read only,
-                             in the same place, so the order never changes. Choosing encoding, format, parser or value delimiter reads the
-                             item again. A binary file has no encoding, a format without a parser has no parser select, and only
-                             delimited text has a value delimiter and headers. -->
+                        <!-- Read Order ─ The format first, because it decides which of the other choices apply, so the start of the
+                             row stays put. Then its encoding, the parser for that format, the value delimiter that splits each line,
+                             whether the first record is headers, and the store the records go into. A setting the item's source
+                             decides shows read only, in the same place, so the order never changes. Choosing format, encoding,
+                             parser or value delimiter reads the item again. A binary file has no encoding, a format without a parser
+                             has no parser select, and only delimited text has a value delimiter and headers. -->
                         <!-- '-ml-1.75' cancels the first select's own padding and border, so its icon lines up with the page edge. Only in
                              the row, because in the folded popover it would put this icon out of line with the icons below it. -->
-                        <SelectInput
-                            v-if="activeItemReading?.encodingId != null && !readingIsFixed"
-                            v-model="previewEncodingId"
-                            :is-default="selectedEncodingId == null"
-                            :class="[readChoiceSelectClass, { '-ml-1.75': !readChoicesAreFolded }]"
-                            :disabled="readChoicesAreLocked"
-                            is-compact
-                            :is-value-hidden="readChoiceValuesAreHidden"
-                            :label="t(TEXT, 'encoding.label')"
-                            label-hidden
-                            :options="encodingSelectOptions"
-                            :tone="encodingSelectTone"
-                        >
-                            <template #icon><LanguagesIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" /></template>
-                            <!-- Compare Icon ─ Only the entry that opens the compare dialog has one, the icon in the dialog's
-                                 title. The margins put it in the column the tick of a chosen option takes, so its label
-                                 lines up with the others. -->
-                            <template #option-icon="{ option }">
-                                <ArrowUpDownIcon
-                                    v-if="option.id === COMPARE_ENCODINGS_OPTION_ID"
-                                    aria-hidden="true"
-                                    class="-mr-1 -ml-6 size-5 flex-none text-muted"
-                                    :stroke-width="1.5"
-                                />
-                            </template>
-                        </SelectInput>
-                        <!-- Compare Encodings ─ Opened from the encoding select's first entry. Mounted only while open,
-                             so every opening starts on the encoding in use. -->
-                        <EncodingDialog
-                            v-if="encodingDialogIsOpen"
-                            :initial-option-id="encodingOptionId"
-                            :options="encodingOptions"
-                            :read-preview="readEncodingPreview"
-                            :sampled-option-ids="sampledEncodingOptionIds"
-                            @choose="handleChooseEncoding"
-                            @close="handleCloseEncodingDialog"
-                        />
                         <SelectInput
                             v-if="previewFormatText && !readingIsFixed"
                             v-model="previewDataFormatId"
                             :is-default="selectedDataFormatId == null"
-                            :class="[readChoiceSelectClass, { '-ml-1.75': !readChoicesAreFolded && activeItemReading?.encodingId == null }]"
+                            :class="[formatChoiceClass, { '-ml-1.75': !readChoicesAreFolded }]"
                             :description="previewFormatSupport ? t(TEXT, previewFormatSupport.ariaKey) : undefined"
                             :disabled="readChoicesAreLocked"
                             is-compact
@@ -2553,14 +2521,52 @@ const infoString = ref('');
                                 </span>
                             </template>
                         </SelectInput>
+                        <SelectInput
+                            v-if="activeItemReading?.encodingId != null && !readingIsFixed"
+                            v-model="previewEncodingId"
+                            :is-default="selectedEncodingId == null"
+                            class="flex-none"
+                            :class="{ '-ml-1.75': !readChoicesAreFolded && !previewFormatText }"
+                            :disabled="readChoicesAreLocked"
+                            is-compact
+                            :is-value-hidden="readChoiceValuesAreHidden"
+                            :label="t(TEXT, 'encoding.label')"
+                            label-hidden
+                            :options="encodingSelectOptions"
+                            :tone="encodingSelectTone"
+                        >
+                            <template #icon><LanguagesIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" /></template>
+                            <!-- Compare Icon ─ Only the entry that opens the compare dialog has one, the icon in the dialog's
+                                 title. The margins put it in the column the tick of a chosen option takes, so its label
+                                 lines up with the others. -->
+                            <template #option-icon="{ option }">
+                                <ArrowUpDownIcon
+                                    v-if="option.id === COMPARE_ENCODINGS_OPTION_ID"
+                                    aria-hidden="true"
+                                    class="-mr-1 -ml-6 size-5 flex-none text-muted"
+                                    :stroke-width="1.5"
+                                />
+                            </template>
+                        </SelectInput>
+                        <!-- Compare Encodings ─ Opened from the encoding select's first entry. Mounted only while open,
+                             so every opening starts on the encoding in use. -->
+                        <EncodingDialog
+                            v-if="encodingDialogIsOpen"
+                            :initial-option-id="encodingOptionId"
+                            :options="encodingOptions"
+                            :read-preview="readEncodingPreview"
+                            :sampled-option-ids="sampledEncodingOptionIds"
+                            @choose="handleChooseEncoding"
+                            @close="handleCloseEncodingDialog"
+                        />
                         <!-- Fixed Read Settings ─ In place of the selects, for an item whose source says how it is read, and
-                             in their places: encoding and format before the parser, value delimiter and headers after it.
+                             in their places: format and encoding before the parser, value delimiter and headers after it.
                              The title says why they cannot be changed. -->
                         <span
                             v-for="setting in fixedReadSettingsBeforeParser"
                             :key="setting.id"
                             class="flex h-7 max-w-full min-w-0 items-center gap-x-1 px-1.5 text-sm text-content"
-                            :class="readChoiceSelectClass"
+                            :class="setting.id === 'format' ? formatChoiceClass : 'flex-none'"
                             :title="t(TEXT, 'readSetting.declared.text')"
                         >
                             <component :is="setting.icon" v-bind="setting.iconProps" aria-hidden="true" class="size-5 flex-none text-muted" />
@@ -2570,7 +2576,7 @@ const infoString = ref('');
                         <SelectInput
                             v-if="parserIsChoosable"
                             v-model="previewParserId"
-                            :class="readChoiceSelectClass"
+                            class="flex-none"
                             :disabled="readChoicesAreLocked"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
@@ -2607,7 +2613,7 @@ const infoString = ref('');
                             v-if="valueDelimiterIsChoosable"
                             v-model="previewValueDelimiterId"
                             :is-default="selectedValueDelimiterId == null"
-                            :class="readChoiceSelectClass"
+                            class="flex-none"
                             :disabled="readChoicesAreLocked"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
@@ -2635,7 +2641,7 @@ const infoString = ref('');
                         <SelectInput
                             v-if="previewHeadersAreChoosable"
                             v-model="previewHeadersId"
-                            :class="readChoiceSelectClass"
+                            class="flex-none"
                             :disabled="readChoicesAreLocked"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
@@ -2657,8 +2663,7 @@ const infoString = ref('');
                         <span
                             v-for="setting in fixedReadSettingsAfterParser"
                             :key="setting.id"
-                            class="flex h-7 max-w-full min-w-0 items-center gap-x-1 px-1.5 text-sm text-content"
-                            :class="readChoiceSelectClass"
+                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 px-1.5 text-sm text-content"
                             :title="t(TEXT, 'readSetting.declared.text')"
                         >
                             <component :is="setting.icon" v-bind="setting.iconProps" aria-hidden="true" class="size-5 flex-none text-muted" />
@@ -2671,8 +2676,7 @@ const infoString = ref('');
                              the item's source says how it is read, such as a table. -->
                         <ActionWrapper
                             v-if="!auditIsRunning && !readingIsFixed && savedItemChangeId === 'unknown'"
-                            class="flex h-7 max-w-full min-w-0 items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
-                            :class="readChoiceSelectClass"
+                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
                             :disabled="readChoicesAreLocked || previewIsPending"
                             :title="readChoiceValuesAreHidden ? t(TEXT, 'previewAgain.label') : undefined"
                             @click="handleRetryItem"
@@ -2680,48 +2684,11 @@ const infoString = ref('');
                             <RefreshCwIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                             <span class="min-w-0 truncate" :class="{ 'sr-only': readChoiceValuesAreHidden }">{{ t(TEXT, 'previewAgain.label') }}</span>
                         </ActionWrapper>
-                        <!-- Audit ─ After the read choices, as it reads the item the way they set, and before the store. Audits again for a
-                             whole item, or offers a choice of sizes for part of one, and Stop replaces it while an
-                             audit runs. It truncates and folds with the selects. The amount audited shows in the status
-                             bar, because a button there would sit where a phone's own swipes start. -->
-                        <template v-if="auditIsRunning || (auditStatus && auditActionIsShown)">
-                            <ActionWrapper
-                                v-if="auditIsRunning"
-                                class="flex h-7 max-w-full min-w-0 items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press"
-                                :class="readChoiceSelectClass"
-                                :title="readChoiceValuesAreHidden ? t(TEXT, 'audit.stop.label') : undefined"
-                                @click="stopAudit"
-                            >
-                                <CircleStopIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
-                                <span class="min-w-0 truncate" :class="{ 'sr-only': readChoiceValuesAreHidden }">{{ t(TEXT, 'audit.stop.label') }}</span>
-                            </ActionWrapper>
-                            <ActionWrapper
-                                v-else-if="auditStatus?.isComplete"
-                                class="flex h-7 max-w-full min-w-0 items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
-                                :class="readChoiceSelectClass"
-                                :disabled="readChoicesAreLocked"
-                                :title="readChoiceValuesAreHidden ? t(TEXT, 'audit.again.label') : undefined"
-                                @click="handleStartAudit(undefined)"
-                            >
-                                <RotateCwIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
-                                <span class="min-w-0 truncate" :class="{ 'sr-only': readChoiceValuesAreHidden }">{{ t(TEXT, 'audit.again.label') }}</span>
-                            </ActionWrapper>
-                            <AuditMenu
-                                v-else
-                                :audit-choices="auditChoices"
-                                :class="readChoiceSelectClass"
-                                :disabled="readChoicesAreLocked"
-                                :is-label-hidden="readChoiceValuesAreHidden"
-                                @select="handleStartAudit"
-                            >
-                                <RotateCwIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
-                            </AuditMenu>
-                        </template>
-                        <!-- Store ─ Last, because it is where the records go once they are read and audited. -->
+                        <!-- Store ─ Last of the read choices, because it is where the records go once they are read. -->
                         <SelectInput
                             v-if="storeIsChoosable"
                             v-model="previewStoreConnectorId"
-                            :class="readChoiceSelectClass"
+                            class="flex-none"
                             :disabled="readChoicesAreLocked"
                             is-compact
                             :is-default="dataViewConfig?.storeConnectorId == null"
@@ -2756,6 +2723,45 @@ const infoString = ref('');
                         </SelectInput>
                     </div>
                 </Teleport>
+                <!-- Audit ─ After the read choices, as it reads the item the way they set. An action rather than a choice,
+                     so it stays in the row when the read choices fold, as an icon alone. Audits again for a whole
+                     item, or offers a choice of sizes for part of one, and Stop replaces it while an audit runs. The
+                     amount audited shows in the status bar, because a button there would sit where a phone's own
+                     swipes start. -->
+                <template v-if="previewFormatText && (auditIsRunning || (auditStatus && auditActionIsShown))">
+                    <!-- Divider ─ Between the read choices and Audit, where the toolbar turns from settings to an action. The
+                         same divider as between the view icons and the steps in the heading row. -->
+                    <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
+                    <ActionWrapper
+                        v-if="auditIsRunning"
+                        class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press"
+                        :title="auditLabelIsHidden ? t(TEXT, 'audit.stop.label') : undefined"
+                        @click="stopAudit"
+                    >
+                        <CircleStopIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                        <span class="min-w-0 truncate" :class="{ 'sr-only': auditLabelIsHidden }">{{ t(TEXT, 'audit.stop.label') }}</span>
+                    </ActionWrapper>
+                    <ActionWrapper
+                        v-else-if="auditStatus?.isComplete"
+                        class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                        :disabled="readChoicesAreLocked"
+                        :title="auditLabelIsHidden ? t(TEXT, 'audit.again.label') : undefined"
+                        @click="handleStartAudit(undefined)"
+                    >
+                        <ScanSearchIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                        <span class="min-w-0 truncate" :class="{ 'sr-only': auditLabelIsHidden }">{{ t(TEXT, 'audit.again.label') }}</span>
+                    </ActionWrapper>
+                    <AuditMenu
+                        v-else
+                        :audit-choices="auditChoices"
+                        class="flex-none"
+                        :disabled="readChoicesAreLocked"
+                        :is-label-hidden="auditLabelIsHidden"
+                        @select="handleStartAudit"
+                    >
+                        <ScanSearchIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                    </AuditMenu>
+                </template>
                 <!-- Folded Read Choices ─ In the top layer, so the preview cannot cover them. The browser closes them on
                      Escape or a click outside. -->
                 <div
@@ -2772,6 +2778,10 @@ const infoString = ref('');
 
                 <!-- Column Search ─ Opens over the whole toolbar, because the row has no room for both. -->
                 <ColumnSearch v-if="columnSearchIsShown" :options="columnSearchOptions" @select="handleSelectColumn" />
+
+                <!-- Divider ─ Between the controls and the view tabs, or their menu, which choose a different view rather
+                     than act on this one. The same divider as before Audit. -->
+                <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
 
                 <!-- Preview Tabs ─ Icons rather than words, to leave the toolbar room. '-mr-1.5' centres the last icon 30px
                      from the edge, under the assistant toggle. -->

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
-import { type Component, computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
-import { DatabaseSearchIcon, TriangleAlertIcon } from '@lucide/vue';
+import { type Component, computed, markRaw, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { DatabaseSearchIcon, InfoIcon, SheetIcon, TriangleAlertIcon } from '@lucide/vue';
 import { useConfirmDialog, useIntervalFn } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -15,6 +15,7 @@ import { assertDefined } from '@/utilities/index.ts';
 import { changeDataView } from '@/features/studio/dataViews/_state/dataViewDraft';
 import { constructColumnTypeLabel } from '@/features/studio/dataViews/_columns/previewColumnRows';
 import { constructColumnValueCounts } from '@/features/studio/dataViews/_columns/previewColumnRows';
+import { constructDataViewConnection } from '@/features/studio/dataViews/_state/dataViewSummary';
 import type { DataSource } from '@/composables/useDataWindow';
 import { findConnectionLocalisedConfig } from '@/state/configs';
 import { getColumnTypeIcon } from '@/features/studio/dataViews/_columns/columnTypeIcons';
@@ -62,7 +63,7 @@ import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX }
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
 import { localeId, t } from '@/state/locale';
-import { TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
+import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES, TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -75,8 +76,10 @@ import ColumnTabMarks from '@/features/studio/dataViews/_columns/ColumnTabMarks.
 import ColumnValueBar from '@/features/studio/dataViews/_columns/ColumnValueBar.vue';
 import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
+import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDocument.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import ItemChangedNotice from '@/features/studio/dataViews/_components/ItemChangedNotice.vue';
+import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import StatusBar from '@/features/studio/dataViews/_components/StatusBar.vue';
@@ -99,6 +102,15 @@ type InvestigateState =
     | { typeId: 'stopped' }
     | { typeId: 'unavailable' };
 
+// A way to show the data view, as on the item step: its records, or the same details document.
+interface ExploreView {
+    icon: Component;
+    id: ExploreViewId;
+    labelKey: keyof typeof TEXT;
+}
+
+type ExploreViewId = 'details' | 'table';
+
 type DisplayRow = Record<string, string>; // Keyed by column position, 'c0' first, each value as the text the table shows. A number's unit is under 'u' and its position, such as 'u0'.
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -113,6 +125,13 @@ const AUTO_STORE_OPTION_ID = 'auto'; // The store select's value for 'use the de
 const COLUMN_WIDTH_PX = 160; // Until the first records arrive.
 const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' };
 const MAX_FRACTION_DIGITS = 20;
+const SCROLL_PADDING_BOTTOM = 'calc(var(--vertical-scroll-bottom-screen-inset) - var(--status-bar-height))'; // The usual room after the last row, less the status bar's height, because the records already end above it.
+
+// ── Views ─ The same icons as the item step's tabs, so the records and details read as the same views there and here.
+const EXPLORE_VIEWS: ExploreView[] = [
+    { icon: markRaw(SheetIcon), id: 'table', labelKey: 'tab.table.label' },
+    { icon: markRaw(InfoIcon), id: 'details', labelKey: 'tab.details.label' }
+];
 
 // The messages for states that show only text, centred in the panel.
 const MESSAGE_KEYS: Partial<Record<InvestigateState['typeId'], keyof typeof TEXT>> = {
@@ -158,6 +177,10 @@ const storedRecordCount = ref<number>(); // From the store as the table reads it
 // but not saved, so the user is asked first.
 const { cancel: cancelTakeOver, confirm: confirmTakeOver, isRevealed: takeOverConfirmIsOpen, reveal: revealTakeOverConfirm } = useConfirmDialog();
 
+// ── Views ─ Tabs and their panels reference each other by id, which must be unique on the page.
+const elementIdPrefix = useId();
+const currentViewId = ref<ExploreViewId>('table');
+
 // ── Overlays ─ Transform and a column's detail cover the records one at a time.
 const selectedColumnIndex = ref<number>(); // The column whose detail is showing over the records.
 const tableComponent = useTemplateRef<{ scrollColumnIntoView: (columnId: string) => void }>('table'); // Typed by what it exposes, because 'Table' is generic.
@@ -176,6 +199,12 @@ const storeIsChoosable = computed(() => storeConfigs.value.filter((storeConfig) 
 const currentStoreConfig = computed(() => storeConfigs.value.find((storeConfig) => storeConfig.id === storeConnectorId.value));
 const defaultStoreConfig = computed(() => storeConfigs.value.find((storeConfig) => storeConfig.id === INVESTIGATE_STORE_CONNECTOR_ID));
 const storeIsAuto = computed(() => dataViewConfig.value?.storeConnectorId == null); // No store chosen, so the data view uses the default one.
+const recordsAreCovered = computed(() => currentViewId.value === 'details' || transformIsOpen.value); // The details or Transform cover the column names and records.
+// The connection the details document names. Looked up again from the list, so it follows a change of language.
+const dataViewConnection = computed(() => {
+    const connectionConfig = findConnectionLocalisedConfig(dataViewConfig.value?.connectionId);
+    return connectionConfig == null ? undefined : constructDataViewConnection(connectionConfig, localeId.value);
+});
 // Auto comes first, set apart by a line, and names the default store, as on the item step.
 const storeOptions = computed((): SelectOption[] => [
     {
@@ -494,6 +523,30 @@ function handleRefreshChangedItem(): void {
     );
 }
 
+// Details cover the records, so Transform and a column's detail close, and the controls that act on the records dim.
+function handleSelectView(viewId: ExploreViewId): void {
+    currentViewId.value = viewId;
+    if (viewId !== 'details') return;
+    transformIsOpen.value = false;
+    selectedColumnIndex.value = undefined;
+}
+
+// Arrow keys, Home and End move between the tabs and select as they go, since only the selected tab is in the tab order.
+function handleNavigateViews(event: KeyboardEvent, viewIndex: number): void {
+    const nextIndexByKey: Partial<Record<string, number>> = {
+        ArrowLeft: (viewIndex - 1 + EXPLORE_VIEWS.length) % EXPLORE_VIEWS.length,
+        ArrowRight: (viewIndex + 1) % EXPLORE_VIEWS.length,
+        End: EXPLORE_VIEWS.length - 1,
+        Home: 0
+    };
+    const nextIndex = nextIndexByKey[event.key];
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    handleSelectView(assertDefined(EXPLORE_VIEWS[nextIndex]).id);
+    const tabElements = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>('[role="tab"]');
+    tabElements?.[nextIndex]?.focus();
+}
+
 function handleToggleTransform(): void {
     transformIsOpen.value = !transformIsOpen.value;
     selectedColumnIndex.value = undefined;
@@ -639,6 +692,14 @@ function didShowStoreError(error: unknown): boolean {
 function findStoreOptionConfig(storeOptionId: string): DataViewStoreConfig | undefined {
     const optionStoreConnectorId = storeOptionId === AUTO_STORE_OPTION_ID ? INVESTIGATE_STORE_CONNECTOR_ID : storeOptionId;
     return storeConfigs.value.find((storeConfig) => storeConfig.id === optionStoreConnectorId);
+}
+
+function createViewElementId(viewId: ExploreViewId): string {
+    return `${elementIdPrefix}-${viewId}-tab`;
+}
+
+function createViewPanelId(viewId: ExploreViewId): string {
+    return `${elementIdPrefix}-${viewId}-panel`;
 }
 
 // Numbers sit to the right, with digits of one width, so they can be compared by size.
@@ -810,45 +871,60 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
             </div>
 
             <div v-if="investigateState.typeId === 'ready' && columnConfigs.length > 0" class="relative flex min-h-0 flex-1 flex-col">
-                <!-- The usual room after the last row, less the status bar's height: the table already ends above it. -->
+                <!-- The toolbar draws its bottom line while Transform or the details cover the grey tab row that marks it
+                     otherwise. The rows are the Table tab's panel. They stay mounted under the details, so they come back where they were,
+                     and are inert meanwhile, so neither the keyboard nor a screen reader reaches what is covered. -->
                 <Table
                     ref="table"
+                    :body-attributes="{
+                        'aria-labelledby': createViewElementId('table'),
+                        id: createViewPanelId('table'),
+                        inert: currentViewId === 'details' || undefined,
+                        role: 'tabpanel'
+                    }"
                     class="flex-1"
                     :column-definitions="columnDefinitions"
                     :construct-cell-class="constructValueCellClass"
                     :data-source="dataSource"
                     is-column-fit-to-visible-rows
+                    :is-column-picker-disabled="recordsAreCovered"
                     is-header-tabbed
-                    scroll-area-padding-bottom="calc(var(--vertical-scroll-bottom-screen-inset) - var(--status-bar-height))"
+                    :is-toolbar-line-shown="recordsAreCovered"
+                    :scroll-area-padding-bottom="SCROLL_PADDING_BOTTOM"
                     :selected-column-id="selectedColumnIndex == null ? undefined : constructColumnKey(selectedColumnIndex)"
                 >
-                    <!-- Actions ─ In the table's toolbar. Transform sits beside the column picker, because both change what the
-                         table shows, and search and the store sit at the right end. In a toolbar short of room they show
-                         their icons alone, with the label as a tooltip. -->
+                    <!-- Actions ─ In the table's toolbar. Transform and the store start the row, because both change
+                         what the records hold. Search and the views sit at the right end, after the table's column
+                         picker, because all three change how the records are viewed, as search and the tabs do on the
+                         item step. In a toolbar short of room they show their icons alone, with the label as a tooltip.
+                         Those that act on the records are disabled while the details or Transform cover them. The view
+                         tabs and the store are disabled while Transform is open, because it changes the records both
+                         views show and is closed first, and a new store would load the records again under it. The
+                         store stays enabled on the details, which name it, so a change shows there. -->
                     <template #toolbar-start="{ labelsAreHidden }">
-                        <!-- Transform ─ A control like the column picker, not a link, because it opens and closes a panel. Shown
-                             pressed while the panel is open. -->
+                        <!-- Transform ─ A control like the column picker, not a link, because it opens and closes a
+                             panel. Shown pressed while the panel is open. '-ml-1.5' cancels the button's padding, so
+                             its icon lines up with the page edge. -->
                         <ActionWrapper
                             aria-controls="dpuse-transform-panel"
                             :aria-expanded="transformIsOpen"
-                            class="flex flex-none items-center gap-1.5 rounded px-2 py-1 text-muted"
-                            :class="transformIsOpen ? TOGGLED_CLASSES : UNSELECTED_CLASSES"
+                            class="-ml-1.5 flex h-7 flex-none items-center gap-x-1 rounded-md px-1.5 text-muted"
+                            :class="transformIsOpen ? TOGGLED_CLASSES : { [UNSELECTED_CLASSES]: currentViewId !== 'details' }"
+                            :disabled="currentViewId === 'details'"
                             :title="labelsAreHidden ? t(TEXT, 'transform.label') : undefined"
                             @click="handleToggleTransform"
                         >
                             <DatabaseSearchIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
                             <span :class="{ 'sr-only': labelsAreHidden }">{{ t(TEXT, 'transform.label') }}</span>
                         </ActionWrapper>
-                    </template>
-                    <template #toolbar-end="{ labelsAreHidden }">
-                        <!-- Column Search ─ Opens over the whole toolbar, as on the item step. -->
-                        <ColumnSearch v-if="columnSearchOptions.length > 1" :options="columnSearchOptions" @select="handleSelectColumn" />
-                        <!-- Store ─ Shows where the records are, in italics while it is the default no one chose. A select of the
-                             stores when there is more than one, as on the item step, so the records can move to another store
-                             without going back to it. Choosing a different store loads the records into it. -->
+                        <!-- Store ─ Shows where the records are, in italics while it is the default no one chose. A
+                             select of the stores when there is more than one, as on the item step, so the records can
+                             move to another store without going back to it. Choosing a different store loads the
+                             records into it. -->
                         <SelectInput
                             v-if="storeIsChoosable"
                             class="flex-none"
+                            :disabled="transformIsOpen"
                             is-compact
                             :is-default="storeIsAuto"
                             :is-value-hidden="labelsAreHidden"
@@ -886,6 +962,36 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                             </span>
                             <span :class="{ 'sr-only': labelsAreHidden }">{{ currentStoreConfig.label }}</span>
                         </span>
+                    </template>
+                    <template #toolbar-end>
+                        <!-- Column Search ─ Opens over the whole toolbar, as on the item step. -->
+                        <ColumnSearch v-if="columnSearchOptions.length > 1" :disabled="recordsAreCovered" :options="columnSearchOptions" @select="handleSelectColumn" />
+                        <!-- Divider ─ Between the controls and the view tabs, which choose a different view rather than act
+                             on this one, as on the item step. -->
+                        <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
+                        <!-- Views ─ Icons rather than words, as on the item step, at every width, because two icons
+                             take little more room than a menu would. '-mr-1.5' centres the last icon 30px from the
+                             edge, under the assistant toggle. -->
+                        <div :aria-label="t(TEXT, 'views.aria')" class="-mr-1.5 flex flex-none items-center gap-x-px self-stretch" role="tablist">
+                            <ActionWrapper
+                                v-for="(view, viewIndex) in EXPLORE_VIEWS"
+                                :id="createViewElementId(view.id)"
+                                :key="view.id"
+                                :aria-controls="createViewPanelId(view.id)"
+                                :aria-label="t(TEXT, view.labelKey)"
+                                :aria-selected="view.id === currentViewId"
+                                class="flex h-full items-center"
+                                :disabled="transformIsOpen"
+                                :class="[TAB_CLASSES, view.id === currentViewId ? TAB_SELECTED_CLASSES : TAB_UNSELECTED_CLASSES]"
+                                role="tab"
+                                :tabindex="view.id === currentViewId ? 0 : -1"
+                                :title="t(TEXT, view.labelKey)"
+                                @click="handleSelectView(view.id)"
+                                @keydown="handleNavigateViews($event, viewIndex)"
+                            >
+                                <component :is="view.icon" aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
+                            </ActionWrapper>
+                        </div>
                     </template>
                     <!-- Column Name ─ Opens the column's detail over the records, or closes it on the selected tab, as on the
                          item step. The button's overlay covers the whole tab, so a click anywhere on it does the same, while
@@ -995,6 +1101,41 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                             </template>
                         </ColumnDetail>
                     </Transition>
+                </div>
+                <!-- Details ─ Cover the records below the toolbar, as Transform does, so the toolbar and its tabs stay in
+                     reach. The same document as the item step's Details tab and the data views overview. Read only,
+                     because how the item is read changes on the item step. The panel stays in place, so its tab always
+                     points to it, but the document is built only while it shows. -->
+                <div
+                    v-show="currentViewId === 'details'"
+                    :id="createViewPanelId('details')"
+                    :aria-labelledby="createViewElementId('details')"
+                    class="absolute inset-x-0 top-10 bottom-0 z-10 flex flex-col bg-surface"
+                    role="tabpanel"
+                >
+                    <ScrollArea
+                        v-if="currentViewId === 'details'"
+                        class="flex-1"
+                        :scroll-area-padding-bottom="SCROLL_PADDING_BOTTOM"
+                        scroll-area-padding-left="var(--spacing-page)"
+                    >
+                        <DataViewDocument
+                            :chosen-encoding-id="dataViewConfig?.readingChoiceConfig?.encodingId"
+                            :connection-id="dataViewConfig?.connectionId"
+                            :connection-node-config="dataViewConfig?.connectionNodeConfig"
+                            :content-audit-config="dataViewConfig?.contentAuditConfig"
+                            current-step-id="data"
+                            :data-view-connection="dataViewConnection"
+                            :data-view-id="dataViewConfig?.id"
+                            :detected-reading-config="dataViewConfig?.readingConfig"
+                            :encoding-candidates="dataViewConfig?.readingConfig?.encodingCandidates"
+                            :is-loaded="dataViewConfig != null && isDataViewLoaded(dataViewConfig, draftIsCurrent)"
+                            :item-reading="itemReading"
+                            :store-connector-id="dataViewConfig?.storeConnectorId"
+                            :title="t(TEXT, 'detail.title')"
+                            @close="handleSelectView('table')"
+                        />
+                    </ScrollArea>
                 </div>
             </div>
             <!-- Stop ─ In the middle while loading, because the table and its toolbar show only once the records are in. -->

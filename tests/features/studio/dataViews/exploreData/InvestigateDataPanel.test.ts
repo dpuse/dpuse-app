@@ -12,6 +12,7 @@ import ColumnDetail from '@/features/studio/dataViews/_columns/ColumnDetail.vue'
 import ColumnTabMarks from '@/features/studio/dataViews/_columns/ColumnTabMarks.vue';
 import ColumnValueBar from '@/features/studio/dataViews/_columns/ColumnValueBar.vue';
 import { constructFittedColumnWidth } from '@/components/ui/table/tableColumnWidth';
+import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDocument.vue';
 import type { DataViewStoreConfig } from '@/features/studio/dataViews/_state/dataViewStore';
 import InvestigateDataPanel from '@/features/studio/dataViews/exploreData/InvestigateDataPanel.vue';
 import { settle } from '~/tests/support/settle';
@@ -37,9 +38,12 @@ import { localeId, t } from '@/state/locale';
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 interface TableProperties {
+    bodyAttributes: Record<string, unknown> | undefined;
     columnDefinitions: { accessorKey: string; header: string; size: number }[];
     constructCellClass: (columnId: string) => string | undefined;
     dataSource: { getRows: (startRow: number, endRow: number) => Promise<{ rows: Record<string, string>[]; totalCount: number }> };
+    isColumnPickerDisabled: boolean;
+    isToolbarLineShown: boolean;
 }
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -115,8 +119,11 @@ const tableToolbar = { labelsAreHidden: false };
 const TableStub = defineComponent({
     props: {
         columnDefinitions: { type: Array<{ accessorKey: string }>, required: true },
+        bodyAttributes: { type: Object, default: undefined },
         constructCellClass: { type: Function, required: true },
-        dataSource: { type: Object, required: true }
+        dataSource: { type: Object, required: true },
+        isColumnPickerDisabled: { type: Boolean, default: false },
+        isToolbarLineShown: { type: Boolean, default: false }
     },
     setup:
         (properties, { slots }) =>
@@ -142,7 +149,17 @@ const AUDITED_DATA_VIEW = {
     id: 'dataView1'
 };
 const SIZED_DATA_VIEW = { ...AUDITED_DATA_VIEW, connectionNodeConfig: { size: 1000 } }; // An item whose size is known, so a load can show how far it has got.
-const LOAD_TIMING = { conversionDuration: 0, duration: 0, loadedAt: 0, parseDuration: 0, recordCount: 0, retrieveDuration: 0, sourceWaitDuration: 0, storeDuration: 0, totalDuration: 0 }; // Its parts are given by 'constructLoadTimingParts'.
+const LOAD_TIMING = {
+    conversionDuration: 0,
+    duration: 0,
+    loadedAt: 0,
+    parseDuration: 0,
+    recordCount: 0,
+    retrieveDuration: 0,
+    sourceWaitDuration: 0,
+    storeDuration: 0,
+    totalDuration: 0
+}; // Its parts are given by 'constructLoadTimingParts'.
 const STORE_CONFIGS: DataViewStoreConfig[] = [
     { icon: null, iconDark: null, id: 'dpuse-connector-duckdb-wasm', isPlanned: false, label: 'DuckDB' },
     { icon: null, iconDark: null, id: 'dpuse-connector-pglite', isPlanned: true, label: 'PGlite' },
@@ -596,7 +613,9 @@ describe('InvestigateDataPanel', () => {
         clock.mockRestore();
 
         expect(wrapper.text()).toContain(t(TEXT, 'load.stopped.text'));
-        expect(wrapper.text()).toContain(t(TEXT, 'load.stop.percentage.text', { duration: formatFinishedDuration(4000), percentage: formatStatusPercentage(50), records: constructRecordsText(120) }));
+        expect(wrapper.text()).toContain(
+            t(TEXT, 'load.stop.percentage.text', { duration: formatFinishedDuration(4000), percentage: formatStatusPercentage(50), records: constructRecordsText(120) })
+        );
         expect(wrapper.find('[role="meter"]').attributes('aria-valuenow')).toBe('50');
     });
 
@@ -672,6 +691,58 @@ describe('InvestigateDataPanel', () => {
         expect(wrapper.get('[data-region="SelectInput"] [aria-hidden="true"]').text()).toBe('');
     });
 
+    it('shows the details in place of the records from the Details tab, and dims what acts on the records', async () => {
+        dataView.config = AUDITED_DATA_VIEW;
+        vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
+        const wrapper = mount(InvestigateDataPanel, { global: { stubs: { DataViewDocument: true, Table: TableStub } } });
+        await settle();
+        const findViewTab = (labelKey: 'tab.details.label' | 'tab.table.label'): DOMWrapper<Element> => wrapper.find(`[role="tab"][aria-label="${t(TEXT, labelKey)}"]`);
+        expect(findViewTab('tab.table.label').attributes('aria-selected')).toBe('true');
+        expect(wrapper.findComponent(DataViewDocument).exists()).toBe(false); // Built only while it shows.
+
+        await findViewTab('tab.details.label').trigger('click');
+
+        expect(findViewTab('tab.details.label').attributes('aria-selected')).toBe('true');
+        expect(wrapper.findComponent(DataViewDocument).props('currentStepId')).toBe('data');
+        expect(wrapper.get('[aria-controls="dpuse-transform-panel"]').attributes('disabled')).toBeDefined();
+        expect(wrapper.findComponent(TableStub).props('isColumnPickerDisabled')).toBe(true);
+        expect(wrapper.findComponent(TableStub).props('isToolbarLineShown')).toBe(true); // The details have no grey tab row under the toolbar.
+        expect(wrapper.findComponent(TableStub).props('bodyAttributes')).toMatchObject({ inert: true, role: 'tabpanel' }); // Nothing covered can be reached.
+        expect(findStoreSelect(wrapper).element.disabled).toBe(false); // The details name the store, so a change shows there.
+    });
+
+    it('draws the toolbar’s bottom line while Transform covers the column names, and dims the columns, store and view tabs', async () => {
+        dataView.config = AUDITED_DATA_VIEW;
+        vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
+        const wrapper = mountPanel();
+        await settle();
+        expect(wrapper.findComponent(TableStub).props('isToolbarLineShown')).toBe(false); // The grey tab row marks the toolbar's edge.
+
+        await wrapper.get('[aria-controls="dpuse-transform-panel"]').trigger('click');
+
+        expect(wrapper.findComponent(TableStub).props('isToolbarLineShown')).toBe(true);
+        expect(wrapper.findComponent(TableStub).props('isColumnPickerDisabled')).toBe(true);
+        expect(wrapper.findAll('[role="tab"]').map((tab) => tab.attributes('disabled'))).toEqual(['', '']); // Transform is closed before changing view.
+        expect(findStoreSelect(wrapper).element.disabled).toBe(true); // A new store would load the records again under the open query.
+    });
+
+    it('moves between the views with the arrow keys, and back to the records when the details close', async () => {
+        dataView.config = AUDITED_DATA_VIEW;
+        const wrapper = mount(InvestigateDataPanel, { attachTo: document.body, global: { stubs: { DataViewDocument: true, Table: TableStub } } });
+        await settle();
+        const tableTab = wrapper.get(`[role="tab"][aria-label="${t(TEXT, 'tab.table.label')}"]`);
+        const detailsTab = wrapper.get(`[role="tab"][aria-label="${t(TEXT, 'tab.details.label')}"]`);
+
+        await tableTab.trigger('keydown', { key: 'ArrowRight' });
+        expect(detailsTab.attributes('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(detailsTab.element);
+
+        wrapper.findComponent(DataViewDocument).vm.$emit('close');
+        await settle();
+        expect(tableTab.attributes('aria-selected')).toBe('true');
+        wrapper.unmount();
+    });
+
     it('lists Auto first in the store select, chosen while no store is chosen, naming the default store', async () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
@@ -718,7 +789,16 @@ describe('InvestigateDataPanel', () => {
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
         vi.mocked(findDataViewLoadTiming).mockReturnValue(LOAD_TIMING);
-        vi.mocked(constructLoadTimingParts).mockReturnValue({ converting: 2000, other: 1000, parsing: 2500, reading: 4000, starting: 500, storing: 6000, total: 13_000, waiting: 1000 });
+        vi.mocked(constructLoadTimingParts).mockReturnValue({
+            converting: 2000,
+            other: 1000,
+            parsing: 2500,
+            reading: 4000,
+            starting: 500,
+            storing: 6000,
+            total: 13_000,
+            waiting: 1000
+        });
         const wrapper = mountPanel();
         await settle();
 

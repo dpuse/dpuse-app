@@ -18,7 +18,8 @@ const VIEWPORT_MARGIN_PX = 8; // Keeps the list clear of the window's edges.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { isLabelHidden, table } = defineProps<{
+const { isDisabled, isLabelHidden, table } = defineProps<{
+    isDisabled?: boolean; // Dimmed while the rows are not on screen, because the choice would change nothing the user can see.
     isLabelHidden?: boolean; // Shows the icon alone, in a toolbar short of room. The label is still read out.
     table: Table<TableFeatureSet, T>;
 }>();
@@ -42,17 +43,17 @@ useEventListener(globalThis, 'resize', () => {
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The list opens below its button, lined up with the button's start. Placed before it shows, so it never appears in the
-// wrong place first.
+// The list opens below its button, lined up with the button's end, because the button sits towards the right of the
+// toolbar. Placed before it shows, so it never appears in the wrong place first.
 function handlePlaceList(event: ToggleEvent): void {
     listIsOpen.value = event.newState === 'open';
     const triggerBounds = triggerElement.value?.getBoundingClientRect();
     if (triggerBounds == null || event.newState !== 'open') return;
     const top = triggerBounds.bottom + LIST_GAP_PX;
     listPosition.value = {
-        left: `${String(Math.max(VIEWPORT_MARGIN_PX, triggerBounds.left))}px`,
         maxHeight: `${String(innerHeight - top - VIEWPORT_MARGIN_PX)}px`,
         maxWidth: `${String(document.documentElement.clientWidth - 2 * VIEWPORT_MARGIN_PX)}px`,
+        right: `${String(Math.max(VIEWPORT_MARGIN_PX, document.documentElement.clientWidth - triggerBounds.right))}px`,
         top: `${String(top)}px`
     };
 }
@@ -64,7 +65,8 @@ function handlePlaceList(event: ToggleEvent): void {
             :id="triggerId"
             ref="trigger"
             :aria-expanded="listIsOpen"
-            class="relative flex items-center gap-1.5 rounded px-2 py-1 text-sm text-muted hover:state-hover"
+            class="relative flex h-7 items-center gap-x-1 rounded-md px-1.5 text-sm text-muted not-disabled:hover:state-hover disabled:opacity-50"
+            :disabled="isDisabled"
             :popovertarget="listId"
             :title="isLabelHidden ? t(TEXT, 'columns.label') : undefined"
             type="button"
@@ -87,12 +89,7 @@ function handlePlaceList(event: ToggleEvent): void {
             @beforetoggle="handlePlaceList"
         >
             <label v-for="col in table.getAllColumns().filter((c) => c.getCanHide())" :key="col.id" class="menu-item">
-                <input
-                    type="checkbox"
-                    class="size-3.5 flex-none rounded accent-accent"
-                    :checked="col.getIsVisible()"
-                    @change="col.toggleVisibility(!col.getIsVisible())"
-                />
+                <input type="checkbox" class="size-3.5 flex-none rounded accent-accent" :checked="col.getIsVisible()" @change="col.toggleVisibility(!col.getIsVisible())" />
                 <span class="min-w-0 flex-1">{{ String(col.columnDef.header) }}</span>
             </label>
         </div>
