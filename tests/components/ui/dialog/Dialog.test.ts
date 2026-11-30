@@ -1,6 +1,7 @@
 // ── External Dependencies & Registrations
-import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { describe, expect, it } from 'vitest';
+import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
 import Dialog from '@/components/ui/dialog/Dialog.vue';
@@ -34,4 +35,25 @@ describe('Dialog', () => {
 
         expect(wrapper.emitted('close')).toHaveLength(1);
     });
+
+    it('lifts its ✕ off a body that scrolls under it, and not off one scrolled below a header row', async () => {
+        const untitled = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<div class="body">Body.</div>' } });
+        const titled = mount(Dialog, { attachTo: document.body, props: { isOpen: true, title: 'Title' }, slots: { default: '<div class="body">Body.</div>' } });
+
+        await scrollBody(untitled);
+        await scrollBody(titled);
+
+        expect(untitled.get('[data-region="CloseButton"]').classes()).toContain('shadow-md');
+        expect(titled.get('[data-region="CloseButton"]').classes()).not.toContain('shadow-md'); // Its body never reaches the ✕.
+    });
 });
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// jsdom does not scroll, so the body is given a position and told it has moved.
+async function scrollBody(wrapper: VueWrapper): Promise<void> {
+    const bodyElement = wrapper.get('.body').element;
+    Object.defineProperty(bodyElement, 'scrollTop', { value: 40 });
+    bodyElement.dispatchEvent(new Event('scroll'));
+    await nextTick();
+}
