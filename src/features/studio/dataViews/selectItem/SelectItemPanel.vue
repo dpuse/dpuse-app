@@ -324,7 +324,6 @@ const ACTIVE_CONNECTION_CONFIG_WAIT_TIMEOUT_MS = 20_000;
 // beyond it is only audited.
 const PREVIEW_BYTE_LIMIT = 65_536;
 const AUDIT_BYTE_LIMITS = [PREVIEW_BYTE_LIMIT, 1_048_576, 10_485_760, 104_857_600];
-const AUDIT_CHOICE_LIMIT = 2; // The next sizes offered, as well as all of the item, because the toolbar has little room.
 const MINIMUM_FITTED_PREVIEW_COLUMN_WIDTH_PX = 72; // A column of short values with a short label stays wide enough to click its type icon and name.
 const MINIMUM_PREVIEW_COLUMN_WIDTH_PX = 72; // Keeps the header's type icon and the start of its name in view.
 const PREVIEW_INVALID_ICON_WIDTH_PX = 20; // The icon beside an invalid value: 14px and the cell's 'gap-x-1.5'.
@@ -871,13 +870,17 @@ const shownAuditStatusText = computed(() => (auditStatusIsShort.value ? auditSta
 // The details tab's amount, with the share of the item it is whenever the item's size is known. An item not read as bytes
 // has no amount.
 
-// The next few sizes larger than what has been audited and smaller than the item, then the whole item.
+// Every size, then the whole item, so the menu never changes and a changed item can be audited again in part. A size
+// no smaller than the item is dimmed, because it would audit all of it.
 const auditChoices = computed<AuditChoice[]>(() => {
-    const auditedBytes = activeContentAuditConfig.value?.byteCount ?? 0;
     const itemSize = activeConnectionObjectConfig.value?.size ?? Infinity;
-    const byteLimits = AUDIT_BYTE_LIMITS.filter((byteLimit) => byteLimit > auditedBytes && byteLimit < itemSize).slice(0, AUDIT_CHOICE_LIMIT);
-    const sizeChoices = byteLimits.map((byteLimit) => ({ byteLimit, id: String(byteLimit), label: formatNumberAsStorageSize(byteLimit) }));
-    return [...sizeChoices, { byteLimit: undefined, id: 'all', label: t(TEXT, 'audit.all.label') }];
+    const sizeChoices = AUDIT_BYTE_LIMITS.map((byteLimit) => ({
+        byteLimit,
+        id: String(byteLimit),
+        isDisabled: byteLimit >= itemSize,
+        label: formatNumberAsStorageSize(byteLimit)
+    }));
+    return [...sizeChoices, { byteLimit: undefined, id: 'all', isDisabled: false, label: t(TEXT, 'audit.all.label') }];
 });
 
 // What the preview shows, beside what was audited, so the two are never taken for each other. The records and text only

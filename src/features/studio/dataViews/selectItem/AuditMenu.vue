@@ -15,6 +15,7 @@ import { Menu } from '@/components/ui/menu';
 export interface AuditChoice {
     byteLimit: number | undefined; // Undefined audits the whole item.
     id: string;
+    isDisabled: boolean; // A size at or past the item's own, which would audit no less than all of it.
     label: string;
 }
 
@@ -51,7 +52,9 @@ const emit = defineEmits<{
             </ActionWrapper>
         </template>
         <Menu.Content :label="t(TEXT, 'audit.aria')" placement="bottom-start">
-            <Menu.Item v-for="auditChoice in auditChoices" :key="auditChoice.id" @select="emit('select', auditChoice.byteLimit)">{{ auditChoice.label }}</Menu.Item>
+            <Menu.Item v-for="auditChoice in auditChoices" :key="auditChoice.id" :is-disabled="auditChoice.isDisabled" @select="emit('select', auditChoice.byteLimit)">{{
+                auditChoice.label
+            }}</Menu.Item>
         </Menu.Content>
     </Menu.Root>
 </template>

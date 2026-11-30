@@ -688,8 +688,12 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                         </ul>
                     </div>
 
-                    <!-- Facts -->
-                    <dl v-if="overviewFacts.length > 0" class="m-0 grid grid-cols-[minmax(7.5rem,max-content)_1fr] *:border-b *:border-separator *:py-1 [&>dt]:pr-4">
+                    <!-- Facts ─ The answers never get narrower than their longest word, so a narrow panel wraps the labels
+                         instead of breaking 'No' into one letter per line. -->
+                    <dl
+                        v-if="overviewFacts.length > 0"
+                        class="m-0 grid grid-cols-[minmax(7.5rem,max-content)_minmax(min-content,1fr)] *:border-b *:border-separator *:py-1 [&>dt]:pr-4"
+                    >
                         <!-- Each fact has the icon its column's tab shows for it, so the tab's icons are explained here. -->
                         <template v-for="fact in overviewFacts" :key="fact.id">
                             <dt class="flex items-center gap-x-1.5 text-muted">

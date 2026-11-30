@@ -8,8 +8,9 @@ import AuditMenu from '@/features/studio/dataViews/selectItem/AuditMenu.vue';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const AUDIT_CHOICES = [
-    { byteLimit: 1_048_576, id: '1048576', label: '1 MB' },
-    { byteLimit: undefined, id: 'all', label: 'All' }
+    { byteLimit: 1_048_576, id: '1048576', isDisabled: false, label: '1 MB' },
+    { byteLimit: 10_485_760, id: '10485760', isDisabled: true, label: '10 MB' },
+    { byteLimit: undefined, id: 'all', isDisabled: false, label: 'All' }
 ];
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@ describe('AuditMenu', () => {
         await wrapper.vm.$nextTick();
         const items = wrapper.findAll('[role="menuitem"]');
 
-        expect(items.map((item) => item.text())).toEqual(['1 MB', 'All']);
+        expect(items.map((item) => item.text())).toEqual(['1 MB', '10 MB', 'All']);
         expect(document.activeElement).toBe(items[0]?.element);
 
         await items[0]?.trigger('click');
@@ -43,9 +44,20 @@ describe('AuditMenu', () => {
         const wrapper = mountMenu();
 
         await wrapper.get('[aria-haspopup="menu"]').trigger('click');
-        await wrapper.findAll('[role="menuitem"]')[1]?.trigger('click');
+        await wrapper.findAll('[role="menuitem"]')[2]?.trigger('click');
 
         expect(wrapper.emitted('select')).toEqual([[undefined]]);
+    });
+
+    it('shows a size too large for the item, dimmed, and does not hand it over', async () => {
+        const wrapper = mountMenu();
+
+        await wrapper.get('[aria-haspopup="menu"]').trigger('click');
+        const items = wrapper.findAll('[role="menuitem"]');
+        await items[1]?.trigger('click');
+
+        expect(items[1]?.attributes('aria-disabled')).toBe('true');
+        expect(wrapper.emitted('select')).toBeUndefined();
     });
 
     it('moves with the arrow keys, wrapping round, and returns to its button on Escape', async () => {
@@ -57,9 +69,9 @@ describe('AuditMenu', () => {
         const items = wrapper.findAll('[role="menuitem"]');
 
         await items[0]?.trigger('keydown', { key: 'ArrowUp' });
-        expect(document.activeElement).toBe(items[1]?.element);
+        expect(document.activeElement).toBe(items[2]?.element);
 
-        await items[1]?.trigger('keydown', { key: 'Escape' });
+        await items[2]?.trigger('keydown', { key: 'Escape' });
         expect(wrapper.find('[role="menu"]').exists()).toBe(false);
         expect(document.activeElement).toBe(button.element);
     });
