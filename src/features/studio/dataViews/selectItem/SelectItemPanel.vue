@@ -25,7 +25,6 @@ import {
     ListTreeIcon,
     MoveRightIcon,
     RefreshCwIcon,
-    ScanSearchIcon,
     ScanTextIcon,
     SeparatorVerticalIcon,
     SheetIcon,
@@ -2589,17 +2588,14 @@ const infoString = ref('');
                             :options="parserOptions"
                             :tone="selectedParserId == null ? undefined : 'info'"
                         >
-                            <!-- Each parser shows its tool's own icon, closed and in the open list. On Auto the closed select shows
-                                 the icon of the parser that read the preview. A tool without one falls back to a generic icon
-                                 when closed. -->
+                            <!-- Each parser shows its tool's own icon, closed and in the open list, because every tool has one. On
+                                 Auto the closed select shows the icon of the parser that read the preview. -->
                             <template #icon>
                                 <ConfigIcon
-                                    v-if="findParserToolConfig(resolvedParserId)?.icon ?? findParserToolConfig(resolvedParserId)?.iconDark"
                                     class="size-5 flex-none"
                                     :icon="findParserToolConfig(resolvedParserId)?.icon"
                                     :icon-dark="findParserToolConfig(resolvedParserId)?.iconDark"
                                 />
-                                <ScanTextIcon v-else aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                             </template>
                             <template #option-icon="{ option }">
                                 <span class="flex size-5 flex-none">
@@ -2751,7 +2747,7 @@ const infoString = ref('');
                         :title="auditLabelIsHidden ? t(TEXT, 'audit.again.label') : undefined"
                         @click="handleStartAudit(undefined)"
                     >
-                        <ScanSearchIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                        <ScanTextIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                         <span class="min-w-0 truncate" :class="{ 'sr-only': auditLabelIsHidden }">{{ t(TEXT, 'audit.again.label') }}</span>
                     </ActionWrapper>
                     <AuditMenu
@@ -2762,7 +2758,7 @@ const infoString = ref('');
                         :is-label-hidden="auditLabelIsHidden"
                         @select="handleStartAudit"
                     >
-                        <ScanSearchIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                        <ScanTextIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                     </AuditMenu>
                 </template>
                 <!-- Folded Read Choices ─ In the top layer, so the preview cannot cover them. The browser closes them on
