@@ -80,9 +80,9 @@ describe('DataViewDocument', () => {
             ['Description', 'Not applicable'],
             ['File type', 'text/csv'],
             ['Total size', '956 bytes'],
-            ['Last modified', 'Unknown']
+            ['Last modified at', 'Unknown']
         ]);
-        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'utf-8 (valid UTF-8)']); // The encoding is how the file is read, not a fact about the file.
+        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Encoding', 'utf-8 (valid UTF-8)']); // The encoding is how the file is read, not a fact about the file.
     });
 
     it('says a file with no issues has none, and that an audit’s uncounted lines are unknown', () => {
@@ -97,7 +97,7 @@ describe('DataViewDocument', () => {
         expect(readDetails(mountDocument({ properties: { chosenEncodingId: 'x-unknown' } }), 'Reading')).toContainEqual(['Encoding', "x-unknown can't be decoded, so UTF-8 is used"]);
     });
 
-    it('lists how a file was read, in the order it is read: decoded, recognised, then parsed', () => {
+    it('lists how a file was read, starting with its format', () => {
         toolConfigs.value = [{ description: { en: '' }, id: 'csvParser', label: { en: 'CSV Parser' }, parser: { dataFormatIds: ['dtv'] } } as unknown as ToolConfig];
         const itemReading = buildItemReading({
             issues: [
@@ -109,11 +109,11 @@ describe('DataViewDocument', () => {
         });
 
         expect(readDetails(mountDocument({ properties: { itemReading } }), 'Reading')).toEqual([
+            ['Format', 'Delimited text (CSV, TSV…)'],
             ['Encoding', 'utf-8'],
             ['Detected encodings', 'Not applicable'],
-            ['Unreadable characters', '3'],
-            ['Format', 'Delimited text (CSV, TSV…)'],
             ['Parser', 'CSV Parser'],
+            ['Unreadable characters', '3'],
             ['Record delimiter', 'Newline (LF)'],
             ['Value delimiter', 'Comma'],
             ['Headers', 'Yes'],
@@ -147,7 +147,7 @@ describe('DataViewDocument', () => {
         });
         const candidatesValue = wrapper.findAll('dd').find((value) => value.text().startsWith('cp500'));
 
-        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'macroman (29% confidence, highest the browser decodes)']);
+        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Encoding', 'macroman (29% confidence, highest the browser decodes)']);
         expect(candidatesValue?.findAll('span.text-subtle > span:first-child').length).toBe(1);
         expect(candidatesValue?.text()).toContain("† Can't be decoded");
     });
@@ -164,7 +164,7 @@ describe('DataViewDocument', () => {
             }
         });
 
-        expect(readDetails(wrapper, 'Reading')[0]).toEqual(['Encoding', 'cp850 (30% confidence, highest that can be decoded)']);
+        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Encoding', 'cp850 (30% confidence, highest that can be decoded)']);
     });
 
     it('says a table’s file type does not apply, muted, and that reading does not apply', () => {
@@ -175,7 +175,7 @@ describe('DataViewDocument', () => {
             ['Description', 'Not applicable'],
             ['File type', 'Not applicable'],
             ['Total size', '956 bytes'],
-            ['Last modified', 'Unknown']
+            ['Last modified at', 'Unknown']
         ]);
         expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toEqual(['Not applicable', 'Not applicable']);
         expect(readPartNote(wrapper, 'Reading')).toBe('Not applicable');
@@ -237,8 +237,8 @@ describe('DataViewDocument', () => {
     });
 
     it('names the store, and says when the records are not loaded yet', () => {
-        expect(readStoreLine(mountDocument())).toBe('SQLite (not loaded yet)3');
-        expect(readStoreLine(mountDocument({ properties: { isLoaded: true } }))).toBe('SQLite3');
+        expect(readStoreLine(mountDocument())).toBe('SQLite (not loaded yet)Explore Data3');
+        expect(readStoreLine(mountDocument({ properties: { isLoaded: true } }))).toBe('SQLiteExplore Data3');
     });
 
     it('has no way to show more columns when every column fits', () => {
@@ -283,13 +283,12 @@ describe('DataViewDocument', () => {
         expect(readDetails(wrapper, 'Loading').at(-1)?.[0]).toBe('Loaded at');
     });
 
-    it('indents the parts of a load’s time under its duration, and the parts of its reading time a level further', () => {
+    it('indents the parts of a load’s time under its duration', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
         const part = wrapper.findAll('h3').find((heading) => heading.text() === 'Loading')?.element.parentElement;
         const readLabels = (selector: string): string[] => [...(part?.querySelectorAll(selector) ?? [])].map((term) => term.textContent.trim());
 
-        expect(readLabels('dt.pl-4')).toEqual(['Reading', 'Converting values', 'Storing', 'Other']);
-        expect(readLabels('dt.pl-8')).toEqual(['Waiting for data', 'Starting the read', 'Parsing']);
+        expect(readLabels('dt.pl-4')).toEqual(['Waiting for data', 'Parsing', 'Converting values', 'Storing', 'Other']);
     });
 
     it('indents the parts of an audit’s time under its duration', () => {

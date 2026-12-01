@@ -7,6 +7,7 @@ import { localiseConfigs } from '@dpuse/dpuse-shared';
 import type { ConnectionConfig, ConnectorItemTypeId, DataViewConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import { assertDefined } from '@/utilities/index.ts';
 import { isDataViewLoaded } from '@/features/studio/dataViews/_state/dataViewStore';
 import { resolveCurrentDataViewStepId } from '@/features/studio/dataViews/_state/dataViewSummary';
 import { localeId, t } from '@/state/locale';
@@ -107,6 +108,12 @@ export function useDataViewTasks({ currentDataViewId, dataViewConfig, dataViewCo
 // Whether a route is one of a data view's tasks, rather than the diagram or the list.
 export function isDataViewTaskRoute(routeName: unknown): boolean {
     return TASK_CONFIGS.some((config) => config.id === routeName);
+}
+
+// A task's name as the task bar shows it, such as 'Select File', for a link that goes to the task.
+export function constructDataViewTaskLabel(taskId: string, itemTypeId: ConnectorItemTypeId | undefined): string {
+    const taskLocalisedConfig = assertDefined(localiseConfigs<TaskConfig>(TASK_CONFIGS, localeId.value).find((config) => config.id === taskId));
+    return constructItemTaskLabels(taskId, itemTypeId).label ?? taskLocalisedConfig.label;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

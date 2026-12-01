@@ -21,7 +21,6 @@ import { useDataView, useUpdateDataView } from '@/features/studio/dataViews/_sta
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
-import ConnectorDetail from '@/features/studio/dataViews/_components/ConnectorDetail.vue';
 import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDocument.vue';
 import Dialog from '@/components/ui/dialog/Dialog.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
@@ -141,19 +140,6 @@ async function handleSaveEdits(): Promise<void> {
                     <div v-if="dataViewLocalisedConfig.description" class="text-muted" v-html="renderMarkdown(dataViewLocalisedConfig.description)" />
                     <p v-else class="text-muted">{{ t(TEXT, 'description.pending.text') }}</p>
                 </template>
-
-                <!-- Connector ─ Near the end, because the connector matters less than the item and its columns. The
-                     connection's name is already on the line under the title. Laid out as the document's other lists
-                     are. -->
-                <StudioDocumentSection :title="t(TEXT, 'connector.title')">
-                    <dl
-                        v-if="dataViewConnection"
-                        class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&:is(:last-child,:has(+section))>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
-                    >
-                        <ConnectorDetail :data-view-connection="dataViewConnection" />
-                    </dl>
-                    <p v-else class="text-muted">{{ t(TEXT, 'connection.unavailable.text') }}</p>
-                </StudioDocumentSection>
 
                 <!-- Last, and apart from Edit, so a destructive action is never one slip away from an everyday one. Its own
                      section so it can grow to say what deleting would affect, once other things are built on data views.

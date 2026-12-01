@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The document of a data view's item, shown beside the data views on the overview and on the item step's Details tab,
 // so both say the same thing in the same words. Each section shows only when it has something to show. The caller
-// sets the heading and adds the sections only it has after the shared ones, such as the connector. The document shows
+// sets the heading and adds the sections only it has after the shared ones, such as deleting the data view. The document shows
 // no records: the sample saved with a data view is not what its store holds, which a load converts and can leave values
 // out of, and reading the store for every data view browsed would be too slow. The Explore Data step shows them.
 
@@ -15,6 +15,7 @@ import { formatNumberAsDecimalNumber, formatNumberAsStorageSize, getEncodingType
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
+import { constructDataViewTaskLabel } from '@/features/studio/dataViews/_useDataViewTasks';
 import { formatStatusPercentage } from './_statusBar';
 import { isDerivedColumn } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { resolveDataViewStore } from '@/features/studio/dataViews/_state/dataViewStore';
@@ -39,6 +40,7 @@ import StudioDocumentSection from '@/features/studio/_components/StudioDocumentS
 // A link at the end of one of the heading's lines, to the step that changes what the line names.
 interface StepLink {
     label: string;
+    stepLabel: string; // The step's name as the task bar shows it, such as 'Select File'.
     stepNumber: number;
     to: RouteLocationRaw | undefined; // Undefined for a step that cannot be opened from here, which shows the link disabled.
 }
@@ -55,7 +57,7 @@ interface DetailValuePart {
 interface DetailSection {
     id: string;
     title: string;
-    details: { footnote?: string; indentLevel?: 1 | 2; isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined; valueParts?: DetailValuePart[] }[];
+    details: { footnote?: string; indentLevel?: 1; isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined; valueParts?: DetailValuePart[] }[];
     note?: string;
 }
 
@@ -194,8 +196,8 @@ const sections = computed(() => {
         readingSection = {
             id: 'reading',
             title: readingTitle,
-            // In the order a file is read: decoded, recognised, then parsed.
             details: [
+                { labelKey: 'detail.dataFormat.label', value: constructDataFormatText(itemReading) },
                 { labelKey: 'detail.encoding.label', value: constructEncodingText(itemReading) },
                 {
                     footnote: encodingCandidateParts.value?.some(({ isMarked }) => isMarked) === true ? t(TEXT, 'detail.encodingCandidates.undecodable.text') : undefined,
@@ -203,12 +205,11 @@ const sections = computed(() => {
                     value: constructEncodingCandidatesText(),
                     valueParts: encodingCandidateParts.value
                 },
+                { labelKey: 'detail.parser.label', value: parserLabel.value },
                 {
                     labelKey: 'detail.unreadableCharacters.label',
                     value: itemReading.replacementCharacterCount == null ? undefined : formatCount(itemReading.replacementCharacterCount)
                 },
-                { labelKey: 'detail.dataFormat.label', value: constructDataFormatText(itemReading) },
-                { labelKey: 'detail.parser.label', value: parserLabel.value },
                 { labelKey: 'detail.recordDelimiter.label', value: constructRecordDelimiterText(itemReading) },
                 { labelKey: 'detail.valueDelimiter.label', value: constructValueDelimiterText(itemReading) },
                 { labelKey: 'detail.hasHeaders.label', value: constructHeadersText(itemReading) },
@@ -243,7 +244,8 @@ function constructStepLink(stepId: DataViewStepId, labelKey: keyof typeof TEXT, 
     const stepNumber = assertDefined(TASK_CONFIGS.find((taskConfig) => taskConfig.id === stepId)).number;
     const isLinked = canBeOpened && stepId !== currentStepId && linkedDataViewId.value != null;
     const to: RouteLocationRaw | undefined = isLinked ? { name: stepId, params: { dataViewId: linkedDataViewId.value }, query: route.query } : undefined;
-    return { label: t(TEXT, labelKey, { number: String(stepNumber) }), stepNumber, to };
+    const stepLabel = constructDataViewTaskLabel(stepId, dataViewConnection?.itemTypeId);
+    return { label: t(TEXT, labelKey, { number: String(stepNumber) }), stepLabel, stepNumber, to };
 }
 
 // Every fact keeps its row, so the list is the same for every item. One that does not apply says so, muted, and one
@@ -390,8 +392,8 @@ function constructAuditOtherDuration(auditConfig: ContentAuditConfig): number | 
     return parseDuration == null || columnAuditDuration == null ? undefined : Math.max(0, duration - sourceWaitDuration - parseDuration - columnAuditDuration);
 }
 
-// Where the data view's last load spent its time. Waiting, starting and parsing add up to reading, and reading,
-// converting, storing and other add up to the duration.
+// Where the data view's last load spent its time. Waiting, parsing, converting, storing and other add up to the
+// duration. Starting the read is counted in other.
 function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
     const parts = constructLoadTimingParts(timing);
     return {
@@ -400,13 +402,11 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
         details: [
             { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
             { labelKey: 'detail.duration.label', value: formatTimingDuration(parts.total) },
-            { labelKey: 'detail.reading.label', value: formatTimingDuration(parts.reading), indentLevel: 1 },
-            { labelKey: 'detail.sourceWait.label', value: formatTimingDuration(parts.waiting), indentLevel: 2 }, // Part of reading.
-            { labelKey: 'detail.startingRead.label', value: formatTimingDuration(parts.starting), indentLevel: 2 }, // Part of reading.
-            { labelKey: 'detail.parsing.label', value: formatTimingDuration(parts.parsing), indentLevel: 2 }, // Part of reading.
+            { labelKey: 'detail.sourceWait.label', value: formatTimingDuration(parts.waiting), indentLevel: 1 },
+            { labelKey: 'detail.parsing.label', value: formatTimingDuration(parts.parsing), indentLevel: 1 },
             { labelKey: 'detail.converting.label', value: formatTimingDuration(parts.converting), indentLevel: 1 },
             { labelKey: 'detail.storing.label', value: formatTimingDuration(parts.storing), indentLevel: 1 },
-            { labelKey: 'detail.other.label', value: formatTimingDuration(parts.other), indentLevel: 1 },
+            { labelKey: 'detail.other.label', value: formatTimingDuration(parts.other + (parts.starting ?? 0)), indentLevel: 1 },
             { labelKey: 'detail.loaded.label', value: formatDateTime(timing.loadedAt) }
         ]
     };
@@ -492,7 +492,7 @@ function formatDateTime(timestamp: number): string {
                         class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
                     >
                         <template v-for="detail in part.details" :key="detail.labelKey">
-                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1, 'pl-8': detail.indentLevel === 2 }">{{ t(TEXT, detail.labelKey) }}</dt>
+                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1 }">{{ t(TEXT, detail.labelKey) }}</dt>
                             <!-- A value in parts marks the entries its footnote explains. 'text-subtle', because in
                                  light mode 'text-muted' is too close to the text colour to set them apart. The '†' is
                                  only seen, so screen readers hear the footnote's words after each marked entry. -->

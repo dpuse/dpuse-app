@@ -434,7 +434,6 @@ const textViewerComponent = useTemplateRef<InstanceType<typeof TextViewer>>('tex
 const previewToolbarElement = useTemplateRef<HTMLDivElement>('previewToolbar');
 const readChoicesPopoverElement = useTemplateRef<HTMLDivElement>('readChoicesPopover');
 const readChoicesPopoverPosition = ref<CSSProperties>({});
-const readChoicePickKey = ref<string>(); // Enter or Space, pressed on an option in the folded read choices and not yet let go.
 const { width: previewToolbarWidth } = useElementSize(previewToolbarElement);
 const previewToolbarStageIndex = ref(0);
 const previewToolbarFitId = ref(0); // Counts fits, so a fit that a newer one overtook stops.
@@ -1143,10 +1142,6 @@ watch(
 // button, as a menu does.
 useEventListener(globalThis, 'resize', closeReadChoices);
 
-// Listened for here rather than in the template, because the folded read choices are not a control themselves. Only the
-// options inside them are.
-useEventListener(readChoicesPopoverElement, ['click', 'keydown', 'keyup'], handlePickReadChoice);
-
 // Widening the toolbar puts the read choices back in its row, which would leave their popover open and empty.
 watch(readChoicesAreFolded, (areFolded) => {
     if (!areFolded && readChoicesPopoverElement.value?.matches(':popover-open') === true) readChoicesPopoverElement.value.hidePopover();
@@ -1461,24 +1456,6 @@ function handlePlaceReadChoices(event: ToggleEvent): void {
 // so a choice closes them, as a menu closes on a choice. The browser puts focus back on their button.
 function handleCloseReadChoices(): void {
     closeReadChoices();
-}
-
-// Picking an option closes the folded read choices too, by click or by Enter or Space, so picking the value already
-// chosen closes them, as a menu closes on any choice. Only a browser that draws the select's list itself, as Chrome
-// does, has options to pick. Other browsers show their own list, which reports nothing when the value stays the same.
-// A key closes them only once it is let go, because closing them moves focus to their button, which the key, still
-// down, would then press and so open them again.
-function handlePickReadChoice(event: Event): void {
-    const isOnOption = event.target instanceof Element && event.target.closest('option') != null;
-    if (event instanceof KeyboardEvent) {
-        if (isOnOption && event.type === 'keydown' && (event.key === 'Enter' || event.key === ' ')) readChoicePickKey.value = event.key;
-        else if (event.type === 'keyup' && event.key === readChoicePickKey.value) {
-            readChoicePickKey.value = undefined;
-            closeReadChoices();
-        }
-        return;
-    }
-    if (isOnOption) closeReadChoices();
 }
 
 // Closes the folded read choices first, as a choice in them does, so the new preview is in view.

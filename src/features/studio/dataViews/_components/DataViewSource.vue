@@ -32,6 +32,7 @@ const LINK_CLASSES = 'ml-auto pl-4';
 // A link at the end of a line, such as to the step that changes what the line names.
 interface SourceLink {
     label: string; // What going to the step is for, which screen readers hear.
+    stepLabel: string; // The step's name, shown beside its number where there is room.
     stepNumber: number;
     to?: RouteLocationRaw | undefined; // Left out for a step that cannot be opened from here, which shows the link disabled.
 }
@@ -92,7 +93,7 @@ const storeText = computed(() => {
          or the connection and the item on one line, where the connection takes at most half of it. A line ends in a link
          only where the caller gives it somewhere to go, such as the step that changes it. Every line starts with an icon, an outline one when nothing is chosen yet, so the text always lines up. The
          text size comes from where it is used. -->
-    <div class="flex min-w-0 whitespace-nowrap text-muted" :class="isSingleLine ? 'items-center gap-x-1' : 'flex-col gap-y-1'" data-region="DataViewSource">
+    <div class="flex min-w-0 whitespace-nowrap text-muted" :class="isSingleLine ? 'items-center gap-x-1' : '@container flex-col gap-y-1'" data-region="DataViewSource">
         <!-- Connection -->
         <div
             class="flex min-h-4 min-w-0 items-center gap-x-2"
@@ -101,7 +102,7 @@ const storeText = computed(() => {
             <ConfigIcon v-if="dataViewConnection" class="size-5" :icon="dataViewConnection.icon" :icon-dark="dataViewConnection.iconDark" />
             <CableIcon v-else aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
             <span class="min-w-0 truncate" :title="dataViewConnection?.label">{{ connectionLabel }}</span>
-            <StepLink v-if="connectionLink" :class="LINK_CLASSES" :label="connectionLink.label" :step-number="connectionLink.stepNumber" :to="connectionLink.to" />
+            <StepLink v-if="connectionLink" :class="LINK_CLASSES" :label="connectionLink.label" :step-label="connectionLink.stepLabel" :step-number="connectionLink.stepNumber" :to="connectionLink.to" />
         </div>
 
         <!-- Separator ─ On one line the item's icon alone does not show where the connection ends. A chevron does, and
@@ -133,7 +134,7 @@ const storeText = computed(() => {
                 <span class="min-w-0 truncate">{{ t(TEXT, `${itemSubject}.none.text`) }}</span>
             </template>
             </span>
-            <StepLink v-if="itemLink" :class="LINK_CLASSES" :label="itemLink.label" :step-number="itemLink.stepNumber" :to="itemLink.to" />
+            <StepLink v-if="itemLink" :class="LINK_CLASSES" :label="itemLink.label" :step-label="itemLink.stepLabel" :step-number="itemLink.stepNumber" :to="itemLink.to" />
         </div>
 
         <!-- Store -->
@@ -141,7 +142,7 @@ const storeText = computed(() => {
             <ConfigIcon v-if="storeIconIsPresent" class="size-5" :icon="store.icon" :icon-dark="store.iconDark" />
             <DatabaseIcon v-else aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
             <span class="min-w-0 truncate" :title="storeText">{{ storeText }}</span>
-            <StepLink v-if="storeLink" :class="LINK_CLASSES" :label="storeLink.label" :step-number="storeLink.stepNumber" :to="storeLink.to" />
+            <StepLink v-if="storeLink" :class="LINK_CLASSES" :label="storeLink.label" :step-label="storeLink.stepLabel" :step-number="storeLink.stepNumber" :to="storeLink.to" />
         </div>
     </div>
 </template>
