@@ -1,5 +1,5 @@
 {
-  "version": "1.0.339",
+  "version": "1.0.340",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -4145,8 +4145,8 @@
           }
         },
         "cross-spawn": {
-          "version": "7.0.6",
-          "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+          "version": "7.1.2",
+          "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
           "overridden": false,
           "dependencies": {
             "path-key": {
@@ -4708,7 +4708,7 @@
           "overridden": false
         },
         "cross-spawn": {
-          "version": "7.0.6"
+          "version": "7.1.2"
         },
         "picomatch": {
           "version": "4.0.7",

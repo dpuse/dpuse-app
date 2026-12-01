@@ -434,6 +434,7 @@ const textViewerComponent = useTemplateRef<InstanceType<typeof TextViewer>>('tex
 const previewToolbarElement = useTemplateRef<HTMLDivElement>('previewToolbar');
 const readChoicesPopoverElement = useTemplateRef<HTMLDivElement>('readChoicesPopover');
 const readChoicesPopoverPosition = ref<CSSProperties>({});
+const readChoicePickKey = ref<string>(); // Enter or Space, pressed on an option in the folded read choices and not yet let go.
 const { width: previewToolbarWidth } = useElementSize(previewToolbarElement);
 const previewToolbarStageIndex = ref(0);
 const previewToolbarFitId = ref(0); // Counts fits, so a fit that a newer one overtook stops.
@@ -1140,9 +1141,11 @@ watch(
 
 // The folded read choices are placed once and do not follow the page, so they close rather than drift from their
 // button, as a menu does.
-useEventListener(globalThis, 'resize', () => {
-    if (readChoicesPopoverElement.value?.matches(':popover-open') === true) readChoicesPopoverElement.value.hidePopover();
-});
+useEventListener(globalThis, 'resize', closeReadChoices);
+
+// Listened for here rather than in the template, because the folded read choices are not a control themselves. Only the
+// options inside them are.
+useEventListener(readChoicesPopoverElement, ['click', 'keydown', 'keyup'], handlePickReadChoice);
 
 // Widening the toolbar puts the read choices back in its row, which would leave their popover open and empty.
 watch(readChoicesAreFolded, (areFolded) => {
@@ -1454,6 +1457,36 @@ function handlePlaceReadChoices(event: ToggleEvent): void {
     };
 }
 
+// The folded read choices exist only because the toolbar is short of room, and they cover the preview a choice changes,
+// so a choice closes them, as a menu closes on a choice. The browser puts focus back on their button.
+function handleCloseReadChoices(): void {
+    closeReadChoices();
+}
+
+// Picking an option closes the folded read choices too, by click or by Enter or Space, so picking the value already
+// chosen closes them, as a menu closes on any choice. Only a browser that draws the select's list itself, as Chrome
+// does, has options to pick. Other browsers show their own list, which reports nothing when the value stays the same.
+// A key closes them only once it is let go, because closing them moves focus to their button, which the key, still
+// down, would then press and so open them again.
+function handlePickReadChoice(event: Event): void {
+    const isOnOption = event.target instanceof Element && event.target.closest('option') != null;
+    if (event instanceof KeyboardEvent) {
+        if (isOnOption && event.type === 'keydown' && (event.key === 'Enter' || event.key === ' ')) readChoicePickKey.value = event.key;
+        else if (event.type === 'keyup' && event.key === readChoicePickKey.value) {
+            readChoicePickKey.value = undefined;
+            closeReadChoices();
+        }
+        return;
+    }
+    if (isOnOption) closeReadChoices();
+}
+
+// Closes the folded read choices first, as a choice in them does, so the new preview is in view.
+function handlePreviewAgain(): void {
+    closeReadChoices();
+    handleRetryItem();
+}
+
 // Reads the part the user chose as the table, and shows the table it gives.
 function handleSelectStructurePath(structurePath: StructurePath): void {
     readingIsChanged.value = true;
@@ -1505,6 +1538,10 @@ function handleItemAudited({ contentAuditConfig, hasHeaders }: AuditObjectConten
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function closeReadChoices(): void {
+    if (readChoicesPopoverElement.value?.matches(':popover-open') === true) readChoicesPopoverElement.value.hidePopover();
+}
 
 // Shows the first stage whose content fits the toolbar's width, trying each in turn from the fullest. Each stage is laid
 // out and measured before the browser paints, so the stages tried and passed over never show. The last stage stays
@@ -2678,7 +2715,7 @@ const infoString = ref('');
                             class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
                             :disabled="readChoicesAreLocked || previewIsPending"
                             :title="readChoiceValuesAreHidden ? t(TEXT, 'previewAgain.label') : undefined"
-                            @click="handleRetryItem"
+                            @click="handlePreviewAgain"
                         >
                             <RefreshCwIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                             <span class="min-w-0 truncate" :class="{ 'sr-only': readChoiceValuesAreHidden }">{{ t(TEXT, 'previewAgain.label') }}</span>
@@ -2762,7 +2799,8 @@ const infoString = ref('');
                     </AuditMenu>
                 </template>
                 <!-- Folded Read Choices ─ In the top layer, so the preview cannot cover them. The browser closes them on
-                     Escape or a click outside. -->
+                     Escape or a click outside, and a choice closes them too. A select's change bubbles up to here, while
+                     a click does not close them, because a click is also how a select opens. -->
                 <div
                     :id="readChoicesPopoverId"
                     ref="readChoicesPopover"
@@ -2772,6 +2810,7 @@ const infoString = ref('');
                     role="group"
                     :style="readChoicesPopoverPosition"
                     @beforetoggle="handlePlaceReadChoices"
+                    @change="handleCloseReadChoices"
                 />
                 <span class="flex-1" />
 
