@@ -1,0 +1,10 @@
+{
+    "advisories": [
+        {
+            "id": "GHSA-37g9-w4hg-h9qr",
+            "reason": "'ws', pinned by 'miniflare' and '@cloudflare/vite-plugin', which run only the local dev server and Worker builds",
+            "reviewBy": "2026-12-31"
+        }
+    ],
+    "shippedAdvisories": []
+}
