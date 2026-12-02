@@ -17,9 +17,9 @@ import { TEXT } from './SessionDataPanel_.json';
 import { viewportIsWide } from '@/state/device';
 import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
 import { clearBrowserStorage, clearCookies, clearLocalStorage, clearSessionStorage } from './_browserStorage';
+import { dateLocaleId, localeId, t } from '@/state/locale';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 import type { IndexedDatabaseSummary, OpfsItemSummary, OpfsItemTypeId } from './_browserStorage';
-import { localeId, t } from '@/state/locale';
 import { removeIndexedDatabase, removeOpfsItem, retrieveBrowserStorageSnapshot } from './_browserStorage';
 
 // ── Static Components
@@ -424,7 +424,7 @@ function formatSize(size: number | undefined): string {
 }
 
 function formatDate(milliseconds: number | undefined): string {
-    return milliseconds == null ? t(TEXT, 'unknown.text') : new Intl.DateTimeFormat(localeId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(milliseconds);
+    return milliseconds == null ? t(TEXT, 'unknown.text') : new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(milliseconds);
 }
 
 function constructOpfsItemLabel(opfsItem: OpfsItemSummary): string {

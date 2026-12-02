@@ -152,9 +152,12 @@ const SIZED_DATA_VIEW = { ...AUDITED_DATA_VIEW, connectionNodeConfig: { size: 10
 const LOAD_TIMING = {
     conversionDuration: 0,
     duration: 0,
+    issueCount: 0,
+    issues: [],
     loadedAt: 0,
     parseDuration: 0,
     recordCount: 0,
+    replacementCharacterCount: 0,
     retrieveDuration: 0,
     sourceWaitDuration: 0,
     storeDuration: 0,
@@ -173,7 +176,7 @@ beforeEach(() => {
     vi.mocked(openDataViewStore).mockResolvedValue('ready');
     vi.mocked(isDataViewLoaded).mockReturnValue(true);
     vi.mocked(hasDataViewLoad).mockReturnValue(false);
-    vi.mocked(loadDataViewRecords).mockResolvedValue({ columnsHaveChanged: false, invalidValueCounts: [], recordCount: 0 });
+    vi.mocked(loadDataViewRecords).mockResolvedValue({ columnsHaveChanged: false, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 0, replacementCharacterCount: 0 });
     vi.mocked(findDataViewInvalidValueCounts).mockReturnValue(undefined);
     vi.mocked(findDataViewLoadTiming).mockReturnValue(undefined);
 });
@@ -193,7 +196,7 @@ describe('InvestigateDataPanel', () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
-        vi.mocked(loadDataViewRecords).mockResolvedValue({ columnsHaveChanged: true, invalidValueCounts: [], recordCount: 0 });
+        vi.mocked(loadDataViewRecords).mockResolvedValue({ columnsHaveChanged: true, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 0, replacementCharacterCount: 0 });
         const wrapper = mountPanel();
         await settle();
 
@@ -487,6 +490,30 @@ describe('InvestigateDataPanel', () => {
         expect(queryDataViewColumnValueCounts).toHaveBeenCalledWith('dpuse-connector-sqlite-wasm', 'dataView1', STORED_COLUMN_CONFIGS, 0);
     });
 
+    it('reports the records a load could not read as errors, with where each is and what is wrong, and counts the rest', async () => {
+        dataView.config = AUDITED_DATA_VIEW;
+        const issue = { endLineNumber: undefined, fieldNumber: 2, id: 'INVALID_OPENING_QUOTE', lineNumber: 250_113, message: 'm', recordNumber: 250_112, severityId: 'warning', value: '5' };
+        vi.mocked(findDataViewLoadTiming).mockReturnValue({ ...LOAD_TIMING, issueCount: 12, issues: [issue] as never, replacementCharacterCount: 37 });
+        const wrapper = mountPanel();
+        await settle();
+
+        const errorText = wrapper.find('[role="status"]').text();
+        expect(errorText).toContain(t(TEXT, 'loadError.other.text', { count: '12' }));
+        expect(errorText).toContain('Line 250,113');
+        expect(errorText).toContain('A quote opens in the middle of a value:');
+        expect(errorText).toContain(t(TEXT, 'loadError.unlisted.other.text', { count: '11' }));
+        expect(errorText).toContain(t(TEXT, 'unreadable.other.text', { count: '37' }));
+    });
+
+    it('reports nothing for a load with no errors, no unreadable characters and no values that did not fit', async () => {
+        dataView.config = AUDITED_DATA_VIEW;
+        vi.mocked(findDataViewLoadTiming).mockReturnValue(LOAD_TIMING);
+        const wrapper = mountPanel();
+        await settle();
+
+        expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    });
+
     it('shows how many values did not fit, by column, from the counts kept with an earlier load', async () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(findDataViewInvalidValueCounts).mockReturnValue([312, 0]);
@@ -507,7 +534,7 @@ describe('InvestigateDataPanel', () => {
         const clock = vi.spyOn(performance, 'now').mockImplementation(() => clockTime);
         vi.mocked(loadDataViewRecords).mockImplementationOnce(() => {
             clockTime += 12_500;
-            return Promise.resolve({ columnsHaveChanged: false, invalidValueCounts: [], recordCount: 375_000 });
+            return Promise.resolve({ columnsHaveChanged: false, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 375_000, replacementCharacterCount: 0 });
         });
         const wrapper = mountPanel();
         await settle();
@@ -623,7 +650,7 @@ describe('InvestigateDataPanel', () => {
         dataView.config = { ...AUDITED_DATA_VIEW, contentAuditConfig: { ...AUDITED_DATA_VIEW.contentAuditConfig, isComplete: false } };
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
-        vi.mocked(loadDataViewRecords).mockResolvedValueOnce({ columnsHaveChanged: false, invalidValueCounts: [], recordCount: 2 });
+        vi.mocked(loadDataViewRecords).mockResolvedValueOnce({ columnsHaveChanged: false, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 2, replacementCharacterCount: 0 });
         const wrapper = mountPanel();
         await settle();
 

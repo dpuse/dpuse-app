@@ -112,7 +112,6 @@ async function handleSaveEdits(): Promise<void> {
         >
             <!-- No icon beside the title, because the connection's icon is on its line below, as on the card. -->
             <DataViewDocument
-                :chosen-encoding-id="dataViewLocalisedConfig.readingChoiceConfig?.encodingId"
                 :connection-id="dataViewLocalisedConfig.connectionId"
                 :connection-node-config="dataViewLocalisedConfig.connectionNodeConfig"
                 :content-audit-config="dataViewLocalisedConfig.contentAuditConfig"
@@ -123,6 +122,7 @@ async function handleSaveEdits(): Promise<void> {
                 :is-loaded="isDataViewLoaded(dataViewLocalisedConfig, false)"
                 :item-reading="itemReading"
                 :overline="t(TEXT, 'dataViews.label')"
+                :reading-choice-config="dataViewLocalisedConfig.readingChoiceConfig"
                 :store-connector-id="dataViewLocalisedConfig.storeConnectorId"
                 :title="dataViewLocalisedConfig.label"
                 @close="$emit('close')"
@@ -145,7 +145,7 @@ async function handleSaveEdits(): Promise<void> {
                      section so it can grow to say what deleting would affect, once other things are built on data views.
                      The heading takes the danger colour, as the Delete button does, so the section reads as a warning. -->
                 <StudioDocumentSection class="[&_h2]:text-danger-text" :title="t(TEXT, 'delete.title')">
-                    <p class="text-muted">{{ t(TEXT, 'delete.text') }}</p>
+                    <p class="text-muted">{{ t(TEXT, 'delete.text', { name: dataViewLocalisedConfig.label }) }}</p>
                     <RectangleButton :disabled="isDeleting" variant="destructive" @click="$emit('delete')">{{
                         t(TEXT, isDeleting ? 'delete.pending.label' : 'delete.label')
                     }}</RectangleButton>

@@ -9,7 +9,7 @@ import type { LocalisedConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { TEXT } from './PluginPanel_.json';
-import { localeId, t } from '@/state/locale';
+import { dateLocaleId, localeId, t } from '@/state/locale';
 import type { PluginConfig, SetupOptionConfig } from '@/features/studio/setup/useSetupOptions';
 
 // ── Static Components
@@ -72,7 +72,7 @@ function handleHide(): void {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function formatDate(timestamp: number): string {
-    return new Intl.DateTimeFormat(localeId.value, { dateStyle: 'medium' }).format(timestamp);
+    return new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium' }).format(timestamp);
 }
 
 // A link shows where it goes, without the protocol, because the row's label already says what it is.

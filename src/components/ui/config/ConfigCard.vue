@@ -144,7 +144,9 @@ defineOptions({ inheritAttrs: false });
                 :stroke-width="1.5"
             />
 
-            <div class="flex min-w-0 flex-col">
+            <!-- 'flex-1' gives the details the whole width of the card. Without it the column is only as wide as its widest
+                 text, and details that hold a '@container' report no width, so they would be cut to the width of the label. -->
+            <div class="flex min-w-0 flex-1 flex-col">
                 <!-- Overline -->
                 <div v-if="!isCompact && overline" class="flex min-w-0 items-center gap-x-1.5 text-xs leading-tight text-muted">
                     <span class="min-w-0 truncate">{{ overline }}</span>

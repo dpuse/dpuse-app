@@ -3,7 +3,7 @@
         "dataViews.label": { "en": "Data Views", "es": "Vistas de datos" },
         "delete.label": { "en": "Delete Data View", "es": "Eliminar vista de datos" },
         "delete.pending.label": { "en": "Deleting…", "es": "Eliminando…" },
-        "delete.text": { "en": "Deleting this data view cannot be undone.", "es": "La eliminación de esta vista de datos no se puede deshacer." },
+        "delete.text": { "en": "Deleting “{name}” cannot be undone.", "es": "La eliminación de «{name}» no se puede deshacer." },
         "delete.title": { "en": "Delete", "es": "Eliminar" },
         "description.pending.text": { "en": "Describe what this data view shows and what it is for.", "es": "Describe qué muestra esta vista de datos y para qué sirve." },
         "edit.aria": { "en": "Edit {name}", "es": "Editar {name}" },

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 // ── DPUse Framework
-import type { ColumnAuditConfig, ColumnChoiceConfig, ColumnChoiceConfigs, ContentAuditConfig, DataViewConfig } from '@dpuse/dpuse-shared';
+import type { ColumnAuditConfig, ColumnChoiceConfig, ColumnChoiceConfigs, ContentAuditConfig, DataViewConfig, SampleIssue } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import {
@@ -124,27 +124,42 @@ describe('establishFileValueDelimiterId', () => {
 describe('constructPreviewContentAuditConfig', () => {
     it('counts the preview’s records, leaving out a header record, and keeps the columns counted', () => {
         const columnConfigs = [buildColumn({})];
-        const auditConfig = constructPreviewContentAuditConfig({ columnConfigs, dataFormatId: 'dtv', hasHeaders: true, parsedRecords: [[], [], []], size: 40, text: undefined }, 7, false);
+        const auditConfig = constructPreviewContentAuditConfig(
+            { columnConfigs, dataFormatId: 'dtv', hasHeaders: true, parsedRecords: [[], [], []], replacementCharacterCount: 0, size: 40, text: undefined },
+            [],
+            7,
+            false
+        );
 
         expect(auditConfig).toMatchObject({ asAt: 7, byteCount: 40, columns: columnConfigs, isComplete: false, recordCount: 2 });
     });
 
-    it('has no bytes for an item not read as bytes', () => {
-        const itemReading = { columnConfigs: [], dataFormatId: 'json' as const, hasHeaders: false, parsedRecords: [[]], size: undefined, text: undefined };
+    it('reports the records the preview’s parser could not read and its unreadable characters, as an audit does', () => {
+        const itemReading = { columnConfigs: [], dataFormatId: 'dtv' as const, hasHeaders: false, parsedRecords: [['a']], replacementCharacterCount: 4, size: 3, text: 'a\n' };
+        const parserIssues = Array.from({ length: 120 }, (_value, index) => ({ id: 'CSV_QUOTE_NOT_CLOSED', lineNumber: index + 1, severityId: 'error' }) as SampleIssue);
 
-        expect(constructPreviewContentAuditConfig(itemReading, 7, true)).toMatchObject({ byteCount: 0, recordCount: 1 });
+        const auditConfig = constructPreviewContentAuditConfig(itemReading, parserIssues, 7, true);
+
+        expect(auditConfig).toMatchObject({ issueCount: 120, replacementCharacterCount: 4 });
+        expect(auditConfig.issues).toEqual(parserIssues.slice(0, 100)); // Every issue is counted, and the first 100 are kept.
+    });
+
+    it('has no bytes for an item not read as bytes', () => {
+        const itemReading = { columnConfigs: [], dataFormatId: 'json' as const, hasHeaders: false, parsedRecords: [[]], replacementCharacterCount: 0, size: undefined, text: undefined };
+
+        expect(constructPreviewContentAuditConfig(itemReading, [], 7, true)).toMatchObject({ byteCount: 0, recordCount: 1 });
     });
 
     it('counts the lines, the empty line and the uneven records of delimited text, so they are not lost in a recount', () => {
-        const itemReading = { columnConfigs: [], dataFormatId: 'dtv' as const, hasHeaders: true, parsedRecords: [['a', 'b'], ['1', '2'], ['3']], size: 12, text: 'a,b\n1,2\n3\n' };
+        const itemReading = { columnConfigs: [], dataFormatId: 'dtv' as const, hasHeaders: true, parsedRecords: [['a', 'b'], ['1', '2'], ['3']], replacementCharacterCount: 0, size: 12, text: 'a,b\n1,2\n3\n' };
 
-        expect(constructPreviewContentAuditConfig(itemReading, 7, true)).toMatchObject({ commentLineCount: 0, emptyLineCount: 1, invalidFieldLengthCount: 1, lineCount: 4 });
+        expect(constructPreviewContentAuditConfig(itemReading, [], 7, true)).toMatchObject({ commentLineCount: 0, emptyLineCount: 1, invalidFieldLengthCount: 1, lineCount: 4 });
     });
 
     it('leaves the lines unknown for a format that has none', () => {
-        const itemReading = { columnConfigs: [], dataFormatId: 'json' as const, hasHeaders: true, parsedRecords: [['a']], size: 3, text: '[1]' };
+        const itemReading = { columnConfigs: [], dataFormatId: 'json' as const, hasHeaders: true, parsedRecords: [['a']], replacementCharacterCount: 0, size: 3, text: '[1]' };
 
-        expect(constructPreviewContentAuditConfig(itemReading, 7, true).lineCount).toBeUndefined();
+        expect(constructPreviewContentAuditConfig(itemReading, [], 7, true).lineCount).toBeUndefined();
     });
 });
 

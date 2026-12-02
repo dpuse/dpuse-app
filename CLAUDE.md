@@ -208,7 +208,8 @@ Using the strings:
   `constructConnectorCategoryConfig`, `constructConnectorUsageConfig`, `getComponentStatus`. Hide a status tag whose
   label is empty.
 - **Unknown, never hidden.** A list of facts always shows every fact. A value that cannot be known says 'Unknown'. It
-  is never left blank or dropped, because a missing row reads as "not there", not "not known".
+  is never left blank or dropped, because a missing row reads as "not there", not "not known". The exception is
+  a fact an item need not have, such as a description: its row stays and its value is left blank.
 - **Disabled, never hidden.** A row, link or control that does not apply right now stays in its place, dimmed or
   disabled, so nothing comes and goes: a step link for the step on screen is disabled, and a count or time with nothing
   to report shows 0.
@@ -216,6 +217,18 @@ Using the strings:
   objects, so a watcher on a selection watches its id, not the object.
 - **TODOs about JSON contents** go as a trailing comment on the import line, naming the key and languages, because
   JSON cannot hold comments.
+
+### Data view terms
+
+One word for each thing, on every data views screen:
+
+- **Record** ─ one entry of data. **Line** ─ one line of text in a file. A header, an empty line and a comment are
+  lines but not records, so the two are counted apart and never mixed in one group. Never "row" for either.
+- **Preview**, **Audit**, **Load** ─ the three things done to an item, in that order. A status, a count or an issue is
+  named for the one that produced it: "Previewed all 20 records", "Audited all…", "Loaded all…". Never "Showing".
+- **Read** ─ how an item is interpreted (its format, encoding, delimiters and headers), never a step of its own: "How
+  to read {label}", "Read as table".
+- **Headers** ─ the setting. **Header lines** ─ the count, beside the other lines.
 
 ### Dialogs and notices
 

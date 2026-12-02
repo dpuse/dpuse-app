@@ -9,6 +9,7 @@ import { localeId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
+import SegmentBar from '@/components/ui/SegmentBar.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -44,8 +45,6 @@ const countsText = computed(() => {
          a few bad values in a large item are still visible. '-inset-x-px' reaches over the tab's 1px side borders, so
          the bar is as wide as the tab and sits on its bottom edge. -->
     <ActionWrapper :aria-label="countsText" class="absolute -inset-x-px bottom-0 flex pt-1" :title="countsText">
-        <span aria-hidden="true" class="flex h-0.75 w-full gap-px overflow-hidden">
-            <span v-for="segment in shownSegments" :key="segment.id" class="min-w-0.5 basis-0" :class="segment.colorClass" :style="{ flexGrow: segment.count }" />
-        </span>
+        <SegmentBar class="h-0.75 w-full" :segments="shownSegments" />
     </ActionWrapper>
 </template>

@@ -4,14 +4,15 @@ import { defineComponent, h } from 'vue';
 import { mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 
 // ── DPUse Framework
-import type { ColumnAuditConfig, ConnectionNodeConfig, ContentAuditConfig, ToolConfig } from '@dpuse/dpuse-shared';
+import type { ColumnAuditConfig, ConnectionNodeConfig, ContentAuditConfig, ReadingChoiceConfig, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import type { DataViewConnection } from '@/features/studio/dataViews/_state/dataViewSummary';
 import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDocument.vue';
+import type { DataViewLoadTiming } from '@/state/dataViewLoads';
+import type { DataViewStoreConfig } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { ItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { toolConfigs } from '@/state/configs';
-import type { DataViewLoadTiming, DataViewStoreConfig } from '@/features/studio/dataViews/_state/dataViewStore';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -21,7 +22,7 @@ vi.mock('vue-router', () => ({ useRoute: (): object => ({ params: {}, query: { s
 // Only the data view 'loaded' has a load, so a test chooses whether the Load section has anything to show.
 vi.mock('@/features/studio/dataViews/_state/dataViewStore', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    findDataViewLoadTiming: (dataViewId: string): DataViewLoadTiming | undefined => (dataViewId === 'loaded' ? LOAD_TIMING : undefined),
+    findDataViewLoadTiming: ({ id }: { id: string }): DataViewLoadTiming | undefined => (id === 'loaded' ? LOAD_TIMING : undefined),
     resolveDataViewStore: (): Pick<DataViewStoreConfig, 'icon' | 'iconDark' | 'label'> => ({ icon: null, iconDark: null, label: 'SQLite' })
 }));
 
@@ -30,9 +31,12 @@ vi.mock('@/features/studio/dataViews/_state/dataViewStore', async (importOrigina
 const LOAD_TIMING: DataViewLoadTiming = {
     conversionDuration: 100,
     duration: 1900,
+    issueCount: 2,
+    issues: [],
     loadedAt: Date.UTC(2026, 10, 28, 12, 0),
     parseDuration: 300,
     recordCount: 20,
+    replacementCharacterCount: 5,
     retrieveDuration: 1000,
     sourceWaitDuration: 200,
     storeDuration: 500,
@@ -77,62 +81,97 @@ describe('DataViewDocument', () => {
         const details = readDetails(wrapper, 'Details');
 
         expect(details).toEqual([
-            ['Description', 'Not applicable'],
+            ['Description', ''],
             ['File type', 'text/csv'],
             ['Total size', '956 bytes'],
             ['Last modified at', 'Unknown']
         ]);
-        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Encoding', 'utf-8 (valid UTF-8)']); // The encoding is how the file is read, not a fact about the file.
+        expect(readDetails(wrapper, "How It's Read")).toContainEqual(['Encoding', 'utf-8 (auto, valid UTF-8)']); // The encoding is how the file is read, not a fact about the file.
     });
 
     it('says a file with no issues has none, and that an audit’s uncounted lines are unknown', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
 
-        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Issues', 'None']);
-        expect(readDetails(wrapper, 'Auditing')).toEqual(expect.arrayContaining([['Lines', 'Unknown'], ['Empty lines', 'Unknown'], ['Uneven records', 'Unknown']]));
+        expect(readDetails(wrapper, 'Auditing')).toContainEqual(['Issues', 'None']);
+        expect(readDetails(wrapper, 'Auditing')).toEqual(
+            expect.arrayContaining([
+                ['Lines in file', 'Unknown'],
+                ['Empty lines', 'Unknown'],
+                ['Uneven records', 'Unknown']
+            ])
+        );
     });
 
     it('says the encoding was chosen, or that a chosen one could not be decoded', () => {
-        expect(readDetails(mountDocument({ properties: { chosenEncodingId: 'utf-8' } }), 'Reading')).toContainEqual(['Encoding', 'utf-8 (chosen)']);
-        expect(readDetails(mountDocument({ properties: { chosenEncodingId: 'x-unknown' } }), 'Reading')).toContainEqual(['Encoding', "x-unknown can't be decoded, so UTF-8 is used"]);
-    });
-
-    it('lists how a file was read, starting with its format', () => {
-        toolConfigs.value = [{ description: { en: '' }, id: 'csvParser', label: { en: 'CSV Parser' }, parser: { dataFormatIds: ['dtv'] } } as unknown as ToolConfig];
-        const itemReading = buildItemReading({
-            issues: [
-                { endLineNumber: undefined, lineNumber: 2, message: 'a', severityId: 'error' },
-                { endLineNumber: undefined, lineNumber: 3, message: 'b', severityId: 'warning' }
-            ] as ItemReading['issues'],
-            parserId: 'csvParser',
-            replacementCharacterCount: 3
-        });
-
-        expect(readDetails(mountDocument({ properties: { itemReading } }), 'Reading')).toEqual([
-            ['Format', 'Delimited text (CSV, TSV…)'],
-            ['Encoding', 'utf-8'],
-            ['Detected encodings', 'Not applicable'],
-            ['Parser', 'CSV Parser'],
-            ['Unreadable characters', '3'],
-            ['Record delimiter', 'Newline (LF)'],
-            ['Value delimiter', 'Comma'],
-            ['Headers', 'Yes'],
-            ['Issues', '2 issues']
+        expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'utf-8' }) })).toContainEqual(['Encoding', 'utf-8 (chosen)']);
+        expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'x-unknown' }) })).toContainEqual([
+            'Encoding',
+            "x-unknown can't be decoded, so UTF-8 is used"
         ]);
     });
 
-    it('lists every encoding detected with how sure it was, and says they do not apply when none were detected', () => {
+    it('lists the settings a file was read with, in the order of the item step’s toolbar, each found automatically until the user chooses it', () => {
+        toolConfigs.value = [{ description: { en: '' }, id: 'csvParser', label: { en: 'CSV Parser' }, parser: { dataFormatIds: ['dtv'] } } as unknown as ToolConfig];
+        const itemReading = buildItemReading({ parserId: 'csvParser' });
+        const readingChoiceConfig = buildReadingChoiceConfig({ dataFormatId: 'dtv', hasHeaders: true, parserId: 'csvParser', valueDelimiterId: ',' });
+
+        expect(readReading({ itemReading })).toEqual([
+            ['Format', 'Delimited text (CSV, TSV…) (auto)'],
+            ['Encoding', 'utf-8 (auto)'],
+            ['Parser', 'CSV Parser (auto)'],
+            ['Record delimiter', 'Newline (LF) (auto)'],
+            ['Value delimiter', 'Comma (auto)'],
+            ['Headers', 'Yes (auto)']
+        ]);
+        expect(readReading({ itemReading, readingChoiceConfig })).toEqual([
+            ['Format', 'Delimited text (CSV, TSV…) (chosen)'],
+            ['Encoding', 'utf-8 (auto)'],
+            ['Parser', 'CSV Parser (chosen)'],
+            ['Record delimiter', 'Newline (LF) (auto)'], // Never chosen, because the toolbar has no setting for it.
+            ['Value delimiter', 'Comma (chosen)'],
+            ['Headers', 'Yes (chosen)']
+        ]);
+    });
+
+    it('lists the unreadable characters and issues the audit found, after its uneven records', () => {
+        const contentAuditConfig = { ...buildContentAuditConfig(), issueCount: 1234, replacementCharacterCount: 3 };
+        const details = readDetails(mountDocument({ properties: { contentAuditConfig } }), 'Auditing');
+        const labels = details.map(([label]) => label);
+
+        expect(details).toEqual(expect.arrayContaining([['Unreadable characters', '3'], ['Issues', '1,234 issues']]));
+        expect(labels.slice(labels.indexOf('Uneven records'), labels.indexOf('Duration'))).toEqual(['Uneven records', 'Unreadable characters', 'Issues']);
+        expect(readDetails(mountDocument({ properties: { contentAuditConfig: { ...contentAuditConfig, issueCount: 1 } } }), 'Auditing')).toContainEqual(['Issues', '1 issue']);
+    });
+
+    it('says an audit’s unreadable characters and issues do not apply to an item no parser reads, such as a table', () => {
+        const contentAuditConfig = { ...buildContentAuditConfig(), issueCount: undefined, replacementCharacterCount: undefined };
+        const details = readDetails(mountDocument({ properties: { contentAuditConfig } }), 'Auditing');
+
+        expect(details).toEqual(expect.arrayContaining([['Unreadable characters', 'Not applicable'], ['Issues', 'Not applicable']]));
+    });
+
+    it('reports what a load found wrong as errors: its unreadable characters and the records it could not read', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
+
+        expect(readDetails(wrapper, 'Loading').slice(0, 3)).toEqual([
+            ['Records', '20'],
+            ['Unreadable characters', '5'],
+            ['Errors', '2 errors']
+        ]);
+    });
+
+    it('lists every encoding detected under the encoding used, with how sure detection was, and nothing when none were detected', () => {
         const encodingCandidates = [
             { confidenceLevel: 0.87, id: 'utf-8' as const },
             { confidenceLevel: 0.4, id: 'windows-1252' as const },
             { confidenceLevel: undefined, id: 'iso-8859-1' as const }
         ];
-        expect(readReading({ encodingCandidates })).toContainEqual(['Detected encodings', 'utf-8 (87%), windows-1252 (40%), iso-8859-1']);
-        expect(readReading({ encodingCandidates: [] })).toContainEqual(['Detected encodings', 'None, as the text is all ASCII']);
-        expect(readReading({})).toContainEqual(['Detected encodings', 'Not applicable']);
+        expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8 (auto)Detected: utf-8 (87%), windows-1252 (40%), iso-8859-1']);
+        expect(readReading({ encodingCandidates: [] })).toContainEqual(['Encoding', 'utf-8 (auto)']);
+        expect(readReading({})).toContainEqual(['Encoding', 'utf-8 (auto)']);
     });
 
-    it('says the encoding used is the highest the browser decodes, and marks those that cannot be decoded among those detected', () => {
+    it('says the encoding used is the highest the browser decodes, and which of those detected cannot be decoded', () => {
         const encodingCandidates = [
             { confidenceLevel: 0.31, id: 'cp500' as const },
             { confidenceLevel: 0.3, id: 'cp850' as const },
@@ -145,11 +184,11 @@ describe('DataViewDocument', () => {
                 itemReading: buildItemReading({ encodingId: 'macroman' })
             }
         });
-        const candidatesValue = wrapper.findAll('dd').find((value) => value.text().startsWith('cp500'));
 
-        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Encoding', 'macroman (29% confidence, highest the browser decodes)']);
-        expect(candidatesValue?.findAll('span.text-subtle > span:first-child').length).toBe(1);
-        expect(candidatesValue?.text()).toContain("† Can't be decoded");
+        expect(readDetails(wrapper, "How It's Read")).toContainEqual([
+            'Encoding',
+            "macroman (auto, 29% confidence, highest the browser decodes)Detected: cp500 (31%, can't be decoded), cp850 (30%), macroman (29%)"
+        ]);
     });
 
     it('says an encoding the browser does not decode is the highest that can be decoded, when one above it cannot be', () => {
@@ -164,21 +203,24 @@ describe('DataViewDocument', () => {
             }
         });
 
-        expect(readDetails(wrapper, 'Reading')).toContainEqual(['Encoding', 'cp850 (30% confidence, highest that can be decoded)']);
+        expect(readDetails(wrapper, "How It's Read")).toContainEqual([
+            'Encoding',
+            "cp850 (auto, 30% confidence, highest that can be decoded)Detected: cp500 (31%, can't be decoded), cp850 (30%)"
+        ]);
     });
 
-    it('says a table’s file type does not apply, muted, and that reading does not apply', () => {
+    it('says a table’s file type does not apply, muted, and that read settings do not apply', () => {
         const wrapper = mountDocument({ properties: { dataViewConnection: buildDataViewConnection({ itemTypeId: 'table', itemTypeLabel: 'Table' }) } });
 
         expect(findSectionTitles(wrapper)).toContain('Table');
         expect(readDetails(wrapper, 'Details')).toEqual([
-            ['Description', 'Not applicable'],
+            ['Description', ''],
             ['File type', 'Not applicable'],
             ['Total size', '956 bytes'],
             ['Last modified at', 'Unknown']
         ]);
-        expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toEqual(['Not applicable', 'Not applicable']);
-        expect(readPartNote(wrapper, 'Reading')).toBe('Not applicable');
+        expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toEqual(['Not applicable']); // The file type.
+        expect(readPartNote(wrapper, "How It's Read")).toBe('Not applicable');
     });
 
     it('describes an item whose title says more than its name', () => {
@@ -249,20 +291,24 @@ describe('DataViewDocument', () => {
         const itemColumnConfigs = Array.from({ length: 10 }, (_value, index) => buildColumn(`Column ${String(index + 1)}`));
         const columnConfigs = [...itemColumnConfigs, { ...buildColumn('Column 1 unit'), derivedFromColumnIndex: 0 }];
 
-        expect(mountDocument({ properties: { itemReading: buildItemReading({ columnConfigs }) } }).find('button[aria-expanded]').exists()).toBe(false);
+        expect(
+            mountDocument({ properties: { itemReading: buildItemReading({ columnConfigs }) } })
+                .find('button[aria-expanded]')
+                .exists()
+        ).toBe(false);
     });
 
-    it('puts the item section after the columns, with its details, reading, audit and load as parts in that order', () => {
+    it('puts the item section after the columns, with its details, how it is read, its audit and load as parts in that order', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
 
         expect(findSectionTitles(wrapper)).toEqual(['Columns', 'File']);
-        expect(findPartTitles(wrapper)).toEqual(['Details', 'Reading', 'Auditing', 'Loading']);
+        expect(findPartTitles(wrapper)).toEqual(['Details', "How It's Read", 'Auditing', 'Loading']);
     });
 
     it('says a data view not loaded yet has not been loaded', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
 
-        expect(findPartTitles(wrapper)).toEqual(['Details', 'Reading', 'Auditing', 'Loading']);
+        expect(findPartTitles(wrapper)).toEqual(['Details', "How It's Read", 'Auditing', 'Loading']);
         expect(readPartNote(wrapper, 'Loading')).toBe('Not loaded yet');
     });
 
@@ -275,11 +321,13 @@ describe('DataViewDocument', () => {
     it('shows the audit and the last load once there are some', () => {
         const contentAuditConfig = buildContentAuditConfig();
         const wrapper = mountDocument({ properties: { contentAuditConfig, dataViewId: 'loaded', isLoaded: true } });
-        expect(readDetails(wrapper, 'Auditing')).toEqual(expect.arrayContaining([['Audited size', '956 bytes (100%)'], ['Records', '20']]));
-        expect(readDetails(wrapper, 'Loading').slice(0, 2)).toEqual([
-            ['Records', '20'],
-            ['Duration', '2.00 sec']
-        ]);
+        expect(readDetails(wrapper, 'Auditing')).toEqual(
+            expect.arrayContaining([
+                ['Audited size', '956 bytes (100%)'],
+                ['Records found', '20']
+            ])
+        );
+        expect(readDetails(wrapper, 'Loading')).toEqual(expect.arrayContaining([['Records', '20'], ['Duration', '2.00 sec']]));
         expect(readDetails(wrapper, 'Loading').at(-1)?.[0]).toBe('Loaded at');
     });
 
@@ -291,12 +339,33 @@ describe('DataViewDocument', () => {
         expect(readLabels('dt.pl-4')).toEqual(['Waiting for data', 'Parsing', 'Converting values', 'Storing', 'Other']);
     });
 
-    it('indents the parts of an audit’s time under its duration', () => {
+    it('indents the lines that are not records under the file’s lines, and the parts of an audit’s time under its duration', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
         const part = wrapper.findAll('h3').find((heading) => heading.text() === 'Auditing')?.element.parentElement;
         const indentedLabels = [...(part?.querySelectorAll('dt.pl-4') ?? [])].map((term) => term.textContent.trim());
 
-        expect(indentedLabels).toEqual(['Waiting for data', 'Parsing', 'Auditing values', 'Other']);
+        expect(indentedLabels).toEqual(['Header lines', 'Empty lines', 'Comment lines', 'Waiting for data', 'Parsing', 'Auditing values', 'Other']);
+    });
+
+    it('draws a bar of a duration’s parts under it, each part in the colour of the dot beside its label', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
+        const part = wrapper.findAll('h3').find((heading) => heading.text() === 'Loading')?.element.parentElement;
+        const durationValue = [...(part?.querySelectorAll('dt') ?? [])].find((term) => term.textContent.trim() === 'Duration')?.nextElementSibling;
+        const barColours = [...(durationValue?.querySelectorAll(':scope [data-region="SegmentBar"] > span') ?? [])].map((segment) =>
+            segment.className.split(' ').find((name) => name.startsWith('bg-'))
+        );
+        const markColours = [...(part?.querySelectorAll(':scope dt > span[aria-hidden="true"]') ?? [])].map((mark) =>
+            mark.className.split(' ').find((name) => name.startsWith('bg-'))
+        );
+
+        expect(barColours).toEqual(['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4', 'bg-subtle']);
+        expect(markColours).toEqual(barColours);
+    });
+
+    it('draws no bar for a duration none of whose parts was timed', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
+
+        expect(wrapper.find('[data-region="SegmentBar"]').exists()).toBe(false);
     });
 
     it('shows a part of an audit’s time that was not timed apart as zero, and the ones that were as timed', () => {
@@ -307,26 +376,27 @@ describe('DataViewDocument', () => {
         expect(timedAudit).toContainEqual(['Waiting for data', '0.03 sec']);
     });
 
-    it('lists an audit’s lines, then the header row, records and empty lines they are made of', () => {
+    it('lists the file’s lines, then the ones that are not records, then the records found', () => {
         const contentAuditConfig = { ...buildContentAuditConfig(), commentLineCount: 0, emptyLineCount: 1, invalidFieldLengthCount: 0, lineCount: 22 };
         const withHeader = readDetails(mountDocument({ properties: { contentAuditConfig } }), 'Auditing');
         const withoutHeader = readDetails(mountDocument({ properties: { contentAuditConfig, itemReading: buildItemReading({ hasHeaders: false }) } }), 'Auditing');
 
-        expect(withHeader.slice(1, 6)).toEqual([
-            ['Lines', '22'],
-            ['Header rows', '1'],
-            ['Records', '20'],
+        expect(withHeader.slice(1, 7)).toEqual([
+            ['Lines in file', '22'],
+            ['Header lines', '1'],
             ['Empty lines', '1'],
-            ['Comment lines', '0']
+            ['Comment lines', '0'],
+            ['Records found', '20'],
+            ['Uneven records', '0']
         ]);
-        expect(withoutHeader).toContainEqual(['Header rows', '0']);
+        expect(withoutHeader).toContainEqual(['Header lines', '0']);
     });
 
-    it('says the header row count does not apply to a format that has no header row', () => {
+    it('says the header line count does not apply to a format that has no header line', () => {
         const itemReading = buildItemReading({ dataFormatId: 'json' });
         const details = readDetails(mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), itemReading } }), 'Auditing');
 
-        expect(details).toContainEqual(['Header rows', 'Not applicable']);
+        expect(details).toContainEqual(['Header lines', 'Not applicable']);
     });
 });
 
@@ -369,9 +439,9 @@ function readHeadingLinks(wrapper: VueWrapper): [string, unknown][] {
         .map((link) => [link.attributes('aria-label') ?? '', link.props('to')]);
 }
 
-// The rows of the Reading part of a document mounted with the given properties.
+// The rows of the How It's Read part of a document mounted with the given properties.
 function readReading(properties: object): string[][] {
-    return readDetails(mountDocument({ properties }), 'Reading');
+    return readDetails(mountDocument({ properties }), "How It's Read");
 }
 
 // The heading's last line, which names the store.
@@ -456,6 +526,10 @@ function buildItemReading(overrides: Partial<ItemReading>): ItemReading {
     };
 }
 
+function buildReadingChoiceConfig(overrides: Partial<ReadingChoiceConfig>): ReadingChoiceConfig {
+    return { dataFormatId: undefined, encodingId: undefined, hasHeaders: undefined, parserId: undefined, valueDelimiterId: undefined, ...overrides };
+}
+
 function buildColumn(label: string): ColumnAuditConfig {
     return { dataSubtypeId: undefined, dataTypeId: 'string', label: { en: label } } as ColumnAuditConfig;
 }
@@ -470,8 +544,11 @@ function buildContentAuditConfig(): ContentAuditConfig {
         emptyLineCount: undefined,
         invalidFieldLengthCount: undefined,
         isComplete: true,
+        issueCount: 0,
+        issues: [],
         lineCount: undefined,
         recordCount: 20,
+        replacementCharacterCount: 0,
         sourceWaitDuration: undefined
     };
 }

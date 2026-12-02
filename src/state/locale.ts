@@ -1,5 +1,5 @@
 // ── External Dependencies & Registrations
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 // ── DPUse Framework
 import { DEFAULT_LOCALE_ID, type LocaleId, type LocaleLabel, SUPPORTED_LANGUAGES } from '@dpuse/dpuse-shared';
@@ -11,6 +11,13 @@ type Translations = Record<string, LocaleLabel>;
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const localeId = ref<LocaleId>(establishLocaleId());
+
+// ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The locale that dates and times are formatted in. The app's language chooses the words, and the browser's region
+// chooses how a date is written, because 'en' alone is formatted as American English: a browser set to 'en-GB' would
+// show '6:56 PM' rather than '18:56'. The app's language is used when the browser lists no region for it.
+export const dateLocaleId = computed(() => navigator.languages.find((languageId) => languageId.toLowerCase().startsWith(`${localeId.value}-`)) ?? localeId.value);
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

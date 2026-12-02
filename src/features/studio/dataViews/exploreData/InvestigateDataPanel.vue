@@ -16,6 +16,7 @@ import { changeDataView } from '@/features/studio/dataViews/_state/dataViewDraft
 import { constructColumnTypeLabel } from '@/features/studio/dataViews/_columns/previewColumnRows';
 import { constructColumnValueCounts } from '@/features/studio/dataViews/_columns/previewColumnRows';
 import { constructDataViewConnection } from '@/features/studio/dataViews/_state/dataViewSummary';
+import { constructIssueLabels } from '@/features/studio/dataViews/_components/issueLabels';
 import type { DataSource } from '@/composables/useDataWindow';
 import { findConnectionLocalisedConfig } from '@/state/configs';
 import { getColumnTypeIcon } from '@/features/studio/dataViews/_columns/columnTypeIcons';
@@ -60,9 +61,9 @@ import {
     type SavedItemReading
 } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX } from '@/components/ui/table/tableColumnWidth';
+import { dateLocaleId, localeId, t } from '@/state/locale';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
-import { localeId, t } from '@/state/locale';
 import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES, TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
@@ -238,14 +239,21 @@ const invalidValueItems = computed(() =>
         .filter((item) => item.count > 0)
 );
 
+// ── Load Errors ─ What the load found wrong against the data view's definition, kept with the load so it shows on every
+// visit: the records its parser could not read, which were not loaded, and the characters it could not read. The first
+// errors are listed with their lines, and the rest are counted.
+const loadErrorCount = computed(() => loadTiming.value?.issueCount ?? 0);
+const loadErrorItems = computed(() => (loadTiming.value?.issues ?? []).map((issue, index) => ({ ...constructIssueLabels(issue), key: `${String(index)}-${issue.id}` })));
+const unlistedLoadErrorCount = computed(() => Math.max(0, loadErrorCount.value - loadErrorItems.value.length));
+const loadReplacementCharacterCount = computed(() => loadTiming.value?.replacementCharacterCount ?? 0);
+const mismatchesAreShown = computed(() => invalidValueItems.value.length > 0 || loadErrorCount.value > 0 || loadReplacementCharacterCount.value > 0);
+
 // ── Status ─ What the load read, while it runs, after a stop and once it is done, as the audit shows on the item step. A
 // finished load read the whole item, so it says 'all' and its bar is full. While it runs, and after a stop, the bar shows
 // the share of the item read, when the item's size is known and the source reports its bytes. The time counts up in
-// whole seconds, then shows the load's own total, which an earlier visit's load only has while the page stays open.
-const loadTimingParts = computed(() => {
-    const loadTiming = dataViewConfig.value == null ? undefined : findDataViewLoadTiming(dataViewConfig.value.id);
-    return loadTiming == null ? undefined : constructLoadTimingParts(loadTiming);
-});
+// whole seconds, then shows the load's own total.
+const loadTiming = computed(() => (dataViewConfig.value == null ? undefined : findDataViewLoadTiming(dataViewConfig.value, draftIsCurrent.value)));
+const loadTimingParts = computed(() => (loadTiming.value == null ? undefined : constructLoadTimingParts(loadTiming.value)));
 // A source read as bytes is measured against its size. A source that is a store has no size, so it is measured in
 // records against the total the store counted. Both are capped, because a source can grow while it is read.
 const loadPercentage = computed(() => {
@@ -796,7 +804,7 @@ function formatStoreValue(value: StoreValue, columnConfig: ColumnAuditConfig, nu
     if (numberFormat != null && columnConfig.dataTypeId === 'numeric' && (typeof value === 'number' || typeof value === 'bigint')) return numberFormat.format(value);
     if (value instanceof Date) {
         const formatOptions = columnConfig.dataSubtypeId == null ? undefined : DATE_FORMAT_OPTIONS[columnConfig.dataSubtypeId];
-        return new Intl.DateTimeFormat(localeId.value, formatOptions ?? DATE_TIME_FORMAT_OPTIONS).format(value);
+        return new Intl.DateTimeFormat(dateLocaleId.value, formatOptions ?? DATE_TIME_FORMAT_OPTIONS).format(value);
     }
     return String(value);
 }
@@ -817,7 +825,7 @@ function constructStoppedLoadText(records: string, percentageText: string | unde
     return percentageText == null ? t(TEXT, 'load.stop.text', { duration, records }) : t(TEXT, 'load.stop.percentage.text', { duration, percentage: percentageText, records });
 }
 
-// A load from an earlier visit has no time once the page has been reloaded, so it says only how many records it loaded.
+// A load with no time kept says only how many records it loaded.
 // The store is not named, because the table's toolbar shows it.
 function constructLoadedText(recordCount: number, duration: number | undefined): string {
     const records = constructRecordsText(recordCount);
@@ -853,14 +861,41 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                 @refresh="handleRefreshChangedItem"
             />
 
-            <!-- Mismatches ─ Above the records, so they show before anyone reads a blank as missing data. A long list
-                 scrolls rather than pushing the records out of view. -->
+            <!-- Mismatches ─ Above the records, so they show before anyone reads a blank as missing data or takes the
+                 records for all of the item. A long list scrolls rather than pushing the records out of view. -->
             <div
-                v-if="investigateState.typeId === 'ready' && invalidValueItems.length > 0"
+                v-if="investigateState.typeId === 'ready' && mismatchesAreShown"
                 class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm"
                 role="status"
             >
                 <ul class="flex flex-col gap-y-1">
+                    <!-- Load Errors ─ How many records were left out, then where each is and what is wrong with it. -->
+                    <li v-if="loadErrorCount > 0">
+                        {{ t(TEXT, loadErrorCount === 1 ? 'loadError.one.text' : 'loadError.other.text', { count: new Intl.NumberFormat(localeId).format(loadErrorCount) }) }}
+                    </li>
+                    <li v-for="item in loadErrorItems" :key="item.key" class="pl-4">
+                        <span v-if="item.lineText" class="mr-2 text-muted">{{ item.lineText }}</span><span v-if="item.recordText" class="mr-2 text-muted">{{
+                            item.recordText
+                        }}</span
+                        ><span v-if="item.fieldText" class="mr-2 text-muted">{{ item.fieldText }}</span
+                        >{{ item.text }}
+                        <span v-if="item.valueName" class="ml-1 italic">{{ item.valueName }}</span>
+                        <code v-else-if="item.value != null" class="ml-1 rounded-sm bg-surface-muted px-1 font-mono text-xs whitespace-pre-wrap">{{ item.value }}</code>
+                    </li>
+                    <li v-if="unlistedLoadErrorCount > 0" class="pl-4 text-muted">
+                        {{
+                            t(TEXT, unlistedLoadErrorCount === 1 ? 'loadError.unlisted.one.text' : 'loadError.unlisted.other.text', {
+                                count: new Intl.NumberFormat(localeId).format(unlistedLoadErrorCount)
+                            })
+                        }}
+                    </li>
+                    <li v-if="loadReplacementCharacterCount > 0">
+                        {{
+                            t(TEXT, loadReplacementCharacterCount === 1 ? 'unreadable.one.text' : 'unreadable.other.text', {
+                                count: new Intl.NumberFormat(localeId).format(loadReplacementCharacterCount)
+                            })
+                        }}
+                    </li>
                     <li v-for="item in invalidValueItems" :key="item.id">
                         {{ t(TEXT, 'invalid.text', { count: new Intl.NumberFormat(localeId).format(item.count), label: item.label }) }}
                         <RouterLink class="ml-1" :to="{ name: 'item', query: route.query, state: { columnIndex: Number(item.id) } }">{{
@@ -1120,7 +1155,6 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                         scroll-area-padding-left="var(--spacing-page)"
                     >
                         <DataViewDocument
-                            :chosen-encoding-id="dataViewConfig?.readingChoiceConfig?.encodingId"
                             :connection-id="dataViewConfig?.connectionId"
                             :connection-node-config="dataViewConfig?.connectionNodeConfig"
                             :content-audit-config="dataViewConfig?.contentAuditConfig"
@@ -1129,8 +1163,10 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                             :data-view-id="dataViewConfig?.id"
                             :detected-reading-config="dataViewConfig?.readingConfig"
                             :encoding-candidates="dataViewConfig?.readingConfig?.encodingCandidates"
+                            :is-draft="draftIsCurrent"
                             :is-loaded="dataViewConfig != null && isDataViewLoaded(dataViewConfig, draftIsCurrent)"
                             :item-reading="itemReading"
+                            :reading-choice-config="dataViewConfig?.readingChoiceConfig"
                             :store-connector-id="dataViewConfig?.storeConnectorId"
                             :title="t(TEXT, 'detail.title')"
                             @close="handleSelectView('table')"

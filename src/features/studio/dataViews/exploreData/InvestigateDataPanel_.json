@@ -44,6 +44,10 @@
         "load.untimed.one.text": { "en": "Loaded the only record", "es": "Cargado el único registro" },
         "load.untimed.other.text": { "en": "Loaded all {records}", "es": "Cargados todos los {records}" },
         "load.untimed.zero.text": { "en": "Loaded: no records", "es": "Cargado: sin registros" },
+        "loadError.one.text": { "en": "{count} record could not be read, so it was not loaded.", "es": "No se pudo leer {count} registro, así que no se cargó." },
+        "loadError.other.text": { "en": "{count} records could not be read, so they were not loaded.", "es": "No se pudieron leer {count} registros, así que no se cargaron." },
+        "loadError.unlisted.one.text": { "en": "{count} more error is not listed.", "es": "No se muestra {count} error más." },
+        "loadError.unlisted.other.text": { "en": "{count} more errors are not listed.", "es": "No se muestran {count} errores más." },
         "record.one.text": { "en": "{count} record", "es": "{count} registro" },
         "record.other.text": { "en": "{count} records", "es": "{count} registros" },
         "retry.label": { "en": "Try again", "es": "Reintentar" },
@@ -68,6 +72,14 @@
         "transform.close.aria": { "en": "Close transform", "es": "Cerrar la transformación" },
         "transform.label": { "en": "Transform", "es": "Transformar" },
         "transform.title": { "en": "Transform", "es": "Transformar" },
+        "unreadable.one.text": {
+            "en": "{count} character could not be read with this encoding, so it loaded as '�'.",
+            "es": "No se pudo leer {count} carácter con esta codificación, así que se cargó como «�»."
+        },
+        "unreadable.other.text": {
+            "en": "{count} characters could not be read with this encoding, so they loaded as '�'.",
+            "es": "No se pudieron leer {count} caracteres con esta codificación, así que se cargaron como «�»."
+        },
         "views.aria": { "en": "View the data as", "es": "Ver los datos como" }
     }
 }

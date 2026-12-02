@@ -5,7 +5,7 @@ import { TriangleAlertIcon } from '@lucide/vue';
 
 // ── Local Framework
 import { TEXT } from './ItemChangedNotice_.json';
-import { localeId, t } from '@/state/locale';
+import { dateLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -25,7 +25,7 @@ const emit = defineEmits<{
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const noticeText = computed(() => {
-    const changedAtText = new Intl.DateTimeFormat(localeId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(changedAt);
+    const changedAtText = new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(changedAt);
     return t(TEXT, 'changed.text', { changedAt: changedAtText });
 });
 </script>

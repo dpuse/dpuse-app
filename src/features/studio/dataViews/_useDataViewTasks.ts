@@ -67,9 +67,14 @@ export function useDataViewTasks({ currentDataViewId, dataViewConfig, dataViewCo
         };
     });
 
+    // The data view the links go to, from the address. A page leaving a task, such as one sent back to the list because its
+    // unsaved data view has gone after a reload, has none for a moment, so the tasks have no links until the next page.
+    const linkedDataViewId = computed(() => (typeof route.params.dataViewId === 'string' && route.params.dataViewId !== '' ? route.params.dataViewId : undefined));
+
     const taskBarLocalisedItems = computed((): TaskBarItem[] =>
         localiseConfigs<TaskConfig>(TASK_CONFIGS, localeId.value).map((taskLocalisedConfig) => {
             const isDisabled =
+                linkedDataViewId.value == null ||
                 taskLocalisedConfig.number > Math.max(unlockedUpToTaskNumber.value, progressUnlockedUpToTaskNumber.value) ||
                 (taskLocalisedConfig.id === 'data' && !dataViewCanBeExplored.value);
             return {
@@ -77,7 +82,7 @@ export function useDataViewTasks({ currentDataViewId, dataViewConfig, dataViewCo
                 ...constructItemTaskLabels(taskLocalisedConfig.id, itemTypeId.value),
                 detail: taskDetails.value[taskLocalisedConfig.id],
                 disabled: isDisabled,
-                to: isDisabled ? undefined : { name: taskLocalisedConfig.id, params: { dataViewId: route.params.dataViewId }, query: route.query } // On the diagram or list, the selected data view.
+                to: isDisabled ? undefined : { name: taskLocalisedConfig.id, params: { dataViewId: linkedDataViewId.value }, query: route.query } // On the diagram or list, the selected data view.
             };
         })
     );

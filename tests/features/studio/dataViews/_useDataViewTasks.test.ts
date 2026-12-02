@@ -152,6 +152,13 @@ describe('useDataViewTasks', () => {
             expect(findTask(tasks, 'connection').to).toStrictEqual({ name: 'connection', params: { dataViewId: 'a' }, query: { sView: 'items' } });
             expect(findTask(tasks, 'data').to).toBeUndefined();
         });
+
+        it('leaves every task without a link while the address names no data view, such as the list with none selected', async () => {
+            const { tasks } = await mountTasks('/dataViews/list', { dataView: PREVIEWED_DATA_VIEW, isTask: false });
+
+            expect(tasks.taskBarLocalisedItems.value.map((task) => task.to)).toStrictEqual([undefined, undefined, undefined]);
+            expect(tasks.taskBarLocalisedItems.value.every((task) => task.disabled)).toBe(true);
+        });
     });
 });
 

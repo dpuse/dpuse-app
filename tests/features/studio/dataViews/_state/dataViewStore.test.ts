@@ -350,19 +350,37 @@ describe('dataViewStore', () => {
         processRequest.mockResolvedValueOnce({ columnsHaveChanged: true, invalidValueCounts: [], recordCount: 0 });
 
         await loadDataViewRecords(timedDataView, true, vi.fn());
-        expect(findDataViewLoadTiming(timedDataView.id)).toBeUndefined();
+        expect(findDataViewLoadTiming(timedDataView, true)).toBeUndefined();
 
         processRequest.mockResolvedValueOnce({ columnsHaveChanged: false, invalidValueCounts: [0], recordCount: 9, timing });
         await loadDataViewRecords(timedDataView, true, vi.fn());
-        const keptTiming = findDataViewLoadTiming(timedDataView.id);
+        const keptTiming = findDataViewLoadTiming(timedDataView, true);
         expect(keptTiming).toMatchObject(timing);
         expect(keptTiming?.totalDuration).toBeGreaterThanOrEqual(0); // The whole load as the user waits for it, measured here.
         expect(keptTiming?.recordCount).toBe(9);
         expect(keptTiming?.loadedAt).toBeGreaterThan(0);
+        expect(findDataViewLoadTiming(timedDataView, false)).toBeUndefined(); // The saved data view has no load of its own.
+
+        promoteDraftLoad(timedDataView);
+        expect(findDataViewLoadTiming(timedDataView, false)).toStrictEqual(keptTiming); // Save takes the timing with the load.
+        expect(findDataViewLoadTiming(timedDataView, true)).toBeUndefined();
     });
 
     it('splits a load’s time into parts that add up to its total, and reading into waiting, starting and parsing', () => {
-        const timing = { conversionDuration: 2000, duration: 11_500, loadedAt: 0, parseDuration: 2500, recordCount: 0, retrieveDuration: 4000, sourceWaitDuration: 1000, storeDuration: 6000, totalDuration: 13_000 };
+        const timing = {
+            conversionDuration: 2000,
+            duration: 11_500,
+            issueCount: 0,
+            issues: [],
+            loadedAt: 0,
+            parseDuration: 2500,
+            recordCount: 0,
+            replacementCharacterCount: 0,
+            retrieveDuration: 4000,
+            sourceWaitDuration: 1000,
+            storeDuration: 6000,
+            totalDuration: 13_000
+        };
 
         const parts = constructLoadTimingParts(timing);
 

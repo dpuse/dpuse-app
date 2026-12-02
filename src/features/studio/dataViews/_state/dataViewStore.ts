@@ -32,11 +32,13 @@ import pgliteIconDark from '@/features/studio/dataViews/_data/pgliteIconDark.svg
 import {
     addUnwantedTablePaths,
     constructLoadKey,
+    type DataViewLoadTiming,
     DRAFT_LOAD_SUFFIX,
     forgetLoad,
     loadedColumnsVersions,
     loadInvalidValueCounts,
     loadTablePaths,
+    loadTimings,
     removeUnwantedTablePath,
     unwantedTablePaths
 } from '@/state/dataViewLoads';
@@ -51,13 +53,6 @@ export type DataViewColumnValueCounts = Required<Pick<ColumnAuditConfig, 'validD
 
 // A store as the store select lists it. A planned store has no connector yet, so it is listed but cannot be chosen.
 export type DataViewStoreConfig = Pick<LocalisedConfig<ConnectionConfig>, 'icon' | 'iconDark' | 'id' | 'label'> & { isPlanned: boolean };
-
-// The engine's timing of a load, and the whole load as the user waits for it. In milliseconds.
-export interface DataViewLoadTiming extends LoadTiming {
-    totalDuration: number; // Also starting the engine's connectors, and dropping the table the load replaces.
-    recordCount: number; // The records the load stored.
-    loadedAt: number; // When the load finished, as a timestamp.
-}
 
 // A load's time in parts that add up to 'total', in milliseconds. A part is undefined when the source does not have it.
 export interface LoadTimingParts {
@@ -87,7 +82,6 @@ const LISTED_VALUE_COUNT = 10; // Values in each of the most and least frequent 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const runningLoadCount = ref(0);
-const lastLoadTimings = ref<Partial<Record<string, DataViewLoadTiming>>>({}); // By data view id. Kept in page memory only, so a data view's details can show where its last load's time went.
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -158,6 +152,7 @@ export async function loadDataViewRecords(
     };
     const loadStartedAt = performance.now();
     let loadTiming: LoadTiming | undefined;
+    let loadProblems: Pick<DataViewLoadTiming, 'issueCount' | 'issues' | 'replacementCharacterCount'> = { issueCount: undefined, issues: [], replacementCharacterCount: undefined };
     let loadedRecordCount = 0;
     runningLoadCount.value++;
     try {
@@ -175,6 +170,7 @@ export async function loadDataViewRecords(
             loadedColumnsVersions.value = { ...loadedColumnsVersions.value, [loadKey]: columnsVersion };
             loadInvalidValueCounts.value = { ...loadInvalidValueCounts.value, [loadKey]: loadResult.invalidValueCounts };
             loadTiming = loadResult.timing;
+            loadProblems = { issueCount: loadResult.issueCount, issues: loadResult.issues, replacementCharacterCount: loadResult.replacementCharacterCount };
             loadedRecordCount = loadResult.recordCount;
         }
         return loadResult;
@@ -182,7 +178,8 @@ export async function loadDataViewRecords(
         runningLoadCount.value--; // The table is recorded by now, so Save and Discard can go ahead.
         await dropUnwantedTables(storeConnectorId); // The earlier table after a success, or the new one after a failure.
         if (loadTiming != null) {
-            lastLoadTimings.value = { ...lastLoadTimings.value, [dataViewConfig.id]: { ...loadTiming, totalDuration: performance.now() - loadStartedAt, recordCount: loadedRecordCount, loadedAt: Date.now() } };
+            const timing: DataViewLoadTiming = { ...loadTiming, ...loadProblems, totalDuration: performance.now() - loadStartedAt, recordCount: loadedRecordCount, loadedAt: Date.now() };
+            loadTimings.value = { ...loadTimings.value, [loadKey]: timing };
         }
     }
 }
@@ -269,9 +266,9 @@ export async function parseDataViewSampleRecords(dataViewConfig: Pick<DataViewCo
     return (await processRequest('parseSampleRecords', connectionConfig, options)) as ParsedRecord[];
 }
 
-// Undefined until the data view has loaded since the page opened.
-export function findDataViewLoadTiming(dataViewId: string): DataViewLoadTiming | undefined {
-    return lastLoadTimings.value[dataViewId];
+// Undefined when there is no load.
+export function findDataViewLoadTiming(dataViewConfig: Pick<DataViewConfig, 'id' | 'storeConnectorId'>, isDraft: boolean): DataViewLoadTiming | undefined {
+    return loadTimings.value[constructDataViewLoadKey(dataViewConfig, isDraft)];
 }
 
 // Each part is measured, except starting and other, which are what is left of reading and of the total.
@@ -335,6 +332,9 @@ export function promoteDraftLoad(dataViewConfig: Pick<DataViewConfig, 'id' | 'st
     const draftInvalidValueCounts = loadInvalidValueCounts.value[draftKey];
     const { [savedKey]: _savedCounts, [draftKey]: _draftCounts, ...otherInvalidValueCounts } = loadInvalidValueCounts.value;
     loadInvalidValueCounts.value = draftInvalidValueCounts == null ? otherInvalidValueCounts : { ...otherInvalidValueCounts, [savedKey]: draftInvalidValueCounts };
+    const draftTiming = loadTimings.value[draftKey];
+    const { [savedKey]: _savedTiming, [draftKey]: _draftTiming, ...otherTimings } = loadTimings.value;
+    loadTimings.value = draftTiming == null ? otherTimings : { ...otherTimings, [savedKey]: draftTiming };
     const { [draftKey]: _draftTablePath, ...otherTablePaths } = loadTablePaths.value;
     loadTablePaths.value = { ...otherTablePaths, [savedKey]: draftTablePath };
 }

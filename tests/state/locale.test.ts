@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // ── Local Framework
+import type * as Locale from '@/state/locale';
 import { localeId, n, t } from '@/state/locale';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -76,12 +77,45 @@ describe('localeId', () => {
     });
 });
 
+describe('dateLocaleId', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.resetModules();
+    });
+
+    it('takes the browser’s region for the app’s language, so a British browser gets British dates', async () => {
+        const locale = await loadLocale(['en-GB', 'en']);
+
+        expect(locale.dateLocaleId.value).toBe('en-GB');
+        expect(new Intl.DateTimeFormat(locale.dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(Date.UTC(2026, 9, 1, 18, 56))).toBe(
+            '1 Oct 2026, 18:56'
+        );
+    });
+
+    it('uses the app’s language when the browser lists no region for it', async () => {
+        const locale = await loadLocale(['fr-FR', 'en']);
+
+        expect(locale.dateLocaleId.value).toBe('en');
+    });
+
+    it('follows a change of language to that language’s region', async () => {
+        const locale = await loadLocale(['en-GB', 'es-MX']);
+
+        locale.localeId.value = 'es';
+        expect(locale.dateLocaleId.value).toBe('es-MX');
+    });
+});
+
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // The language is chosen once, as the module loads, so this loads it afresh under the browser languages given.
 async function loadLocaleId(languages: string[]): Promise<string> {
+    const locale = await loadLocale(languages);
+    return locale.localeId.value;
+}
+
+async function loadLocale(languages: string[]): Promise<typeof Locale> {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
     vi.resetModules();
-    const locale = await import('@/state/locale');
-    return locale.localeId.value;
+    return import('@/state/locale');
 }

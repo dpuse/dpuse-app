@@ -15,6 +15,7 @@ import { type PreviewColumnRow, THIN_SPACE } from './previewColumnRows';
 
 // ── Static Components
 import ScrollRegion from '@/components/ui/scroll/ScrollRegion.vue';
+import SegmentBar from '@/components/ui/SegmentBar.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -174,15 +175,7 @@ function constructValueKindLabel(valueKindId: ValueKindId): string {
                              inside the scroller, or iOS Safari scrolls the whole page sideways. -->
                         <td class="relative py-1 pr-4">
                             <template v-if="columnRow.segments.some((segment) => segment.count > 0)">
-                                <span aria-hidden="true" class="flex h-2 w-40 gap-px overflow-hidden rounded-full">
-                                    <span
-                                        v-for="segment in columnRow.segments.filter(({ count }) => count > 0)"
-                                        :key="segment.id"
-                                        class="min-w-0.5 basis-0"
-                                        :class="segment.colorClass"
-                                        :style="{ flexGrow: segment.count }"
-                                    />
-                                </span>
+                                <SegmentBar class="h-2 w-40 rounded-full" :segments="columnRow.segments" />
                                 <span aria-hidden="true" class="mt-0.5 flex gap-x-2 text-xs text-muted tabular-nums">
                                     <span v-for="segment in columnRow.segments" :key="segment.id" class="flex items-center gap-x-1">
                                         <span class="size-2 rounded-full" :class="segment.colorClass" />
@@ -219,15 +212,13 @@ function constructValueKindLabel(valueKindId: ValueKindId): string {
                             <span v-else-if="key === 'formatText' && columnRow.mostCommonFormat" class="block">
                                 {{ columnRow.mostCommonFormat.format }}
                                 <span aria-hidden="true" class="mt-0.5 flex items-center gap-x-2 text-xs text-muted tabular-nums">
-                                    <span class="flex h-1.5 w-16 gap-px overflow-hidden rounded-full">
-                                        <span class="min-w-0.5 basis-0" :class="MOST_COMMON_FORMAT_COLOR_CLASS" :style="{ flexGrow: columnRow.mostCommonFormat.count }" />
-                                        <span
-                                            v-if="columnRow.mostCommonFormat.otherCount > 0"
-                                            class="min-w-0.5 basis-0"
-                                            :class="OTHER_FORMAT_COLOR_CLASS"
-                                            :style="{ flexGrow: columnRow.mostCommonFormat.otherCount }"
-                                        />
-                                    </span>
+                                    <SegmentBar
+                                        class="h-1.5 w-16 rounded-full"
+                                        :segments="[
+                                            { colorClass: MOST_COMMON_FORMAT_COLOR_CLASS, count: columnRow.mostCommonFormat.count, id: 'mostCommon' },
+                                            { colorClass: OTHER_FORMAT_COLOR_CLASS, count: columnRow.mostCommonFormat.otherCount, id: 'other' }
+                                        ]"
+                                    />
                                     <span class="flex items-center gap-x-1">
                                         <span class="size-2 rounded-full" :class="MOST_COMMON_FORMAT_COLOR_CLASS" />
                                         {{ numberFormat.format(columnRow.mostCommonFormat.count) }}

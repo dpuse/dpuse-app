@@ -12,11 +12,12 @@ import type {
     PreviewObjectResult,
     ReadingConfig,
     SampleConfig,
+    SampleIssue,
     StoreRecord,
     StructurePath,
     ValueDelimiterId
 } from '@dpuse/dpuse-shared';
-import { countPreviewLines, DATA_FORMAT_CONFIGS } from '@dpuse/dpuse-shared';
+import { countPreviewLines, DATA_FORMAT_CONFIGS, MAX_KEPT_ISSUE_COUNT } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
@@ -124,9 +125,11 @@ export function establishFileValueDelimiterId(appliedReading: AppliedReading): V
 // What the sample's records alone show, for when the columns have to be counted again from them. The columns are the
 // ones counted, before any choice of the user's is put on them. The lines of delimited text are counted from the
 // sample's text, as the connector counts them for an item's first audit, so they are not lost when the columns are
-// counted again. A nested format has no lines to count.
+// counted again. A nested format has no lines to count. 'parserIssues' are the records the preview's parser could not
+// read, without the notes the app adds to a reading itself, which are not about the item.
 export function constructPreviewContentAuditConfig(
-    itemReading: Pick<ItemReading, 'columnConfigs' | 'dataFormatId' | 'hasHeaders' | 'parsedRecords' | 'size' | 'text'>,
+    itemReading: Pick<ItemReading, 'columnConfigs' | 'dataFormatId' | 'hasHeaders' | 'parsedRecords' | 'replacementCharacterCount' | 'size' | 'text'>,
+    parserIssues: SampleIssue[],
     asAt: number,
     isComplete: boolean
 ): ContentAuditConfig {
@@ -140,8 +143,11 @@ export function constructPreviewContentAuditConfig(
         emptyLineCount: lineCounts?.emptyLineCount,
         invalidFieldLengthCount: lineCounts?.invalidFieldLengthCount,
         isComplete,
+        issueCount: parserIssues.length,
+        issues: parserIssues.slice(0, MAX_KEPT_ISSUE_COUNT),
         lineCount: lineCounts?.lineCount,
         recordCount: Math.max(0, itemReading.parsedRecords.length - (itemReading.hasHeaders === true ? 1 : 0)),
+        replacementCharacterCount: itemReading.replacementCharacterCount,
         sourceWaitDuration: undefined
     };
 }

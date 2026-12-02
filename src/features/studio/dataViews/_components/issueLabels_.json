@@ -1,0 +1,20 @@
+{
+    "TEXT": {
+        "issue.charAfterClosingQuote.text": { "en": "Text follows a closing quote in the same value.", "es": "Hay texto después de unas comillas de cierre en el mismo valor." },
+        "issue.empty.text": { "en": "This file is empty.", "es": "Este archivo está vacío." },
+        "issue.field.text": { "en": "Value {field}", "es": "Valor {field}" },
+        "issue.invalidClosingQuote.text": {
+            "en": "A closing quote is followed by something other than a delimiter:",
+            "es": "Unas comillas de cierre van seguidas de algo que no es un delimitador:"
+        },
+        "issue.invalidOpeningQuote.text": { "en": "A quote opens in the middle of a value:", "es": "Unas comillas se abren en medio de un valor:" },
+        "issue.line.text": { "en": "Line {line}", "es": "Línea {line}" },
+        "issue.lineColumn.text": { "en": "Line {line}, column {column}", "es": "Línea {line}, columna {column}" },
+        "issue.lines.text": { "en": "Lines {start}–{end}", "es": "Líneas {start}–{end}" },
+        "issue.quoteNotClosed.text": { "en": "A quote opens here and is never closed.", "es": "Aquí se abren unas comillas que nunca se cierran." },
+        "issue.record.text": { "en": "Record {record}", "es": "Registro {record}" },
+        "issue.value.space.text": { "en": "a space", "es": "un espacio" },
+        "issue.value.tab.text": { "en": "a tab", "es": "una tabulación" },
+        "issue.value.whitespace.text": { "en": "blank space", "es": "espacio en blanco" }
+    }
+}

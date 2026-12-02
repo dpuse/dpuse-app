@@ -162,7 +162,7 @@ async function initialiseEditor(): Promise<void> {
             // help, because that decides what Squire receives, not which policy its own code uses.
             const newEditorInstance = new Squire(assertDefined(editorElement.value), {
                 blockTag: 'P',
-                sanitizeToDOMFragment: (html: string): DocumentFragment => DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true })
+                sanitizeToDOMFragment: (html: string): DocumentFragment => DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment() // DOMPurify gives null for HTML it cannot parse, so Squire gets an empty fragment rather than nothing.
             });
             newEditorInstance.addEventListener('blur', () => {
                 if (!markedTool.value) return; // Tool not loaded yet; nothing to convert against.

@@ -6,6 +6,22 @@
 // ── External Dependencies & Registrations
 import { useLocalStorage } from '@vueuse/core';
 
+// ── DPUse Framework
+import type { LoadTiming, SampleIssue } from '@dpuse/dpuse-shared';
+
+// ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The engine's timing of a load, and the whole load as the user waits for it. In milliseconds. With it, what the load
+// found wrong against the data view's definition, which the load's details report as errors.
+export interface DataViewLoadTiming extends LoadTiming {
+    totalDuration: number; // Also starting the engine's connectors, and dropping the table the load replaces.
+    recordCount: number; // The records the load stored.
+    loadedAt: number; // When the load finished, as a timestamp.
+    issueCount: number | undefined; // Records the source's parser could not read, which were not loaded. Undefined when the source does not parse, such as a database.
+    issues: SampleIssue[]; // The first of them, each with the line it is on.
+    replacementCharacterCount: number | undefined; // Characters decoding put in place of bytes it could not read. Undefined when the source decodes no text.
+}
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const DRAFT_LOAD_SUFFIX = '|draft';
@@ -24,6 +40,10 @@ export const loadInvalidValueCounts = useLocalStorage<Partial<Record<string, num
 // The table each load went into. A draft has a table of its own, so loading it leaves the saved data view's records
 // alone. Save makes that table the saved one.
 export const loadTablePaths = useLocalStorage<Partial<Record<string, string>>>('dpuse-investigate-tables', {});
+
+// Where each load's time went and when it finished, by load, so a data view's details still show them after the page
+// has been reloaded.
+export const loadTimings = useLocalStorage<Partial<Record<string, DataViewLoadTiming>>>('dpuse-investigate-timings', {});
 
 // Tables no longer needed, by store. Opening a store only to drop a table would download its engine, so they wait until
 // the store is next opened.
@@ -55,7 +75,12 @@ export function removeUnwantedTablePath(storeConnectorId: string, tablePath: str
 
 // For a store whose database has been deleted. Its tables went with it, so none is left to drop.
 export function forgetStoreLoads(storeConnectorId: string): void {
-    const loadKeys = [...Object.keys(loadedColumnsVersions.value), ...Object.keys(loadInvalidValueCounts.value), ...Object.keys(loadTablePaths.value)];
+    const loadKeys = [
+        ...Object.keys(loadedColumnsVersions.value),
+        ...Object.keys(loadInvalidValueCounts.value),
+        ...Object.keys(loadTablePaths.value),
+        ...Object.keys(loadTimings.value)
+    ];
     removeLoadKeys(loadKeys.filter((loadKey) => loadKey.startsWith(`${storeConnectorId}|`)));
     const { [storeConnectorId]: _storeTablePaths, ...otherUnwantedTablePaths } = unwantedTablePaths.value;
     unwantedTablePaths.value = otherUnwantedTablePaths;
@@ -74,6 +99,7 @@ export function forgetAllLoads(): void {
     loadedColumnsVersions.value = {};
     loadInvalidValueCounts.value = {};
     loadTablePaths.value = {};
+    loadTimings.value = {};
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -83,4 +109,5 @@ function removeLoadKeys(loadKeys: string[]): void {
     loadedColumnsVersions.value = Object.fromEntries(Object.entries(loadedColumnsVersions.value).filter(([loadKey]) => !isRemoved(loadKey)));
     loadInvalidValueCounts.value = Object.fromEntries(Object.entries(loadInvalidValueCounts.value).filter(([loadKey]) => !isRemoved(loadKey)));
     loadTablePaths.value = Object.fromEntries(Object.entries(loadTablePaths.value).filter(([loadKey]) => !isRemoved(loadKey)));
+    loadTimings.value = Object.fromEntries(Object.entries(loadTimings.value).filter(([loadKey]) => !isRemoved(loadKey)));
 }

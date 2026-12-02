@@ -143,6 +143,7 @@ import {
     countChosenTypeMisfits,
     PREVIEW_COLUMN_MARKS_WIDTH_PX
 } from '@/features/studio/dataViews/_columns/previewColumnRows';
+import { combineIssues, constructIssueLabels } from '@/features/studio/dataViews/_components/issueLabels';
 import { constructDataFormatLabel, constructValueDelimiterLabel } from '@/features/studio/dataViews/_components/readingLabels';
 import { constructDataViewConnection, constructItemPath } from '@/features/studio/dataViews/_state/dataViewSummary';
 import { constructFittedColumnWidth, HEADER_TAB_INSET_PX } from '@/components/ui/table/tableColumnWidth';
@@ -282,18 +283,14 @@ const FORMAT_SUPPORTS: FormatSupport[] = [
     { ariaKey: 'format.unsupported.aria', colorClass: 'text-danger-text', icon: markRaw(CircleOffIcon), id: 'unsupported' }
 ];
 
-// ── Preview Issues ─ The app's own wording for the issues it knows, by the parser's code. Any other issue shows the
-// parser's message, which is in English. Each severity has its own icon and colour, as status tags do.
+// ── Issues ─ The wording of the app's own issues. A parser's issues are worded by 'constructIssueLabels'. Each severity
+// has its own icon and colour, as status tags do.
 const COLUMN_TYPES_RESET_ISSUE_ID = 'columnTypesReset'; // The app's own issue, because a new reading can change the columns the user's choices were for.
 const COLUMNS_CHANGED_ISSUE_ID = 'columnsChanged'; // The app's own issue, for a changed item that no longer has the columns the data view read.
-const SAMPLE_ISSUE_TEXT_KEYS: Partial<Record<string, keyof typeof TEXT>> = {
-    CSV_INVALID_CLOSING_QUOTE: 'issue.invalidClosingQuote.text',
-    CSV_NON_TRIMABLE_CHAR_AFTER_CLOSING_QUOTE: 'issue.charAfterClosingQuote.text',
-    CSV_QUOTE_NOT_CLOSED: 'issue.quoteNotClosed.text',
+const APP_ISSUE_IDS = new Set([COLUMN_TYPES_RESET_ISSUE_ID, COLUMNS_CHANGED_ISSUE_ID]); // Notes about the reading, not records the parser could not read, so an audit does not count them.
+const APP_ISSUE_TEXT_KEYS: Partial<Record<string, keyof typeof TEXT>> = {
     [COLUMN_TYPES_RESET_ISSUE_ID]: 'issue.columnTypesReset.text',
-    [COLUMNS_CHANGED_ISSUE_ID]: 'issue.columnsChanged.text',
-    empty: 'issue.empty.text',
-    INVALID_OPENING_QUOTE: 'issue.invalidOpeningQuote.text'
+    [COLUMNS_CHANGED_ISSUE_ID]: 'issue.columnsChanged.text'
 };
 const SAMPLE_ISSUE_SEVERITIES: Record<SampleIssueSeverityId, { bandClass: string; colorClass: string; icon: Component; lineHighlightId: LineHighlightId }> = {
     error: { bandClass: 'bg-danger', colorClass: 'text-danger-text', icon: markRaw(CircleAlertIcon), lineHighlightId: 'danger' },
@@ -527,25 +524,30 @@ const previewFormatSupport = computed(() => {
     );
 });
 
-// ── Preview Issues ─ Not failures: the preview still holds what was read, so the toolbar, text and details stay usable
-// and the user can try another reading. A connector that does not report issues sends none. The band behind the list
-// takes the colour of the most serious one.
-const sampleIssues = computed(() => activeItemReading.value?.issues ?? []);
+// ── Issues ─ Not failures: the preview still holds what was read, so the toolbar, text and details stay usable and the
+// user can try another reading. A connector that does not report issues sends none. The band behind the list takes the
+// colour of the most serious one. An audit that read past the preview adds the issues it found there. Those the preview
+// already found are not listed twice.
+const sampleIssues = computed(() => combineIssues(activeItemReading.value?.issues ?? [], activeContentAuditConfig.value?.issues ?? []));
 const sampleHasErrorIssue = computed(() => sampleIssues.value.some((issue) => issue.severityId === 'error'));
-// Each issue says all it can about where it is: its lines, its record and its value within the record, each as its own
-// phrase, so a language can order its words. The value at fault shows as it appears in the file.
+// An audit keeps only its first issues, so the list says how many more it counted.
+const unlistedIssueCount = computed(() => Math.max(0, (activeContentAuditConfig.value?.issueCount ?? 0) - (activeContentAuditConfig.value?.issues.length ?? 0)));
+// The lines of the item the text tab holds. An issue past them, from an audit that read further, cannot be shown there.
+const previewTextLineCount = computed(() => (activeItemReading.value?.text?.split('\n').length ?? 0));
+// Each issue says all it can about where it is and what it is. Only a line the text tab holds links to it.
 const sampleIssueItems = computed(() =>
-    sampleIssues.value.map((issue, index) => ({
-        ...SAMPLE_ISSUE_SEVERITIES[issue.severityId],
-        fieldText: issue.fieldNumber == null ? undefined : t(TEXT, 'issue.field.text', { field: formatCount(issue.fieldNumber) }),
-        key: `${String(index)}-${issue.id}`,
-        lineNumber: issue.lineNumber,
-        lineText: constructSampleIssueLineText(issue),
-        recordText: issue.recordNumber == null ? undefined : t(TEXT, 'issue.record.text', { record: formatCount(issue.recordNumber) }),
-        text: constructSampleIssueText(issue),
-        value: issue.value,
-        valueName: constructSampleIssueValueName(issue.value)
-    }))
+    sampleIssues.value.map((issue, index) => {
+        const appTextKey = APP_ISSUE_TEXT_KEYS[issue.id];
+        const issueLabels = constructIssueLabels(issue);
+        return {
+            ...SAMPLE_ISSUE_SEVERITIES[issue.severityId],
+            ...issueLabels,
+            isLineShown: issue.lineNumber != null && issue.lineNumber <= previewTextLineCount.value,
+            key: `${String(index)}-${issue.id}`,
+            lineNumber: issue.lineNumber,
+            text: appTextKey ? t(TEXT, appTextKey) : issueLabels.text
+        };
+    })
 );
 const sampleIssueBandClass = computed(() => {
     const severityId = SAMPLE_ISSUE_SEVERITY_IDS.find((id) => sampleIssues.value.some((issue) => issue.severityId === id));
@@ -2104,6 +2106,7 @@ async function recountActivePreview(hasHeaders: boolean): Promise<void> {
         // The headers changed how the item reads, so an audit no longer describes it.
         activeContentAuditConfig.value = constructPreviewContentAuditConfig(
             recountedItemReading,
+            recountedItemReading.issues.filter((issue) => !APP_ISSUE_IDS.has(issue.id)),
             Date.now(),
             recountedItemReading.size === activeConnectionObjectConfig.value?.size
         );
@@ -2312,20 +2315,7 @@ function establishFirstPreviewTabId(itemReading: ItemReading): PreviewTabId {
     return itemIsFile.value ? 'text' : 'details';
 }
 
-function constructSampleIssueLineText(issue: SampleIssue): string | undefined {
-    if (issue.lineNumber == null) return;
-    if (issue.columnNumber != null) return t(TEXT, 'issue.lineColumn.text', { column: formatCount(issue.columnNumber), line: formatCount(issue.lineNumber) });
-    if (issue.endLineNumber == null) return t(TEXT, 'issue.line.text', { line: formatCount(issue.lineNumber) });
-    return t(TEXT, 'issue.lines.text', { end: formatCount(issue.endLineNumber), start: formatCount(issue.lineNumber) });
-}
 
-// A value of only spaces or tabs cannot be seen, so it is named instead.
-function constructSampleIssueValueName(value: string | undefined): string | undefined {
-    if (value?.trim() !== '') return;
-    if (value === ' ') return t(TEXT, 'issue.value.space.text');
-    if (value === '\t') return t(TEXT, 'issue.value.tab.text');
-    return t(TEXT, 'issue.value.whitespace.text');
-}
 
 function formatCount(count: number): string {
     return formatNumberAsDecimalNumber(count, 0, 0, localeId.value);
@@ -2342,7 +2332,16 @@ function constructRunningAuditText(records: string, percentageText: string | und
         : t(TEXT, 'audit.running.percentage.text', { duration, percentage: percentageText, records });
 }
 
+// What a finished audit read, then how many records it could not read, when there are any, so the status says so even
+// where the list of issues has scrolled out of view.
 function constructDoneAuditText(contentAuditConfig: ContentAuditConfig, records: string, percentageText: string | undefined): string {
+    const status = constructAuditedText(contentAuditConfig, records, percentageText);
+    const issueCount = contentAuditConfig.issueCount ?? 0;
+    if (issueCount === 0) return status;
+    return t(TEXT, issueCount === 1 ? 'audit.issues.one.text' : 'audit.issues.other.text', { count: formatCount(issueCount), status });
+}
+
+function constructAuditedText(contentAuditConfig: ContentAuditConfig, records: string, percentageText: string | undefined): string {
     const duration = formatFinishedDuration(contentAuditConfig.duration);
     if (contentAuditConfig.isComplete) {
         if (contentAuditConfig.recordCount === 0) return t(TEXT, 'audit.complete.zero.text', { duration });
@@ -2363,10 +2362,6 @@ function constructChildCountText(childCount: number): string {
     return t(TEXT, childCount === 1 ? 'folder.childCount.one.text' : 'folder.childCount.other.text', { count: formatCount(childCount) });
 }
 
-function constructSampleIssueText(issue: SampleIssue): string {
-    const textKey = SAMPLE_ISSUE_TEXT_KEYS[issue.id];
-    return textKey ? t(TEXT, textKey) : issue.message;
-}
 
 // Navigate to a folder. Setting currentFolderPath is all that's needed: connectionNodeConfigsDataSource picks it
 // up reactively, producing a new DataSource object that useDataWindow detects and fetches fresh blocks for.
@@ -2855,8 +2850,8 @@ const infoString = ref('');
                     </Menu.Content>
                 </Menu.Root>
             </div>
-            <!-- Preview Issues ─ Between the toolbar and the tabs, so they show on every tab without hiding the text or details.
-                 A long list scrolls rather than pushing the preview out of view. -->
+            <!-- Issues ─ Between the toolbar and the tabs, so they show on every tab without hiding the text or details. A
+                 long list scrolls rather than pushing the preview out of view. -->
             <div
                 v-if="itemFailure == null && sampleIssueItems.length > 0"
                 class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm"
@@ -2867,10 +2862,10 @@ const infoString = ref('');
                     <li v-for="issueItem in sampleIssueItems" :key="issueItem.key" class="flex items-start gap-x-2">
                         <component :is="issueItem.icon" aria-hidden="true" class="mt-0.5 size-4 flex-none" :class="issueItem.colorClass" :stroke-width="1.75" />
                         <!-- Where it is, then what it is, then the value at fault. The lines link to the text, except in markdown,
-                             which shows rendered rather than as lines. -->
+                             which shows rendered rather than as lines, and for a line past the text the tab holds. -->
                         <span class="min-w-0 wrap-break-word">
                             <ActionWrapper
-                                v-if="issueItem.lineNumber != null && !previewIsMarkdown && itemIsFile"
+                                v-if="issueItem.lineNumber != null && issueItem.isLineShown && !previewIsMarkdown && itemIsFile"
                                 class="mr-2 text-accent hover:underline"
                                 @click="handleShowIssueLine(issueItem.lineNumber)"
                                 >{{ issueItem.lineText }}</ActionWrapper><span v-else-if="issueItem.lineText" class="mr-2 text-muted">{{ issueItem.lineText }}</span
@@ -2880,6 +2875,9 @@ const infoString = ref('');
                             <span v-if="issueItem.valueName" class="ml-1 italic">{{ issueItem.valueName }}</span>
                             <code v-else-if="issueItem.value != null" class="ml-1 rounded-sm bg-surface px-1 font-mono text-xs whitespace-pre-wrap">{{ issueItem.value }}</code>
                         </span>
+                    </li>
+                    <li v-if="unlistedIssueCount > 0" class="text-muted">
+                        {{ t(TEXT, unlistedIssueCount === 1 ? 'issues.unlisted.one.text' : 'issues.unlisted.other.text', { count: formatCount(unlistedIssueCount) }) }}
                     </li>
                 </ul>
             </div>
@@ -3049,7 +3047,6 @@ const infoString = ref('');
                     <!-- Details Document ─ The same document the data views overview shows. Read-only, because the toolbar
                          changes how the item is read. -->
                     <DataViewDocument
-                        :chosen-encoding-id="selectedEncodingId"
                         :connection-id="dataViewConfig?.connectionId"
                         :connection-node-config="activeConnectionObjectConfig"
                         :content-audit-config="activeContentAuditConfig"
@@ -3058,8 +3055,10 @@ const infoString = ref('');
                         :data-view-id="dataViewConfig?.id"
                         :detected-reading-config="detectedReadingConfig"
                         :encoding-candidates="detectedEncodingCandidates"
+                        :is-draft="draftIsCurrent"
                         :is-loaded="dataViewConfig != null && isDataViewLoaded(dataViewConfig, draftIsCurrent)"
                         :item-reading="activeItemReading"
+                        :reading-choice-config="constructReadChoices()"
                         :store-connector-id="dataViewConfig?.storeConnectorId"
                         :title="t(TEXT, 'detail.title')"
                         @close="handleReturnToList"

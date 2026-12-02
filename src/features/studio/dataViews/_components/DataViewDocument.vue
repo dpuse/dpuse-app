@@ -1,21 +1,24 @@
 <script setup lang="ts">
 // The document of a data view's item, shown beside the data views on the overview and on the item step's Details tab,
 // so both say the same thing in the same words. Each section shows only when it has something to show. The caller
-// sets the heading and adds the sections only it has after the shared ones, such as deleting the data view. The document shows
-// no records: the sample saved with a data view is not what its store holds, which a load converts and can leave values
-// out of, and reading the store for every data view browsed would be too slow. The Explore Data step shows them.
+// sets the heading and adds the sections only it has after the shared ones, such as deleting the data view. The
+// document shows no records: the sample saved with a data view is not what its store holds, which a load converts and
+// can leave values out of, and reading the store for every data view browsed would be too slow. The Explore Data step
+// shows them.
 
 // ── External Dependencies & Registrations
 import { computed, ref } from 'vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
 
 // ── DPUse Framework
-import type { ConnectionNodeConfig, ContentAuditConfig, EncodingDetectionConfig, ReadingConfig } from '@dpuse/dpuse-shared';
+import type { ConnectionNodeConfig, ContentAuditConfig, EncodingDetectionConfig } from '@dpuse/dpuse-shared';
 import { formatNumberAsDecimalNumber, formatNumberAsStorageSize, getEncodingTypeConfigs, localiseConfigs } from '@dpuse/dpuse-shared';
+import type { ReadingChoiceConfig, ReadingConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
 import { constructDataViewTaskLabel } from '@/features/studio/dataViews/_useDataViewTasks';
+import type { DataViewLoadTiming } from '@/state/dataViewLoads';
 import { formatStatusPercentage } from './_statusBar';
 import { isDerivedColumn } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { resolveDataViewStore } from '@/features/studio/dataViews/_state/dataViewStore';
@@ -24,14 +27,15 @@ import { TASK_CONFIGS } from '@/features/studio/dataViews/_useDataViewTasks_.jso
 import { TEXT } from './DataViewDocument_.json';
 import { toolConfigs } from '@/state/configs';
 import { constructDataFormatLabel, constructRecordDelimiterLabel, constructValueDelimiterLabel } from './readingLabels';
-import { constructLoadTimingParts, type DataViewLoadTiming, findDataViewLoadTiming } from '@/features/studio/dataViews/_state/dataViewStore';
+import { constructLoadTimingParts, findDataViewLoadTiming } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { DataViewConnection, DataViewStepId } from '@/features/studio/dataViews/_state/dataViewSummary';
-import { localeId, t } from '@/state/locale';
+import { dateLocaleId, localeId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import DataViewSource from './DataViewSource.vue';
 import PreviewColumnTable from '@/features/studio/dataViews/_columns/PreviewColumnTable.vue';
+import SegmentBar from '@/components/ui/SegmentBar.vue';
 import StudioDocumentPanel from '@/features/studio/_components/StudioDocumentPanel.vue';
 import StudioDocumentSection from '@/features/studio/_components/StudioDocumentSection.vue';
 
@@ -45,34 +49,56 @@ interface StepLink {
     to: RouteLocationRaw | undefined; // Undefined for a step that cannot be opened from here, which shows the link disabled.
 }
 
-// A piece of a fact's value, for a value shown in parts, such as a list in which some entries are muted.
-interface DetailValuePart {
-    isMarked: boolean; // Muted, with a '†' that the fact's footnote explains.
-    text: string;
-}
-
 // A part of the item's section and its facts. A fact that is undefined is not known, and shows as 'Unknown'. One that is
 // null does not apply to this item, such as a delimiter for a format that has none, and shows as 'Not applicable', muted.
-// A part with nothing to list yet, or that does not apply, shows a note in place of its facts.
+// A part with nothing to list yet, or that does not apply, shows a note in place of its facts. A fact's own note sits
+// under its value in smaller text, such as the encodings detected under the encoding used. An optional fact is one an
+// item need not have, such as a description, and is left blank when there is none. A duration has a bar of its parts
+// under its value, and each part a dot in its colour beside its label.
 interface DetailSection {
     id: string;
     title: string;
-    details: { footnote?: string; indentLevel?: 1; isMuted?: boolean; labelKey: keyof typeof TEXT; value: string | null | undefined; valueParts?: DetailValuePart[] }[];
+    details: {
+        barSegments?: { colorClass: string; count: number; id: string }[];
+        indentLevel?: 1;
+        isMuted?: boolean;
+        isOptional?: boolean;
+        labelKey: keyof typeof TEXT;
+        markColorClass?: string;
+        value: string | null | undefined;
+        valueNote?: string | undefined;
+    }[];
     note?: string;
 }
+
+// A part of a duration, which its bar and its own row show.
+interface DurationPart {
+    labelKey: DurationPartLabelKey;
+    milliseconds: number | undefined; // Undefined for a part that was not timed apart, which has no share of the bar.
+}
+
+type DurationPartLabelKey = keyof typeof DURATION_PART_COLOR_CLASSES;
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const COLLAPSED_COLUMN_COUNT = 10;
-const FOOTNOTE_MARK = '†'; // Marks an entry its fact's footnote explains.
 const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser or iconv-lite can decode. // Columns the table shows until the user asks for the rest.
 const NON_BROWSER_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ textDecoderId }) => textDecoderId == null).map(({ id }) => id)); // Detection passes over those nothing decodes, and those only iconv-lite decodes when it is under 10% sure of them.
+// Each part of a duration in a chart colour of its own, so a part keeps its colour in both the audit's and the load's
+// bars. Other is grey, because its time is not put down to any one task.
+const DURATION_PART_COLOR_CLASSES = {
+    'detail.sourceWait.label': 'bg-series-1',
+    'detail.parsing.label': 'bg-series-2',
+    'detail.converting.label': 'bg-series-3',
+    'detail.storing.label': 'bg-series-4',
+    'detail.columnAudit.label': 'bg-series-5',
+    'detail.other.label': 'bg-subtle'
+} as const satisfies Partial<Record<keyof typeof TEXT, string>>;
 const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that only name a container, e.g. a legacy Office file, so the item's own extension names it better.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 const {
-    chosenEncodingId,
     connectionId,
     connectionNodeConfig,
     contentAuditConfig,
@@ -81,11 +107,12 @@ const {
     dataViewId,
     detectedReadingConfig,
     encodingCandidates,
+    isDraft,
     isLoaded,
     itemReading,
+    readingChoiceConfig,
     storeConnectorId
 } = defineProps<{
-    chosenEncodingId?: string | undefined; // The encoding the user chose, if any, which the encoding row names as chosen.
     connectionId: string | undefined;
     connectionNodeConfig: ConnectionNodeConfig | undefined; // Undefined until an item is chosen.
     contentAuditConfig?: ContentAuditConfig | undefined;
@@ -94,9 +121,11 @@ const {
     dataViewId: string | undefined; // Finds the data view's last load, for its timings.
     detectedReadingConfig?: Pick<ReadingConfig, 'encodingConfidenceLevel' | 'encodingSourceId'> | undefined; // How detection found the encoding.
     encodingCandidates?: EncodingDetectionConfig[] | undefined; // Every encoding detection found, best first. Undefined when no text was decoded.
+    isDraft?: boolean; // The data view shown is the unsaved draft, whose load is kept apart from the saved one's.
     isLoaded?: boolean; // The records are in the store and still match the columns.
     itemReading: SavedItemReading | undefined; // Undefined until the item has been read.
     overline?: string;
+    readingChoiceConfig?: ReadingChoiceConfig | undefined; // The settings the user chose in the item step. One left undefined was found automatically.
     storeConnectorId?: string | undefined; // Undefined for the default store.
     title: string;
 }>();
@@ -149,7 +178,7 @@ const itemDetailSection = computed<DetailSection | undefined>(() => {
         id: 'details',
         title: t(TEXT, 'detail.details.title'),
         details: [
-            { labelKey: 'detail.description.label', value: itemDescription.value },
+            { isOptional: true, labelKey: 'detail.description.label', value: itemDescription.value },
             { labelKey: 'detail.fileType.label', value: itemIsFile.value ? (itemReading?.fileType?.mime ?? connectionNodeConfig.mimeType) : null },
             { labelKey: 'detail.size.label', value: connectionNodeConfig.size == null ? undefined : formatNumberAsStorageSize(connectionNodeConfig.size) },
             { labelKey: 'detail.lastModified.label', value: connectionNodeConfig.lastModifiedAt == null ? undefined : formatDateTime(connectionNodeConfig.lastModifiedAt) }
@@ -157,9 +186,9 @@ const itemDetailSection = computed<DetailSection | undefined>(() => {
     };
 });
 
-// ── Item Parts ─ What reading, auditing and loading the item found. An item is read and audited as soon as it is
-// chosen, so those parts are always there. Reading does not apply to an item that is not a file, and a data view not
-// loaded yet says so.
+// ── Item Parts ─ How the item is read, then a part for each thing done to it: its audit and its load. An item is
+// audited as soon as it is chosen, so that part is always there. How it is read does not apply to an item that is not a
+// file, and a data view not loaded yet says so.
 const parserLabel = computed(() => {
     const parserId = itemReading?.parserId;
     if (parserId == null) return;
@@ -169,25 +198,7 @@ const parserLabel = computed(() => {
     );
     return parserToolConfigs.find((parserToolConfig) => parserToolConfig.id === parserId)?.label;
 });
-const issueCountText = computed(() => {
-    if (itemReading == null) return;
-    const count = itemReading.issues.length;
-    if (count === 0) return t(TEXT, 'issue.none.text');
-    return t(TEXT, count === 1 ? 'issue.one.text' : 'issue.other.text', { count });
-});
-// The detected encodings as list parts, so those that cannot be decoded can be muted and marked. The list's own
-// words, such as commas, come from the locale.
-const encodingCandidateParts = computed<DetailValuePart[] | undefined>(() => {
-    if (encodingCandidates == null || encodingCandidates.length === 0) return;
-    const candidateTexts = encodingCandidates.map(({ confidenceLevel, id }) => constructEncodingCandidateText(id, confidenceLevel));
-    let elementIndex = 0;
-    return new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).formatToParts(candidateTexts).map(({ type, value }) => {
-        if (type !== 'element') return { isMarked: false, text: value };
-        const candidate = encodingCandidates[elementIndex++];
-        return { isMarked: UNDECODABLE_ENCODING_IDS.has(candidate.id), text: value };
-    });
-});
-const loadTiming = computed(() => (dataViewId == null || !isLoaded ? undefined : findDataViewLoadTiming(dataViewId))); // A load made out of date, such as by a new audit, is no longer shown.
+const loadTiming = computed(() => (dataViewId == null || !isLoaded ? undefined : findDataViewLoadTiming({ id: dataViewId, storeConnectorId }, isDraft))); // A load made out of date, such as by a new audit, is no longer shown.
 const sections = computed(() => {
     const readingTitle = t(TEXT, 'detail.reading.title');
     let readingSection: DetailSection | undefined;
@@ -196,24 +207,15 @@ const sections = computed(() => {
         readingSection = {
             id: 'reading',
             title: readingTitle,
+            // The settings of the item step's toolbar, in its order, so the reader knows them and where to change them.
+            // The record delimiter is not in the toolbar, because it cannot be chosen, and sits with the value delimiter.
             details: [
-                { labelKey: 'detail.dataFormat.label', value: constructDataFormatText(itemReading) },
-                { labelKey: 'detail.encoding.label', value: constructEncodingText(itemReading) },
-                {
-                    footnote: encodingCandidateParts.value?.some(({ isMarked }) => isMarked) === true ? t(TEXT, 'detail.encodingCandidates.undecodable.text') : undefined,
-                    labelKey: 'detail.encodingCandidates.label',
-                    value: constructEncodingCandidatesText(),
-                    valueParts: encodingCandidateParts.value
-                },
-                { labelKey: 'detail.parser.label', value: parserLabel.value },
-                {
-                    labelKey: 'detail.unreadableCharacters.label',
-                    value: itemReading.replacementCharacterCount == null ? undefined : formatCount(itemReading.replacementCharacterCount)
-                },
+                { labelKey: 'detail.dataFormat.label', value: constructSettingText(constructDataFormatText(itemReading), readingChoiceConfig?.dataFormatId != null) },
+                { labelKey: 'detail.encoding.label', value: constructEncodingText(itemReading), valueNote: constructEncodingCandidatesText() },
+                { labelKey: 'detail.parser.label', value: constructSettingText(parserLabel.value, readingChoiceConfig?.parserId != null) },
                 { labelKey: 'detail.recordDelimiter.label', value: constructRecordDelimiterText(itemReading) },
                 { labelKey: 'detail.valueDelimiter.label', value: constructValueDelimiterText(itemReading) },
-                { labelKey: 'detail.hasHeaders.label', value: constructHeadersText(itemReading) },
-                { labelKey: 'detail.issues.label', value: issueCountText.value }
+                { labelKey: 'detail.hasHeaders.label', value: constructHeadersText(itemReading) }
             ]
         };
     }
@@ -252,6 +254,7 @@ function constructStepLink(stepId: DataViewStepId, labelKey: keyof typeof TEXT, 
 // that is not known says that.
 function resolveShownDetails(section: DetailSection): DetailSection {
     const details = section.details.map((detail) => {
+        if (detail.isOptional === true && (detail.value == null || detail.value === '')) return { ...detail, value: '' };
         if (detail.value === null) return { ...detail, isMuted: true, value: t(TEXT, 'detail.notApplicable.text') };
         return { ...detail, value: detail.value == null || detail.value === '' ? t(TEXT, 'detail.unknown.text') : detail.value };
     });
@@ -262,19 +265,25 @@ function constructNoteSection(id: string, title: string, note: string): DetailSe
     return { id, title, details: [], note };
 }
 
+// A setting's value with whether the user chose it or it was found automatically, as the item step's toolbar words it.
+// A value that is not known or does not apply is left as it is.
+function constructSettingText(value: string | undefined, isChosen: boolean): string | undefined {
+    if (value == null || value === '') return value;
+    return t(TEXT, isChosen ? 'detail.chosen.text' : 'detail.auto.text', { value });
+}
+
 // The encoding the sample was decoded with, and why: the user's choice, or how detection found it. A chosen encoding that
 // cannot be decoded is named, because the text was decoded as UTF-8 instead.
 function constructEncodingText(reading: SavedItemReading): string | undefined {
     const encoding = reading.decodedEncodingId ?? reading.encodingId;
     if (encoding == null) return;
+    const chosenEncodingId = readingChoiceConfig?.encodingId;
     if (chosenEncodingId != null && chosenEncodingId !== encoding) return t(TEXT, 'detail.encoding.undecodable.text', { encoding: chosenEncodingId });
-    const sourceText =
-        chosenEncodingId == null
-            ? constructEncodingSourceText(detectedReadingConfig?.encodingSourceId, detectedReadingConfig?.encodingConfidenceLevel)
-            : t(TEXT, 'encodingSource.choice.text');
-    if (sourceText == null) return encoding;
-    const isBetterSkipped = chosenEncodingId == null && detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterNonBrowserCandidate(encoding);
-    if (!isBetterSkipped) return t(TEXT, 'detail.sourced.text', { source: sourceText, value: encoding });
+    if (chosenEncodingId != null) return constructSettingText(encoding, true);
+    const sourceText = constructEncodingSourceText(detectedReadingConfig?.encodingSourceId, detectedReadingConfig?.encodingConfidenceLevel);
+    if (sourceText == null) return constructSettingText(encoding, false);
+    const isBetterSkipped = detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterNonBrowserCandidate(encoding);
+    if (!isBetterSkipped) return t(TEXT, 'detail.autoSourced.text', { source: sourceText, value: encoding });
     // An encoding only iconv-lite decodes was not decoded by the browser, so the wording must not say it was.
     const textKey = NON_BROWSER_ENCODING_IDS.has(encoding) ? 'detail.encoding.highestDecodable.text' : 'detail.encoding.highestBrowserDecodable.text';
     return t(TEXT, textKey, { source: sourceText, value: encoding });
@@ -289,19 +298,21 @@ function hasBetterNonBrowserCandidate(encoding: string): boolean {
     return candidates.slice(0, usedIndex === -1 ? candidates.length : usedIndex).some(({ id }) => NON_BROWSER_ENCODING_IDS.has(id));
 }
 
-// Every encoding detection found, best first, each with how sure it was. An item whose encoding was not detected, such
-// as XML, which states its own, has none, so the row does not apply. Text that is all ASCII has none to tell apart.
-function constructEncodingCandidatesText(): string | null {
-    if (encodingCandidates == null) return null;
-    if (encodingCandidates.length === 0) return t(TEXT, 'detail.encodingCandidates.none.text');
+// Every encoding detection found, best first, each with how sure it was and whether it can be decoded, as the item
+// step's encoding list words them. They explain why the encoding used was picked, so they sit under it. An item whose
+// encoding was not detected, such as XML, which states its own, has none, and neither has text that is all ASCII.
+function constructEncodingCandidatesText(): string | undefined {
+    if (encodingCandidates == null || encodingCandidates.length === 0) return;
     const candidateTexts = encodingCandidates.map(({ confidenceLevel, id }) => constructEncodingCandidateText(id, confidenceLevel));
-    return new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).format(candidateTexts);
+    const candidates = new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).format(candidateTexts);
+    return t(TEXT, 'detail.encodingCandidates.text', { candidates });
 }
 
 function constructEncodingCandidateText(id: string, confidenceLevel: number | undefined): string {
-    if (confidenceLevel == null) return id;
+    const isDecodable = !UNDECODABLE_ENCODING_IDS.has(id);
+    if (confidenceLevel == null) return isDecodable ? id : t(TEXT, 'detail.encodingCandidates.undecodableUnrated.text', { encoding: id });
     const confidence = new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
-    return t(TEXT, 'detail.encodingCandidates.candidate.text', { confidence, encoding: id });
+    return t(TEXT, isDecodable ? 'detail.encodingCandidates.candidate.text' : 'detail.encodingCandidates.undecodable.text', { confidence, encoding: id });
 }
 
 function constructEncodingSourceText(encodingSourceId: ReadingConfig['encodingSourceId'], confidenceLevel: number | undefined): string | undefined {
@@ -324,17 +335,19 @@ function constructDataFormatText({ dataFormatId, fileType }: SavedItemReading): 
 function constructHeadersText({ dataFormatId, hasHeaders }: SavedItemReading): string | null {
     if (dataFormatId !== 'dtv') return null;
     if (hasHeaders == null) return t(TEXT, 'detail.notDetected.text');
-    return t(TEXT, hasHeaders ? 'detail.hasHeaders.yes.text' : 'detail.hasHeaders.no.text');
+    return constructSettingText(t(TEXT, hasHeaders ? 'detail.hasHeaders.yes.text' : 'detail.hasHeaders.no.text'), readingChoiceConfig?.hasHeaders != null) ?? null;
 }
 
 function constructRecordDelimiterText({ dataFormatId, recordDelimiterId }: SavedItemReading): string | null {
     if (dataFormatId !== 'dtv') return null;
-    return recordDelimiterId == null ? t(TEXT, 'detail.notDetected.text') : constructRecordDelimiterLabel(recordDelimiterId);
+    return recordDelimiterId == null ? t(TEXT, 'detail.notDetected.text') : (constructSettingText(constructRecordDelimiterLabel(recordDelimiterId), false) ?? null);
 }
 
 function constructValueDelimiterText({ dataFormatId, valueDelimiterId }: SavedItemReading): string | null {
     if (dataFormatId !== 'dtv') return null;
-    return valueDelimiterId == null ? t(TEXT, 'detail.notDetected.text') : constructValueDelimiterLabel(valueDelimiterId);
+    return valueDelimiterId == null
+        ? t(TEXT, 'detail.notDetected.text')
+        : (constructSettingText(constructValueDelimiterLabel(valueDelimiterId), readingChoiceConfig?.valueDelimiterId != null) ?? null);
 }
 
 // How much of the item the audit read, and what share of the item that is when its size is known. An item not read as
@@ -352,9 +365,9 @@ function constructAuditedAmountText(auditConfig: ContentAuditConfig): string | n
     });
 }
 
-// How many of the item's lines are its header row: one or none. Only delimited text has one, and it is not known until
+// How many of the item's lines are its header line: one or none. Only delimited text has one, and it is not known until
 // the item has been read.
-function constructHeaderRowCountText(): string | null | undefined {
+function constructHeaderLineCountText(): string | null | undefined {
     if (itemReading == null) return;
     if (itemReading.dataFormatId !== 'dtv') return null;
     return itemReading.hasHeaders == null ? undefined : formatCount(itemReading.hasHeaders ? 1 : 0);
@@ -366,23 +379,41 @@ function constructAuditSection(auditConfig: ContentAuditConfig): DetailSection {
         title: t(TEXT, 'detail.audit.title'),
         details: [
             { labelKey: 'detail.auditedAmount.label', value: constructAuditedAmountText(auditConfig) },
-            // The lines, then what they are made of, so the reader sees why there are more lines than records without
-            // looking up the headers setting. A quoted value over several lines is one record, so the parts need not add
-            // up to the lines.
+            // The file's lines, the ones that are not records indented under them, then the records found, so the
+            // reader sees why there are more lines than records. A quoted value over several lines is one record, so
+            // the lines that are not records and the records need not add up to the lines.
             { labelKey: 'detail.lines.label', value: formatOptionalCount(auditConfig.lineCount) },
-            { labelKey: 'detail.headerRows.label', value: constructHeaderRowCountText() },
-            { labelKey: 'detail.records.label', value: formatCount(auditConfig.recordCount) },
-            { labelKey: 'detail.emptyLines.label', value: formatOptionalCount(auditConfig.emptyLineCount) },
-            { labelKey: 'detail.commentLines.label', value: formatOptionalCount(auditConfig.commentLineCount) },
+            { labelKey: 'detail.headerLines.label', value: constructHeaderLineCountText(), indentLevel: 1 },
+            { labelKey: 'detail.emptyLines.label', value: formatOptionalCount(auditConfig.emptyLineCount), indentLevel: 1 },
+            { labelKey: 'detail.commentLines.label', value: formatOptionalCount(auditConfig.commentLineCount), indentLevel: 1 },
+            { labelKey: 'detail.recordsFound.label', value: formatCount(auditConfig.recordCount) },
             { labelKey: 'detail.unevenRecords.label', value: formatOptionalCount(auditConfig.invalidFieldLengthCount) },
-            { labelKey: 'detail.duration.label', value: formatTimingDuration(auditConfig.duration) },
-            { labelKey: 'detail.sourceWait.label', value: formatTimingDuration(auditConfig.sourceWaitDuration), indentLevel: 1 }, // Part of the duration.
-            { labelKey: 'detail.parsing.label', value: formatTimingDuration(auditConfig.parseDuration), indentLevel: 1 }, // Part of the duration.
-            { labelKey: 'detail.columnAudit.label', value: formatTimingDuration(auditConfig.columnAuditDuration), indentLevel: 1 }, // Part of the duration.
-            { labelKey: 'detail.other.label', value: formatTimingDuration(constructAuditOtherDuration(auditConfig)), indentLevel: 1 }, // The rest of the duration.
+            { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(auditConfig.replacementCharacterCount) },
+            { labelKey: 'detail.issues.label', value: constructProblemCountText(auditConfig.issueCount, 'issue') },
+            ...constructDurationDetails(auditConfig.duration, [
+                { labelKey: 'detail.sourceWait.label', milliseconds: auditConfig.sourceWaitDuration },
+                { labelKey: 'detail.parsing.label', milliseconds: auditConfig.parseDuration },
+                { labelKey: 'detail.columnAudit.label', milliseconds: auditConfig.columnAuditDuration },
+                { labelKey: 'detail.other.label', milliseconds: constructAuditOtherDuration(auditConfig) } // The rest of the duration.
+            ]),
             { labelKey: 'detail.audited.label', value: formatDateTime(auditConfig.asAt) }
         ]
     };
+}
+
+// How many of something an audit or a load counted. A count that was not taken does not apply to the item, such as
+// unreadable characters in a table, which has no text to decode.
+function formatApplicableCount(count: number | undefined): string | null {
+    return count == null ? null : formatCount(count);
+}
+
+// The records a parser could not read: issues to an audit, which is working out how the item reads, and errors to a
+// load, which reads it against a definition already fixed. A count that was not taken does not apply, as for a table,
+// which no parser reads.
+function constructProblemCountText(count: number | undefined, kindId: 'error' | 'issue'): string | null {
+    if (count == null) return null;
+    if (count === 0) return t(TEXT, `${kindId}.none.text`);
+    return t(TEXT, count === 1 ? `${kindId}.one.text` : `${kindId}.other.text`, { count: formatCount(count) });
 }
 
 // What is left of an audit's duration once its timed parts are taken off, such as fetching the item before a preview,
@@ -401,15 +432,38 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
         title: t(TEXT, 'detail.load.title'),
         details: [
             { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
-            { labelKey: 'detail.duration.label', value: formatTimingDuration(parts.total) },
-            { labelKey: 'detail.sourceWait.label', value: formatTimingDuration(parts.waiting), indentLevel: 1 },
-            { labelKey: 'detail.parsing.label', value: formatTimingDuration(parts.parsing), indentLevel: 1 },
-            { labelKey: 'detail.converting.label', value: formatTimingDuration(parts.converting), indentLevel: 1 },
-            { labelKey: 'detail.storing.label', value: formatTimingDuration(parts.storing), indentLevel: 1 },
-            { labelKey: 'detail.other.label', value: formatTimingDuration(parts.other + (parts.starting ?? 0)), indentLevel: 1 },
+            { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(timing.replacementCharacterCount) },
+            { labelKey: 'detail.errors.label', value: constructProblemCountText(timing.issueCount, 'error') },
+            ...constructDurationDetails(parts.total, [
+                { labelKey: 'detail.sourceWait.label', milliseconds: parts.waiting },
+                { labelKey: 'detail.parsing.label', milliseconds: parts.parsing },
+                { labelKey: 'detail.converting.label', milliseconds: parts.converting },
+                { labelKey: 'detail.storing.label', milliseconds: parts.storing },
+                { labelKey: 'detail.other.label', milliseconds: parts.other + (parts.starting ?? 0) }
+            ]),
             { labelKey: 'detail.loaded.label', value: formatDateTime(timing.loadedAt) }
         ]
     };
+}
+
+// A duration, with a bar of its parts, then each part indented under it with a dot in its share's colour. The bar shows
+// how the timed parts compare, so it fills its width even in the rare case where the parts add up to more than the
+// duration, as the 'Other' part is never less than zero.
+function constructDurationDetails(milliseconds: number, parts: DurationPart[]): DetailSection['details'] {
+    const barSegments = parts.map(({ labelKey, milliseconds: partMilliseconds = 0 }) => ({
+        colorClass: DURATION_PART_COLOR_CLASSES[labelKey],
+        count: partMilliseconds,
+        id: labelKey
+    }));
+    return [
+        { barSegments, labelKey: 'detail.duration.label', value: formatTimingDuration(milliseconds) },
+        ...parts.map(({ labelKey, milliseconds: partMilliseconds }) => ({
+            indentLevel: 1 as const,
+            labelKey,
+            markColorClass: DURATION_PART_COLOR_CLASSES[labelKey],
+            value: formatTimingDuration(partMilliseconds)
+        }))
+    ];
 }
 
 function formatCount(count: number): string {
@@ -432,7 +486,7 @@ function formatTimingDuration(milliseconds: number | undefined): string {
 }
 
 function formatDateTime(timestamp: number): string {
-    return new Intl.DateTimeFormat(localeId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
+    return new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
 }
 </script>
 
@@ -476,12 +530,13 @@ function formatDateTime(timestamp: number): string {
             </div>
         </StudioDocumentSection>
 
-        <!-- Item ─ After the columns, because it is about where they come from. One section, named for the kind
-             of item, with a part each for its details, its reading, its audit and its last load. An item not chosen yet
-             keeps the heading and says so in one line, so the document's shape never changes. Every list is laid out the
-             same way. A line under every row shows where a value that wraps ends, except under a part's last row. The
-             label column is 11rem wide where there is room, so the values line up across the parts. On a narrow screen
-             it takes at most 40% of the width, down to 6rem, and long labels and values wrap. -->
+        <!-- Item ─ After the columns, because it is about where they come from. One section, named for the kind of
+             item, with a part each for its details, how it is read, its audit and its last load. An
+             item not chosen yet keeps the heading and says so in one line, so the document's shape never changes.
+             Every list is laid out the same way. A line under every row shows where a value that wraps ends, except
+             under a part's last row. The label column is 11rem wide where there is room, so the values line up
+             across the parts. On a narrow screen it takes at most 40% of the width, down to 6rem, and long labels
+             and values wrap. -->
         <StudioDocumentSection :title="itemSectionTitle">
             <template v-if="connectionNodeConfig">
                 <div v-for="part in shownItemParts" :key="part.id" class="mb-5 last:mb-0">
@@ -492,20 +547,23 @@ function formatDateTime(timestamp: number): string {
                         class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
                     >
                         <template v-for="detail in part.details" :key="detail.labelKey">
-                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1 }">{{ t(TEXT, detail.labelKey) }}</dt>
-                            <!-- A value in parts marks the entries its footnote explains. 'text-subtle', because in
-                                 light mode 'text-muted' is too close to the text colour to set them apart. The '†' is
-                                 only seen, so screen readers hear the footnote's words after each marked entry. -->
-                            <dd v-if="detail.valueParts" class="relative m-0 min-w-0 wrap-break-word">
-                                <template v-for="(valuePart, valuePartIndex) in detail.valueParts" :key="valuePartIndex">
-                                    <span v-if="valuePart.isMarked" class="text-subtle"
-                                        >{{ valuePart.text }}<span aria-hidden="true">&thinsp;{{ FOOTNOTE_MARK }}</span><span class="sr-only"> ({{ detail.footnote }})</span></span
-                                    >
-                                    <template v-else>{{ valuePart.text }}</template>
-                                </template>
-                                <span v-if="detail.footnote" aria-hidden="true" class="mt-0.5 block text-xs text-subtle">{{ FOOTNOTE_MARK }} {{ detail.footnote }}</span>
+                            <!-- Mark ─ A dot in the colour of the part's share of its duration's bar. -->
+                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1 }">
+                                <span v-if="detail.markColorClass" aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full" :class="detail.markColorClass" />{{
+                                    t(TEXT, detail.labelKey)
+                                }}
+                            </dt>
+                            <!-- Value Note ─ Under the value, smaller, such as the encodings detected under the encoding. A
+                                 duration's bar sits there too, the same size as a column's value bar, and only once a part
+                                 has taken some time. -->
+                            <dd class="m-0 min-w-0 wrap-break-word" :class="{ 'text-muted': detail.isMuted }">
+                                {{ detail.value }}<span v-if="detail.valueNote" class="mt-0.5 block text-xs text-subtle">{{ detail.valueNote }}</span>
+                                <SegmentBar
+                                    v-if="detail.barSegments?.some(({ count }) => count > 0)"
+                                    class="mt-1 h-2 w-40 max-w-full rounded-full"
+                                    :segments="detail.barSegments"
+                                />
                             </dd>
-                            <dd v-else class="m-0 min-w-0 wrap-break-word" :class="{ 'text-muted': detail.isMuted }">{{ detail.value }}</dd>
                         </template>
                     </dl>
                 </div>
