@@ -97,12 +97,14 @@
     --color-invalid-tint: var(--invalid-tint);
     --color-null-tint: var(--null-tint);
     /* Chart series, in the order a chart assigns them: the first five slots of the dataviz skill's reference palette,
-       checked as a set against the light and dark surfaces. */
+       checked as a set against the light and dark surfaces. The sixth is a slate, bluer than the greys, for time spent
+       starting up. */
     --color-series-1: var(--series-1);
     --color-series-2: var(--series-2);
     --color-series-3: var(--series-3);
     --color-series-4: var(--series-4);
     --color-series-5: var(--series-5);
+    --color-series-6: var(--series-6);
     --color-series-1-track: var(--series-1-track); /* The unfilled part of a meter filled with series 1 */
 
     --color-danger: var(--danger);
@@ -191,6 +193,7 @@
     --series-3: #1baf7a;
     --series-4: #eda100;
     --series-5: #e87ba4;
+    --series-6: #557092;
     --series-1-track: color-mix(in srgb, var(--series-1) 20%, var(--surface));
     --warning-ring: var(--color-amber-500);
     --warning-border: var(--color-amber-200);
@@ -306,6 +309,7 @@
     --series-3: #199e70;
     --series-4: #c98500;
     --series-5: #d55181;
+    --series-6: #7b93b5;
     --series-1-track: color-mix(in srgb, var(--series-1) 30%, var(--surface));
     --warning-ring: color-mix(in srgb, var(--color-amber-400) 20%, transparent);
     --warning-border: var(--color-amber-900);

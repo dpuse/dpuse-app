@@ -150,8 +150,10 @@ const AUDITED_DATA_VIEW = {
 };
 const SIZED_DATA_VIEW = { ...AUDITED_DATA_VIEW, connectionNodeConfig: { size: 1000 } }; // An item whose size is known, so a load can show how far it has got.
 const LOAD_TIMING = {
+    connectorStartDuration: 0,
     conversionDuration: 0,
     duration: 0,
+    invalidFieldLengthCount: 0,
     issueCount: 0,
     issues: [],
     loadedAt: 0,
@@ -159,9 +161,11 @@ const LOAD_TIMING = {
     recordCount: 0,
     replacementCharacterCount: 0,
     retrieveDuration: 0,
+    sourceStartDuration: 0,
     sourceWaitDuration: 0,
     storeDuration: 0,
-    totalDuration: 0
+    totalDuration: 0,
+    workerStartDuration: 0
 }; // Its parts are given by 'constructLoadTimingParts'.
 const STORE_CONFIGS: DataViewStoreConfig[] = [
     { icon: null, iconDark: null, id: 'dpuse-connector-duckdb-wasm', isPlanned: false, label: 'DuckDB' },
@@ -176,7 +180,15 @@ beforeEach(() => {
     vi.mocked(openDataViewStore).mockResolvedValue('ready');
     vi.mocked(isDataViewLoaded).mockReturnValue(true);
     vi.mocked(hasDataViewLoad).mockReturnValue(false);
-    vi.mocked(loadDataViewRecords).mockResolvedValue({ columnsHaveChanged: false, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 0, replacementCharacterCount: 0 });
+    vi.mocked(loadDataViewRecords).mockResolvedValue({
+        columnsHaveChanged: false,
+        invalidFieldLengthCount: undefined,
+        invalidValueCounts: [],
+        issueCount: 0,
+        issues: [],
+        recordCount: 0,
+        replacementCharacterCount: 0
+    });
     vi.mocked(findDataViewInvalidValueCounts).mockReturnValue(undefined);
     vi.mocked(findDataViewLoadTiming).mockReturnValue(undefined);
 });
@@ -196,7 +208,15 @@ describe('InvestigateDataPanel', () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
-        vi.mocked(loadDataViewRecords).mockResolvedValue({ columnsHaveChanged: true, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 0, replacementCharacterCount: 0 });
+        vi.mocked(loadDataViewRecords).mockResolvedValue({
+            columnsHaveChanged: true,
+            invalidFieldLengthCount: undefined,
+            invalidValueCounts: [],
+            issueCount: 0,
+            issues: [],
+            recordCount: 0,
+            replacementCharacterCount: 0
+        });
         const wrapper = mountPanel();
         await settle();
 
@@ -535,7 +555,15 @@ describe('InvestigateDataPanel', () => {
         const clock = vi.spyOn(performance, 'now').mockImplementation(() => clockTime);
         vi.mocked(loadDataViewRecords).mockImplementationOnce(() => {
             clockTime += 12_500;
-            return Promise.resolve({ columnsHaveChanged: false, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 375_000, replacementCharacterCount: 0 });
+            return Promise.resolve({
+                columnsHaveChanged: false,
+                invalidFieldLengthCount: undefined,
+                invalidValueCounts: [],
+                issueCount: 0,
+                issues: [],
+                recordCount: 375_000,
+                replacementCharacterCount: 0
+            });
         });
         const wrapper = mountPanel();
         await settle();
@@ -651,7 +679,15 @@ describe('InvestigateDataPanel', () => {
         dataView.config = { ...AUDITED_DATA_VIEW, contentAuditConfig: { ...AUDITED_DATA_VIEW.contentAuditConfig, isComplete: false } };
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
-        vi.mocked(loadDataViewRecords).mockResolvedValueOnce({ columnsHaveChanged: false, invalidValueCounts: [], issueCount: 0, issues: [], recordCount: 2, replacementCharacterCount: 0 });
+        vi.mocked(loadDataViewRecords).mockResolvedValueOnce({
+            columnsHaveChanged: false,
+            invalidFieldLengthCount: undefined,
+            invalidValueCounts: [],
+            issueCount: 0,
+            issues: [],
+            recordCount: 2,
+            replacementCharacterCount: 0
+        });
         const wrapper = mountPanel();
         await settle();
 

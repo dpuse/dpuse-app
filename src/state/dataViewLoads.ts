@@ -14,9 +14,11 @@ import type { LoadTiming, SampleIssue } from '@dpuse/dpuse-shared';
 // The engine's timing of a load, and the whole load as the user waits for it. In milliseconds. With it, what the load
 // found wrong against the data view's definition, which the load's details report as errors.
 export interface DataViewLoadTiming extends LoadTiming {
-    totalDuration: number; // Also starting the engine's connectors, and dropping the table the load replaces.
+    totalDuration: number; // Also starting the engine and its connectors, and dropping the table the load replaces.
+    workerStartDuration: number; // Starting the engine's worker, which only the first load or audit of a session waits for.
     recordCount: number; // The records the load stored.
     loadedAt: number; // When the load finished, as a timestamp.
+    invalidFieldLengthCount: number | undefined; // Records with a different number of values from the first record. Undefined when the source does not parse, such as a database.
     issueCount: number | undefined; // Records the source's parser could not read, which were not loaded. Undefined when the source does not parse, such as a database.
     issues: SampleIssue[]; // The first of them, each with the line it is on.
     replacementCharacterCount: number | undefined; // Characters decoding put in place of bytes it could not read. Undefined when the source decodes no text.

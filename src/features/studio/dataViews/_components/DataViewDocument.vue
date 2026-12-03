@@ -85,8 +85,10 @@ const COLLAPSED_COLUMN_COUNT = 10;
 const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser or iconv-lite can decode. // Columns the table shows until the user asks for the rest.
 const NON_BROWSER_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ textDecoderId }) => textDecoderId == null).map(({ id }) => id)); // Detection passes over those nothing decodes, and those only iconv-lite decodes when it is under 10% sure of them.
 // Each part of a duration in a chart colour of its own, so a part keeps its colour in both the audit's and the load's
-// bars. Other is grey, because its time is not put down to any one task.
+// bars. Starting is slate, set apart from the work on the records. Other is grey, because its time is not put down to
+// any one task.
 const DURATION_PART_COLOR_CLASSES = {
+    'detail.starting.label': 'bg-series-6',
     'detail.sourceWait.label': 'bg-series-1',
     'detail.parsing.label': 'bg-series-2',
     'detail.converting.label': 'bg-series-3',
@@ -403,10 +405,11 @@ function constructAuditSection(auditConfig: ContentAuditConfig): DetailSection {
             { labelKey: 'detail.emptyLines.label', value: formatOptionalCount(auditConfig.emptyLineCount), indentLevel: 1 },
             { labelKey: 'detail.commentLines.label', value: formatOptionalCount(auditConfig.commentLineCount), indentLevel: 1 },
             { labelKey: 'detail.recordLines.label', value: formatCount(auditConfig.recordCount), indentLevel: 1 },
-            { labelKey: 'detail.unevenRecords.label', value: formatOptionalCount(auditConfig.invalidFieldLengthCount) },
+            { labelKey: 'detail.unevenRecordLines.label', value: formatOptionalCount(auditConfig.invalidFieldLengthCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(auditConfig.replacementCharacterCount) },
             { labelKey: 'detail.issues.label', value: constructProblemCountText(auditConfig.issueCount, 'issue') },
             constructDurationDetail(auditConfig.duration, [
+                { labelKey: 'detail.starting.label', milliseconds: auditConfig.startDuration },
                 { labelKey: 'detail.sourceWait.label', milliseconds: auditConfig.sourceWaitDuration },
                 { labelKey: 'detail.parsing.label', milliseconds: auditConfig.parseDuration },
                 { labelKey: 'detail.columnAudit.label', milliseconds: auditConfig.columnAuditDuration },
@@ -432,15 +435,16 @@ function constructProblemCountText(count: number | undefined, kindId: 'error' | 
     return t(TEXT, count === 1 ? `${kindId}.one.text` : `${kindId}.other.text`, { count: formatCount(count) });
 }
 
-// What is left of an audit's duration once its timed parts are taken off, such as fetching the item before a preview,
-// loading the parser and reporting progress. Undefined for an audit whose parts were not timed.
+// What is left of an audit's duration once its timed parts are taken off, such as fetching the item before a preview
+// and reporting progress. Undefined for an audit whose parts were not timed.
 function constructAuditOtherDuration(auditConfig: ContentAuditConfig): number | undefined {
-    const { columnAuditDuration, duration, parseDuration, sourceWaitDuration = 0 } = auditConfig;
-    return parseDuration == null || columnAuditDuration == null ? undefined : Math.max(0, duration - sourceWaitDuration - parseDuration - columnAuditDuration);
+    const { columnAuditDuration, duration, parseDuration, sourceWaitDuration = 0, startDuration = 0 } = auditConfig;
+    return parseDuration == null || columnAuditDuration == null ? undefined : Math.max(0, duration - startDuration - sourceWaitDuration - parseDuration - columnAuditDuration);
 }
 
-// Where the data view's last load spent its time. Waiting, parsing, converting, storing and other add up to the
-// duration. Starting the read is counted in other.
+// Where the data view's last load spent its time. Starting, waiting, parsing, converting, storing and other add up to
+// the duration. Uneven records and unreadable characters do not apply to a source that does not parse, such as a
+// database.
 function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
     const parts = constructLoadTimingParts(timing);
     return {
@@ -448,14 +452,16 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
         title: t(TEXT, 'detail.load.title'),
         details: [
             { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
+            { labelKey: 'detail.unevenRecords.label', value: formatApplicableCount(timing.invalidFieldLengthCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(timing.replacementCharacterCount) },
             { labelKey: 'detail.errors.label', value: constructProblemCountText(timing.issueCount, 'error') },
             constructDurationDetail(parts.total, [
+                { labelKey: 'detail.starting.label', milliseconds: parts.starting },
                 { labelKey: 'detail.sourceWait.label', milliseconds: parts.waiting },
                 { labelKey: 'detail.parsing.label', milliseconds: parts.parsing },
                 { labelKey: 'detail.converting.label', milliseconds: parts.converting },
                 { labelKey: 'detail.storing.label', milliseconds: parts.storing },
-                { labelKey: 'detail.other.label', milliseconds: parts.other + (parts.starting ?? 0) }
+                { labelKey: 'detail.other.label', milliseconds: parts.other }
             ]),
             { labelKey: 'detail.loaded.label', value: formatDateTime(timing.loadedAt) }
         ]
@@ -573,14 +579,15 @@ function formatDateTime(timestamp: number): string {
                                     class="mt-1 h-2 w-40 max-w-full rounded-full"
                                     :segments="detail.barSegments"
                                 />
-                                <!-- Legend ─ Under a duration's bar, each part's name and time beside a dot in its colour,
-                                     wrapping onto more lines as the panel narrows. Spaced as the columns table's bars and
-                                     counts are. 'my-0' and 'text-xs' on each item undo the prose list items' margins and
-                                     taller lines, which would push the legend away from the bar. -->
-                                <ul v-if="detail.legend" class="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs">
+                                <!-- Legend ─ Under a duration's bar, each part's name and time beside a dot in its
+                                     colour, wrapping onto more lines as the panel narrows. Spaced and coloured as the
+                                     columns table's bars and counts are. 'my-0' and 'text-xs' on each item undo the
+                                     prose list items' margins and taller lines, which would push the legend away from
+                                     the bar. -->
+                                <ul v-if="detail.legend" class="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
                                     <li v-for="item in detail.legend" :key="item.id" class="my-0 flex items-center gap-x-1 text-xs whitespace-nowrap">
                                         <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="item.colorClass" />
-                                        <span class="text-muted">{{ item.label }}</span>
+                                        <span>{{ item.label }}</span>
                                         <span>{{ item.value }}</span>
                                     </li>
                                 </ul>

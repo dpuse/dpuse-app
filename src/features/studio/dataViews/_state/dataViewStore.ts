@@ -57,13 +57,13 @@ export type DataViewStoreConfig = Pick<LocalisedConfig<ConnectionConfig>, 'icon'
 // A load's time in parts that add up to 'total', in milliseconds. A part is undefined when the source does not have it.
 export interface LoadTimingParts {
     total: number;
-    reading: number; // The source handing over the records. The next three parts add up to it.
+    reading: number; // The source handing over the records, including its own start, its wait for bytes and its parser.
+    starting: number; // Starting the engine's worker and connectors, and the source getting ready, such as loading its parser.
     waiting: number | undefined; // Waiting for the item's bytes.
-    starting: number | undefined; // The source's work before its parser starts, such as opening the item and loading the parser.
     parsing: number | undefined; // A source that holds typed values, such as a database, has no parser.
     converting: number;
     storing: number;
-    other: number; // Starting the engine's connectors, reporting progress and dropping the table the load replaces.
+    other: number; // Reporting progress, dropping the table the load replaces, and the rest of the source's work.
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -152,11 +152,19 @@ export async function loadDataViewRecords(
     };
     const loadStartedAt = performance.now();
     let loadTiming: LoadTiming | undefined;
-    let loadProblems: Pick<DataViewLoadTiming, 'issueCount' | 'issues' | 'replacementCharacterCount'> = { issueCount: undefined, issues: [], replacementCharacterCount: undefined };
+    let loadProblems: Pick<DataViewLoadTiming, 'invalidFieldLengthCount' | 'issueCount' | 'issues' | 'replacementCharacterCount'> = {
+        invalidFieldLengthCount: undefined,
+        issueCount: undefined,
+        issues: [],
+        replacementCharacterCount: undefined
+    };
     let loadedRecordCount = 0;
+    let workerStartDuration = 0;
     runningLoadCount.value++;
     try {
+        const workerStartedAt = performance.now();
         const { processRequest } = await establishEngineWorker();
+        workerStartDuration = performance.now() - workerStartedAt;
         const loadResult = (await processRequest('loadObjectRecords', findStoreConnectionLocalisedConfig(storeConnectorId), options, (callbackData) => {
             if (callbackData.typeId !== 'progress') return;
             const { byteCount, recordCount, totalRecordCount } = callbackData.properties;
@@ -170,7 +178,12 @@ export async function loadDataViewRecords(
             loadedColumnsVersions.value = { ...loadedColumnsVersions.value, [loadKey]: columnsVersion };
             loadInvalidValueCounts.value = { ...loadInvalidValueCounts.value, [loadKey]: loadResult.invalidValueCounts };
             loadTiming = loadResult.timing;
-            loadProblems = { issueCount: loadResult.issueCount, issues: loadResult.issues, replacementCharacterCount: loadResult.replacementCharacterCount };
+            loadProblems = {
+                invalidFieldLengthCount: loadResult.invalidFieldLengthCount,
+                issueCount: loadResult.issueCount,
+                issues: loadResult.issues,
+                replacementCharacterCount: loadResult.replacementCharacterCount
+            };
             loadedRecordCount = loadResult.recordCount;
         }
         return loadResult;
@@ -178,7 +191,14 @@ export async function loadDataViewRecords(
         runningLoadCount.value--; // The table is recorded by now, so Save and Discard can go ahead.
         await dropUnwantedTables(storeConnectorId); // The earlier table after a success, or the new one after a failure.
         if (loadTiming != null) {
-            const timing: DataViewLoadTiming = { ...loadTiming, ...loadProblems, totalDuration: performance.now() - loadStartedAt, recordCount: loadedRecordCount, loadedAt: Date.now() };
+            const timing: DataViewLoadTiming = {
+                ...loadTiming,
+                ...loadProblems,
+                totalDuration: performance.now() - loadStartedAt,
+                workerStartDuration,
+                recordCount: loadedRecordCount,
+                loadedAt: Date.now()
+            };
             loadTimings.value = { ...loadTimings.value, [loadKey]: timing };
         }
     }
@@ -271,18 +291,29 @@ export function findDataViewLoadTiming(dataViewConfig: Pick<DataViewConfig, 'id'
     return loadTimings.value[constructDataViewLoadKey(dataViewConfig, isDraft)];
 }
 
-// Each part is measured, except starting and other, which are what is left of reading and of the total.
+// Each part is measured, except other, which is what is left of the total.
 export function constructLoadTimingParts(loadTiming: DataViewLoadTiming): LoadTimingParts {
-    const { conversionDuration, parseDuration, retrieveDuration, sourceWaitDuration, storeDuration, totalDuration } = loadTiming;
+    const {
+        connectorStartDuration,
+        conversionDuration,
+        parseDuration,
+        retrieveDuration,
+        sourceStartDuration = 0,
+        sourceWaitDuration,
+        storeDuration,
+        totalDuration,
+        workerStartDuration
+    } = loadTiming;
+    const starting = workerStartDuration + connectorStartDuration + sourceStartDuration;
     return {
         total: totalDuration,
         reading: retrieveDuration,
+        starting,
         waiting: sourceWaitDuration,
-        starting: parseDuration == null ? undefined : Math.max(0, retrieveDuration - (sourceWaitDuration ?? 0) - parseDuration),
         parsing: parseDuration,
         converting: conversionDuration,
         storing: storeDuration,
-        other: Math.max(0, totalDuration - retrieveDuration - conversionDuration - storeDuration)
+        other: Math.max(0, totalDuration - starting - (sourceWaitDuration ?? 0) - (parseDuration ?? 0) - conversionDuration - storeDuration)
     };
 }
 
@@ -359,7 +390,9 @@ export function listDataViewStoreConfigs(): DataViewStoreConfig[] {
     return STORE_SELECT_IDS.map((storeId): DataViewStoreConfig | undefined => {
         if (storeId === PGLITE_STORE_CONFIG.id) return PGLITE_STORE_CONFIG;
         const connectionConfig = findConnectionLocalisedConfig(storeId);
-        return connectionConfig == null ? undefined : { icon: connectionConfig.icon, iconDark: connectionConfig.iconDark, id: connectionConfig.id, isPlanned: false, label: connectionConfig.label };
+        return connectionConfig == null
+            ? undefined
+            : { icon: connectionConfig.icon, iconDark: connectionConfig.iconDark, id: connectionConfig.id, isPlanned: false, label: connectionConfig.label };
     }).filter((storeConfig) => storeConfig != null);
 }
 

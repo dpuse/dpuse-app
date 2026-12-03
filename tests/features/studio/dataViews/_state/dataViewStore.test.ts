@@ -346,17 +346,27 @@ describe('dataViewStore', () => {
 
     it('keeps the timing of a data view’s last load, but not of one whose columns had moved', async () => {
         const timedDataView = { ...DATA_VIEW, id: 'dataView30' };
-        const timing = { conversionDuration: 2, duration: 10, parseDuration: 3, retrieveDuration: 5, sourceWaitDuration: 1, storeDuration: 3 };
+        const timing = {
+            connectorStartDuration: 1,
+            conversionDuration: 2,
+            duration: 10,
+            parseDuration: 3,
+            retrieveDuration: 5,
+            sourceStartDuration: 1,
+            sourceWaitDuration: 1,
+            storeDuration: 3
+        };
         processRequest.mockResolvedValueOnce({ columnsHaveChanged: true, invalidValueCounts: [], recordCount: 0 });
 
         await loadDataViewRecords(timedDataView, true, vi.fn());
         expect(findDataViewLoadTiming(timedDataView, true)).toBeUndefined();
 
-        processRequest.mockResolvedValueOnce({ columnsHaveChanged: false, invalidValueCounts: [0], recordCount: 9, timing });
+        processRequest.mockResolvedValueOnce({ columnsHaveChanged: false, invalidFieldLengthCount: 2, invalidValueCounts: [0], recordCount: 9, timing });
         await loadDataViewRecords(timedDataView, true, vi.fn());
         const keptTiming = findDataViewLoadTiming(timedDataView, true);
-        expect(keptTiming).toMatchObject(timing);
+        expect(keptTiming).toMatchObject({ ...timing, invalidFieldLengthCount: 2 });
         expect(keptTiming?.totalDuration).toBeGreaterThanOrEqual(0); // The whole load as the user waits for it, measured here.
+        expect(keptTiming?.workerStartDuration).toBeGreaterThanOrEqual(0); // Starting the engine's worker, measured here too.
         expect(keptTiming?.recordCount).toBe(9);
         expect(keptTiming?.loadedAt).toBeGreaterThan(0);
         expect(findDataViewLoadTiming(timedDataView, false)).toBeUndefined(); // The saved data view has no load of its own.
@@ -366,10 +376,12 @@ describe('dataViewStore', () => {
         expect(findDataViewLoadTiming(timedDataView, true)).toBeUndefined();
     });
 
-    it('splits a load’s time into parts that add up to its total, and reading into waiting, starting and parsing', () => {
+    it('splits a load’s time into parts that add up to its total, starting with the engine, its connectors and the source getting ready', () => {
         const timing = {
+            connectorStartDuration: 100,
             conversionDuration: 2000,
             duration: 11_500,
+            invalidFieldLengthCount: 0,
             issueCount: 0,
             issues: [],
             loadedAt: 0,
@@ -377,16 +389,24 @@ describe('dataViewStore', () => {
             recordCount: 0,
             replacementCharacterCount: 0,
             retrieveDuration: 4000,
+            sourceStartDuration: 200,
             sourceWaitDuration: 1000,
             storeDuration: 6000,
-            totalDuration: 13_000
+            totalDuration: 13_000,
+            workerStartDuration: 200
         };
 
         const parts = constructLoadTimingParts(timing);
 
         expect(parts).toEqual({ converting: 2000, other: 1000, parsing: 2500, reading: 4000, starting: 500, storing: 6000, total: 13_000, waiting: 1000 });
-        expect(parts.reading + parts.converting + parts.storing + parts.other).toBe(parts.total);
-        expect(constructLoadTimingParts({ ...timing, parseDuration: undefined, sourceWaitDuration: undefined })).toMatchObject({ parsing: undefined, starting: undefined, waiting: undefined });
+        expect(parts.starting + (parts.waiting ?? 0) + (parts.parsing ?? 0) + parts.converting + parts.storing + parts.other).toBe(parts.total);
+        // A database has no parser, waits for no bytes and does not time getting ready, so only the engine's start is starting.
+        expect(constructLoadTimingParts({ ...timing, parseDuration: undefined, sourceStartDuration: undefined, sourceWaitDuration: undefined })).toMatchObject({
+            other: 4700,
+            parsing: undefined,
+            starting: 300,
+            waiting: undefined
+        });
     });
 
     it('keeps each load’s counts of values that did not fit, moves them with the draft on Save, and forgets them on Discard', async () => {

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.348",
+  "version": "1.0.349",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -20,8 +20,8 @@
       }
     },
     "@cloudflare/vite-plugin": {
-      "version": "1.71.0",
-      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-1.71.0.tgz",
+      "version": "1.72.0",
+      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-1.72.0.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/unenv-preset": {
@@ -33,14 +33,14 @@
               "version": "2.0.0-rc.24"
             },
             "workerd": {
-              "version": "1.20261123.1",
-              "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261123.1.tgz",
+              "version": "1.20261129.1",
+              "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261129.1.tgz",
               "overridden": false,
               "dependencies": {
                 "@cloudflare/workerd-darwin-64": {},
                 "@cloudflare/workerd-darwin-arm64": {
-                  "version": "1.20261123.1",
-                  "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261123.1.tgz",
+                  "version": "1.20261129.1",
+                  "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261129.1.tgz",
                   "overridden": false
                 },
                 "@cloudflare/workerd-linux-64": {},
@@ -51,8 +51,8 @@
           }
         },
         "miniflare": {
-          "version": "5.20261123.1-beta",
-          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261123.1-beta.tgz",
+          "version": "5.20261129.0-beta",
+          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261129.0-beta.tgz",
           "overridden": false,
           "dependencies": {
             "@cspotcode/source-map-support": {
@@ -68,7 +68,7 @@
               "overridden": false
             },
             "workerd": {
-              "version": "1.20261123.1"
+              "version": "1.20261129.1"
             },
             "ws": {
               "version": "8.21.0",
@@ -161,8 +161,8 @@
           "version": "8.4.1"
         },
         "wrangler": {
-          "version": "4.168.0",
-          "resolved": "https://registry.npmjs.org/wrangler/-/wrangler-4.168.0.tgz",
+          "version": "4.170.0",
+          "resolved": "https://registry.npmjs.org/wrangler/-/wrangler-4.170.0.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/kv-asset-handler": {
@@ -172,11 +172,11 @@
               "version": "2.16.2"
             },
             "@cloudflare/workers-types": {
-              "version": "5.20261201.1"
+              "version": "5.20261202.1"
             },
             "@cloudflare/workers-utils": {
-              "version": "0.57.0",
-              "resolved": "https://registry.npmjs.org/@cloudflare/workers-utils/-/workers-utils-0.57.0.tgz",
+              "version": "0.60.0",
+              "resolved": "https://registry.npmjs.org/@cloudflare/workers-utils/-/workers-utils-0.60.0.tgz",
               "overridden": false,
               "dependencies": {
                 "@cspotcode/source-map-support": {
@@ -215,7 +215,7 @@
               "version": "2.3.3"
             },
             "miniflare": {
-              "version": "5.20261123.1-beta"
+              "version": "5.20261129.0-beta"
             },
             "path-to-regexp": {
               "version": "6.3.0"
@@ -229,7 +229,7 @@
               "version": "2.0.0-rc.24"
             },
             "workerd": {
-              "version": "1.20261123.1"
+              "version": "1.20261129.1"
             }
           }
         },
@@ -245,8 +245,8 @@
       }
     },
     "@cloudflare/workers-types": {
-      "version": "5.20261201.1",
-      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261201.1.tgz",
+      "version": "5.20261202.1",
+      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261202.1.tgz",
       "overridden": false
     },
     "@dpuse/dpuse-development": {
@@ -370,7 +370,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.264"
+          "version": "1.0.266"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -446,8 +446,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.264",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.264.tgz",
+      "version": "1.0.266",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.266.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -533,7 +533,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.264"
+          "version": "1.0.266"
         },
         "@tanstack/charts": {
           "version": "1.5.0",
@@ -4973,7 +4973,7 @@
         "@automerge/automerge-repo": {},
         "@capacitor-community/sqlite": {},
         "@cloudflare/workers-types": {
-          "version": "5.20261201.1"
+          "version": "5.20261202.1"
         },
         "@electric-sql/pglite": {},
         "@libsql/client": {},
@@ -5002,7 +5002,15 @@
         "valibot": {
           "version": "1.5.0"
         },
-        "ws": {},
+        "ws": {
+          "version": "8.23.1",
+          "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+          "overridden": false,
+          "dependencies": {
+            "bufferutil": {},
+            "utf-8-validate": {}
+          }
+        },
         "yjs": {},
         "zod": {}
       }
@@ -5866,8 +5874,8 @@
       "overridden": false
     },
     "wrangler": {
-      "version": "4.170.0",
-      "resolved": "https://registry.npmjs.org/wrangler/-/wrangler-4.170.0.tgz",
+      "version": "4.171.0",
+      "resolved": "https://registry.npmjs.org/wrangler/-/wrangler-4.171.0.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/kv-asset-handler": {
@@ -5879,11 +5887,11 @@
           "version": "2.16.2"
         },
         "@cloudflare/workers-types": {
-          "version": "5.20261201.1"
+          "version": "5.20261202.1"
         },
         "@cloudflare/workers-utils": {
-          "version": "0.60.0",
-          "resolved": "https://registry.npmjs.org/@cloudflare/workers-utils/-/workers-utils-0.60.0.tgz",
+          "version": "0.61.0",
+          "resolved": "https://registry.npmjs.org/@cloudflare/workers-utils/-/workers-utils-0.61.0.tgz",
           "overridden": false,
           "dependencies": {
             "@cspotcode/source-map-support": {
@@ -6216,8 +6224,8 @@
           "version": "2.3.3"
         },
         "miniflare": {
-          "version": "5.20261129.0-beta",
-          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261129.0-beta.tgz",
+          "version": "5.20261201.0-beta",
+          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261201.0-beta.tgz",
           "overridden": false,
           "dependencies": {
             "@cspotcode/source-map-support": {
@@ -6231,16 +6239,10 @@
               "version": "7.30.2"
             },
             "workerd": {
-              "version": "1.20261129.1"
+              "version": "1.20261201.1"
             },
             "ws": {
-              "version": "8.21.0",
-              "resolved": "https://registry.npmjs.org/ws/-/ws-8.21.0.tgz",
-              "overridden": false,
-              "dependencies": {
-                "bufferutil": {},
-                "utf-8-validate": {}
-              }
+              "version": "8.23.1"
             },
             "youch": {
               "version": "4.1.0-beta.10"
@@ -6261,14 +6263,14 @@
           "version": "2.0.0-rc.24"
         },
         "workerd": {
-          "version": "1.20261129.1",
-          "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261129.1.tgz",
+          "version": "1.20261201.1",
+          "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261201.1.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/workerd-darwin-64": {},
             "@cloudflare/workerd-darwin-arm64": {
-              "version": "1.20261129.1",
-              "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261129.1.tgz",
+              "version": "1.20261201.1",
+              "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261201.1.tgz",
               "overridden": false
             },
             "@cloudflare/workerd-linux-64": {},

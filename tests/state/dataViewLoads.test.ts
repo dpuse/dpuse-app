@@ -19,7 +19,24 @@ import {
 const SQLITE_KEY = constructLoadKey('sqlite', 'dataView1', false);
 const SQLITE_DRAFT_KEY = constructLoadKey('sqlite', 'dataView1', true);
 const DUCKDB_KEY = constructLoadKey('duckdb', 'dataView2', false);
-const LOAD_TIMING = { conversionDuration: 2, duration: 10, issueCount: 0, issues: [], loadedAt: 1, parseDuration: 3, recordCount: 9, replacementCharacterCount: 0, retrieveDuration: 5, sourceWaitDuration: 1, storeDuration: 3, totalDuration: 12 };
+const LOAD_TIMING = {
+    connectorStartDuration: 1,
+    conversionDuration: 2,
+    duration: 10,
+    invalidFieldLengthCount: 0,
+    issueCount: 0,
+    issues: [],
+    loadedAt: 1,
+    parseDuration: 3,
+    recordCount: 9,
+    replacementCharacterCount: 0,
+    retrieveDuration: 5,
+    sourceStartDuration: 1,
+    sourceWaitDuration: 1,
+    storeDuration: 3,
+    totalDuration: 12,
+    workerStartDuration: 0
+};
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

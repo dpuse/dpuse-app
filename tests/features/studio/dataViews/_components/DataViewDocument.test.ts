@@ -20,18 +20,24 @@ import { COMPLETE_AMOUNT_COLOR_CLASS, PART_AMOUNT_COLOR_CLASS } from '@/features
 // The document links its heading to the data view's steps, which keep the page's query.
 vi.mock('vue-router', () => ({ useRoute: (): object => ({ params: {}, query: { studio: '1' } }) }));
 
-// Only the data view 'loaded' has a load, so a test chooses whether the Load section has anything to show.
+// Only the data views 'loaded' and 'loadedFromDatabase' have a load, so a test chooses whether the Load section has
+// anything to show. A database's records are not parsed, so its load counts no uneven records.
 vi.mock('@/features/studio/dataViews/_state/dataViewStore', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    findDataViewLoadTiming: ({ id }: { id: string }): DataViewLoadTiming | undefined => (id === 'loaded' ? LOAD_TIMING : undefined),
+    findDataViewLoadTiming: ({ id }: { id: string }): DataViewLoadTiming | undefined => {
+        if (id === 'loaded') return LOAD_TIMING;
+        return id === 'loadedFromDatabase' ? { ...LOAD_TIMING, invalidFieldLengthCount: undefined } : undefined;
+    },
     resolveDataViewStore: (): Pick<DataViewStoreConfig, 'icon' | 'iconDark' | 'label'> => ({ icon: null, iconDark: null, label: 'SQLite' })
 }));
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const LOAD_TIMING: DataViewLoadTiming = {
+    connectorStartDuration: 50,
     conversionDuration: 100,
     duration: 1900,
+    invalidFieldLengthCount: 4,
     issueCount: 2,
     issues: [],
     loadedAt: Date.UTC(2026, 10, 28, 12, 0),
@@ -39,9 +45,11 @@ const LOAD_TIMING: DataViewLoadTiming = {
     recordCount: 20,
     replacementCharacterCount: 5,
     retrieveDuration: 1000,
+    sourceStartDuration: 100,
     sourceWaitDuration: 200,
     storeDuration: 500,
-    totalDuration: 2000
+    totalDuration: 2000,
+    workerStartDuration: 50
 };
 
 // Stands in for the column table, which has its own tests, so a test can read how many rows it was asked for.
@@ -151,14 +159,21 @@ describe('DataViewDocument', () => {
         expect(details).toEqual(expect.arrayContaining([['Unreadable characters', 'Not applicable'], ['Issues', 'Not applicable']]));
     });
 
-    it('reports what a load found wrong as errors: its unreadable characters and the records it could not read', () => {
+    it('reports what a load found wrong: its uneven records, its unreadable characters and, as errors, the records it could not read', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
 
-        expect(readDetails(wrapper, 'Load').slice(0, 3)).toEqual([
+        expect(readDetails(wrapper, 'Load').slice(0, 4)).toEqual([
             ['Records', '20'],
+            ['Uneven records', '4'],
             ['Unreadable characters', '5'],
             ['Errors', '2 errors']
         ]);
+    });
+
+    it('says uneven records do not apply to a load from a source that does not parse, such as a database', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loadedFromDatabase', isLoaded: true } });
+
+        expect(readDetails(wrapper, 'Load')).toContainEqual(['Uneven records', 'Not applicable']);
     });
 
     it('lists every encoding detected under the encoding used, with how sure detection was, and nothing when none were detected', () => {
@@ -335,7 +350,7 @@ describe('DataViewDocument', () => {
     it('lists the parts of a load’s time in a legend under its duration, not as rows of their own', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
 
-        expect(readDurationLegend(wrapper, 'Load').map(([label]) => label)).toEqual(['Waiting for data', 'Parsing', 'Converting values', 'Storing', 'Other']);
+        expect(readDurationLegend(wrapper, 'Load').map(([label]) => label)).toEqual(['Starting', 'Waiting for data', 'Parsing', 'Converting values', 'Storing', 'Other']);
         expect(readDetails(wrapper, 'Load').map(([label]) => label)).not.toContain('Parsing');
     });
 
@@ -345,7 +360,7 @@ describe('DataViewDocument', () => {
         const indentedLabels = [...(part?.querySelectorAll('dt.pl-4') ?? [])].map((term) => term.textContent.trim());
 
         expect(indentedLabels).toEqual(['Header lines', 'Empty lines', 'Comment lines', 'Record lines']);
-        expect(readDurationLegend(wrapper, 'Audit').map(([label]) => label)).toEqual(['Waiting for data', 'Parsing', 'Auditing values', 'Other']);
+        expect(readDurationLegend(wrapper, 'Audit').map(([label]) => label)).toEqual(['Starting', 'Waiting for data', 'Parsing', 'Auditing values', 'Other']);
     });
 
     it('draws a bar of a duration’s parts under it, each part in the colour of its dot in the legend', () => {
@@ -359,7 +374,7 @@ describe('DataViewDocument', () => {
             mark.className.split(' ').find((name) => name.startsWith('bg-'))
         );
 
-        expect(barColours).toEqual(['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4', 'bg-subtle']);
+        expect(barColours).toEqual(['bg-series-6', 'bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4', 'bg-subtle']);
         expect(markColours).toEqual(barColours);
     });
 
@@ -373,9 +388,7 @@ describe('DataViewDocument', () => {
         const wholeAudit = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
         const partAudit = mountDocument({ properties: { contentAuditConfig: { ...buildContentAuditConfig(), byteCount: 239, isComplete: false } } });
 
-        expect(findAuditDetailBarSegments(wholeAudit, 'Size audited')).toEqual([
-            { colour: COMPLETE_AMOUNT_COLOR_CLASS, share: '956' }
-        ]);
+        expect(findAuditDetailBarSegments(wholeAudit, 'Size audited')).toEqual([{ colour: COMPLETE_AMOUNT_COLOR_CLASS, share: '956' }]);
         expect(findAuditDetailBarSegments(partAudit, 'Size audited')).toEqual([
             { colour: PART_AMOUNT_COLOR_CLASS, share: '239' },
             { colour: 'bg-separator/50', share: '717' }
