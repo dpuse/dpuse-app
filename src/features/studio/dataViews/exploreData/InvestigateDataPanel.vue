@@ -874,13 +874,12 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                         {{ t(TEXT, loadErrorCount === 1 ? 'loadError.one.text' : 'loadError.other.text', { count: new Intl.NumberFormat(localeId).format(loadErrorCount) }) }}
                     </li>
                     <li v-for="item in loadErrorItems" :key="item.key" class="pl-4">
-                        <span v-if="item.lineText" class="mr-2 text-muted">{{ item.lineText }}</span><span v-if="item.recordText" class="mr-2 text-muted">{{
-                            item.recordText
-                        }}</span
+                        <span v-if="item.lineText" class="mr-2 text-muted">{{ item.lineText }}</span
                         ><span v-if="item.fieldText" class="mr-2 text-muted">{{ item.fieldText }}</span
-                        >{{ item.text }}
+                        ><span :class="{ 'font-mono': item.textIsParserMessage }">{{ item.text }}</span>
+                        <span v-if="item.valueLabel" class="ml-1 text-muted">{{ item.valueLabel }}</span>
                         <span v-if="item.valueName" class="ml-1 italic">{{ item.valueName }}</span>
-                        <code v-else-if="item.value != null" class="ml-1 rounded-sm bg-surface-muted px-1 font-mono text-xs whitespace-pre-wrap">{{ item.value }}</code>
+                        <code v-else-if="item.value != null" class="ml-1 font-mono whitespace-pre-wrap">{{ item.value }}</code>
                     </li>
                     <li v-if="unlistedLoadErrorCount > 0" class="pl-4 text-muted">
                         {{

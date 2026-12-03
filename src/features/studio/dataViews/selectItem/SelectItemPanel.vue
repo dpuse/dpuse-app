@@ -533,7 +533,7 @@ const sampleHasErrorIssue = computed(() => sampleIssues.value.some((issue) => is
 // An audit keeps only its first issues, so the list says how many more it counted.
 const unlistedIssueCount = computed(() => Math.max(0, (activeContentAuditConfig.value?.issueCount ?? 0) - (activeContentAuditConfig.value?.issues.length ?? 0)));
 // The lines of the item the text tab holds. An issue past them, from an audit that read further, cannot be shown there.
-const previewTextLineCount = computed(() => (activeItemReading.value?.text?.split('\n').length ?? 0));
+const previewTextLineCount = computed(() => activeItemReading.value?.text?.split('\n').length ?? 0);
 // Each issue says all it can about where it is and what it is. Only a line the text tab holds links to it.
 const sampleIssueItems = computed(() =>
     sampleIssues.value.map((issue, index) => {
@@ -545,9 +545,18 @@ const sampleIssueItems = computed(() =>
             isLineShown: issue.lineNumber != null && issue.lineNumber <= previewTextLineCount.value,
             key: `${String(index)}-${issue.id}`,
             lineNumber: issue.lineNumber,
-            text: appTextKey ? t(TEXT, appTextKey) : issueLabels.text
+            severityId: issue.severityId,
+            text: appTextKey ? t(TEXT, appTextKey) : issueLabels.text,
+            textIsParserMessage: appTextKey == null && issueLabels.textIsParserMessage
         };
     })
+);
+// A parser's warning on a line is a record it could not read and left out, so the table does not hold it. On the table
+// tab those warnings are one line that opens the text, where each is listed beside its highlighted line.
+const skippedRecordIssueItems = computed(() => sampleIssueItems.value.filter((issueItem) => issueItem.severityId === 'warning' && issueItem.lineNumber != null));
+const skippedRecordsAreSummarised = computed(() => currentPreviewTabId.value === 'table' && skippedRecordIssueItems.value.length > 0);
+const listedIssueItems = computed(() =>
+    skippedRecordsAreSummarised.value ? sampleIssueItems.value.filter((issueItem) => !skippedRecordIssueItems.value.includes(issueItem)) : sampleIssueItems.value
 );
 const sampleIssueBandClass = computed(() => {
     const severityId = SAMPLE_ISSUE_SEVERITY_IDS.find((id) => sampleIssues.value.some((issue) => issue.severityId === id));
@@ -1356,6 +1365,13 @@ async function handleShowIssueLine(lineNumber: number): Promise<void> {
     textViewerComponent.value?.scrollToLine(lineNumber);
 }
 
+// Opens the text at the first skipped record it holds. One found by an audit past the text opens it at the top.
+async function handleShowSkippedRecords(): Promise<void> {
+    const lineNumber = skippedRecordIssueItems.value.find((issueItem) => issueItem.isLineShown)?.lineNumber;
+    if (lineNumber == null) currentPreviewTabId.value = 'text';
+    else await handleShowIssueLine(lineNumber);
+}
+
 function constructValueState(columnId: string, rowIndex: number): PreviewValueStateId | undefined {
     return previewValueStates.value[rowIndex]?.[Number(columnId)];
 }
@@ -1798,7 +1814,6 @@ function addColumnTypesResetIssue(itemReading: ItemReading): ItemReading {
         id: COLUMN_TYPES_RESET_ISSUE_ID,
         lineNumber: undefined,
         message: 'The column types were reset by the new reading.',
-        recordNumber: undefined,
         severityId: 'info',
         value: undefined
     };
@@ -1812,7 +1827,6 @@ function addColumnsChangedIssue(itemReading: ItemReading): ItemReading {
         id: COLUMNS_CHANGED_ISSUE_ID,
         lineNumber: undefined,
         message: 'The columns of this item have changed, so the column types were reset.',
-        recordNumber: undefined,
         severityId: 'warning',
         value: undefined
     };
@@ -2315,8 +2329,6 @@ function establishFirstPreviewTabId(itemReading: ItemReading): PreviewTabId {
     return itemIsFile.value ? 'text' : 'details';
 }
 
-
-
 function formatCount(count: number): string {
     return formatNumberAsDecimalNumber(count, 0, 0, localeId.value);
 }
@@ -2361,7 +2373,6 @@ function constructShortStatusText(recordCount: number, percentageText: string | 
 function constructChildCountText(childCount: number): string {
     return t(TEXT, childCount === 1 ? 'folder.childCount.one.text' : 'folder.childCount.other.text', { count: formatCount(childCount) });
 }
-
 
 // Navigate to a folder. Setting currentFolderPath is all that's needed: connectionNodeConfigsDataSource picks it
 // up reactively, producing a new DataSource object that useDataWindow detects and fetches fresh blocks for.
@@ -2859,7 +2870,29 @@ const infoString = ref('');
                 role="status"
             >
                 <ul :aria-label="t(TEXT, 'issues.aria')" class="flex flex-col gap-y-1">
-                    <li v-for="issueItem in sampleIssueItems" :key="issueItem.key" class="flex items-start gap-x-2">
+                    <li v-if="skippedRecordsAreSummarised" class="flex items-start gap-x-2">
+                        <component
+                            :is="SAMPLE_ISSUE_SEVERITIES.warning.icon"
+                            aria-hidden="true"
+                            class="mt-0.5 size-4 flex-none"
+                            :class="SAMPLE_ISSUE_SEVERITIES.warning.colorClass"
+                            :stroke-width="1.75"
+                        />
+                        <!-- The dot takes even margins, because Vue drops the whitespace between tags on separate lines. -->
+                        <span class="min-w-0 wrap-break-word"
+                            >{{
+                                t(TEXT, skippedRecordIssueItems.length === 1 ? 'skippedRecordIssues.one.text' : 'skippedRecordIssues.other.text', {
+                                    count: formatCount(skippedRecordIssueItems.length)
+                                })
+                            }}<template v-if="itemIsFile"
+                                ><span aria-hidden="true" class="mx-2 text-muted">·</span
+                                ><ActionWrapper class="text-accent hover:underline" @click="handleShowSkippedRecords">{{
+                                    t(TEXT, 'skippedRecordIssues.show.label')
+                                }}</ActionWrapper></template
+                            ></span
+                        >
+                    </li>
+                    <li v-for="issueItem in listedIssueItems" :key="issueItem.key" class="flex items-start gap-x-2">
                         <component :is="issueItem.icon" aria-hidden="true" class="mt-0.5 size-4 flex-none" :class="issueItem.colorClass" :stroke-width="1.75" />
                         <!-- Where it is, then what it is, then the value at fault. The lines link to the text, except in markdown,
                              which shows rendered rather than as lines, and for a line past the text the tab holds. -->
@@ -2869,11 +2902,11 @@ const infoString = ref('');
                                 class="mr-2 text-accent hover:underline"
                                 @click="handleShowIssueLine(issueItem.lineNumber)"
                                 >{{ issueItem.lineText }}</ActionWrapper><span v-else-if="issueItem.lineText" class="mr-2 text-muted">{{ issueItem.lineText }}</span
-                            ><span v-if="issueItem.recordText" class="mr-2 text-muted">{{ issueItem.recordText }}</span
                             ><span v-if="issueItem.fieldText" class="mr-2 text-muted">{{ issueItem.fieldText }}</span
-                            >{{ issueItem.text }}
+                            ><span :class="{ 'font-mono': issueItem.textIsParserMessage }">{{ issueItem.text }}</span>
+                            <span v-if="issueItem.valueLabel" class="ml-1 text-muted">{{ issueItem.valueLabel }}</span>
                             <span v-if="issueItem.valueName" class="ml-1 italic">{{ issueItem.valueName }}</span>
-                            <code v-else-if="issueItem.value != null" class="ml-1 rounded-sm bg-surface px-1 font-mono text-xs whitespace-pre-wrap">{{ issueItem.value }}</code>
+                            <code v-else-if="issueItem.value != null" class="ml-1 font-mono whitespace-pre-wrap">{{ issueItem.value }}</code>
                         </span>
                     </li>
                     <li v-if="unlistedIssueCount > 0" class="text-muted">

@@ -113,6 +113,9 @@
         "readSetting.declared.text": { "en": "Set by the source, such as a resource file beside it", "es": "Definido por el origen, como un archivo de recurso junto a él" },
         "record.one.text": { "en": "{count} record", "es": "{count} registro" },
         "record.other.text": { "en": "{count} records", "es": "{count} registros" },
+        "skippedRecordIssues.one.text": { "en": "Record(s) ignored: {count} issue found", "es": "Registro(s) omitido(s): se encontró {count} problema" },
+        "skippedRecordIssues.other.text": { "en": "Record(s) ignored: {count} issues found", "es": "Registro(s) omitido(s): se encontraron {count} problemas" },
+        "skippedRecordIssues.show.label": { "en": "Show in text view", "es": "Ver en la vista de texto" },
         "store.heldElsewhere.text": {
             "en": "This database is open in another tab or window. Use it here to close it there.",
             "es": "Esta base de datos está abierta en otra pestaña o ventana. Úsala aquí para cerrarla allí."

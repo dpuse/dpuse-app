@@ -492,7 +492,7 @@ describe('InvestigateDataPanel', () => {
 
     it('reports the records a load could not read as errors, with where each is and what is wrong, and counts the rest', async () => {
         dataView.config = AUDITED_DATA_VIEW;
-        const issue = { endLineNumber: undefined, fieldNumber: 2, id: 'INVALID_OPENING_QUOTE', lineNumber: 250_113, message: 'm', recordNumber: 250_112, severityId: 'warning', value: '5' };
+        const issue = { endLineNumber: undefined, fieldNumber: 2, id: 'INVALID_OPENING_QUOTE', lineNumber: 250_113, message: 'm', severityId: 'warning', value: '5' };
         vi.mocked(findDataViewLoadTiming).mockReturnValue({ ...LOAD_TIMING, issueCount: 12, issues: [issue] as never, replacementCharacterCount: 37 });
         const wrapper = mountPanel();
         await settle();
@@ -500,6 +500,7 @@ describe('InvestigateDataPanel', () => {
         const errorText = wrapper.find('[role="status"]').text();
         expect(errorText).toContain(t(TEXT, 'loadError.other.text', { count: '12' }));
         expect(errorText).toContain('Line 250,113');
+        expect(errorText).not.toContain('Record');
         expect(errorText).toContain('A quote opens in the middle of a value:');
         expect(errorText).toContain(t(TEXT, 'loadError.unlisted.other.text', { count: '11' }));
         expect(errorText).toContain(t(TEXT, 'unreadable.other.text', { count: '37' }));

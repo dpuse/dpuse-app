@@ -195,7 +195,6 @@ describe('StructureTree', () => {
             id: 'JSON_INVALID',
             lineNumber: 3,
             message: "Expected ','",
-            recordNumber: undefined,
             severityId: 'error',
             value: undefined
         };

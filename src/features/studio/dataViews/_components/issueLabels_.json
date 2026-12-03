@@ -12,7 +12,7 @@
         "issue.lineColumn.text": { "en": "Line {line}, column {column}", "es": "Línea {line}, columna {column}" },
         "issue.lines.text": { "en": "Lines {start}–{end}", "es": "Líneas {start}–{end}" },
         "issue.quoteNotClosed.text": { "en": "A quote opens here and is never closed.", "es": "Aquí se abren unas comillas que nunca se cierran." },
-        "issue.record.text": { "en": "Record {record}", "es": "Registro {record}" },
+        "issue.value.label": { "en": "Found:", "es": "Encontrado:" },
         "issue.value.space.text": { "en": "a space", "es": "un espacio" },
         "issue.value.tab.text": { "en": "a tab", "es": "una tabulación" },
         "issue.value.whitespace.text": { "en": "blank space", "es": "espacio en blanco" }

@@ -11,13 +11,14 @@ import { localeId, t } from '@/state/locale';
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Everything an issue can say, each part as its own phrase, so a language can order its words: where it is, by its
-// lines, its record and its value within the record, then what it is, then the value at fault.
+// lines and its value within the record, then what it is, then the value at fault.
 export interface IssueLabels {
     fieldText: string | undefined;
     lineText: string | undefined;
-    recordText: string | undefined;
     text: string;
+    textIsParserMessage: boolean; // Shown in the text tab's font, because its quoted characters are the item's own.
     value: string | undefined; // As it appears in the item.
+    valueLabel: string | undefined; // Says what the value is after a parser's message. The app's own wording leads into it.
     valueName: string | undefined; // In place of a value that cannot be seen, such as a space.
 }
 
@@ -36,10 +37,10 @@ const ISSUE_TEXT_KEYS: Partial<Record<string, keyof typeof TEXT>> = {
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A reading's issues, then the issues an audit found that the reading had not, so one found by both is listed once. An
-// audit reads the item as its preview did, so the same problem has the same code, line and record in both.
+// audit reads the item as its preview did, so the same problem has the same code, line and column in both.
 export function combineIssues(readingIssues: SampleIssue[], auditIssues: SampleIssue[]): SampleIssue[] {
     const isAlreadyListed = (issue: SampleIssue): boolean =>
-        readingIssues.some((readingIssue) => readingIssue.id === issue.id && readingIssue.lineNumber === issue.lineNumber && readingIssue.recordNumber === issue.recordNumber);
+        readingIssues.some((readingIssue) => readingIssue.id === issue.id && readingIssue.lineNumber === issue.lineNumber && readingIssue.columnNumber === issue.columnNumber);
     return [...readingIssues, ...auditIssues.filter((issue) => !isAlreadyListed(issue))];
 }
 
@@ -48,9 +49,10 @@ export function constructIssueLabels(issue: SampleIssue): IssueLabels {
     return {
         fieldText: issue.fieldNumber == null ? undefined : t(TEXT, 'issue.field.text', { field: formatCount(issue.fieldNumber) }),
         lineText: constructLineText(issue),
-        recordText: issue.recordNumber == null ? undefined : t(TEXT, 'issue.record.text', { record: formatCount(issue.recordNumber) }),
         text: textKey ? t(TEXT, textKey) : issue.message,
+        textIsParserMessage: textKey == null,
         value: issue.value,
+        valueLabel: textKey == null && issue.value != null ? t(TEXT, 'issue.value.label') : undefined,
         valueName: constructValueName(issue.value)
     };
 }
