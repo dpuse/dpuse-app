@@ -164,6 +164,7 @@ const LOAD_TIMING = {
     sourceStartDuration: 0,
     sourceWaitDuration: 0,
     storeDuration: 0,
+    tableDropDuration: 0,
     totalDuration: 0,
     workerStartDuration: 0
 }; // Its parts are given by 'constructLoadTimingParts'.

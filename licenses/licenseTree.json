@@ -1,5 +1,5 @@
 {
-  "version": "1.0.349",
+  "version": "1.0.350",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -370,7 +370,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.266"
+          "version": "1.0.268"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -446,8 +446,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.266",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.266.tgz",
+      "version": "1.0.268",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.268.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -533,7 +533,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.266"
+          "version": "1.0.268"
         },
         "@tanstack/charts": {
           "version": "1.5.0",

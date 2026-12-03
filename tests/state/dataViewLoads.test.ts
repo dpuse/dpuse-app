@@ -34,6 +34,7 @@ const LOAD_TIMING = {
     sourceStartDuration: 1,
     sourceWaitDuration: 1,
     storeDuration: 3,
+    tableDropDuration: 0,
     totalDuration: 12,
     workerStartDuration: 0
 };

@@ -367,6 +367,7 @@ describe('dataViewStore', () => {
         expect(keptTiming).toMatchObject({ ...timing, invalidFieldLengthCount: 2 });
         expect(keptTiming?.totalDuration).toBeGreaterThanOrEqual(0); // The whole load as the user waits for it, measured here.
         expect(keptTiming?.workerStartDuration).toBeGreaterThanOrEqual(0); // Starting the engine's worker, measured here too.
+        expect(keptTiming?.tableDropDuration).toBeGreaterThanOrEqual(0); // Dropping the replaced table, measured here too.
         expect(keptTiming?.recordCount).toBe(9);
         expect(keptTiming?.loadedAt).toBeGreaterThan(0);
         expect(findDataViewLoadTiming(timedDataView, false)).toBeUndefined(); // The saved data view has no load of its own.
@@ -392,17 +393,18 @@ describe('dataViewStore', () => {
             sourceStartDuration: 200,
             sourceWaitDuration: 1000,
             storeDuration: 6000,
+            tableDropDuration: 500,
             totalDuration: 13_000,
             workerStartDuration: 200
         };
 
         const parts = constructLoadTimingParts(timing);
 
-        expect(parts).toEqual({ converting: 2000, other: 1000, parsing: 2500, reading: 4000, starting: 500, storing: 6000, total: 13_000, waiting: 1000 });
+        expect(parts).toEqual({ converting: 2000, other: 500, parsing: 2500, reading: 4000, starting: 500, storing: 6500, total: 13_000, waiting: 1000 }); // Dropping the replaced table is storing.
         expect(parts.starting + (parts.waiting ?? 0) + (parts.parsing ?? 0) + parts.converting + parts.storing + parts.other).toBe(parts.total);
         // A database has no parser, waits for no bytes and does not time getting ready, so only the engine's start is starting.
         expect(constructLoadTimingParts({ ...timing, parseDuration: undefined, sourceStartDuration: undefined, sourceWaitDuration: undefined })).toMatchObject({
-            other: 4700,
+            other: 4200,
             parsing: undefined,
             starting: 300,
             waiting: undefined

@@ -48,6 +48,7 @@ const LOAD_TIMING: DataViewLoadTiming = {
     sourceStartDuration: 100,
     sourceWaitDuration: 200,
     storeDuration: 500,
+    tableDropDuration: 0,
     totalDuration: 2000,
     workerStartDuration: 50
 };

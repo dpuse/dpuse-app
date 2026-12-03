@@ -62,8 +62,8 @@ export interface LoadTimingParts {
     waiting: number | undefined; // Waiting for the item's bytes.
     parsing: number | undefined; // A source that holds typed values, such as a database, has no parser.
     converting: number;
-    storing: number;
-    other: number; // Reporting progress, dropping the table the load replaces, and the rest of the source's work.
+    storing: number; // The store writing the records, and dropping the table the load replaces.
+    other: number; // Reporting progress, messages to and from the engine's worker, and the rest of the source's work.
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -189,13 +189,16 @@ export async function loadDataViewRecords(
         return loadResult;
     } finally {
         runningLoadCount.value--; // The table is recorded by now, so Save and Discard can go ahead.
+        const tableDropStartedAt = performance.now();
         await dropUnwantedTables(storeConnectorId); // The earlier table after a success, or the new one after a failure.
+        const tableDropDuration = performance.now() - tableDropStartedAt;
         if (loadTiming != null) {
             const timing: DataViewLoadTiming = {
                 ...loadTiming,
                 ...loadProblems,
                 totalDuration: performance.now() - loadStartedAt,
                 workerStartDuration,
+                tableDropDuration,
                 recordCount: loadedRecordCount,
                 loadedAt: Date.now()
             };
@@ -301,10 +304,12 @@ export function constructLoadTimingParts(loadTiming: DataViewLoadTiming): LoadTi
         sourceStartDuration = 0,
         sourceWaitDuration,
         storeDuration,
+        tableDropDuration,
         totalDuration,
         workerStartDuration
     } = loadTiming;
     const starting = workerStartDuration + connectorStartDuration + sourceStartDuration;
+    const storing = storeDuration + tableDropDuration;
     return {
         total: totalDuration,
         reading: retrieveDuration,
@@ -312,8 +317,8 @@ export function constructLoadTimingParts(loadTiming: DataViewLoadTiming): LoadTi
         waiting: sourceWaitDuration,
         parsing: parseDuration,
         converting: conversionDuration,
-        storing: storeDuration,
-        other: Math.max(0, totalDuration - starting - (sourceWaitDuration ?? 0) - (parseDuration ?? 0) - conversionDuration - storeDuration)
+        storing,
+        other: Math.max(0, totalDuration - starting - (sourceWaitDuration ?? 0) - (parseDuration ?? 0) - conversionDuration - storing)
     };
 }
 

@@ -16,6 +16,7 @@ import type { LoadTiming, SampleIssue } from '@dpuse/dpuse-shared';
 export interface DataViewLoadTiming extends LoadTiming {
     totalDuration: number; // Also starting the engine and its connectors, and dropping the table the load replaces.
     workerStartDuration: number; // Starting the engine's worker, which only the first load or audit of a session waits for.
+    tableDropDuration: number; // Dropping the table the load replaces, which counts as storing.
     recordCount: number; // The records the load stored.
     loadedAt: number; // When the load finished, as a timestamp.
     invalidFieldLengthCount: number | undefined; // Records with a different number of values from the first record. Undefined when the source does not parse, such as a database.
