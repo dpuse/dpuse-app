@@ -1,5 +1,5 @@
 {
-  "version": "1.0.346",
+  "version": "1.0.348",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -20,8 +20,8 @@
       }
     },
     "@cloudflare/vite-plugin": {
-      "version": "1.70.2",
-      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-1.70.2.tgz",
+      "version": "1.71.0",
+      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-1.71.0.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/unenv-preset": {
@@ -370,7 +370,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.262"
+          "version": "1.0.264"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -446,8 +446,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.262",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.262.tgz",
+      "version": "1.0.264",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.264.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -533,7 +533,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.262"
+          "version": "1.0.264"
         },
         "@tanstack/charts": {
           "version": "1.5.0",
@@ -768,7 +768,7 @@
               "overridden": false
             },
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
@@ -2242,8 +2242,8 @@
               "overridden": false
             },
             "source-map-js": {
-              "version": "1.2.4",
-              "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.4.tgz",
+              "version": "1.3.0",
+              "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
               "overridden": false
             }
           }
@@ -2320,12 +2320,12 @@
       }
     },
     "@lucide/vue": {
-      "version": "1.86.0",
-      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.86.0.tgz",
+      "version": "1.87.0",
+      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.87.0.tgz",
       "overridden": false,
       "dependencies": {
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -2379,7 +2379,7 @@
               }
             },
             "source-map-js": {
-              "version": "1.2.4"
+              "version": "1.3.0"
             },
             "tailwindcss": {
               "version": "4.3.5"
@@ -2590,12 +2590,12 @@
           "dependencies": {
             "@vue/composition-api": {},
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -2618,22 +2618,22 @@
           }
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.13.57",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.13.57.tgz",
+      "version": "3.13.58",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.13.58.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.19.16",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.19.16.tgz",
+          "version": "3.19.17",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.19.17.tgz",
           "overridden": false
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -2912,7 +2912,7 @@
           "version": "8.4.1"
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -3012,7 +3012,7 @@
               }
             },
             "source-map-js": {
-              "version": "1.2.4"
+              "version": "1.3.0"
             }
           }
         },
@@ -3209,7 +3209,7 @@
               }
             },
             "prettier": {
-              "version": "3.10.1"
+              "version": "3.10.2"
             },
             "synckit": {
               "version": "0.12.3",
@@ -3232,7 +3232,7 @@
           "version": "10.16.0"
         },
         "prettier": {
-          "version": "3.10.1"
+          "version": "3.10.2"
         }
       }
     },
@@ -3400,20 +3400,20 @@
       "overridden": false,
       "dependencies": {
         "@vue/compiler-dom": {
-          "version": "3.5.46",
-          "resolved": "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.46.tgz",
+          "version": "3.5.47",
+          "resolved": "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.47.tgz",
           "overridden": false,
           "dependencies": {
             "@vue/compiler-core": {
-              "version": "3.5.46",
-              "resolved": "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.46.tgz",
+              "version": "3.5.47",
+              "resolved": "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.47.tgz",
               "overridden": false,
               "dependencies": {
                 "@babel/parser": {
                   "version": "7.29.13"
                 },
                 "@vue/shared": {
-                  "version": "3.5.46"
+                  "version": "3.5.47"
                 },
                 "entities": {
                   "version": "7.0.1",
@@ -3424,38 +3424,38 @@
                   "version": "2.0.2"
                 },
                 "source-map-js": {
-                  "version": "1.2.4"
+                  "version": "1.3.0"
                 }
               }
             },
             "@vue/shared": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
         "@vue/server-renderer": {
-          "version": "3.5.46",
-          "resolved": "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.46.tgz",
+          "version": "3.5.47",
+          "resolved": "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.47.tgz",
           "overridden": false,
           "dependencies": {
             "@vue/compiler-ssr": {
-              "version": "3.5.46",
-              "resolved": "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.46.tgz",
+              "version": "3.5.47",
+              "resolved": "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.47.tgz",
               "overridden": false,
               "dependencies": {
                 "@vue/compiler-dom": {
-                  "version": "3.5.46"
+                  "version": "3.5.47"
                 },
                 "@vue/shared": {
-                  "version": "3.5.46"
+                  "version": "3.5.47"
                 }
               }
             },
             "@vue/runtime-dom": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "@vue/shared": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
@@ -3555,7 +3555,7 @@
           "overridden": false
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -3568,7 +3568,7 @@
           "version": "6.0.3"
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -3593,12 +3593,12 @@
           "overridden": false,
           "dependencies": {
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -3847,7 +3847,7 @@
               "version": "1.1.1"
             },
             "source-map-js": {
-              "version": "1.2.4"
+              "version": "1.3.0"
             }
           }
         },
@@ -4778,13 +4778,13 @@
         "prettier-plugin-sort-imports": {},
         "prettier-plugin-svelte": {},
         "prettier": {
-          "version": "3.10.1"
+          "version": "3.10.2"
         }
       }
     },
     "prettier": {
-      "version": "3.10.1",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz",
+      "version": "3.10.2",
+      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.2.tgz",
       "overridden": false
     },
     "reka-ui": {
@@ -4823,7 +4823,7 @@
               "overridden": false
             },
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
@@ -4850,7 +4850,7 @@
           }
         },
         "@tanstack/vue-virtual": {
-          "version": "3.13.57"
+          "version": "3.13.58"
         },
         "@vueuse/core": {
           "version": "14.4.0",
@@ -4871,7 +4871,7 @@
               "version": "14.4.0"
             },
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
@@ -4881,7 +4881,7 @@
           "overridden": false,
           "dependencies": {
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
@@ -4906,7 +4906,7 @@
           "overridden": false
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -5327,7 +5327,7 @@
           "overridden": false,
           "dependencies": {
             "@vue/compiler-sfc": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "ast-kit": {
               "version": "2.2.0",
@@ -5359,29 +5359,29 @@
               "version": "0.3.2"
             },
             "vue": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             }
           }
         },
         "@vue/compiler-sfc": {
-          "version": "3.5.46",
-          "resolved": "https://registry.npmjs.org/@vue/compiler-sfc/-/compiler-sfc-3.5.46.tgz",
+          "version": "3.5.47",
+          "resolved": "https://registry.npmjs.org/@vue/compiler-sfc/-/compiler-sfc-3.5.47.tgz",
           "overridden": false,
           "dependencies": {
             "@babel/parser": {
               "version": "7.29.13"
             },
             "@vue/compiler-core": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "@vue/compiler-dom": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "@vue/compiler-ssr": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "@vue/shared": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "estree-walker": {
               "version": "2.0.2",
@@ -5402,7 +5402,7 @@
               "version": "8.5.34"
             },
             "source-map-js": {
-              "version": "1.2.4"
+              "version": "1.3.0"
             }
           }
         },
@@ -5682,7 +5682,7 @@
           "version": "8.4.1"
         },
         "vue": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         }
       }
     },
@@ -5770,10 +5770,10 @@
               "version": "2.4.30"
             },
             "@vue/compiler-dom": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "@vue/shared": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "alien-signals": {
               "version": "3.2.1",
@@ -5801,46 +5801,46 @@
       }
     },
     "vue": {
-      "version": "3.5.46",
-      "resolved": "https://registry.npmjs.org/vue/-/vue-3.5.46.tgz",
+      "version": "3.5.47",
+      "resolved": "https://registry.npmjs.org/vue/-/vue-3.5.47.tgz",
       "overridden": false,
       "dependencies": {
         "@vue/compiler-dom": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         },
         "@vue/compiler-sfc": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         },
         "@vue/runtime-dom": {
-          "version": "3.5.46",
-          "resolved": "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.46.tgz",
+          "version": "3.5.47",
+          "resolved": "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.47.tgz",
           "overridden": false,
           "dependencies": {
             "@vue/reactivity": {
-              "version": "3.5.46",
-              "resolved": "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.46.tgz",
+              "version": "3.5.47",
+              "resolved": "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.47.tgz",
               "overridden": false,
               "dependencies": {
                 "@vue/shared": {
-                  "version": "3.5.46"
+                  "version": "3.5.47"
                 }
               }
             },
             "@vue/runtime-core": {
-              "version": "3.5.46",
-              "resolved": "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.46.tgz",
+              "version": "3.5.47",
+              "resolved": "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.47.tgz",
               "overridden": false,
               "dependencies": {
                 "@vue/reactivity": {
-                  "version": "3.5.46"
+                  "version": "3.5.47"
                 },
                 "@vue/shared": {
-                  "version": "3.5.46"
+                  "version": "3.5.47"
                 }
               }
             },
             "@vue/shared": {
-              "version": "3.5.46"
+              "version": "3.5.47"
             },
             "csstype": {
               "version": "3.2.4"
@@ -5848,11 +5848,11 @@
           }
         },
         "@vue/server-renderer": {
-          "version": "3.5.46"
+          "version": "3.5.47"
         },
         "@vue/shared": {
-          "version": "3.5.46",
-          "resolved": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.46.tgz",
+          "version": "3.5.47",
+          "resolved": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.47.tgz",
           "overridden": false
         },
         "typescript": {

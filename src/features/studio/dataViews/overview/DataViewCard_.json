@@ -1,5 +1,9 @@
 {
     "TEXT": {
+        "audit.aria": { "en": "Amount audited", "es": "Cantidad auditada" },
+        "audit.complete.text": { "en": "Fully audited", "es": "Auditado por completo" },
+        "audit.none.text": { "en": "Not audited", "es": "Sin auditar" },
+        "audit.part.text": { "en": "{percentage}% audited", "es": "{percentage} % auditado" },
         "audit.pending.text": { "en": "Partly audited", "es": "Auditado en parte" },
         "open.label": { "en": "Open {name}", "es": "Abrir {name}" },
         "progress.complete.text": { "en": "All steps complete", "es": "Todos los pasos completados" },

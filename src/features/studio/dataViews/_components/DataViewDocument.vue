@@ -19,13 +19,13 @@ import type { ReadingChoiceConfig, ReadingConfig } from '@dpuse/dpuse-shared';
 import { assertDefined } from '@/utilities/index.ts';
 import { constructDataViewTaskLabel } from '@/features/studio/dataViews/_useDataViewTasks';
 import type { DataViewLoadTiming } from '@/state/dataViewLoads';
-import { formatStatusPercentage } from './_statusBar';
 import { isDerivedColumn } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { resolveDataViewStore } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { SavedItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { TASK_CONFIGS } from '@/features/studio/dataViews/_useDataViewTasks_.json';
 import { TEXT } from './DataViewDocument_.json';
 import { toolConfigs } from '@/state/configs';
+import { COMPLETE_AMOUNT_COLOR_CLASS, formatStatusPercentage, PART_AMOUNT_COLOR_CLASS } from './_statusBar';
 import { constructDataFormatLabel, constructRecordDelimiterLabel, constructValueDelimiterLabel } from './readingLabels';
 import { constructLoadTimingParts, findDataViewLoadTiming } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { DataViewConnection, DataViewStepId } from '@/features/studio/dataViews/_state/dataViewSummary';
@@ -54,7 +54,7 @@ interface StepLink {
 // A part with nothing to list yet, or that does not apply, shows a note in place of its facts. A fact's own note sits
 // under its value in smaller text, such as the encodings detected under the encoding used. An optional fact is one an
 // item need not have, such as a description, and is left blank when there is none. A duration has a bar of its parts
-// under its value, and each part a dot in its colour beside its label.
+// under its value, and a legend under the bar that names each part, with a dot in its colour and its time.
 interface DetailSection {
     id: string;
     title: string;
@@ -64,14 +64,14 @@ interface DetailSection {
         isMuted?: boolean;
         isOptional?: boolean;
         labelKey: keyof typeof TEXT;
-        markColorClass?: string;
+        legend?: { colorClass: string; id: string; label: string; value: string }[];
         value: string | null | undefined;
         valueNote?: string | undefined;
     }[];
     note?: string;
 }
 
-// A part of a duration, which its bar and its own row show.
+// A part of a duration, which its bar and its legend show.
 interface DurationPart {
     labelKey: DurationPartLabelKey;
     milliseconds: number | undefined; // Undefined for a part that was not timed apart, which has no share of the bar.
@@ -365,6 +365,22 @@ function constructAuditedAmountText(auditConfig: ContentAuditConfig): string | n
     });
 }
 
+// The audited share of the item and the rest, green when the whole item was audited and blue for part of it, as in the
+// audit's status bar. Only for an item whose size is known.
+function constructAuditedAmountBarSegments(auditConfig: ContentAuditConfig): DetailSection['details'][number]['barSegments'] {
+    const itemSize = connectionNodeConfig?.size ?? 0;
+    if (itemSize === 0 || auditConfig.byteCount === 0) return;
+    const auditedByteCount = auditConfig.isComplete ? itemSize : Math.min(auditConfig.byteCount, itemSize);
+    return [
+        {
+            colorClass: auditConfig.isComplete ? COMPLETE_AMOUNT_COLOR_CLASS : PART_AMOUNT_COLOR_CLASS,
+            count: auditedByteCount,
+            id: 'audited'
+        },
+        { colorClass: 'bg-separator/50', count: itemSize - auditedByteCount, id: 'notAudited' }
+    ];
+}
+
 // How many of the item's lines are its header line: one or none. Only delimited text has one, and it is not known until
 // the item has been read.
 function constructHeaderLineCountText(): string | null | undefined {
@@ -378,19 +394,19 @@ function constructAuditSection(auditConfig: ContentAuditConfig): DetailSection {
         id: 'audit',
         title: t(TEXT, 'detail.audit.title'),
         details: [
-            { labelKey: 'detail.auditedAmount.label', value: constructAuditedAmountText(auditConfig) },
-            // The file's lines, the ones that are not records indented under them, then the records found, so the
-            // reader sees why there are more lines than records. A quoted value over several lines is one record, so
-            // the lines that are not records and the records need not add up to the lines.
+            { barSegments: constructAuditedAmountBarSegments(auditConfig), labelKey: 'detail.auditedAmount.label', value: constructAuditedAmountText(auditConfig) },
+            // The lines audited, with each kind of line indented under them so they add up to the total. The record
+            // lines are the records counted, one line each, so they come up short only where a quoted value runs over
+            // several lines.
             { labelKey: 'detail.lines.label', value: formatOptionalCount(auditConfig.lineCount) },
             { labelKey: 'detail.headerLines.label', value: constructHeaderLineCountText(), indentLevel: 1 },
             { labelKey: 'detail.emptyLines.label', value: formatOptionalCount(auditConfig.emptyLineCount), indentLevel: 1 },
             { labelKey: 'detail.commentLines.label', value: formatOptionalCount(auditConfig.commentLineCount), indentLevel: 1 },
-            { labelKey: 'detail.recordsFound.label', value: formatCount(auditConfig.recordCount) },
+            { labelKey: 'detail.recordLines.label', value: formatCount(auditConfig.recordCount), indentLevel: 1 },
             { labelKey: 'detail.unevenRecords.label', value: formatOptionalCount(auditConfig.invalidFieldLengthCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(auditConfig.replacementCharacterCount) },
             { labelKey: 'detail.issues.label', value: constructProblemCountText(auditConfig.issueCount, 'issue') },
-            ...constructDurationDetails(auditConfig.duration, [
+            constructDurationDetail(auditConfig.duration, [
                 { labelKey: 'detail.sourceWait.label', milliseconds: auditConfig.sourceWaitDuration },
                 { labelKey: 'detail.parsing.label', milliseconds: auditConfig.parseDuration },
                 { labelKey: 'detail.columnAudit.label', milliseconds: auditConfig.columnAuditDuration },
@@ -434,7 +450,7 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
             { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(timing.replacementCharacterCount) },
             { labelKey: 'detail.errors.label', value: constructProblemCountText(timing.issueCount, 'error') },
-            ...constructDurationDetails(parts.total, [
+            constructDurationDetail(parts.total, [
                 { labelKey: 'detail.sourceWait.label', milliseconds: parts.waiting },
                 { labelKey: 'detail.parsing.label', milliseconds: parts.parsing },
                 { labelKey: 'detail.converting.label', milliseconds: parts.converting },
@@ -446,24 +462,23 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
     };
 }
 
-// A duration, with a bar of its parts, then each part indented under it with a dot in its share's colour. The bar shows
-// how the timed parts compare, so it fills its width even in the rare case where the parts add up to more than the
-// duration, as the 'Other' part is never less than zero.
-function constructDurationDetails(milliseconds: number, parts: DurationPart[]): DetailSection['details'] {
+// A duration, with a bar of its parts and a legend naming each part with its time, so the parts take one row rather
+// than one each. The bar shows how the timed parts compare, so it fills its width even in the rare case where the parts
+// add up to more than the duration, as the 'Other' part is never less than zero. Every part stays in the legend, a part
+// that was not timed apart as zero.
+function constructDurationDetail(milliseconds: number, parts: DurationPart[]): DetailSection['details'][number] {
     const barSegments = parts.map(({ labelKey, milliseconds: partMilliseconds = 0 }) => ({
         colorClass: DURATION_PART_COLOR_CLASSES[labelKey],
         count: partMilliseconds,
         id: labelKey
     }));
-    return [
-        { barSegments, labelKey: 'detail.duration.label', value: formatTimingDuration(milliseconds) },
-        ...parts.map(({ labelKey, milliseconds: partMilliseconds }) => ({
-            indentLevel: 1 as const,
-            labelKey,
-            markColorClass: DURATION_PART_COLOR_CLASSES[labelKey],
-            value: formatTimingDuration(partMilliseconds)
-        }))
-    ];
+    const legend = parts.map(({ labelKey, milliseconds: partMilliseconds }) => ({
+        colorClass: DURATION_PART_COLOR_CLASSES[labelKey],
+        id: labelKey,
+        label: t(TEXT, labelKey),
+        value: formatTimingDuration(partMilliseconds)
+    }));
+    return { barSegments, labelKey: 'detail.duration.label', legend, value: formatTimingDuration(milliseconds) };
 }
 
 function formatCount(count: number): string {
@@ -547,12 +562,7 @@ function formatDateTime(timestamp: number): string {
                         class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
                     >
                         <template v-for="detail in part.details" :key="detail.labelKey">
-                            <!-- Mark ─ A dot in the colour of the part's share of its duration's bar. -->
-                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1 }">
-                                <span v-if="detail.markColorClass" aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full" :class="detail.markColorClass" />{{
-                                    t(TEXT, detail.labelKey)
-                                }}
-                            </dt>
+                            <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1 }">{{ t(TEXT, detail.labelKey) }}</dt>
                             <!-- Value Note ─ Under the value, smaller, such as the encodings detected under the encoding. A
                                  duration's bar sits there too, the same size as a column's value bar, and only once a part
                                  has taken some time. -->
@@ -563,6 +573,17 @@ function formatDateTime(timestamp: number): string {
                                     class="mt-1 h-2 w-40 max-w-full rounded-full"
                                     :segments="detail.barSegments"
                                 />
+                                <!-- Legend ─ Under a duration's bar, each part's name and time beside a dot in its colour,
+                                     wrapping onto more lines as the panel narrows. Spaced as the columns table's bars and
+                                     counts are. 'my-0' and 'text-xs' on each item undo the prose list items' margins and
+                                     taller lines, which would push the legend away from the bar. -->
+                                <ul v-if="detail.legend" class="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs">
+                                    <li v-for="item in detail.legend" :key="item.id" class="my-0 flex items-center gap-x-1 text-xs whitespace-nowrap">
+                                        <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="item.colorClass" />
+                                        <span class="text-muted">{{ item.label }}</span>
+                                        <span>{{ item.value }}</span>
+                                    </li>
+                                </ul>
                             </dd>
                         </template>
                     </dl>

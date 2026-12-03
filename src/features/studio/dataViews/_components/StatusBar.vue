@@ -3,6 +3,9 @@
 import { useResizeObserver } from '@vueuse/core';
 import { nextTick, ref, useTemplateRef } from 'vue';
 
+// ── Local Framework
+import { COMPLETE_AMOUNT_COLOR_CLASS, PART_AMOUNT_COLOR_CLASS } from './_statusBar';
+
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // How much of the item has been read, as a share of its size. Only for an item whose size is known.
@@ -79,12 +82,7 @@ async function fitEnd(): Promise<void> {
         >
             <div
                 class="h-full"
-                :class="[
-                    progress.isComplete
-                        ? 'bg-[color-mix(in_srgb,var(--color-success-text)_40%,var(--color-card))]'
-                        : 'bg-[color-mix(in_srgb,var(--color-accent)_40%,var(--color-card))]',
-                    { 'min-w-0.75': progress.percentage > 0 }
-                ]"
+                :class="[progress.isComplete ? COMPLETE_AMOUNT_COLOR_CLASS : PART_AMOUNT_COLOR_CLASS, { 'min-w-0.75': progress.percentage > 0 }]"
                 :style="{ width: `${progress.percentage}%` }"
             />
         </div>

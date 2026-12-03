@@ -65,6 +65,7 @@ const {
 
 defineSlots<{
     details?: () => unknown; // Muted lines below the label, e.g. what a data view is built from. Makes the title row taller, by 'detailLineCount' lines.
+    edge?: () => unknown; // Along the bottom edge of a full-size card, inside its border, e.g. a meter. Takes no room, so the card keeps its height.
     note?: () => unknown; // Small and muted, in the footer after the category, or at the end of a compact row, e.g. a step still to do.
 }>();
 
@@ -247,6 +248,12 @@ defineOptions({ inheritAttrs: false });
                     <span v-if="action.description" :id="`${cardId}-${action.typeId}`" class="sr-only">{{ action.description }}</span>
                 </template>
             </div>
+        </div>
+
+        <!-- Edge ─ Clipped to the card's rounded corners, so a bar along the bottom follows their curve. 'rounded-[7px]'
+             is the card's 8px radius less its 1px border. Clicks pass through to the card. -->
+        <div v-if="!isCompact && $slots.edge" class="pointer-events-none absolute inset-0 overflow-hidden rounded-[7px]">
+            <slot name="edge" />
         </div>
     </div>
 </template>

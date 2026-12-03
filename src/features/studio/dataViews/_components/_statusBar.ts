@@ -1,10 +1,18 @@
-// The figures the audit and the load show in their status bars, formatted the same way on both steps.
+// The figures the audit and the load show in their status bars, formatted the same way on both steps, and the colours of
+// the bars that show how much of an item was read.
 
 // ── DPUse Framework
 import { formatNumberAsDecimalNumber } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { localeId } from '@/state/locale';
+
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Green when the whole item was read, the same green as valid values in the column headers' value bars, and blue in the
+// same strength for part of it.
+export const COMPLETE_AMOUNT_COLOR_CLASS = 'bg-[color-mix(in_srgb,var(--color-success-text)_40%,var(--color-card))]';
+export const PART_AMOUNT_COLOR_CLASS = 'bg-[color-mix(in_srgb,var(--color-accent)_40%,var(--color-card))]';
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
