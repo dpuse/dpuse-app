@@ -1,5 +1,5 @@
 {
-  "version": "1.0.350",
+  "version": "1.0.351",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -370,7 +370,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.268"
+          "version": "1.0.269"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -434,8 +434,8 @@
           "version": "6.0.3"
         },
         "valibot": {
-          "version": "1.5.0",
-          "resolved": "https://registry.npmjs.org/valibot/-/valibot-1.5.0.tgz",
+          "version": "1.6.0",
+          "resolved": "https://registry.npmjs.org/valibot/-/valibot-1.6.0.tgz",
           "overridden": false,
           "dependencies": {
             "typescript": {
@@ -446,8 +446,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.268",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.268.tgz",
+      "version": "1.0.269",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.269.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -511,7 +511,7 @@
           }
         },
         "valibot": {
-          "version": "1.5.0"
+          "version": "1.6.0"
         }
       }
     },
@@ -533,7 +533,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.268"
+          "version": "1.0.269"
         },
         "@tanstack/charts": {
           "version": "1.5.0",
@@ -5000,7 +5000,7 @@
         "svelte": {},
         "tinyjoin": {},
         "valibot": {
-          "version": "1.5.0"
+          "version": "1.6.0"
         },
         "ws": {
           "version": "8.23.1",
