@@ -91,6 +91,7 @@ import { establishEngineWorker } from '@/services/engine';
 import { getColumnTypeIcon } from '@/features/studio/dataViews/_columns/columnTypeIcons';
 import { ignoreReportedNavigationFailure } from '@/router';
 import { renderMarkdown } from '@/services/useMarkedTool';
+import { selectShownEncodingCandidates } from '@/features/studio/dataViews/_components/encodingCandidates';
 import { TEXT } from './SelectItemPanel_.json';
 import { useItemAudit } from './useItemAudit';
 import { useItemStepTrail } from '@/features/studio/dataViews/_state/itemStepTrail';
@@ -245,7 +246,6 @@ const PREVIEW_TABS: PreviewTab[] = [
 // they show as text and cannot be selected.
 const TEXT_DATA_FORMAT_IDS = new Set<DataFormatId>(DATA_FORMAT_CONFIGS.filter(({ isText }) => isText).map(({ id }) => id));
 const DETECTED_ENCODING_OPTION_PREFIX = 'detected:';
-const ENCODING_CANDIDATE_LIMIT = 5; // In hard cases many candidates tie at a low confidence, so only the best few are offered.
 
 const TABLE_DATA_FORMAT_IDS = new Set<DataFormatId>(DATA_FORMAT_CONFIGS.filter(({ isTable }) => isTable).map(({ id }) => id));
 const READABLE_DATA_FORMAT_IDS = new Set<DataFormatId>(DATA_FORMAT_CONFIGS.filter(({ supportId }) => supportId === 'supported').map(({ id }) => id)); // Marked as supported in the toolbar, and the formats the user can choose to read an item as data.
@@ -605,15 +605,7 @@ const encodingOptions = computed<SelectOption[]>(() => {
     const encodingTypeConfigs = getEncodingTypeConfigs(localeId.value);
     const decodableIds = new Set<string>(encodingTypeConfigs.filter(({ isDecodable }) => isDecodable).map(({ id }) => id));
     const detectedGroupLabel = t(TEXT, 'encodingGroup.detected.label');
-    const candidates = detectedEncodingCandidates.value ?? [];
-    const shownCandidates: EncodingDetectionConfig[] = [];
-    let decodableCount = 0;
-    for (const candidate of candidates) {
-        if (decodableCount === ENCODING_CANDIDATE_LIMIT) break;
-        shownCandidates.push(candidate);
-        if (decodableIds.has(candidate.id)) decodableCount++;
-    }
-    const candidateOptions: SelectOption[] = shownCandidates.map(({ confidenceLevel, id }) => {
+    const candidateOptions: SelectOption[] = selectShownEncodingCandidates(detectedEncodingCandidates.value ?? []).map(({ confidenceLevel, id }) => {
         const isDisabled = !decodableIds.has(id);
         const confidence = confidenceLevel == null ? undefined : formatPercent(confidenceLevel);
         let label: string = id;

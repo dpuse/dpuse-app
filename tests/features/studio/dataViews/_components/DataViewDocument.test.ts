@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue';
 import { mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 
 // ── DPUse Framework
+import type { EncodingDetectionConfig } from '@dpuse/dpuse-shared';
 import type { ColumnAuditConfig, ConnectionNodeConfig, ContentAuditConfig, ReadingChoiceConfig, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -20,12 +21,13 @@ import { COMPLETE_AMOUNT_COLOR_CLASS, PART_AMOUNT_COLOR_CLASS } from '@/features
 // The document links its heading to the data view's steps, which keep the page's query.
 vi.mock('vue-router', () => ({ useRoute: (): object => ({ params: {}, query: { studio: '1' } }) }));
 
-// Only the data views 'loaded' and 'loadedFromDatabase' have a load, so a test chooses whether the Load section has
-// anything to show. A database's records are not parsed, so its load counts no uneven records.
+// Only the data views 'loaded', 'loadedWithoutErrors' and 'loadedFromDatabase' have a load, so a test chooses whether
+// the Load section has anything to show. A database's records are not parsed, so its load counts no uneven records.
 vi.mock('@/features/studio/dataViews/_state/dataViewStore', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     findDataViewLoadTiming: ({ id }: { id: string }): DataViewLoadTiming | undefined => {
         if (id === 'loaded') return LOAD_TIMING;
+        if (id === 'loadedWithoutErrors') return { ...LOAD_TIMING, issueCount: 0 };
         return id === 'loadedFromDatabase' ? { ...LOAD_TIMING, invalidFieldLengthCount: undefined } : undefined;
     },
     resolveDataViewStore: (): Pick<DataViewStoreConfig, 'icon' | 'iconDark' | 'label'> => ({ icon: null, iconDark: null, label: 'SQLite' })
@@ -96,13 +98,14 @@ describe('DataViewDocument', () => {
             ['Size', '956 bytes'],
             ['Last modified', 'Unknown']
         ]);
-        expect(readDetails(wrapper, 'Format')).toContainEqual(['Encoding', 'utf-8 (auto, valid UTF-8)']); // The encoding is how the file is read, not a fact about the file.
+        expect(readDetails(wrapper, 'Format')).toContainEqual(['Encoding', 'utf-8, Auto, valid UTF-8']); // The encoding is how the file is read, not a fact about the file.
     });
 
     it('says a file with no issues has none, and that an audit’s uncounted lines are unknown', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig() } });
 
         expect(readDetails(wrapper, 'Audit')).toContainEqual(['Issues', 'None']);
+        expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toContain('None'); // Muted, as a fact that does not apply is.
         expect(readDetails(wrapper, 'Audit')).toEqual(
             expect.arrayContaining([
                 ['Lines audited', 'Unknown'],
@@ -113,7 +116,7 @@ describe('DataViewDocument', () => {
     });
 
     it('says the encoding was chosen, or that a chosen one could not be decoded', () => {
-        expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'utf-8' }) })).toContainEqual(['Encoding', 'utf-8 (chosen)']);
+        expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'utf-8' }) })).toContainEqual(['Encoding', 'utf-8, Chosen']);
         expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'x-unknown' }) })).toContainEqual([
             'Encoding',
             "x-unknown can't be decoded, so UTF-8 is used"
@@ -121,25 +124,39 @@ describe('DataViewDocument', () => {
     });
 
     it('lists the settings a file was read with, in the order of the item step’s toolbar, each found automatically until the user chooses it', () => {
-        toolConfigs.value = [{ description: { en: '' }, id: 'csvParser', label: { en: 'CSV Parser' }, parser: { dataFormatIds: ['dtv'] } } as unknown as ToolConfig];
+        toolConfigs.value = [
+            {
+                description: { en: '' },
+                icon: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+                id: 'csvParser',
+                label: { en: 'CSV Parser' },
+                parser: { dataFormatIds: ['dtv'] }
+            } as unknown as ToolConfig
+        ];
         const itemReading = buildItemReading({ parserId: 'csvParser' });
+
+        expect(
+            mountDocument({ properties: { itemReading } })
+                .findAll('dd')
+                .some((value) => value.text().startsWith('CSV Parser') && value.find('img').exists())
+        ).toBe(true); // The parser's icon before its name.
         const readingChoiceConfig = buildReadingChoiceConfig({ dataFormatId: 'dtv', hasHeaders: true, parserId: 'csvParser', valueDelimiterId: ',' });
 
         expect(readReading({ itemReading })).toEqual([
-            ['Type', 'Delimited text (CSV, TSV…) (auto)'],
-            ['Encoding', 'utf-8 (auto)'],
-            ['Parser', 'CSV Parser (auto)'],
-            ['Record delimiter', 'Newline (LF) (auto)'],
-            ['Value delimiter', 'Comma (auto)'],
-            ['Headers', 'Yes (auto)']
+            ['Type', 'Delimited text (CSV, TSV…), Auto'],
+            ['Encoding', 'utf-8, Auto'],
+            ['Parser', 'CSV Parser, Auto'],
+            ['Record delimiter', 'Newline (LF), Auto'],
+            ['Value delimiter', 'Comma, Auto'],
+            ['Headers', 'Yes, Auto']
         ]);
         expect(readReading({ itemReading, readingChoiceConfig })).toEqual([
-            ['Type', 'Delimited text (CSV, TSV…) (chosen)'],
-            ['Encoding', 'utf-8 (auto)'],
-            ['Parser', 'CSV Parser (chosen)'],
-            ['Record delimiter', 'Newline (LF) (auto)'], // Never chosen, because the toolbar has no setting for it.
-            ['Value delimiter', 'Comma (chosen)'],
-            ['Headers', 'Yes (chosen)']
+            ['Type', 'Delimited text (CSV, TSV…), Chosen'],
+            ['Encoding', 'utf-8, Auto'],
+            ['Parser', 'CSV Parser, Chosen'],
+            ['Record delimiter', 'Newline (LF), Auto'], // Never chosen, because the toolbar has no setting for it.
+            ['Value delimiter', 'Comma, Chosen'],
+            ['Headers', 'Yes, Chosen']
         ]);
     });
 
@@ -160,15 +177,23 @@ describe('DataViewDocument', () => {
         expect(details).toEqual(expect.arrayContaining([['Unreadable characters', 'Not applicable'], ['Issues', 'Not applicable']]));
     });
 
-    it('reports what a load found wrong: its uneven records, its unreadable characters and, as errors, the records it could not read', () => {
+    it('reports where a load went and what it found wrong: its uneven records, its unreadable characters and, as errors, the records it could not read', () => {
         const wrapper = mountDocument({ properties: { contentAuditConfig: buildContentAuditConfig(), dataViewId: 'loaded', isLoaded: true } });
 
-        expect(readDetails(wrapper, 'Load').slice(0, 4)).toEqual([
+        expect(readDetails(wrapper, 'Load').slice(0, 5)).toEqual([
+            ['Store', 'SQLite'],
             ['Records', '20'],
             ['Uneven records', '4'],
             ['Unreadable characters', '5'],
             ['Errors', '2 errors']
         ]);
+    });
+
+    it('says a load with no errors has none, muted', () => {
+        const wrapper = mountDocument({ properties: { contentAuditConfig: { ...buildContentAuditConfig(), issueCount: 3 }, dataViewId: 'loadedWithoutErrors', isLoaded: true } });
+
+        expect(readDetails(wrapper, 'Load')).toContainEqual(['Errors', 'None']);
+        expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toContain('None');
     });
 
     it('says uneven records do not apply to a load from a source that does not parse, such as a database', () => {
@@ -183,9 +208,16 @@ describe('DataViewDocument', () => {
             { confidenceLevel: 0.4, id: 'windows-1252' as const },
             { confidenceLevel: undefined, id: 'iso-8859-1' as const }
         ];
-        expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8 (auto)Detected: utf-8 (87%), windows-1252 (40%), iso-8859-1']);
-        expect(readReading({ encodingCandidates: [] })).toContainEqual(['Encoding', 'utf-8 (auto)']);
-        expect(readReading({})).toContainEqual(['Encoding', 'utf-8 (auto)']);
+        expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8, AutoDetected: utf-8 (87%), windows-1252 (40%), iso-8859-1']);
+        expect(readReading({ encodingCandidates: [{ confidenceLevel: undefined, id: 'cp850' as const }] })).toContainEqual(['Encoding', 'utf-8, AutoDetected: cp850 (extended)']); // Only the decoder tool reads 'cp850'.
+        expect(readReading({ encodingCandidates: [] })).toContainEqual(['Encoding', 'utf-8, Auto']);
+        expect(readReading({})).toContainEqual(['Encoding', 'utf-8, Auto']);
+    });
+
+    it('lists only the best few encodings detected, as the item step’s encoding list does', () => {
+        const encodingCandidates = ['big5', 'gb18030', 'ibm866', 'cp1125', 'koi8-u', 'ibm855'].map((id) => ({ confidenceLevel: 0.01, id }) as EncodingDetectionConfig);
+
+        expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8, AutoDetected: big5 (1%), gb18030 (1%), ibm866 (1%), cp1125 (1%, extended), koi8-u (1%)']);
     });
 
     it('says the encoding used is the highest the browser decodes, and which of those detected cannot be decoded', () => {
@@ -204,7 +236,7 @@ describe('DataViewDocument', () => {
 
         expect(readDetails(wrapper, 'Format')).toContainEqual([
             'Encoding',
-            "macroman (auto, 29% confidence, highest the browser decodes)Detected: cp500 (31%, can't be decoded), cp850 (30%), macroman (29%)"
+            "macroman, Auto, 29% confidence, highest the browser decodesDetected: cp500 (31%, can't be decoded), cp850 (30%, extended), macroman (29%)"
         ]);
     });
 
@@ -222,7 +254,7 @@ describe('DataViewDocument', () => {
 
         expect(readDetails(wrapper, 'Format')).toContainEqual([
             'Encoding',
-            "cp850 (auto, 30% confidence, highest that can be decoded)Detected: cp500 (31%, can't be decoded), cp850 (30%)"
+            "cp850, Auto, 30% confidence, highest that can be decodedDetected: cp500 (31%, can't be decoded), cp850 (30%, extended)"
         ]);
     });
 
@@ -238,6 +270,12 @@ describe('DataViewDocument', () => {
         ]);
         expect(wrapper.findAll('dd.text-muted').map((value) => value.text())).toEqual(['Not applicable']); // The file type.
         expect(readPartNote(wrapper, 'Format')).toBe('Not applicable');
+    });
+
+    it('describes an item as its connector does, and otherwise by a title that says more than its name', () => {
+        const describedNodeConfig = buildConnectionNodeConfig({ description: 'The offices.', extension: undefined, label: 'Gross domestic product', name: 'GDP' });
+
+        expect(readDetails(mountDocument({ properties: { connectionNodeConfig: describedNodeConfig } }), 'Details')[0]).toEqual(['Description', 'The offices.']);
     });
 
     it('describes an item whose title says more than its name', () => {

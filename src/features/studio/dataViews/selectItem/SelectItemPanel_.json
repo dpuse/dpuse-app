@@ -33,7 +33,7 @@
         "decimalSeparator.point.label": { "en": "Decimal point", "es": "Punto decimal" },
         "detail.title": { "en": "Summary", "es": "Resumen" },
         "encoding.compare.label": { "en": "Compare encodings…", "es": "Comparar codificaciones…" },
-        "encoding.iconv.label": { "en": "iconv", "es": "iconv" },
+        "encoding.iconv.label": { "en": "Extended", "es": "Ampliada" },
         "encoding.label": { "en": "Encoding", "es": "Codificación" },
         "encoding.undecodable.label": { "en": "{encoding} (can't be decoded)", "es": "{encoding} (no se puede decodificar)" },
         "encodingCandidate.label": { "en": "{encoding} ({confidence})", "es": "{encoding} ({confidence})" },
@@ -89,9 +89,9 @@
             "es": "El formato {format} todavía no se puede usar, así que este archivo no se puede seleccionar."
         },
         "parser.label": { "en": "Parser", "es": "Analizador" },
-        "preview.empty.text": { "en": "Previewed: no records", "es": "Previsualizado: sin registros" },
-        "preview.part.one.text": { "en": "Previewed the first record", "es": "Previsualizado el primer registro" },
-        "preview.part.other.text": { "en": "Previewed {records}", "es": "Previsualizados {records}" },
+        "preview.empty.text": { "en": "No records to show", "es": "No hay registros que mostrar" },
+        "preview.part.one.text": { "en": "Showing the first record", "es": "Mostrando el primer registro" },
+        "preview.part.other.text": { "en": "Showing the first {records}", "es": "Mostrando los primeros {records}" },
         "preview.tableRequired.one.text": {
             "en": "{count} table found. Choose it to preview its records.",
             "es": "Se encontró {count} tabla. Elígela para previsualizar sus registros."
@@ -100,8 +100,8 @@
             "en": "{count} tables found. Choose one to preview its records.",
             "es": "Se encontraron {count} tablas. Elige una para previsualizar sus registros."
         },
-        "preview.whole.one.text": { "en": "Previewed the only record", "es": "Previsualizado el único registro" },
-        "preview.whole.other.text": { "en": "Previewed all {records}", "es": "Previsualizados todos los {records}" },
+        "preview.whole.one.text": { "en": "Showing the only record", "es": "Mostrando el único registro" },
+        "preview.whole.other.text": { "en": "Showing all {records}", "es": "Mostrando todos los {records}" },
         "previewAgain.label": { "en": "Preview again", "es": "Previsualizar de nuevo" },
         "previewTabMenu.aria": { "en": "View {label} as: {view}", "es": "Ver {label} como: {view}" },
         "previewTabs.aria": { "en": "View {label} as", "es": "Ver {label} como" },

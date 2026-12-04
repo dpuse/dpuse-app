@@ -22,6 +22,7 @@ import type { DataViewLoadTiming } from '@/state/dataViewLoads';
 import { isDerivedColumn } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { resolveDataViewStore } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { SavedItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
+import { selectShownEncodingCandidates } from './encodingCandidates';
 import { TASK_CONFIGS } from '@/features/studio/dataViews/_useDataViewTasks_.json';
 import { TEXT } from './DataViewDocument_.json';
 import { toolConfigs } from '@/state/configs';
@@ -33,6 +34,7 @@ import { dateLocaleId, localeId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
+import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 import DataViewSource from './DataViewSource.vue';
 import PreviewColumnTable from '@/features/studio/dataViews/_columns/PreviewColumnTable.vue';
 import SegmentBar from '@/components/ui/SegmentBar.vue';
@@ -53,8 +55,9 @@ interface StepLink {
 // null does not apply to this item, such as a delimiter for a format that has none, and shows as 'Not applicable', muted.
 // A part with nothing to list yet, or that does not apply, shows a note in place of its facts. A fact's own note sits
 // under its value in smaller text, such as the encodings detected under the encoding used. An optional fact is one an
-// item need not have, such as a description, and is left blank when there is none. A duration has a bar of its parts
-// under its value, and a legend under the bar that names each part, with a dot in its colour and its time.
+// item need not have, such as a description, and is left blank when there is none. A value's icon goes before it, such
+// as a parser's. A setting's tag follows its value and says how it was set, such as 'Auto'. A duration has a bar of its parts under its value, and a legend under the bar that
+// names each part, with a dot in its colour and its time.
 interface DetailSection {
     id: string;
     title: string;
@@ -66,10 +69,15 @@ interface DetailSection {
         labelKey: keyof typeof TEXT;
         legend?: { colorClass: string; id: string; label: string; value: string }[];
         value: string | null | undefined;
+        valueIcon?: { icon?: string | null; iconDark?: string | null } | undefined;
         valueNote?: string | undefined;
+        valueTag?: string | undefined;
     }[];
     note?: string;
 }
+
+// A fact's value with its tag, for a setting.
+type DetailValue = Pick<DetailSection['details'][number], 'value' | 'valueTag'>;
 
 // A part of a duration, which its bar and its legend show.
 interface DurationPart {
@@ -165,10 +173,11 @@ const storeLine = computed(() => ({ ...resolveDataViewStore({ storeConnectorId }
 const itemIsFile = computed(() => dataViewConnection?.itemTypeId === 'file');
 const itemSubject = computed(() => dataViewConnection?.itemTypeId ?? 'item'); // Messages name the connector's kind of item, e.g. 'No file selected yet', and fall back to 'item' when the connection has gone.
 
-// The item's title is shown as a description only when it says more than its name, as a series title does. A file's
-// title is its name, so a file shows none.
+// The connector's description of the item, such as what a sample file holds. Without one, the item's title is shown only
+// when it says more than its name, as a series title does. A file's title is its name, so a file shows none.
 const itemDescription = computed(() => {
     if (!connectionNodeConfig) return null;
+    if (connectionNodeConfig.description !== '') return connectionNodeConfig.description;
     const name = connectionNodeConfig.extension == null ? connectionNodeConfig.name : `${connectionNodeConfig.name}.${connectionNodeConfig.extension}`;
     return connectionNodeConfig.label === name ? null : connectionNodeConfig.label;
 });
@@ -191,14 +200,14 @@ const itemDetailSection = computed<DetailSection | undefined>(() => {
 // ── Item Parts ─ How the item is read, then a part for each thing done to it: its audit and its load. An item is
 // audited as soon as it is chosen, so that part is always there. How it is read does not apply to an item that is not a
 // file, and a data view not loaded yet says so.
-const parserLabel = computed(() => {
+const parserToolConfig = computed(() => {
     const parserId = itemReading?.parserId;
     if (parserId == null) return;
     const parserToolConfigs = localiseConfigs(
         toolConfigs.value.filter((toolConfig) => toolConfig.parser != null),
         localeId.value
     );
-    return parserToolConfigs.find((parserToolConfig) => parserToolConfig.id === parserId)?.label;
+    return parserToolConfigs.find((parserToolConfig) => parserToolConfig.id === parserId);
 });
 const loadTiming = computed(() => (dataViewId == null || !isLoaded ? undefined : findDataViewLoadTiming({ id: dataViewId, storeConnectorId }, isDraft))); // A load made out of date, such as by a new audit, is no longer shown.
 const sections = computed(() => {
@@ -212,12 +221,16 @@ const sections = computed(() => {
             // The settings of the item step's toolbar, in its order, so the reader knows them and where to change them.
             // The record delimiter is not in the toolbar, because it cannot be chosen, and sits with the value delimiter.
             details: [
-                { labelKey: 'detail.dataFormat.label', value: constructSettingText(constructDataFormatText(itemReading), readingChoiceConfig?.dataFormatId != null) },
-                { labelKey: 'detail.encoding.label', value: constructEncodingText(itemReading), valueNote: constructEncodingCandidatesText() },
-                { labelKey: 'detail.parser.label', value: constructSettingText(parserLabel.value, readingChoiceConfig?.parserId != null) },
-                { labelKey: 'detail.recordDelimiter.label', value: constructRecordDelimiterText(itemReading) },
-                { labelKey: 'detail.valueDelimiter.label', value: constructValueDelimiterText(itemReading) },
-                { labelKey: 'detail.hasHeaders.label', value: constructHeadersText(itemReading) }
+                { labelKey: 'detail.dataFormat.label', ...constructSettingValue(constructDataFormatText(itemReading), readingChoiceConfig?.dataFormatId != null) },
+                { labelKey: 'detail.encoding.label', ...constructEncodingValue(itemReading), valueNote: constructEncodingCandidatesText() },
+                {
+                    labelKey: 'detail.parser.label',
+                    ...constructSettingValue(parserToolConfig.value?.label, readingChoiceConfig?.parserId != null),
+                    valueIcon: parserToolConfig.value
+                },
+                { labelKey: 'detail.recordDelimiter.label', ...constructRecordDelimiterValue(itemReading) },
+                { labelKey: 'detail.valueDelimiter.label', ...constructValueDelimiterValue(itemReading) },
+                { labelKey: 'detail.hasHeaders.label', ...constructHeadersValue(itemReading) }
             ]
         };
     }
@@ -267,28 +280,29 @@ function constructNoteSection(id: string, title: string, note: string): DetailSe
     return { id, title, details: [], note };
 }
 
-// A setting's value with whether the user chose it or it was found automatically, as the item step's toolbar words it.
-// A value that is not known or does not apply is left as it is.
-function constructSettingText(value: string | undefined, isChosen: boolean): string | undefined {
-    if (value == null || value === '') return value;
-    return t(TEXT, isChosen ? 'detail.chosen.text' : 'detail.auto.text', { value });
+// A setting's value, tagged with whether the user chose it or it was found automatically, as the item step's toolbar
+// words it. The tag is apart from the value, because a value such as 'Newline (LF)' has brackets of its own. A value
+// that is not known or does not apply has no tag.
+function constructSettingValue(value: string | null | undefined, isChosen: boolean): DetailValue {
+    if (value == null || value === '') return { value };
+    return { value, valueTag: t(TEXT, isChosen ? 'detail.chosen.text' : 'detail.auto.text') };
 }
 
 // The encoding the sample was decoded with, and why: the user's choice, or how detection found it. A chosen encoding that
 // cannot be decoded is named, because the text was decoded as UTF-8 instead.
-function constructEncodingText(reading: SavedItemReading): string | undefined {
+function constructEncodingValue(reading: SavedItemReading): DetailValue {
     const encoding = reading.decodedEncodingId ?? reading.encodingId;
-    if (encoding == null) return;
+    if (encoding == null) return { value: undefined };
     const chosenEncodingId = readingChoiceConfig?.encodingId;
-    if (chosenEncodingId != null && chosenEncodingId !== encoding) return t(TEXT, 'detail.encoding.undecodable.text', { encoding: chosenEncodingId });
-    if (chosenEncodingId != null) return constructSettingText(encoding, true);
+    if (chosenEncodingId != null && chosenEncodingId !== encoding) return { value: t(TEXT, 'detail.encoding.undecodable.text', { encoding: chosenEncodingId }) };
+    if (chosenEncodingId != null) return constructSettingValue(encoding, true);
     const sourceText = constructEncodingSourceText(detectedReadingConfig?.encodingSourceId, detectedReadingConfig?.encodingConfidenceLevel);
-    if (sourceText == null) return constructSettingText(encoding, false);
+    if (sourceText == null) return constructSettingValue(encoding, false);
     const isBetterSkipped = detectedReadingConfig?.encodingSourceId === 'detection' && hasBetterNonBrowserCandidate(encoding);
-    if (!isBetterSkipped) return t(TEXT, 'detail.autoSourced.text', { source: sourceText, value: encoding });
+    if (!isBetterSkipped) return { value: encoding, valueTag: t(TEXT, 'detail.autoSourced.text', { source: sourceText }) };
     // An encoding only iconv-lite decodes was not decoded by the browser, so the wording must not say it was.
     const textKey = NON_BROWSER_ENCODING_IDS.has(encoding) ? 'detail.encoding.highestDecodable.text' : 'detail.encoding.highestBrowserDecodable.text';
-    return t(TEXT, textKey, { source: sourceText, value: encoding });
+    return { value: encoding, valueTag: t(TEXT, textKey, { source: sourceText }) };
 }
 
 // Whether detection ranked an encoding the browser cannot decode above the one used, so a less likely one was used.
@@ -300,21 +314,25 @@ function hasBetterNonBrowserCandidate(encoding: string): boolean {
     return candidates.slice(0, usedIndex === -1 ? candidates.length : usedIndex).some(({ id }) => NON_BROWSER_ENCODING_IDS.has(id));
 }
 
-// Every encoding detection found, best first, each with how sure it was and whether it can be decoded, as the item
-// step's encoding list words them. They explain why the encoding used was picked, so they sit under it. An item whose
+// The encodings detection found, best first, each with how sure it was and whether it can be decoded, as the item step's
+// encoding list shows and words them. They explain why the encoding used was picked, so they sit under it. An item whose
 // encoding was not detected, such as XML, which states its own, has none, and neither has text that is all ASCII.
 function constructEncodingCandidatesText(): string | undefined {
     if (encodingCandidates == null || encodingCandidates.length === 0) return;
-    const candidateTexts = encodingCandidates.map(({ confidenceLevel, id }) => constructEncodingCandidateText(id, confidenceLevel));
+    const candidateTexts = selectShownEncodingCandidates(encodingCandidates).map(({ confidenceLevel, id }) => constructEncodingCandidateText(id, confidenceLevel));
     const candidates = new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).format(candidateTexts);
     return t(TEXT, 'detail.encodingCandidates.text', { candidates });
 }
 
+// An encoding only the decoder tool reads says it is extended, as the item step's encoding list tags it, because the
+// encoding's own tag can say a better one was passed over for being one of them.
 function constructEncodingCandidateText(id: string, confidenceLevel: number | undefined): string {
-    const isDecodable = !UNDECODABLE_ENCODING_IDS.has(id);
-    if (confidenceLevel == null) return isDecodable ? id : t(TEXT, 'detail.encodingCandidates.undecodableUnrated.text', { encoding: id });
+    let kindId: 'candidate' | 'extended' | 'undecodable' = 'candidate';
+    if (UNDECODABLE_ENCODING_IDS.has(id)) kindId = 'undecodable';
+    else if (NON_BROWSER_ENCODING_IDS.has(id)) kindId = 'extended';
+    if (confidenceLevel == null) return kindId === 'candidate' ? id : t(TEXT, `detail.encodingCandidates.${kindId}Unrated.text`, { encoding: id });
     const confidence = new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
-    return t(TEXT, isDecodable ? 'detail.encodingCandidates.candidate.text' : 'detail.encodingCandidates.undecodable.text', { confidence, encoding: id });
+    return t(TEXT, `detail.encodingCandidates.${kindId}.text`, { confidence, encoding: id });
 }
 
 function constructEncodingSourceText(encodingSourceId: ReadingConfig['encodingSourceId'], confidenceLevel: number | undefined): string | undefined {
@@ -334,22 +352,22 @@ function constructDataFormatText({ dataFormatId, fileType }: SavedItemReading): 
 }
 
 // Headers and delimiters only apply to delimited text. There they always show, and a parse that found none says so.
-function constructHeadersText({ dataFormatId, hasHeaders }: SavedItemReading): string | null {
-    if (dataFormatId !== 'dtv') return null;
-    if (hasHeaders == null) return t(TEXT, 'detail.notDetected.text');
-    return constructSettingText(t(TEXT, hasHeaders ? 'detail.hasHeaders.yes.text' : 'detail.hasHeaders.no.text'), readingChoiceConfig?.hasHeaders != null) ?? null;
+function constructHeadersValue({ dataFormatId, hasHeaders }: SavedItemReading): DetailValue {
+    if (dataFormatId !== 'dtv') return { value: null };
+    if (hasHeaders == null) return { value: t(TEXT, 'detail.notDetected.text') };
+    return constructSettingValue(t(TEXT, hasHeaders ? 'detail.hasHeaders.yes.text' : 'detail.hasHeaders.no.text'), readingChoiceConfig?.hasHeaders != null);
 }
 
-function constructRecordDelimiterText({ dataFormatId, recordDelimiterId }: SavedItemReading): string | null {
-    if (dataFormatId !== 'dtv') return null;
-    return recordDelimiterId == null ? t(TEXT, 'detail.notDetected.text') : (constructSettingText(constructRecordDelimiterLabel(recordDelimiterId), false) ?? null);
+function constructRecordDelimiterValue({ dataFormatId, recordDelimiterId }: SavedItemReading): DetailValue {
+    if (dataFormatId !== 'dtv') return { value: null };
+    return recordDelimiterId == null ? { value: t(TEXT, 'detail.notDetected.text') } : constructSettingValue(constructRecordDelimiterLabel(recordDelimiterId), false);
 }
 
-function constructValueDelimiterText({ dataFormatId, valueDelimiterId }: SavedItemReading): string | null {
-    if (dataFormatId !== 'dtv') return null;
+function constructValueDelimiterValue({ dataFormatId, valueDelimiterId }: SavedItemReading): DetailValue {
+    if (dataFormatId !== 'dtv') return { value: null };
     return valueDelimiterId == null
-        ? t(TEXT, 'detail.notDetected.text')
-        : (constructSettingText(constructValueDelimiterLabel(valueDelimiterId), readingChoiceConfig?.valueDelimiterId != null) ?? null);
+        ? { value: t(TEXT, 'detail.notDetected.text') }
+        : constructSettingValue(constructValueDelimiterLabel(valueDelimiterId), readingChoiceConfig?.valueDelimiterId != null);
 }
 
 // How much of the item the audit read, and what share of the item that is when its size is known. An item not read as
@@ -407,7 +425,7 @@ function constructAuditSection(auditConfig: ContentAuditConfig): DetailSection {
             { labelKey: 'detail.recordLines.label', value: formatCount(auditConfig.recordCount), indentLevel: 1 },
             { labelKey: 'detail.unevenRecordLines.label', value: formatOptionalCount(auditConfig.invalidFieldLengthCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(auditConfig.replacementCharacterCount) },
-            { labelKey: 'detail.issues.label', value: constructProblemCountText(auditConfig.issueCount, 'issue') },
+            { isMuted: auditConfig.issueCount === 0, labelKey: 'detail.issues.label', value: constructProblemCountText(auditConfig.issueCount, 'issue') }, // 'None' is muted, as a fact that does not apply is.
             constructDurationDetail(auditConfig.duration, [
                 { labelKey: 'detail.starting.label', milliseconds: auditConfig.startDuration },
                 { labelKey: 'detail.sourceWait.label', milliseconds: auditConfig.sourceWaitDuration },
@@ -451,10 +469,11 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
         id: 'load',
         title: t(TEXT, 'detail.load.title'),
         details: [
+            { labelKey: 'detail.store.label', value: storeLine.value.label, valueIcon: storeLine.value },
             { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
             { labelKey: 'detail.unevenRecords.label', value: formatApplicableCount(timing.invalidFieldLengthCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(timing.replacementCharacterCount) },
-            { labelKey: 'detail.errors.label', value: constructProblemCountText(timing.issueCount, 'error') },
+            { isMuted: timing.issueCount === 0, labelKey: 'detail.errors.label', value: constructProblemCountText(timing.issueCount, 'error') }, // 'None' is muted, as a fact that does not apply is.
             constructDurationDetail(parts.total, [
                 { labelKey: 'detail.starting.label', milliseconds: parts.starting },
                 { labelKey: 'detail.sourceWait.label', milliseconds: parts.waiting },
@@ -573,7 +592,22 @@ function formatDateTime(timestamp: number): string {
                                  duration's bar sits there too, the same size as a column's value bar, and only once a part
                                  has taken some time. -->
                             <dd class="m-0 min-w-0 wrap-break-word" :class="{ 'text-muted': detail.isMuted }">
-                                {{ detail.value }}<span v-if="detail.valueNote" class="mt-0.5 block text-xs text-subtle">{{ detail.valueNote }}</span>
+                                <!-- Value Tag ─ How the value was set, such as 'Auto', in a filled pill with a
+                                     border, so it does not rely on its colour. The hidden comma, straight after the
+                                     value, makes a screen reader say 'Comma, Auto' rather than run the two
+                                     together. -->
+                                <!-- Value Icon ─ Before the value, such as a parser's or a store's, as the item step's
+                                     select shows it. -->
+                                <div class="flex items-center gap-x-1.5">
+                                    <ConfigIcon v-if="detail.valueIcon" class="size-4" :icon="detail.valueIcon.icon" :icon-dark="detail.valueIcon.iconDark" />
+                                    <span class="min-w-0">
+                                        {{ detail.value }}<span v-if="detail.valueTag" class="sr-only">, </span>
+                                        <span v-if="detail.valueTag" class="ml-1 inline-block rounded-full border border-separator bg-surface-muted px-2 text-xs text-content">{{
+                                            detail.valueTag
+                                        }}</span>
+                                    </span>
+                                </div>
+                                <span v-if="detail.valueNote" class="mt-0.5 block text-xs text-subtle">{{ detail.valueNote }}</span>
                                 <SegmentBar
                                     v-if="detail.barSegments?.some(({ count }) => count > 0)"
                                     class="mt-1 h-2 w-40 max-w-full rounded-full"

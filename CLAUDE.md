@@ -225,7 +225,8 @@ One word for each thing, on every data views screen:
 - **Record** ─ one entry of data. **Line** ─ one line of text in a file. A header, an empty line and a comment are
   lines but not records, so the two are counted apart and never mixed in one group. Never "row" for either.
 - **Preview**, **Audit**, **Load** ─ the three things done to an item, in that order. A status, a count or an issue is
-  named for the one that produced it: "Previewed all 20 records", "Audited all…", "Loaded all…". Never "Showing".
+  named for the one that produced it: "Audited all…", "Loaded all…". The preview's status is the exception: it says
+  what the table shows, which may be fewer records than were audited, so it reads "Showing the first 20 records".
 - **Read** ─ how an item is interpreted (its format, encoding, delimiters and headers), never a step of its own: "How
   to read {label}", "Read as table".
 - **Headers** ─ the setting. **Header lines** ─ the count, beside the other lines.
