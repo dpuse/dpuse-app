@@ -115,6 +115,14 @@ describe('DataViewDocument', () => {
         );
     });
 
+    it('draws each setting’s icon before its value, as the item step’s toolbar does, and none for a setting that does not apply', () => {
+        const delimitedWrapper = mountDocument({ properties: { itemReading: buildItemReading({}) } });
+        const jsonWrapper = mountDocument({ properties: { itemReading: buildItemReading({ dataFormatId: 'json' }) } });
+
+        expect(readSettingIconRegions(delimitedWrapper)).toEqual(['RecordDelimiterIcon', 'ValueDelimiterIcon', 'HeadersIcon']);
+        expect(readSettingIconRegions(jsonWrapper)).toEqual([]);
+    });
+
     it('says the encoding was chosen, or that a chosen one could not be decoded', () => {
         expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'utf-8' }) })).toContainEqual(['Encoding', 'utf-8, Chosen']);
         expect(readReading({ readingChoiceConfig: buildReadingChoiceConfig({ encodingId: 'x-unknown' }) })).toContainEqual([
@@ -311,6 +319,13 @@ describe('DataViewDocument', () => {
 
         expect(text.indexOf('What it is for')).toBeLessThan(text.indexOf('Files'));
         expect(text.indexOf('What it is for')).toBeGreaterThan(text.indexOf('Summary'));
+    });
+
+    it('wraps the connection, folder, item and store lines rather than cutting them short, as a card does', () => {
+        const source = mountDocument().get('[data-region="DataViewSource"]');
+
+        expect(source.findAll('.truncate')).toHaveLength(0);
+        expect(source.findAll('.wrap-break-word').length).toBeGreaterThan(0);
     });
 
     it('ends the connection, item and store lines in links to the steps that change them, named for screen readers', () => {
@@ -541,17 +556,24 @@ function findSectionTitles(wrapper: VueWrapper): string[] {
 }
 
 // Each row of the named part's list, as its label and value.
+// The delimiters' and headers' icons, which have no image of their own to find them by.
+function readSettingIconRegions(wrapper: VueWrapper): (string | undefined)[] {
+    return wrapper.findAll('[data-region$="DelimiterIcon"], [data-region="HeadersIcon"]').map((icon) => icon.attributes('data-region'));
+}
+
 function readDetails(wrapper: VueWrapper, partTitle: string): string[][] {
     const part = wrapper.findAll('h3').find((heading) => heading.text() === partTitle)?.element.parentElement;
     if (!part) throw new Error(`No '${partTitle}' part.`);
     const labels = [...part.querySelectorAll('dt')].map((term) => term.textContent.trim());
-    const values = [...part.querySelectorAll('dd')].map((definition) =>
-        [...definition.childNodes]
+    const values = [...part.querySelectorAll('dd')].map((definition) => {
+        const shownDefinition = definition.cloneNode(true) as HTMLElement;
+        for (const hiddenElement of shownDefinition.querySelectorAll('[aria-hidden="true"]')) hiddenElement.remove(); // A value's icon, which screen readers skip, as a delimiter's mark.
+        return [...shownDefinition.childNodes]
             .filter((node) => node.nodeType !== Node.COMMENT_NODE && node.nodeName !== 'UL') // A duration's legend is read by 'readDurationLegend'.
             .map((node) => node.textContent)
             .join('')
-            .trim()
-    );
+            .trim();
+    });
     return labels.map((label, index) => [label, values[index] ?? '']);
 }
 

@@ -57,10 +57,11 @@ const documentScrollElement = shallowRef<HTMLElement>();
 const connectorLocalisedConfig = computed(() => localiseConfig(connectionLocalisedConfig.connectorConfig, localeId.value));
 const dataViewConnection = computed(() => constructDataViewConnection(connectionLocalisedConfig, localeId.value));
 
-// ── Connection ─ A connection starts with a copy of its connector's description, which the Connector section already
-// shows, so a prompt stands in for it until the connection has its own.
-const connectionDescription = computed(() =>
-    connectionLocalisedConfig.description === connectorLocalisedConfig.value.description ? undefined : connectionLocalisedConfig.description
+// ── Connection ─ A connection starts with a copy of its connector's description, which is shown as the connection's
+// own. The Connector section then leaves it out, so the same paragraph never appears twice.
+const connectionDescription = computed(() => connectionLocalisedConfig.description || undefined); // Empty when the connector has none.
+const connectorDescription = computed(() =>
+    connectorLocalisedConfig.value.description === connectionLocalisedConfig.description ? undefined : connectorLocalisedConfig.value.description
 );
 
 // ── Authentication ─ A connector whose default implementation needs no sign-in gives one connection that anyone can
@@ -131,7 +132,7 @@ async function testAuth(): Promise<void> {
                 :title="connectionLocalisedConfig.label"
                 @close="$emit('close')"
             >
-                <!-- Description ─ The connection's own, or a prompt in its place. The prompt is not stored, so it follows the
+                <!-- Description ─ The connection's, or a prompt when it has none. The prompt is not stored, so it follows the
                      language and can never be saved as the user's own text. -->
                 <p v-if="connectionDescription">{{ connectionDescription }}</p>
                 <p v-else class="text-muted">{{ t(TEXT, 'description.pending.text') }}</p>
@@ -169,7 +170,7 @@ async function testAuth(): Promise<void> {
                 </StudioDocumentSection>
 
                 <StudioDocumentSection :title="t(TEXT, 'connector.title')">
-                    <p v-if="connectorLocalisedConfig.description">{{ connectorLocalisedConfig.description }}</p>
+                    <p v-if="connectorDescription">{{ connectorDescription }}</p>
                     <dl
                         class="grid grid-cols-[minmax(7.5rem,max-content)_1fr] text-sm *:border-b *:border-separator *:py-1 [&:is(:last-child,:has(+section))>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4"
                     >

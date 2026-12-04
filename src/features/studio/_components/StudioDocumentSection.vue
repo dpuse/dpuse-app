@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { title } = defineProps<{ title: string }>();
+const { isReadingWidth, title } = defineProps<{
+    isReadingWidth?: boolean; // Ends the heading and its line at the document's reading width, for a document whose text is capped there.
+    title: string;
+}>();
 
 defineSlots<{
     actions?(): unknown; // Rendered at the right of the heading row.
@@ -12,7 +15,7 @@ defineSlots<{
 
 <template>
     <section>
-        <div class="mt-6 mb-4 flex items-center justify-between gap-x-3 border-t border-separator pt-2">
+        <div class="mt-6 mb-4 flex items-center justify-between gap-x-3 border-t border-separator pt-2" :class="{ 'max-w-3xl': isReadingWidth }">
             <!-- The prose heading's rule and spacing move to this row so the actions align with the title. -->
             <div class="flex min-w-0 items-center gap-x-2">
                 <slot name="icon" />

@@ -24,7 +24,7 @@ import StepLink from './StepLink.vue';
 const CHOSEN_CLASSES = 'text-content';
 
 // A line's link sits at its right end, so the links line up down the lines and never move with the text. It keeps its
-// full width, and the text beside it is cut short first.
+// full width, and the text beside it is cut short or wraps first.
 const LINK_CLASSES = 'ml-auto pl-4';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ interface SourceLink {
     to?: RouteLocationRaw | undefined; // Left out for a step that cannot be opened from here, which shows the link disabled.
 }
 
-const { connectionId, connectionNodeConfig, dataFormatId, dataViewConnection, isFolderLineShown, isSingleLine, itemTypeId, store } = defineProps<{
+const { connectionId, connectionNodeConfig, dataFormatId, dataViewConnection, isFolderLineShown, isSingleLine, isWrapped, itemTypeId, store } = defineProps<{
     connectionId?: string; // The chosen connection, so one that has since gone reads as unavailable rather than as none chosen.
     connectionIsDraft?: boolean; // Dimmed until the current step saves it.
     connectionLink?: SourceLink | undefined; // At the end of the connection's line.
@@ -46,6 +46,7 @@ const { connectionId, connectionNodeConfig, dataFormatId, dataViewConnection, is
     dataViewConnection: Pick<DataViewConnection, 'icon' | 'iconDark' | 'label'> | undefined; // Undefined until a connection is chosen, or once it has gone.
     isFolderLineShown?: boolean; // The item's folder on a line of its own, and the item's name alone on the next, where a full list of details follows.
     isSingleLine?: boolean; // Both on one line where there is room. The item only shows once there is a connection to choose it from.
+    isWrapped?: boolean; // A long line wraps, where a full document has room to show all of it. Otherwise it is cut short, as on a card.
     itemIsDraft?: boolean; // Dimmed until the current step saves it.
     itemLink?: SourceLink | undefined; // At the end of the item's line.
     itemTypeId?: ConnectorItemTypeId; // The connector's kind of item, which picks the icon of an item without its own.
@@ -54,6 +55,10 @@ const { connectionId, connectionNodeConfig, dataFormatId, dataViewConnection, is
 }>();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A wrapped line's icon and link sit level with its first line.
+const lineAlignClass = computed(() => (isWrapped ? 'items-start' : 'items-center'));
+const lineTextClass = computed(() => (isWrapped ? 'wrap-break-word' : 'truncate'));
 
 const connectionLabel = computed(() => dataViewConnection?.label ?? t(TEXT, connectionId == null ? 'connection.none.text' : 'connection.unavailable.text'));
 const itemIsShown = computed(() => !isSingleLine || dataViewConnection != null || connectionNodeConfig != null);
@@ -93,15 +98,19 @@ const storeText = computed(() => {
          or the connection and the item on one line, where the connection takes at most half of it. A line ends in a link
          only where the caller gives it somewhere to go, such as the step that changes it. Every line starts with an icon, an outline one when nothing is chosen yet, so the text always lines up. The
          text size comes from where it is used. -->
-    <div class="flex min-w-0 whitespace-nowrap text-muted" :class="isSingleLine ? 'items-center gap-x-1' : '@container flex-col gap-y-1'" data-region="DataViewSource">
+    <div
+        class="flex min-w-0 text-muted"
+        :class="[isSingleLine ? 'items-center gap-x-1' : '@container flex-col gap-y-1', { 'whitespace-nowrap': !isWrapped }]"
+        data-region="DataViewSource"
+    >
         <!-- Connection -->
         <div
-            class="flex min-h-4 min-w-0 items-center gap-x-2"
-            :class="{ 'max-w-1/2 flex-none': isSingleLine, 'opacity-60': connectionIsDraft, [CHOSEN_CLASSES]: dataViewConnection }"
+            class="flex min-h-4 min-w-0 gap-x-2"
+            :class="[lineAlignClass, { 'max-w-1/2 flex-none': isSingleLine, 'opacity-60': connectionIsDraft, [CHOSEN_CLASSES]: dataViewConnection }]"
         >
             <ConfigIcon v-if="dataViewConnection" class="size-5" :icon="dataViewConnection.icon" :icon-dark="dataViewConnection.iconDark" />
             <CableIcon v-else aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-            <span class="min-w-0 truncate" :title="dataViewConnection?.label">{{ connectionLabel }}</span>
+            <span class="min-w-0" :class="lineTextClass" :title="dataViewConnection?.label">{{ connectionLabel }}</span>
             <StepLink v-if="connectionLink" :class="LINK_CLASSES" :label="connectionLink.label" :step-label="connectionLink.stepLabel" :step-number="connectionLink.stepNumber" :to="connectionLink.to" />
         </div>
 
@@ -110,19 +119,19 @@ const storeText = computed(() => {
         <ChevronRightIcon v-if="isSingleLine && itemIsShown" aria-hidden="true" class="size-4 flex-none" :stroke-width="1.75" />
 
         <!-- Folder -->
-        <div v-if="folderLineIsShown" class="flex min-h-4 min-w-0 items-center gap-x-2" :class="[CHOSEN_CLASSES, { 'opacity-60': itemIsDraft }]">
+        <div v-if="folderLineIsShown" class="flex min-h-4 min-w-0 gap-x-2" :class="[CHOSEN_CLASSES, lineAlignClass, { 'opacity-60': itemIsDraft }]">
             <FolderIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-            <span class="min-w-0 truncate" :title="itemFolderPath">{{ itemFolderPath }}</span>
+            <span class="min-w-0" :class="lineTextClass" :title="itemFolderPath">{{ itemFolderPath }}</span>
         </div>
 
         <!-- Item ─ Dimmed while unsaved, and always when there is none, so 'No file' never looks like a chosen item. Only
              the icon and text are dimmed, so the link at the end never looks disabled. -->
-        <div v-if="itemIsShown" class="flex min-h-4 min-w-0 items-center" :class="{ [CHOSEN_CLASSES]: connectionNodeConfig }">
-            <span class="flex min-w-0 items-center gap-x-2" :class="{ 'opacity-60': itemIsDraft || !connectionNodeConfig }">
+        <div v-if="itemIsShown" class="flex min-h-4 min-w-0" :class="[lineAlignClass, { [CHOSEN_CLASSES]: connectionNodeConfig }]">
+            <span class="flex min-w-0 gap-x-2" :class="[lineAlignClass, { 'opacity-60': itemIsDraft || !connectionNodeConfig }]">
             <template v-if="connectionNodeConfig && itemPathParts && itemIcon">
                 <ConfigIcon v-if="itemIcon.configIcon" class="size-5" :icon="itemIcon.configIcon.icon" :icon-dark="itemIcon.configIcon.iconDark" />
                 <component :is="itemIcon.icon" v-else aria-hidden="true" class="size-5 flex-none" :class="itemIcon.iconClass" :stroke-width="itemIcon.iconStrokeWidth" />
-                <span v-if="folderLineIsShown" class="min-w-0 truncate" :title="itemPathParts.path">{{ itemName }}</span>
+                <span v-if="folderLineIsShown" class="min-w-0" :class="lineTextClass" :title="itemPathParts.path">{{ itemName }}</span>
                 <!-- The folder path is cut first, down to its ellipsis, and the label only once it alone is too long. -->
                 <span v-else class="flex min-w-0" :title="itemPathParts.path">
                     <span class="min-w-0 truncate">{{ itemPathParts.folderPath }}</span>
@@ -131,17 +140,17 @@ const storeText = computed(() => {
             </template>
             <template v-else>
                 <SquareDashedIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-                <span class="min-w-0 truncate">{{ t(TEXT, `${itemSubject}.none.text`) }}</span>
+                <span class="min-w-0" :class="lineTextClass">{{ t(TEXT, `${itemSubject}.none.text`) }}</span>
             </template>
             </span>
             <StepLink v-if="itemLink" :class="LINK_CLASSES" :label="itemLink.label" :step-label="itemLink.stepLabel" :step-number="itemLink.stepNumber" :to="itemLink.to" />
         </div>
 
         <!-- Store -->
-        <div v-if="storeLineIsShown && store" class="flex min-h-4 min-w-0 items-center gap-x-2" :class="CHOSEN_CLASSES">
+        <div v-if="storeLineIsShown && store" class="flex min-h-4 min-w-0 gap-x-2" :class="[CHOSEN_CLASSES, lineAlignClass]">
             <ConfigIcon v-if="storeIconIsPresent" class="size-5" :icon="store.icon" :icon-dark="store.iconDark" />
             <DatabaseIcon v-else aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-            <span class="min-w-0 truncate" :title="storeText">{{ storeText }}</span>
+            <span class="min-w-0" :class="lineTextClass" :title="storeText">{{ storeText }}</span>
             <StepLink v-if="storeLink" :class="LINK_CLASSES" :label="storeLink.label" :step-label="storeLink.stepLabel" :step-number="storeLink.stepNumber" :to="storeLink.to" />
         </div>
     </div>

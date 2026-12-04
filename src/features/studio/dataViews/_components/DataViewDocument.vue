@@ -7,7 +7,8 @@
 // shows them.
 
 // ── External Dependencies & Registrations
-import { computed, ref } from 'vue';
+import { type Component, computed, ref } from 'vue';
+import { DatabaseIcon, LanguagesIcon } from '@lucide/vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
 
 // ── DPUse Framework
@@ -18,6 +19,7 @@ import type { ReadingChoiceConfig, ReadingConfig } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
 import { constructDataViewTaskLabel } from '@/features/studio/dataViews/_useDataViewTasks';
+import { DATA_FORMAT_ICON_CONFIGS } from './dataFormatIcons';
 import type { DataViewLoadTiming } from '@/state/dataViewLoads';
 import { isDerivedColumn } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { resolveDataViewStore } from '@/features/studio/dataViews/_state/dataViewStore';
@@ -36,10 +38,13 @@ import { dateLocaleId, localeId, t } from '@/state/locale';
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 import DataViewSource from './DataViewSource.vue';
+import HeadersIcon from '@/features/studio/dataViews/selectItem/HeadersIcon.vue';
 import PreviewColumnTable from '@/features/studio/dataViews/_columns/PreviewColumnTable.vue';
+import RecordDelimiterIcon from './RecordDelimiterIcon.vue';
 import SegmentBar from '@/components/ui/SegmentBar.vue';
 import StudioDocumentPanel from '@/features/studio/_components/StudioDocumentPanel.vue';
 import StudioDocumentSection from '@/features/studio/_components/StudioDocumentSection.vue';
+import ValueDelimiterIcon from '@/features/studio/dataViews/selectItem/ValueDelimiterIcon.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -55,8 +60,8 @@ interface StepLink {
 // null does not apply to this item, such as a delimiter for a format that has none, and shows as 'Not applicable', muted.
 // A part with nothing to list yet, or that does not apply, shows a note in place of its facts. A fact's own note sits
 // under its value in smaller text, such as the encodings detected under the encoding used. An optional fact is one an
-// item need not have, such as a description, and is left blank when there is none. A value's icon goes before it, such
-// as a parser's. A setting's tag follows its value and says how it was set, such as 'Auto'. A duration has a bar of its parts under its value, and a legend under the bar that
+// item need not have, such as a description, and is left blank when there is none. A value's icon goes before it, drawn
+// as the item step's toolbar draws the same setting. A setting's tag follows its value and says how it was set, such as 'Auto'. A duration has a bar of its parts under its value, and a legend under the bar that
 // names each part, with a dot in its colour and its time.
 interface DetailSection {
     id: string;
@@ -69,11 +74,17 @@ interface DetailSection {
         labelKey: keyof typeof TEXT;
         legend?: { colorClass: string; id: string; label: string; value: string }[];
         value: string | null | undefined;
-        valueIcon?: { icon?: string | null; iconDark?: string | null } | undefined;
+        valueIcon?: DetailValueIcon | undefined;
         valueNote?: string | undefined;
         valueTag?: string | undefined;
     }[];
     note?: string;
+}
+
+// An icon component and the props it is drawn with.
+interface DetailValueIcon {
+    component: Component;
+    props: Record<string, unknown>;
 }
 
 // A fact's value with its tag, for a setting.
@@ -221,16 +232,37 @@ const sections = computed(() => {
             // The settings of the item step's toolbar, in its order, so the reader knows them and where to change them.
             // The record delimiter is not in the toolbar, because it cannot be chosen, and sits with the value delimiter.
             details: [
-                { labelKey: 'detail.dataFormat.label', ...constructSettingValue(constructDataFormatText(itemReading), readingChoiceConfig?.dataFormatId != null) },
-                { labelKey: 'detail.encoding.label', ...constructEncodingValue(itemReading), valueNote: constructEncodingCandidatesText() },
+                {
+                    labelKey: 'detail.dataFormat.label',
+                    ...constructSettingValue(constructDataFormatText(itemReading), readingChoiceConfig?.dataFormatId != null),
+                    valueIcon: constructDataFormatIcon(itemReading)
+                },
+                {
+                    labelKey: 'detail.encoding.label',
+                    ...constructEncodingValue(itemReading),
+                    valueIcon: { component: LanguagesIcon, props: { 'aria-hidden': 'true', class: 'size-4', strokeWidth: 1.75 } },
+                    valueNote: constructEncodingCandidatesText()
+                },
                 {
                     labelKey: 'detail.parser.label',
                     ...constructSettingValue(parserToolConfig.value?.label, readingChoiceConfig?.parserId != null),
-                    valueIcon: parserToolConfig.value
+                    valueIcon: constructConfigIcon(parserToolConfig.value)
                 },
-                { labelKey: 'detail.recordDelimiter.label', ...constructRecordDelimiterValue(itemReading) },
-                { labelKey: 'detail.valueDelimiter.label', ...constructValueDelimiterValue(itemReading) },
-                { labelKey: 'detail.hasHeaders.label', ...constructHeadersValue(itemReading) }
+                {
+                    labelKey: 'detail.recordDelimiter.label',
+                    ...constructRecordDelimiterValue(itemReading),
+                    valueIcon: itemReading.recordDelimiterId == null ? undefined : { component: RecordDelimiterIcon, props: { recordDelimiterId: itemReading.recordDelimiterId } }
+                },
+                {
+                    labelKey: 'detail.valueDelimiter.label',
+                    ...constructValueDelimiterValue(itemReading),
+                    valueIcon: itemReading.valueDelimiterId == null ? undefined : { component: ValueDelimiterIcon, props: { valueDelimiterId: itemReading.valueDelimiterId } }
+                },
+                {
+                    labelKey: 'detail.hasHeaders.label',
+                    ...constructHeadersValue(itemReading),
+                    valueIcon: itemReading.hasHeaders == null ? undefined : { component: HeadersIcon, props: { class: 'size-4', hasHeaders: itemReading.hasHeaders } }
+                }
             ]
         };
     }
@@ -267,8 +299,10 @@ function constructStepLink(stepId: DataViewStepId, labelKey: keyof typeof TEXT, 
 
 // Every fact keeps its row, so the list is the same for every item. One that does not apply says so, muted, and one
 // that is not known says that.
+// A value not known, or that does not apply, has no icon.
 function resolveShownDetails(section: DetailSection): DetailSection {
-    const details = section.details.map((detail) => {
+    const details = section.details.map((knownDetail) => {
+        const detail = knownDetail.value == null || knownDetail.value === '' ? { ...knownDetail, valueIcon: undefined } : knownDetail;
         if (detail.isOptional === true && (detail.value == null || detail.value === '')) return { ...detail, value: '' };
         if (detail.value === null) return { ...detail, isMuted: true, value: t(TEXT, 'detail.notApplicable.text') };
         return { ...detail, value: detail.value == null || detail.value === '' ? t(TEXT, 'detail.unknown.text') : detail.value };
@@ -349,6 +383,18 @@ function constructDataFormatText({ dataFormatId, fileType }: SavedItemReading): 
     const itemExtension = connectionNodeConfig?.extension;
     const isNamedByItem = itemExtension != null && itemExtension !== '' && CONTAINER_FILE_TYPE_EXTENSIONS.has(fileType.ext);
     return (isNamedByItem ? itemExtension : fileType.ext).toUpperCase();
+}
+
+// A format that has an icon shows it, as the item step's format select does.
+function constructDataFormatIcon({ dataFormatId }: SavedItemReading): DetailValueIcon | undefined {
+    if (dataFormatId === 'unknown') return;
+    return constructConfigIcon(DATA_FORMAT_ICON_CONFIGS[dataFormatId]);
+}
+
+// A config's own icon, such as a parser's or a store's. Undefined when it has none.
+function constructConfigIcon(config: { icon?: string | null; iconDark?: string | null } | undefined): DetailValueIcon | undefined {
+    if (config == null || [config.icon, config.iconDark].every((svg) => svg == null || svg === '')) return;
+    return { component: ConfigIcon, props: { class: 'size-4', icon: config.icon, iconDark: config.iconDark } };
 }
 
 // Headers and delimiters only apply to delimited text. There they always show, and a parse that found none says so.
@@ -469,7 +515,11 @@ function constructLoadSection(timing: DataViewLoadTiming): DetailSection {
         id: 'load',
         title: t(TEXT, 'detail.load.title'),
         details: [
-            { labelKey: 'detail.store.label', value: storeLine.value.label, valueIcon: storeLine.value },
+            {
+                labelKey: 'detail.store.label',
+                value: storeLine.value.label,
+                valueIcon: constructConfigIcon(storeLine.value) ?? { component: DatabaseIcon, props: { 'aria-hidden': 'true', class: 'size-4', strokeWidth: 1.75 } }
+            },
             { labelKey: 'detail.records.label', value: formatCount(timing.recordCount) },
             { labelKey: 'detail.unevenRecords.label', value: formatApplicableCount(timing.invalidFieldLengthCount) },
             { labelKey: 'detail.unreadableCharacters.label', value: formatApplicableCount(timing.replacementCharacterCount) },
@@ -536,32 +586,38 @@ function formatDateTime(timestamp: number): string {
             <slot name="actions" />
         </template>
 
-        <!-- Description ─ First, as what the reader most needs, before where the data comes from. -->
-        <div v-if="$slots.description" class="mt-1 mb-3">
+        <!-- Description ─ First, as what the reader most needs, before where the data comes from. The text, the source
+             lines, the section headings and the lists end at one reading width, 'max-w-3xl', so on a wide screen a line
+             never runs far past its content and a step link stays near the line it belongs to. The columns table alone
+             takes the full width, so a wide screen shows more of its columns. -->
+        <div v-if="$slots.description" class="mt-1 mb-3 max-w-3xl">
             <slot name="description" />
         </div>
 
         <!-- Source ─ Names the connection, the folder, the item and the store, so the document stands alone, and links to the
              steps that change them. -->
         <DataViewSource
-            class="mt-1 mb-4 text-sm"
+            class="mt-1 mb-4 max-w-3xl text-sm"
             :connection-id="connectionId"
             :connection-node-config="connectionNodeConfig"
             :connection-link="connectionStepLink"
             :data-format-id="itemReading?.dataFormatId"
             :data-view-connection="dataViewConnection"
             is-folder-line-shown
+            is-wrapped
             :item-link="itemStepLink"
             :item-type-id="dataViewConnection?.itemTypeId"
             :store="storeLine"
             :store-link="dataStepLink"
         />
 
-        <slot name="intro" />
+        <div v-if="$slots.intro" class="max-w-3xl">
+            <slot name="intro" />
+        </div>
 
         <!-- Columns ─ First, as what the reader most needs. The section heading names the table on screen, so its label is
              for screen readers only. -->
-        <StudioDocumentSection v-if="itemReading && columnCount > 0" :title="t(TEXT, 'detail.columns.title')">
+        <StudioDocumentSection v-if="itemReading && columnCount > 0" is-reading-width :title="t(TEXT, 'detail.columns.title')">
             <PreviewColumnTable :is-audit-complete="contentAuditConfig?.isComplete === true" :item-reading="itemReading" :row-limit="columnTableIsExpanded ? undefined : COLLAPSED_COLUMN_COUNT" />
             <div v-if="columnCount > COLLAPSED_COLUMN_COUNT" class="mt-2 px-3 text-sm">
                 <ActionWrapper :aria-expanded="columnTableIsExpanded" class="text-left text-accent hover:underline" @click="columnTableIsExpanded = !columnTableIsExpanded">
@@ -577,14 +633,14 @@ function formatDateTime(timestamp: number): string {
              under a part's last row. The label column is 11rem wide where there is room, so the values line up
              across the parts. On a narrow screen it takes at most 40% of the width, down to 6rem, and long labels
              and values wrap. -->
-        <StudioDocumentSection :title="itemSectionTitle">
+        <StudioDocumentSection is-reading-width :title="itemSectionTitle">
             <template v-if="connectionNodeConfig">
                 <div v-for="part in shownItemParts" :key="part.id" class="mb-5 last:mb-0">
                     <h3 class="mb-1.5 text-base">{{ part.title }}</h3>
                     <p v-if="part.note" class="text-sm text-muted">{{ part.note }}</p>
                     <dl
                         v-else
-                        class="grid grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
+                        class="grid max-w-3xl grid-cols-[minmax(6rem,min(11rem,40%))_minmax(0,1fr)] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4 [&>dt]:wrap-break-word"
                     >
                         <template v-for="detail in part.details" :key="detail.labelKey">
                             <dt class="text-muted" :class="{ 'pl-4': detail.indentLevel === 1 }">{{ t(TEXT, detail.labelKey) }}</dt>
@@ -596,10 +652,14 @@ function formatDateTime(timestamp: number): string {
                                      border, so it does not rely on its colour. The hidden comma, straight after the
                                      value, makes a screen reader say 'Comma, Auto' rather than run the two
                                      together. -->
-                                <!-- Value Icon ─ Before the value, such as a parser's or a store's, as the item step's
-                                     select shows it. -->
-                                <div class="flex items-center gap-x-1.5">
-                                    <ConfigIcon v-if="detail.valueIcon" class="size-4" :icon="detail.valueIcon.icon" :icon-dark="detail.valueIcon.iconDark" />
+                                <!-- Value Icon ─ Before the value, as the item step's toolbar draws the same setting. Every
+                                     icon sits in the same 18px box, the size of a delimiter's mark, so the values beside
+                                     them line up. A long value, its note and its legend wrap at the width of prose, so
+                                     their lines stay easy to read. -->
+                                <div class="flex max-w-prose items-center gap-x-1.5">
+                                    <span v-if="detail.valueIcon" class="flex size-4.5 flex-none items-center justify-center text-muted">
+                                        <component :is="detail.valueIcon.component" v-bind="detail.valueIcon.props" />
+                                    </span>
                                     <span class="min-w-0">
                                         {{ detail.value }}<span v-if="detail.valueTag" class="sr-only">, </span>
                                         <span v-if="detail.valueTag" class="ml-1 inline-block rounded-full border border-separator bg-surface-muted px-2 text-xs text-content">{{
@@ -607,7 +667,7 @@ function formatDateTime(timestamp: number): string {
                                         }}</span>
                                     </span>
                                 </div>
-                                <span v-if="detail.valueNote" class="mt-0.5 block text-xs text-subtle">{{ detail.valueNote }}</span>
+                                <span v-if="detail.valueNote" class="mt-0.5 block max-w-prose text-xs text-subtle">{{ detail.valueNote }}</span>
                                 <SegmentBar
                                     v-if="detail.barSegments?.some(({ count }) => count > 0)"
                                     class="mt-1 h-2 w-40 max-w-full rounded-full"
@@ -618,7 +678,7 @@ function formatDateTime(timestamp: number): string {
                                      columns table's bars and counts are. 'my-0' and 'text-xs' on each item undo the
                                      prose list items' margins and taller lines, which would push the legend away from
                                      the bar. -->
-                                <ul v-if="detail.legend" class="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
+                                <ul v-if="detail.legend" class="mt-0.5 flex max-w-prose flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
                                     <li v-for="item in detail.legend" :key="item.id" class="my-0 flex items-center gap-x-1 text-xs whitespace-nowrap">
                                         <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="item.colorClass" />
                                         <span>{{ item.label }}</span>

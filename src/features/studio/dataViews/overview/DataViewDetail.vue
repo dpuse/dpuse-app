@@ -144,8 +144,8 @@ async function handleSaveEdits(): Promise<void> {
                 <!-- Last, and apart from Edit, so a destructive action is never one slip away from an everyday one. Its own
                      section so it can grow to say what deleting would affect, once other things are built on data views.
                      The heading takes the danger colour, as the Delete button does, so the section reads as a warning. -->
-                <StudioDocumentSection class="[&_h2]:text-danger-text" :title="t(TEXT, 'delete.title')">
-                    <p class="text-muted">{{ t(TEXT, 'delete.text', { name: dataViewLocalisedConfig.label }) }}</p>
+                <StudioDocumentSection class="[&_h2]:text-danger-text" is-reading-width :title="t(TEXT, 'delete.title')">
+                    <p class="max-w-3xl text-muted">{{ t(TEXT, 'delete.text', { name: dataViewLocalisedConfig.label }) }}</p>
                     <RectangleButton :disabled="isDeleting" variant="destructive" @click="$emit('delete')">{{
                         t(TEXT, isDeleting ? 'delete.pending.label' : 'delete.label')
                     }}</RectangleButton>
