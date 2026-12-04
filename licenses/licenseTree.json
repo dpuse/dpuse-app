@@ -1,5 +1,5 @@
 {
-  "version": "1.0.353",
+  "version": "1.0.354",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -2284,8 +2284,8 @@
       }
     },
     "@eslint/json": {
-      "version": "2.1.1",
-      "resolved": "https://registry.npmjs.org/@eslint/json/-/json-2.1.1.tgz",
+      "version": "2.1.2",
+      "resolved": "https://registry.npmjs.org/@eslint/json/-/json-2.1.2.tgz",
       "overridden": false,
       "dependencies": {
         "@eslint/core": {
@@ -4504,8 +4504,8 @@
       }
     },
     "fake-indexeddb": {
-      "version": "6.2.8",
-      "resolved": "https://registry.npmjs.org/fake-indexeddb/-/fake-indexeddb-6.2.8.tgz",
+      "version": "6.2.9",
+      "resolved": "https://registry.npmjs.org/fake-indexeddb/-/fake-indexeddb-6.2.9.tgz",
       "overridden": false
     },
     "flag-icons": {

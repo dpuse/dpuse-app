@@ -30,6 +30,8 @@ const READY_TIMEOUT = 30_000; // The first screen waits for the engine and the c
 // The guide shows each image in a column about 690px wide. A window not much wider keeps a cropped part near that width,
 // so its text is shrunk little, if at all.
 const VIEWPORT = { width: 1024, height: 900 }; // Tall enough for the whole of the connection's detail.
+const WIDE_VIEWPORT = { width: 1600, height: 900 };
+const SHORT_VIEWPORT = { width: 1024, height: 560 }; // Short enough that a dialog's description box shrinks to fit, so its Save button stays in view. // Wide enough for the preview's toolbar to show each setting's value beside its icon.
 
 // The floating pill sits over the content each screenshot is of, and is not what any of them is about. It is hidden
 // only as each screenshot is taken, because the walk-through uses its buttons, and floating, it moves nothing else.
@@ -126,19 +128,16 @@ const SCREENSHOTS: Screenshot[] = [
     {
         fileName: 'edit-data-view.png',
         async capture(page): Promise<Area> {
+            await page.setViewportSize(SHORT_VIEWPORT);
             await page.getByRole('button', { name: /^Edit / }).click();
-
-            // The dialog down to the top of the description's box, which is mostly empty space below its formatting buttons.
-            const dialog = page.locator('[data-region="Dialog"]');
-            const dialogBox = await measure(dialog);
-            const descriptionBox = await measure(dialog.getByText('Description', { exact: true }));
-            return { ...dialogBox, height: descriptionBox.y + descriptionBox.height + 80 - dialogBox.y };
+            return await measure(page.locator('[data-region="Dialog"]'));
         }
     },
     {
         fileName: 'data-view-diagram.png',
         async capture(page): Promise<Area> {
             await page.keyboard.press('Escape'); // Closes the edit dialog without saving.
+            await page.setViewportSize(VIEWPORT); // Back from the shorter window the edit dialog was captured in.
             await page.locator('[data-region="TaskLayoutViews"]').getByRole('link', { name: 'Diagram' }).click();
             const diagram = page.locator('[data-region="DataViewDiagram"]');
             await diagram.locator('g[role="button"]').first().waitFor({ timeout: READY_TIMEOUT }); // The diagram's tool loads when the diagram is first shown.
@@ -157,15 +156,24 @@ const SCREENSHOTS: Screenshot[] = [
             await page.getByRole('button', { name: 'Select', exact: true }).click();
             await openFolders(page, ['Type Samples', 'people']);
             await openItem(page, 'people.csv');
-            // Each list is a clear 'select' laid over its icon, so the outline goes on the box around both.
-            await highlight(page.getByRole('combobox', { name: 'Format', exact: true }).locator('..'));
-            await highlight(page.getByRole('combobox', { name: 'Encoding', exact: true }).locator('..'));
-            return await measureToolbar(page);
+            await page.setViewportSize(WIDE_VIEWPORT);
+            await page.getByText('utf-8', { exact: true }).locator('visible=true').waitFor(); // The toolbar has room to show the values.
+
+            // The Format and Encoding lists, which the guide's section is about. Each is a clear 'select' laid over its
+            // icon and value, so the outline goes on the box around them.
+            const formatBox = page.getByRole('combobox', { name: 'Format', exact: true }).locator('..');
+            const encodingBox = page.getByRole('combobox', { name: 'Encoding', exact: true }).locator('..');
+            await highlight(formatBox);
+            await highlight(encodingBox);
+            const toolbarBox = await measureToolbar(page);
+            const encodingArea = await measure(encodingBox);
+            return { ...toolbarBox, width: encodingArea.x + encodingArea.width + 6 - toolbarBox.x };
         }
     },
     {
         fileName: 'column-detail.png',
         async capture(page): Promise<Area> {
+            await page.setViewportSize(VIEWPORT); // Back from the wider window the read settings were captured in.
             await openColumnDetail(page, 'joined');
 
             // The detail down to its last setting, without the empty space below it.
@@ -322,10 +330,7 @@ async function measurePreview(page: Page): Promise<Area> {
 
 // The preview's toolbar: the row of read settings and tabs above the records.
 async function measureToolbar(page: Page): Promise<Area> {
-    const listBox = await measure(page.locator('[data-region="Grid"]'));
-    const tabsBox = await measure(page.getByRole('tablist', { name: /^View .+ as$/ }));
-    const x = listBox.x + listBox.width;
-    return { x, y: tabsBox.y - 4, width: VIEWPORT.width - x, height: tabsBox.height + 8 };
+    return await measure(page.getByRole('tablist', { name: /^View .+ as$/ }).locator('..'));
 }
 
 // Keeps an area that runs past the bottom of the window to the part on screen.
