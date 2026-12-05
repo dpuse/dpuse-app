@@ -17,12 +17,21 @@ defineSlots<{ default?: () => unknown }>();
 </script>
 
 <template>
-    <component
-        :is="to ? RouterLink : 'button'"
+    <RouterLink
+        v-if="to"
         class="transition-[background-color,border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50"
         data-region="ActionWrapper"
-        v-bind="to ? { to } : { type, disabled }"
+        :to
     >
         <slot />
-    </component>
+    </RouterLink>
+    <button
+        v-else
+        class="transition-[background-color,border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50"
+        data-region="ActionWrapper"
+        :disabled
+        :type
+    >
+        <slot />
+    </button>
 </template>
