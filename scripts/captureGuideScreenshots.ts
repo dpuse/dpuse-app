@@ -1,6 +1,7 @@
 // Captures the screenshots for the user guide in dpuse-kb, by walking through the app as a guest with sample data.
-// Run 'npm run dev' first, then 'node scripts/captureGuideScreenshots.ts [outputDirectory]'. Look over the images before
-// committing them in dpuse-kb, because a screen caught mid-change would be published as it is.
+// Run 'npm run dev' first, then 'node scripts/captureGuideScreenshots.ts [outputDirectory]'. Each image goes in the
+// 'images' folder of the guide page it belongs to, or they all go in the output directory when one is given. Look over
+// the images before committing them in dpuse-kb, because a screen caught mid-change would be published as it is.
 
 // ── External Dependencies & Registrations
 import path from 'node:path';
@@ -11,6 +12,7 @@ import { chromium, type Locator, type Page } from '@playwright/test';
 
 interface Screenshot {
     fileName: string;
+    folder?: string; // The folder of the image's guide page in dpuse-kb's 'docs', when it is not Establish Data Views.
     capture: (page: Page) => Promise<Area>; // Leaves the page showing what the screenshot is of, and says which part to keep.
 }
 
@@ -24,6 +26,7 @@ interface Area {
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const BASE_URL = process.env.DPUSE_APP_URL ?? 'https://localhost:5173';
+const GUIDE_DIRECTORY = path.join(import.meta.dirname, '../../dpuse-kb/docs');
 const OUTPUT_DIRECTORY = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../../dpuse-kb/docs/studio/establish-data-views/images'));
 const READY_TIMEOUT = 30_000; // The first screen waits for the engine and the connector list to load.
 
@@ -222,6 +225,23 @@ const SCREENSHOTS: Screenshot[] = [
                 .waitFor({ timeout: READY_TIMEOUT });
             return await measure(dialog);
         }
+    },
+
+    // The Manage Plugins screen, which Find Your Way Around describes.
+    {
+        fileName: 'manage-plugins.png',
+        folder: 'getting-started',
+        async capture(page): Promise<Area> {
+            await page.goto(`${BASE_URL}/setup`);
+            const layout = page.locator('[data-region="StudioLayout"]');
+            await layout.locator('[data-region="ConfigCard"]').last().waitFor({ timeout: READY_TIMEOUT }); // The screen has replaced the one before it.
+            await highlight(layout.locator('[data-region="TabBar"]'), 'inside');
+
+            // The screen down to its last card, without the empty space below it.
+            const layoutBox = await measure(layout);
+            const lastCardBox = await measure(layout.locator('[data-region="ConfigCard"]').last());
+            return { ...layoutBox, height: lastCardBox.y + lastCardBox.height + 16 - layoutBox.y };
+        }
     }
 ];
 
@@ -240,14 +260,15 @@ try {
     }, HIDDEN_NOTICES_CSS);
     const page = await context.newPage();
     for (const screenshot of SCREENSHOTS) {
+        const outputPath = constructOutputPath(screenshot);
         let area: Area;
         try {
             area = await screenshot.capture(page);
         } catch (error) {
-            await page.screenshot({ path: path.join(OUTPUT_DIRECTORY, `failed-${screenshot.fileName}`) }); // Shows where the walk-through stopped.
+            await page.screenshot({ path: path.join(path.dirname(outputPath), `failed-${screenshot.fileName}`) }); // Shows where the walk-through stopped.
             throw error;
         }
-        await page.screenshot({ animations: 'disabled', clip: area, path: path.join(OUTPUT_DIRECTORY, screenshot.fileName), style: HIDDEN_CONTROLS_CSS + HIGHLIGHT_CSS });
+        await page.screenshot({ animations: 'disabled', clip: area, path: outputPath, style: HIDDEN_CONTROLS_CSS + HIGHLIGHT_CSS });
         await page.evaluate(() => {
             for (const element of document.querySelectorAll<HTMLElement>('[data-guide-highlight]')) delete element.dataset.guideHighlight;
         }); // The next screenshot outlines its own part.
@@ -259,6 +280,12 @@ try {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// An output directory given on the command line takes every image, so a trial run leaves the guide's own images alone.
+function constructOutputPath(screenshot: Screenshot): string {
+    const directory = process.argv.length <= 2 && screenshot.folder !== undefined ? path.join(GUIDE_DIRECTORY, screenshot.folder, 'images') : OUTPUT_DIRECTORY;
+    return path.join(directory, screenshot.fileName);
+}
+
 // Waits for anything still sliding or fading in, such as a dialog or a detail panel, so the box is where it comes to rest.
 async function measure(locator: Locator): Promise<Area> {
     await locator.page().evaluate(async () => {
@@ -269,7 +296,7 @@ async function measure(locator: Locator): Promise<Area> {
             });
         });
         const endingAnimations = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity); // A spinner never ends.
-        await Promise.all(endingAnimations.map(async (animation) => animation.finished));
+        await Promise.allSettled(endingAnimations.map(async (animation) => animation.finished)); // An animation whose element is removed is cancelled, which is over just the same.
     });
     const box = await locator.boundingBox();
     if (box == null) throw new Error(`Nothing on screen to measure for ${String(locator)}.`);
