@@ -13,7 +13,7 @@ import { useSetupRoute } from './useSetupRoute';
 
 // ── Static Components
 import ComponentLoadingSpinner from '@/components/ui/placeholder/ComponentLoadingSpinner.vue';
-import HouseIcon from '@/components/icons/HouseIcon.vue';
+import HomeIcon from '@/components/icons/HomeIcon.vue';
 import StudioHeader from '@/features/studio/_components/StudioHeader.vue';
 import StudioLayout from '@/features/studio/_components/StudioLayout.vue';
 import TabBar from '@/components/ui/TabBar.vue';
@@ -36,9 +36,10 @@ const activeSetupOptionLocalisedConfig = computed(
 );
 const setupOptionPanelIsLoading = computed(() => navigationPendingDepth.value === 1); // Depth 1 is this layout's own child route (the active tab's panel); true only past the spinner delay, not the whole navigation.
 const setupTabItems = computed(() =>
-    setupOptionLocalisedConfigs.value.map((config) => ({
+    setupOptionLocalisedConfigs.value.map((config, index, configs) => ({
         ...config,
         ariaLabel: config.id === 'home' ? t(TEXT, 'home.aria') : undefined, // The home tab shows only an icon.
+        isGroupStart: index > 0 && configs[index - 1]?.groupId !== config.groupId, // Divides the home tab, the contexts tab and the capability tabs, as the plugins home divides their cards.
         to: config.to == null ? undefined : { name: config.to, query: route.query }
     }))
 );
@@ -59,7 +60,7 @@ function handleSelectTab(setupTabItem: { id: string }): void {
         <!-- Tab Bar -->
         <TabBar :active-id="activeSetupOptionLocalisedConfig.id" :aria-label="t(TEXT, 'sections.aria')" :items="setupTabItems" @select="handleSelectTab">
             <template #default="{ item }">
-                <HouseIcon v-if="item.id === 'home'" class="size-5! [&>path]:stroke-2" />
+                <HomeIcon v-if="item.id === 'home'" class="size-5!" :stroke-width="1.5" />
                 <div v-else class="text-sm">{{ item.label }}</div>
             </template>
         </TabBar>

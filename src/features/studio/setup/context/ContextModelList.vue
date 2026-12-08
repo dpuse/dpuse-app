@@ -1,30 +1,48 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 
 // ── DPUse Framework
 import { localiseReference } from '@dpuse/dpuse-shared';
-import type { ComponentBaseConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
+import type { ComponentBaseConfig, ContextConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import type { GridListItem } from './_context';
+import type { TaskTrailContent } from '@/components/ui/taskTrail';
 import { TEXT } from './ContextModelList_.json';
 import { useSetupSelection } from '../useSetupSelection';
-import { contextConfig, contextConfigStatus } from '@/state/configs';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
 import ConfigCard from '@/components/ui/config/ConfigCard.vue';
 import ContextModelPanel from './ContextModelPanel.vue';
 import GridDetailPanel from '@/components/ui/grid/GridDetailPanel.vue';
-import RetrievalGate from '@/components/ui/RetrievalGate.vue';
 import SelectPlaceholder from '@/components/ui/placeholder/SelectPlaceholder.vue';
+import TaskTrail from '@/components/ui/TaskTrail.vue';
+
+// ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
+
+const { contextLocalisedConfig } = defineProps<{ contextLocalisedConfig: LocalisedConfig<ContextConfig> }>();
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const route = useRoute();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Leads back to the list of contexts, as the Context tab does when selected again.
+const trail = computed((): TaskTrailContent => ({
+    items: [
+        { id: 'contexts', label: t(TEXT, 'contexts.label'), to: { name: 'contexts', query: route.query } },
+        { id: contextLocalisedConfig.id, label: contextLocalisedConfig.label }
+    ],
+    label: t(TEXT, 'trail.aria')
+}));
+
 const modelReferencesByArea = computed<GridListItem<LocalisedConfig<ComponentBaseConfig>>[]>(() => {
     const items: GridListItem<LocalisedConfig<ComponentBaseConfig>>[] = [];
-    const areaReferences = contextConfig.value?.areas ?? [];
+    const areaReferences = contextLocalisedConfig.areas;
     for (const areaReference of areaReferences) {
         items.push({ id: areaReference.id, isHeader: true, label: localiseReference(areaReference, localeId.value).label });
         for (const modelReference of areaReference.models) {
@@ -40,8 +58,9 @@ const {
     selectItem
 } = useSetupSelection(
     modelReferencesByArea,
-    () => contextConfigStatus.value.typeId !== 'pending',
-    (item) => !item.isHeader
+    () => true, // The context has already been retrieved, so its list is complete.
+    (item) => !item.isHeader,
+    'modelId'
 );
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -52,7 +71,11 @@ function handleSelectModel(modelReference: GridListItem<LocalisedConfig<Componen
 </script>
 
 <template>
-    <RetrievalGate :status="contextConfigStatus">
+    <div class="flex min-h-0 flex-1 flex-col">
+        <div class="flex h-10 flex-none items-center border-b border-separator px-page text-sm">
+            <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
+        </div>
+
         <GridDetailPanel :selected-item="activeModelReference" class="min-h-0 flex-1" :data-source="modelReferencesByAreaDataSource" :is-compact="true" max-grid-width="350px">
             <template #item="{ item }">
                 <div v-if="item.isHeader" class="flex h-full items-end pl-2 text-left text-xs font-bold text-muted uppercase">{{ item.label }}</div>
@@ -70,5 +93,5 @@ function handleSelectModel(modelReference: GridListItem<LocalisedConfig<Componen
                 <SelectPlaceholder :message="t(TEXT, 'selectFocus.text')" />
             </template>
         </GridDetailPanel>
-    </RetrievalGate>
+    </div>
 </template>

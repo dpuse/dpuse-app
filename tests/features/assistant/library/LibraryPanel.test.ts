@@ -1,0 +1,305 @@
+// ── External Dependencies & Registrations
+import { VueQueryPlugin } from '@tanstack/vue-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type VueWrapper } from '@vue/test-utils';
+
+// ── Local Framework
+import { buildMemoryRouter } from '~/tests/support/router';
+import LibraryPanel from '@/features/assistant/library/LibraryPanel.vue';
+import { queryClient } from '@/services/queryClient';
+import { settle } from '~/tests/support/settle';
+
+// ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
+
+// The formatter is a tool loaded from the network. The pages in these tests are written as HTML, which passes through.
+vi.mock('@/services/useMarkedTool', async () => {
+    const { ref } = await import('vue');
+    const failure = ref(undefined);
+    return {
+        renderMarkdown: (text: string): string => text,
+        useMarkedTool: (): { failure: typeof failure; initialise: () => Promise<undefined> } => ({ failure, initialise: (): Promise<undefined> => Promise.resolve(undefined) })
+    };
+});
+
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const CONTENTS = [
+    {
+        id: 'get-started',
+        label: 'Get Started',
+        items: [
+            { id: 'what-is-dpuse', label: 'About DPUse', slug: 'getting-started/what-is-dpuse', title: 'About DPUse' },
+            { id: 'quick-start', label: 'Quick Start Tutorial', slug: 'getting-started/quick-start', title: 'Quick Start Tutorial' }
+        ]
+    },
+    {
+        id: 'use-the-studio',
+        label: 'Use the Studio',
+        items: [
+            {
+                id: 'establish-data-views',
+                label: 'Establish Data Views',
+                items: [{ id: 'index', label: 'Overview', slug: 'studio/establish-data-views/index', title: 'Establish Data Views' }]
+            },
+            { id: 'contextualise-data', label: 'Contextualise Data', items: [] }
+        ]
+    }
+];
+
+const DOCUMENTS: Record<string, string> = {
+    'getting-started/what-is-dpuse':
+        '<p>Start with the <a href="https://www.dpuse.app/guide/getting-started/quick-start">Quick Start Tutorial</a> or see the <a href="https://www.dpuse.app/connectors/">connectors</a>.</p>' +
+        '<p>See <a href="#manage-plugins">Manage plugins</a>.</p><h2>Use the Studio</h2>' +
+        '<h2><img src="https://www.dpuse.app/guide/getting-started/images/option-manage-plugins.svg" alt="Manage Plugins icon"> Manage plugins</h2>',
+    'getting-started/quick-start': '<p>This quick start guides you through establishing your first data view.</p>',
+    'studio/establish-data-views/index':
+        '<p>Establish a data view.</p><p><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png" alt="The Select File step"></p>'
+};
+
+const SEARCH_DELAY_MS = 350; // Just longer than the panel waits after the last key before it searches.
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Typed as the library calls it, with the address and the body as text, so a test reads them without converting them.
+const fetchMock = vi.fn<(url: string, init?: { body?: string }) => Promise<Response>>();
+const openMock = vi.fn();
+const wrappers: VueWrapper[] = [];
+
+// ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+describe('LibraryPanel', () => {
+    beforeEach(() => {
+        queryClient.clear();
+        fetchMock.mockReset();
+        fetchMock.mockImplementation(answerRequest);
+        openMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('open', openMock);
+        vi.spyOn(console, 'error').mockReturnValue();
+    });
+
+    afterEach(() => {
+        for (const wrapper of wrappers.splice(0)) wrapper.unmount();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    describe('contents', () => {
+        it('lists a folder for each kind of document, with the guide’s pages counted under Documents', async () => {
+            const wrapper = await mountPanel();
+
+            expect(rowTexts(wrapper)).toEqual(['Connectors0', 'Data views0', 'Context0', 'Documents3']);
+        });
+
+        it('opens Documents on the guide’s groups, each with the number of pages inside it', async () => {
+            const wrapper = await mountPanel();
+
+            await selectRow(wrapper, 'Documents');
+
+            expect(rowTexts(wrapper)).toEqual(['Get Started2', 'Use the Studio1']);
+        });
+
+        it('opens a group as a folder, holds the place in the URL and lists a page without a count', async () => {
+            const wrapper = await mountPanel();
+
+            await selectRow(wrapper, 'Documents');
+            await selectRow(wrapper, 'Use the Studio');
+            await selectRow(wrapper, 'Establish Data Views');
+
+            expect(rowTexts(wrapper)).toEqual(['Overview']);
+            expect(wrapper.vm.$route.query.lPath).toBe('document/use-the-studio/establish-data-views');
+        });
+
+        it('opens on the folder a link names, and on the last folder that still exists when the link is old', async () => {
+            const wrapper = await mountPanel('?lPath=document/use-the-studio/removed-group');
+
+            expect(rowTexts(wrapper)).toEqual(['Establish Data Views1', 'Contextualise Data0']);
+        });
+
+        it('goes back to an earlier folder from the trail', async () => {
+            const wrapper = await mountPanel('?lPath=document/use-the-studio/establish-data-views');
+
+            await wrapper
+                .findAll('[data-region="TaskTrail"] [data-region="ActionWrapper"]')
+                .find((crumb) => crumb.text() === 'Use the Studio')
+                ?.trigger('click');
+            await settle();
+
+            expect(wrapper.vm.$route.query.lPath).toBe('document/use-the-studio');
+        });
+
+        it('says so when a folder has nothing in it', async () => {
+            const wrapper = await mountPanel('?lPath=document/use-the-studio/contextualise-data');
+
+            expect(wrapper.text()).toContain('Nothing here yet.');
+        });
+
+        it('shows the failure with a way to try again when the contents cannot be loaded', async () => {
+            fetchMock.mockResolvedValueOnce(new Response('Unavailable', { status: 503 }));
+            const wrapper = await mountPanel('?lPath=document');
+
+            expect(wrapper.find('[data-region="ErrorNotice"]').text()).toContain('Failed to load the library’s contents.');
+
+            wrapper.getComponent({ name: 'ErrorNotice' }).vm.$emit('retry');
+            await settle();
+
+            expect(rowTexts(wrapper)).toEqual(['Get Started2', 'Use the Studio1']);
+        });
+    });
+
+    describe('documents', () => {
+        it('opens a page with its title, the folders it is in and its content', async () => {
+            const wrapper = await mountPanel('?lPath=document/use-the-studio/establish-data-views');
+
+            await selectRow(wrapper, 'Overview');
+
+            const document = wrapper.find('[data-region="LibraryDocumentPanel"]');
+            expect(document.find('h2').text()).toBe('Establish Data Views');
+            expect(document.text()).toContain('Use the Studio › Establish Data Views');
+            expect(document.text()).toContain('Establish a data view.');
+        });
+
+        it('shows a screenshot at half its width in pixels, by naming it as its own double-density source', async () => {
+            const wrapper = await mountPanel('?lPath=document/use-the-studio/establish-data-views');
+
+            await selectRow(wrapper, 'Overview');
+
+            expect(wrapper.find('.dpuse-prose img').attributes('srcset')).toBe('https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png 2x');
+        });
+
+        it('opens another page of the guide in place of the one on screen when its link is selected', async () => {
+            const wrapper = await mountPanel('?lPath=document/get-started');
+            await selectRow(wrapper, 'About DPUse');
+
+            await wrapper.find('.dpuse-prose a[href$="quick-start"]').trigger('click');
+            await settle();
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+            expect(wrapper.text()).toContain('This quick start guides you');
+            expect(openMock).not.toHaveBeenCalled();
+        });
+
+        it('opens a link that leaves the guide in a new tab, and keeps the document on screen', async () => {
+            const wrapper = await mountPanel('?lPath=document/get-started');
+            await selectRow(wrapper, 'About DPUse');
+
+            await wrapper.find('.dpuse-prose a[href$="/connectors/"]').trigger('click');
+            await settle();
+
+            expect(openMock).toHaveBeenCalledWith('https://www.dpuse.app/connectors/', '_blank', 'noopener');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('About DPUse');
+        });
+
+        it('scrolls to a heading on the same page, named by its words without its icon, and moves focus to it', async () => {
+            const wrapper = await mountPanel('?lPath=document/get-started');
+            await selectRow(wrapper, 'About DPUse');
+            const heading = wrapper.findAll<HTMLElement>('.dpuse-prose h2').find((candidate) => candidate.text() === 'Manage plugins');
+            if (heading === undefined) throw new Error("No heading reads 'Manage plugins'.");
+            const scrollIntoView = vi.fn();
+            const focus = vi.fn();
+            heading.element.scrollIntoView = scrollIntoView;
+            heading.element.focus = focus; // The panel is not attached to the page, so a real focus would not take.
+
+            await wrapper.find('.dpuse-prose a[href="#manage-plugins"]').trigger('click');
+            await settle();
+
+            expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+            expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+            expect(heading.attributes('tabindex')).toBe('-1');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('About DPUse');
+            expect(openMock).not.toHaveBeenCalled();
+        });
+
+        it('closes the document and returns to the folder it was opened from', async () => {
+            const wrapper = await mountPanel('?lPath=document/get-started');
+            await selectRow(wrapper, 'About DPUse');
+
+            await wrapper.find('[data-region="CloseButton"]').trigger('click');
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"]').exists()).toBe(false);
+            expect(rowTexts(wrapper)).toEqual(['About DPUse', 'Quick Start Tutorial']);
+        });
+
+        it('shows the failure in place of the content when a page cannot be loaded', async () => {
+            const wrapper = await mountPanel('?lPath=document/get-started');
+            fetchMock.mockResolvedValueOnce(new Response('Not found', { status: 404 }));
+
+            await selectRow(wrapper, 'About DPUse');
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] [data-region="ErrorNotice"]').text()).toContain('Failed to load the document.');
+        });
+    });
+
+    describe('search', () => {
+        it('lists the pages that match, each with the folders it is in, and leaves out a match the contents do not list', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+            await waitForSearch();
+
+            expect(rowTexts(wrapper)).toEqual(['DocumentEstablish Data ViewsUse the Studio › Establish Data Views', 'DocumentQuick Start TutorialGet Started']);
+        });
+
+        it('opens a match as a document', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+            await waitForSearch();
+
+            await selectRow(wrapper, 'DocumentQuick Start TutorialGet Started');
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+        });
+
+        it('says so when nothing matches', async () => {
+            const wrapper = await mountPanel('?lQuery=nothing');
+            await waitForSearch();
+
+            expect(wrapper.text()).toContain('No results found.');
+        });
+    });
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Answers as the DPUse API does: the contents, a page by its slug, and the pages matching a search.
+function answerRequest(url: string, init?: { body?: string }): Promise<Response> {
+    const path = new URL(url).pathname;
+    if (path === '/kb/nav') return Promise.resolve(Response.json(CONTENTS));
+    if (path === '/kb/search') {
+        const { query } = JSON.parse(init?.body ?? '{}') as { query: string };
+        const slugs = query === 'data view' ? ['studio/establish-data-views/index', 'develop/app-architecture', 'getting-started/quick-start'] : [];
+        return Promise.resolve(Response.json({ results: slugs.map((slug) => ({ slug, title: slug, section: '', score: 0.5, text: '' })) }));
+    }
+    const slug = path.replace('/kb/doc/', '');
+    return Promise.resolve(Object.hasOwn(DOCUMENTS, slug) ? new Response(DOCUMENTS[slug]) : new Response('Not found', { status: 404 }));
+}
+
+async function mountPanel(query = ''): Promise<VueWrapper> {
+    const router = await buildMemoryRouter(query);
+    const wrapper = mount(LibraryPanel, { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } });
+    wrappers.push(wrapper);
+    await settle();
+    return wrapper;
+}
+
+// The rows of the list on screen, without the crumbs of the trail above them or anything in an open document.
+function rows(wrapper: VueWrapper): ReturnType<VueWrapper['findAll']> {
+    return wrapper.findAll('[data-region="ActionWrapper"]').filter((row) => row.element.closest('[data-region="TaskTrail"], [data-region="LibraryDocumentPanel"]') == null);
+}
+
+function rowTexts(wrapper: VueWrapper): string[] {
+    return rows(wrapper).map((row) => row.text());
+}
+
+async function selectRow(wrapper: VueWrapper, text: string): Promise<void> {
+    const row = rows(wrapper).find((candidate) => candidate.text() === text || candidate.text().replace(/\d+$/, '') === text);
+    if (row === undefined) throw new Error(`No row reads '${text}'.`);
+    await row.trigger('click');
+    await settle();
+}
+
+async function waitForSearch(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, SEARCH_DELAY_MS);
+    });
+    await settle();
+}

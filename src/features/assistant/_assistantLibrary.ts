@@ -17,8 +17,7 @@ export interface LibraryDocument {
     id: string;
     type: LibraryDocumentType;
     title: string;
-    snippet: string;
-    source: string;
+    source: string; // Where the entry sits, e.g. the folders of the guide a page is in.
 }
 
 interface AssistantLibrary {

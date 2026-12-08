@@ -8,21 +8,23 @@
         "to": "setup"
     },
     {
-        "id": "context",
+        "id": "contexts",
+        "groupId": "context",
         "label": {
-            "en": "Context",
-            "es": "Contexto"
+            "en": "Contexts",
+            "es": "Contextos"
         },
         "description": {
-            "en": "Context models that describe your business as areas, models, entities and events.",
-            "es": "Modelos de contexto que describen tu negocio como áreas, modelos, entidades y eventos."
+            "en": "Plugins that describe your business as areas, models, entities and events.",
+            "es": "Complementos que describen tu negocio como áreas, modelos, entidades y eventos."
         },
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#bc904d\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-component-icon lucide-component\"><path d=\"M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z\"/><path d=\"M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z\"/><path d=\"M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z\"/><path d=\"M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z\"/></svg>",
         "iconDark": null,
-        "to": "context"
+        "to": "contexts"
     },
     {
         "id": "connectors",
+        "groupId": "capabilities",
         "label": {
             "en": "Connectors",
             "es": "Conectores"
@@ -37,6 +39,7 @@
     },
     {
         "id": "presenters",
+        "groupId": "capabilities",
         "label": {
             "en": "Presenters",
             "es": "Presentadores"
@@ -51,6 +54,7 @@
     },
     {
         "id": "cookbooks",
+        "groupId": "capabilities",
         "label": {
             "en": "Cookbooks",
             "es": "Recetarios"
@@ -65,6 +69,7 @@
     },
     {
         "id": "tools",
+        "groupId": "capabilities",
         "label": {
             "en": "Tools",
             "es": "Herramientas"

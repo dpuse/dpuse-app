@@ -89,7 +89,7 @@ describe('App', () => {
             expect(sections).toStrictEqual([
                 ['Workflow', true],
                 ['Build Data Apps', true],
-                ['Configuration', true]
+                ['Plugins', true]
             ]);
         });
 
@@ -102,7 +102,7 @@ describe('App', () => {
                 ['Step 2: Contextualise Data', '/eventQueries?studio=1'],
                 ['Step 3: Explore Presentations', '/presentations?studio=1'],
                 ['Build Data Apps', '/dataApps?studio=1'],
-                ['Manage Configuration', '/setup?studio=1']
+                ['Manage Plugins', '/setup?studio=1']
             ]);
         });
     });

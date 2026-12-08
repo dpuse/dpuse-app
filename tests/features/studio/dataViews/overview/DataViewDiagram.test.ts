@@ -69,7 +69,7 @@ describe('data view diagram', () => {
 
             await clickNode(wrapper, 'Local');
             expect(router.currentRoute.value.path).toBe('/dataViews/diagram/sqlite/local');
-            expect(shownLabels(wrapper)).toStrictEqual(['Data Views', 'Local', 'Create data view']);
+            expect(shownLabels(wrapper)).toStrictEqual(['Data Views', 'Local', 'New data view']);
 
             const { fullPath } = router.currentRoute.value;
             await clickNode(wrapper, 'Local');
@@ -88,7 +88,7 @@ describe('data view diagram', () => {
         it('shows a connection’s data views with a node for adding one', async () => {
             const { wrapper } = await mountMap(WORK_PATH);
 
-            expect(shownLabels(wrapper)).toStrictEqual(['Data Views', 'Dropbox', 'Work', 'Employees', 'Create data view']);
+            expect(shownLabels(wrapper)).toStrictEqual(['Data Views', 'Dropbox', 'Work', 'Employees', 'New data view']);
         });
 
         it('goes back up to a node above the open level when that node is clicked, and to the top from the top node', async () => {
@@ -105,7 +105,7 @@ describe('data view diagram', () => {
         it('shows the selected data view’s connection, whatever level the URL names', async () => {
             const { wrapper } = await mountMap('', 'a');
 
-            expect(shownLabels(wrapper)).toStrictEqual(['Data Views', 'Dropbox', 'Work', 'Employees', 'Create data view']);
+            expect(shownLabels(wrapper)).toStrictEqual(['Data Views', 'Dropbox', 'Work', 'Employees', 'New data view']);
         });
     });
 
@@ -202,7 +202,7 @@ describe('data view diagram', () => {
             const { router, wrapper } = await mountMap(WORK_PATH);
             const { fullPath } = router.currentRoute.value;
 
-            await clickNode(wrapper, 'Create data view');
+            await clickNode(wrapper, 'New data view');
 
             expect(wrapper.emitted('add')).toStrictEqual([['work']]);
             expect(router.currentRoute.value.fullPath).toBe(fullPath);
@@ -240,7 +240,7 @@ describe('data view diagram', () => {
             expect(colors.Employees).toBe('color-mix(in oklab, #52525b 45%, var(--color-surface))');
             expect(colors.Dropbox).toBe('color-mix(in oklab, #52525b 45%, var(--color-surface))');
             expect(colors.Work).toBe(colors.Dropbox);
-            expect(colors['Create data view']).toBeUndefined();
+            expect(colors['New data view']).toBeUndefined();
         });
 
         it('draws the lines between nodes in the nodes’ ring colour', async () => {

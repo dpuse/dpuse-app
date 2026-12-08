@@ -43,7 +43,7 @@ const setupOptionConfig = computed(() =>
 const sections = computed((): { id: string; configs: typeof workflowOptionConfigs.value; showsSteps: boolean; textKey: keyof typeof TEXT; titleKey: keyof typeof TEXT }[] => [
     { id: 'workflow', configs: workflowOptionConfigs.value, showsSteps: true, textKey: 'workflow.text', titleKey: 'workflow.title' },
     { id: 'buildDataApps', configs: [dataAppsOptionConfig.value], showsSteps: false, textKey: 'buildDataApps.text', titleKey: 'buildDataApps.title' },
-    { id: 'configuration', configs: [setupOptionConfig.value], showsSteps: false, textKey: 'configuration.text', titleKey: 'configuration.title' }
+    { id: 'plugins', configs: [setupOptionConfig.value], showsSteps: false, textKey: 'plugins.text', titleKey: 'plugins.title' }
 ]);
 </script>
 

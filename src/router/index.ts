@@ -35,7 +35,7 @@ const PresentationsPanel = defineLazyLoader('PresentationsPanel', 0, () => impor
 const DataAppsPanel = defineLazyLoader('DataAppsPanel', 0, () => import('@/features/studio/dataApps/DataAppsPanel.vue'));
 const SetupLayout = defineLazyLoader('SetupLayout', 0, () => import('@/features/studio/setup/SetupLayout.vue'));
 const SetupHome = defineLazyLoader('SetupHome', 1, () => import('@/features/studio/setup/SetupHome.vue'));
-const ContextModelList = defineLazyLoader('ContextModelList', 1, () => import('@/features/studio/setup/context/ContextModelList.vue'));
+const ContextList = defineLazyLoader('ContextList', 1, () => import('@/features/studio/setup/context/ContextList.vue'));
 const PluginList = defineLazyLoader('PluginList', 1, () => import('@/features/studio/setup/plugins/PluginList.vue'));
 const ThemePanel = import.meta.env.DEV ? defineLazyLoader('ThemePanel', 0, () => import('@/features/studio/theme/ThemePanel.vue')) : undefined; // Development only. Production builds drop the branch, so the page is never built.
 
@@ -112,7 +112,7 @@ export const APP_ROUTES: RouteRecordRaw[] = [
                 children: [
                     { name: 'setup', path: '', component: SetupHome },
                     { name: 'connectors', path: 'connectors/:id?', component: PluginList },
-                    { name: 'context', path: 'context/:id?', component: ContextModelList },
+                    { name: 'contexts', path: 'contexts/:id?/:modelId?', component: ContextList }, // The selected context, and the model selected inside it.
                     { name: 'presenters', path: 'presenters/:id?', component: PluginList },
                     { name: 'cookbooks', path: 'cookbooks/:id?', component: PluginList },
                     { name: 'tools', path: 'tools/:id?', component: PluginList }

@@ -16,11 +16,14 @@ import setupOptionConfigsData from './_data/setupOptionConfigs.json';
 export interface SetupOptionConfig<TIcon = string> extends Omit<BaseConfig, 'icon' | 'iconDark'> {
     icon: TIcon | null;
     iconDark: TIcon | null;
+    groupId?: SetupOptionGroupId; // Every option but the home tab. The plugins home lists each group under its own heading, and the tab bar divides them.
     to?: string;
     rightAligned?: boolean;
 }
 
-// The module types loaded at run time, as listed under 'Manage Configuration'. A union rather than 'ModuleConfig', so
+export type SetupOptionGroupId = 'capabilities' | 'context';
+
+// The module types loaded at run time, as listed under 'Manage Plugins'. A union rather than 'ModuleConfig', so
 // each panel can narrow on 'typeId' and reach its own fields.
 export type PluginConfig = ConnectorConfig | CookbookConfig | PresenterConfig | ToolConfig;
 

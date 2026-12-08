@@ -133,6 +133,14 @@
         line-height: 1.25;
         margin-bottom: 2px;
     }
+    /* An SVG in a document is the icon of the control its words name, so it sits in line with them at their size. Any
+       other image is a screenshot and keeps its own size. */
+    .dpuse-prose img[src$='.svg'] {
+        display: inline-block;
+        height: 1.25em;
+        vertical-align: text-bottom;
+        width: auto;
+    }
     .dpuse-prose table {
         border-collapse: collapse;
         width: 100%;

@@ -6,11 +6,19 @@
 // Not built from 'Dialog': that promotes its element with 'showModal', which puts it in the browser's top layer
 // over the entire viewport, and this has to stay inside one pane.
 
+// ── External Dependencies & Registrations
+import { computed } from 'vue';
+
 // ── Local Framework
 import { t } from '@/state/locale';
+import { useKnowledgeBaseDocument } from './_knowledgeBase';
+import { useQueryFailure } from '@/services/queryClient';
+import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
 
 // ── Static Components
 import CloseButton from '@/components/ui/action/CloseButton.vue';
+import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
+import PendingLabel from '@/features/assistant/_components/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import Tag from '@/components/ui/Tag.vue';
 
@@ -18,16 +26,80 @@ import Tag from '@/components/ui/Tag.vue';
 
 const TEXT = {
     'close.aria': { en: 'Close the document', es: 'Cerrar el documento' },
-    'details.title': { en: 'Details', es: 'Detalles' },
-    'overview.title': { en: 'Overview', es: 'Resumen' },
-    'usage.title': { en: 'Usage', es: 'Uso' }
+    'loading.text': { en: 'Loading…', es: 'Cargando…' }
 };
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { snippet, source, title, typeLabel } = defineProps<{ snippet: string; source: string; title: string; typeLabel: string }>();
+const { slug, source, title, typeLabel } = defineProps<{ slug: string; source: string; title: string; typeLabel: string }>();
 
-defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; followLink: [url: string] }>();
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const { data: documentMarkdown, error: documentError, isPending: documentIsPending, refetch: refetchDocument } = useKnowledgeBaseDocument(() => slug);
+const { failure: markedToolFailure, initialise: initialiseMarkedTool } = useMarkedTool();
+
+// ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const documentFailure = useQueryFailure(documentError);
+
+// A screenshot in the guide is a PNG captured at twice its size on screen. Naming it as its own double-density source
+// makes the browser show it at half its width in pixels, the size it has in the app, and so sharp on any display.
+const documentHtml = computed(() => renderMarkdown(documentMarkdown.value ?? '').replaceAll(/<img src="([^"]+\.png)"/g, '<img src="$1" srcset="$1 2x"'));
+
+// ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+function handleRetryMarkedTool(): void {
+    void initialiseMarkedTool();
+}
+
+function handleRetryDocument(): void {
+    void refetchDocument();
+}
+
+// Links in a document are not followed by the browser, which would replace the app with the page. The library is told
+// the address and decides whether it opens another document or a new tab. A link to a heading on the same page scrolls
+// to that heading.
+function handleClickDocument(event: MouseEvent): void {
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    if (link == null) return;
+    event.preventDefault();
+    const href = link.getAttribute('href') ?? '';
+    if (href.startsWith('#')) {
+        showHeading(event.currentTarget, decodeURIComponent(href.slice(1)));
+        return;
+    }
+    emit('followLink', link.href);
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A link to a heading names it by the anchor the website gives it. The formatter gives headings no ids, so the heading
+// is found by working out that anchor from its words. Focus moves to the heading too, as the browser's own in-page links
+// do, so a keyboard user carries on reading from there.
+function showHeading(documentElement: EventTarget | null, anchor: string): void {
+    if (!(documentElement instanceof Element)) return;
+    const headings = documentElement.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6');
+    const heading = [...headings].find((element) => constructHeadingAnchor(element.textContent) === anchor);
+    if (heading == null) return;
+    heading.setAttribute('tabindex', '-1'); // Lets the heading take focus from code without adding it to the tab order.
+    heading.scrollIntoView({ block: 'start' });
+    heading.focus({ preventScroll: true });
+}
+
+// The same anchor VitePress gives a heading on the website, worked out from the heading's words alone. VitePress also
+// drops control characters, which a heading's text never holds.
+function constructHeadingAnchor(text: string): string {
+    return text
+        .normalize('NFKD')
+        .replaceAll(/[\u{300}-\u{36F}]/gu, '')
+        .replaceAll(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g, '-')
+        .replaceAll(/-{2,}/g, '-')
+        .replaceAll(/^-+|-+$/g, '')
+        .replace(/^(\d)/, '_$1')
+        .toLowerCase();
+}
 </script>
 
 <template>
@@ -51,33 +123,23 @@ defineEmits<{ close: [] }>();
                 </header>
 
                 <div class="pt-4 text-sm">
-                    <p class="text-muted">{{ snippet }}</p>
+                    <!-- Without the formatter a document would show as raw markdown, so its failure takes the page. -->
+                    <ErrorNotice v-if="markedToolFailure" :failures="[markedToolFailure]" @retry="handleRetryMarkedTool" />
 
-                    <!-- TODO: Placeholder body. Replace with the document's own content once the knowledge base serves
-                         it; this exists so the panel can be laid out and read at a realistic length. -->
-                    <h3 class="mt-6 mb-1 font-medium text-emphasis">{{ t(TEXT, 'overview.title') }}</h3>
-                    <p class="text-muted">
-                        Quis tellus eget adipiscing convallis sit sit eget aliquet quis. Suspendisse eget egestas a elementum pulvinar et feugiat blandit at. In mi viverra elit
-                        nunc.
-                    </p>
+                    <ErrorNotice v-else-if="documentFailure" :failures="[documentFailure]" @retry="handleRetryDocument" />
 
-                    <h3 class="mt-6 mb-1 font-medium text-emphasis">{{ t(TEXT, 'details.title') }}</h3>
-                    <p class="text-muted">
-                        Commodo nec sagittis tortor mauris sed. Turpis tortor quis scelerisque diam id accumsan nullam tempus. Pulvinar etiam lacus volutpat eu. Phasellus est
-                        cursus egestas dolor sit amet sagittis.
-                    </p>
+                    <PendingLabel v-else-if="documentIsPending" class="py-8 text-center text-muted" :label="t(TEXT, 'loading.text')" />
 
-                    <h3 class="mt-6 mb-1 font-medium text-emphasis">{{ t(TEXT, 'usage.title') }}</h3>
-                    <p class="text-muted">
-                        Turpis tortor quis scelerisque diam id accumsan nullam tempus. Suspendisse eget egestas a elementum pulvinar et feugiat blandit at. Quis tellus eget
-                        adipiscing convallis sit sit eget aliquet quis.
-                    </p>
+                    <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
+                         handler of its own. The HTML is sanitised by 'renderMarkdown'. -->
+                    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions, vue/no-v-html -->
+                    <div v-else class="dpuse-prose" @click="handleClickDocument" v-html="documentHtml" />
                 </div>
             </div>
         </ScrollArea>
 
         <!-- Pinned rather than carried in the heading, which now scrolls away: a document that cannot be dismissed
              without scrolling back to the top is a trap. -->
-        <CloseButton :aria-label="t(TEXT, 'close.aria')" class="absolute top-3 right-3 bg-surface shadow-md" @click="$emit('close')" />
+        <CloseButton :aria-label="t(TEXT, 'close.aria')" class="absolute top-3 right-3 bg-surface shadow-md" @click="emit('close')" />
     </div>
 </template>

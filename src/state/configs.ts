@@ -86,6 +86,10 @@ export const connectionConfigs = computed<ConnectionConfig[]>(() => {
     return configs;
 });
 
+// Every context available. Contextualise Data still works with the one context in 'contextConfig', because a saved
+// event query does not yet say which context its event is in, so the list holds only that context for now.
+export const contextConfigs = computed<ContextConfig[]>(() => (contextConfig.value == null ? [] : [contextConfig.value]));
+
 export const connectionLocalisedConfigs = computed((): LocalisedConfig<ConnectionConfig>[] => localiseConfigs<ConnectionConfig>(connectionConfigs.value, localeId.value, true));
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────

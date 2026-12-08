@@ -326,7 +326,8 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   step's state is in its circle and the line after it, in the accent colour for the current and done steps and grey for
   the rest. A step that can be opened underlines on hover, as a link does.
 - **Icons on hover** ─ an icon-only control, including a breadcrumb shown as its icon alone, takes the grey hover fill
-  (`hover:state-hover active:state-press`). An icon beside text in a link belongs to the link, so it underlines with it
+  (`hover:state-hover active:state-press`). Its icon is in the colour of the text around it, never the accent, because
+  the fill already shows it can be selected. An icon-only tab, such as a home tab, takes the tab's own colours. An icon beside text in a link belongs to the link, so it underlines with it
   and takes no fill.
 - **Selected and current** ─ `state-selected hover:state-selected-hover`, for what the user chose from a set or where
   they are: boxed cards, table rows, selected columns, rail options, list rows and selected icon buttons (`IconButton`
