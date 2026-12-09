@@ -21,7 +21,11 @@
 }
 
 @layer base {
+    /* Greyscale smoothing draws text a little thinner on a Mac, as the DPUse website does, so a document reads the same
+       in both and light text on the dark appearance does not look heavy. Other systems ignore it. */
     html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
         overscroll-behavior: none;
     }
 
@@ -68,9 +72,9 @@
     }
     /* The spacing is matched by the heading row in 'StudioDocumentSection.vue'. */
     .dpuse-prose h2 {
-        border-top: 1px solid var(--color-separator);
+        border-top: 1px solid var(--document-line);
         font-size: 1.25rem;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.02em;
         line-height: 1.75rem;
         margin-bottom: 1rem;
         margin-top: 2rem;
@@ -78,14 +82,8 @@
     }
     .dpuse-prose h3 {
         font-size: 1.125rem;
+        letter-spacing: -0.01em;
         line-height: 1.625rem;
-    }
-    /* In a document's rendered text ('data-markdown') a sub-heading has a gap above, so it starts a new part of its
-       section. A sub-heading the app draws itself, such as the title of a row that opens, sets its own spacing. */
-    .dpuse-prose[data-markdown] h3,
-    .dpuse-prose [data-markdown] h3 {
-        margin-bottom: 0.5rem;
-        margin-top: 1.5rem;
     }
     /* Below h3 the size stops changing, so weight and colour alone mark the heading (Tailwind's reset would leave them as body text). */
     .dpuse-prose h4,
@@ -99,11 +97,21 @@
         margin-top: 0;
         padding-top: 0;
     }
+    /* A document whose title is in a block of its own, as a library page's is, has its text in the block after it. A
+       section heading that opens that text follows the title, so it keeps its line and the space above it. */
+    .dpuse-prose + .dpuse-prose > h2:first-child {
+        border-top: 1px solid var(--document-line);
+        margin-top: 2rem;
+        padding-top: 1.25rem;
+    }
     .dpuse-prose blockquote,
     .dpuse-prose li,
     .dpuse-prose p {
         line-height: 1.625rem;
         max-width: 65ch; /* Keeps lines readable when the pane is wide. */
+    }
+    .dpuse-prose strong {
+        font-weight: 600; /* Semibold, as on the website. The browser's own bold is heavier. */
     }
     .dpuse-prose li {
         margin-bottom: 0.25rem;
@@ -137,16 +145,65 @@
             text-decoration-line: underline;
         }
     }
-    /* A link in a document's rendered text ('data-markdown') sits in a running sentence, where colour alone is too
-       small a cue, so it is always underlined, faintly until hovered. A link the app draws itself, such as a step link
-       in a document's header, has other cues and underlines only on hover. */
-    .dpuse-prose[data-markdown] a,
-    .dpuse-prose [data-markdown] a {
-        text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-        text-decoration-line: underline;
-        text-underline-offset: 2px;
-        &:hover {
-            text-decoration-color: currentColor;
+    /* A document's rendered text ('data-markdown') follows the DPUse website's spacing and tables. The app's own lists,
+       tables, links and sub-headings inside a document, such as a row of facts or a step link, are not rendered text
+       and keep their own look. */
+    .dpuse-prose[data-markdown],
+    .dpuse-prose [data-markdown] {
+        /* A link sits in a running sentence, where colour alone is too small a cue, so it is always underlined, faintly
+           until hovered, and a little heavier than the words around it. */
+        & a {
+            font-weight: 500;
+            text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+            text-decoration-line: underline;
+            text-underline-offset: 2px;
+            &:hover {
+                text-decoration-color: currentColor;
+            }
+        }
+        /* A sub-heading has a gap above, so it starts a new part of its section. */
+        & h3 {
+            margin-bottom: 0.5rem;
+            margin-top: 1.5rem;
+        }
+        & ol,
+        & ul {
+            margin: 1rem 0;
+            padding-left: 1.25rem;
+        }
+        & li {
+            line-height: 1.5rem; /* Tighter than a paragraph's lines, as on the website. */
+            margin: 0;
+        }
+        & li + li {
+            margin-top: 0.5rem;
+        }
+        & li > :is(ol, ul) {
+            margin: 0.5rem 0 0;
+        }
+        & table {
+            font-size: 0.875rem;
+            margin: 1.25rem 0;
+        }
+        & th,
+        & td {
+            border-color: var(--document-line);
+            line-height: 1.5;
+            padding: 0.5rem 1rem;
+        }
+        & th {
+            background-color: var(--document-soft);
+            color: var(--document-text-muted);
+        }
+        & td {
+            color: var(--document-text);
+        }
+        /* No fill follows the pointer, because a row of a document's table is not something to select. */
+        & tr:hover td {
+            background-color: transparent;
+        }
+        & tbody tr:nth-child(2n) td {
+            background-color: var(--document-soft);
         }
     }
     .dpuse-prose blockquote {
@@ -162,7 +219,7 @@
         border-radius: 4px;
         color: var(--document-code);
         font-size: 0.875em;
-        padding: 0.125rem 0.375rem;
+        padding: 0.1875rem 0.375rem;
     }
     .dpuse-prose pre code {
         background-color: transparent;
@@ -193,8 +250,9 @@
     /* A screenshot is a PNG and mostly white, as the page is, so a thin frame shows where it ends. A Workbench diagram
        is also a PNG, captured from the website, but it fades out at its edges and takes no frame there or here. */
     .dpuse-prose img[src$='.png']:not([src*='/images/workbench-']) {
-        border: 1px solid var(--color-separator);
+        border: 1px solid var(--document-line);
         border-radius: 8px;
+        margin: 1rem 0;
     }
     /* A list whose every item starts with an icon has the icons as its markers, so it has no dots. Each icon sits in
        its item's left padding, where the dot was, so the words of every line start at the same place. */
@@ -203,8 +261,6 @@
         padding-left: 0.25rem;
     }
     .dpuse-prose ul.is-icon-list > li {
-        margin-bottom: 0.375rem;
-        margin-top: 0.375rem;
         padding-left: 1.75em;
         position: relative;
     }

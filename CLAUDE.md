@@ -305,9 +305,13 @@ A document is a page of text the app shows: a library page, a Studio document, a
   a document's container. A formatting change goes in `.dpuse-prose`, so every document changes together.
 - **The website's look, smaller.** Documents follow the DPUse website (semibold headings, underlined links, open
   lines) at smaller sizes, because a pane has less room than a page: a 26px title and 20px section headings.
-- **The website's colours.** A document's text, headings and inline code take the website's colours, from the
-  `--document-*` tokens in `theme.css`. Headings are the colour of the text, not `text-emphasis`, and inline code has
-  its own soft grey, not `surface-muted`. Links keep the app's accent, so they still follow the studio option.
+- **The website's colours.** A document's text, headings, lines, inline code and tables take the website's colours,
+  from the `--document-*` tokens in `theme.css`. Headings are the colour of the text, not `text-emphasis`, and inline
+  code and table rows have their own soft greys, not `surface-muted`. Links keep the app's accent, so they still
+  follow the studio option.
+- **Rendered text takes the website's spacing.** Inside `data-markdown`, lists, tables, links and sub-headings follow
+  the website's spacing and weights. Sizes stay compact: only the title, the headings and the paragraph's line height
+  and gaps differ from the website on purpose.
 - **Rendered text is marked `data-markdown`.** Its links are always underlined, because they sit in running text, and
   its lists keep their dots inside a Studio document, whose own lists are rows of facts and take none.
 - **A dialog's title stays at 22px** (`document-title`). It is the header of a bar, not the heading of a page.

@@ -15,7 +15,7 @@ defineSlots<{
 
 <template>
     <section>
-        <div class="mt-8 mb-4 flex items-center justify-between gap-x-3 border-t border-separator pt-5" :class="{ 'max-w-3xl': isReadingWidth }">
+        <div class="mt-8 mb-4 flex items-center justify-between gap-x-3 border-t border-document-line pt-5" :class="{ 'max-w-3xl': isReadingWidth }">
             <!-- The prose heading's rule and spacing move to this row so the actions align with the title. -->
             <div class="flex min-w-0 items-center gap-x-2">
                 <slot name="icon" />

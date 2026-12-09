@@ -1,5 +1,5 @@
 {
-  "version": "1.0.362",
+  "version": "1.0.364",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -4524,8 +4524,8 @@
       "overridden": false
     },
     "flag-icons": {
-      "version": "7.7.0",
-      "resolved": "https://registry.npmjs.org/flag-icons/-/flag-icons-7.7.0.tgz",
+      "version": "7.8.0",
+      "resolved": "https://registry.npmjs.org/flag-icons/-/flag-icons-7.8.0.tgz",
       "overridden": false
     },
     "jsdom": {
