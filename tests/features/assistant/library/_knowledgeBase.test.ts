@@ -42,7 +42,7 @@ describe('_knowledgeBase', () => {
     });
 
     describe('resolveKnowledgeBaseSlug', () => {
-        it('reads the slug from the address of a guide page', () => {
+        it('reads the slug from the address of a guide page, which is published under the guide', () => {
             expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/guide/concepts/plugins')).toBe('concepts/plugins');
         });
 
@@ -55,8 +55,12 @@ describe('_knowledgeBase', () => {
             expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/guide/studio/establish-data-views/')).toBe('studio/establish-data-views/index');
         });
 
-        it('finds no slug in an address outside the guide', () => {
-            expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/connectors/')).toBeUndefined();
+        it('reads the slug from the address of a page in another section, which is published at its own path', () => {
+            expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/connectors/')).toBe('connectors/index');
+            expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/develop/app-architecture')).toBe('develop/app-architecture');
+        });
+
+        it('finds no slug in an address off the website', () => {
             expect(resolveKnowledgeBaseSlug('https://example.com/guide/concepts/plugins')).toBeUndefined();
         });
     });

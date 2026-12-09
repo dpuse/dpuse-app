@@ -31,7 +31,7 @@ const TEXT = {
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { slug, source, title, typeLabel } = defineProps<{ slug: string; source: string; title: string; typeLabel: string }>();
+const { section, slug, source, title } = defineProps<{ section: string; slug: string; source: string; title: string }>();
 
 const emit = defineEmits<{ close: []; followLink: [url: string] }>();
 
@@ -150,7 +150,7 @@ function constructHeadingAnchor(text: string): string {
             <div class="mx-auto max-w-prose p-4">
                 <header class="border-b border-separator pr-10 pb-3">
                     <div class="flex max-w-full items-center gap-x-2">
-                        <Tag :text="typeLabel" />
+                        <Tag :text="section" />
                         <h2 class="truncate font-medium text-emphasis">{{ title }}</h2>
                     </div>
                     <p class="mt-1 truncate text-xs text-subtle">{{ source }}</p>

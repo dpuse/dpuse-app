@@ -1612,8 +1612,8 @@
       }
     },
     "@dpuse/eslint-config-dpuse": {
-      "version": "1.1.110",
-      "resolved": "https://registry.npmjs.org/@dpuse/eslint-config-dpuse/-/eslint-config-dpuse-1.1.110.tgz",
+      "version": "1.1.111",
+      "resolved": "https://registry.npmjs.org/@dpuse/eslint-config-dpuse/-/eslint-config-dpuse-1.1.111.tgz",
       "overridden": false,
       "dependencies": {
         "@eslint-community/eslint-plugin-eslint-comments": {
@@ -1638,8 +1638,8 @@
           "version": "10.0.1"
         },
         "eslint-config-prettier": {
-          "version": "10.1.9",
-          "resolved": "https://registry.npmjs.org/eslint-config-prettier/-/eslint-config-prettier-10.1.9.tgz",
+          "version": "10.2.0",
+          "resolved": "https://registry.npmjs.org/eslint-config-prettier/-/eslint-config-prettier-10.2.0.tgz",
           "overridden": false,
           "dependencies": {
             "eslint": {
@@ -1648,39 +1648,42 @@
           }
         },
         "eslint-import-resolver-typescript": {
-          "version": "4.4.5",
-          "resolved": "https://registry.npmjs.org/eslint-import-resolver-typescript/-/eslint-import-resolver-typescript-4.4.5.tgz",
+          "version": "4.4.6",
+          "resolved": "https://registry.npmjs.org/eslint-import-resolver-typescript/-/eslint-import-resolver-typescript-4.4.6.tgz",
           "overridden": false,
           "dependencies": {
             "debug": {
               "version": "4.4.3"
             },
             "eslint-import-context": {
-              "version": "0.1.9",
-              "resolved": "https://registry.npmjs.org/eslint-import-context/-/eslint-import-context-0.1.9.tgz",
+              "version": "0.2.2",
+              "resolved": "https://registry.npmjs.org/eslint-import-context/-/eslint-import-context-0.2.2.tgz",
               "overridden": false,
               "dependencies": {
+                "@typescript-eslint/utils": {
+                  "version": "8.75.0"
+                },
                 "get-tsconfig": {
-                  "version": "4.14.0"
+                  "version": "4.14.7"
                 },
                 "stable-hash-x": {
                   "version": "0.2.0"
                 },
                 "unrs-resolver": {
-                  "version": "1.12.2"
+                  "version": "1.13.0"
                 }
               }
             },
             "eslint-plugin-import-x": {
-              "version": "4.18.1"
+              "version": "4.19.0"
             },
             "eslint-plugin-import": {},
             "eslint": {
               "version": "10.16.0"
             },
             "get-tsconfig": {
-              "version": "4.14.0",
-              "resolved": "https://registry.npmjs.org/get-tsconfig/-/get-tsconfig-4.14.0.tgz",
+              "version": "4.14.7",
+              "resolved": "https://registry.npmjs.org/get-tsconfig/-/get-tsconfig-4.14.7.tgz",
               "overridden": false,
               "dependencies": {
                 "resolve-pkg-maps": {
@@ -1709,15 +1712,15 @@
               "version": "0.2.17"
             },
             "unrs-resolver": {
-              "version": "1.12.2",
-              "resolved": "https://registry.npmjs.org/unrs-resolver/-/unrs-resolver-1.12.2.tgz",
+              "version": "1.13.0",
+              "resolved": "https://registry.npmjs.org/unrs-resolver/-/unrs-resolver-1.13.0.tgz",
               "overridden": false,
               "dependencies": {
                 "@unrs/resolver-binding-android-arm-eabi": {},
                 "@unrs/resolver-binding-android-arm64": {},
                 "@unrs/resolver-binding-darwin-arm64": {
-                  "version": "1.12.2",
-                  "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-darwin-arm64/-/resolver-binding-darwin-arm64-1.12.2.tgz",
+                  "version": "1.13.0",
+                  "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-darwin-arm64/-/resolver-binding-darwin-arm64-1.13.0.tgz",
                   "overridden": false
                 },
                 "@unrs/resolver-binding-darwin-x64": {},
@@ -1735,13 +1738,12 @@
                 "@unrs/resolver-binding-linux-x64-gnu": {},
                 "@unrs/resolver-binding-linux-x64-musl": {},
                 "@unrs/resolver-binding-openharmony-arm64": {},
-                "@unrs/resolver-binding-wasm32-wasi": {},
                 "@unrs/resolver-binding-win32-arm64-msvc": {},
                 "@unrs/resolver-binding-win32-ia32-msvc": {},
                 "@unrs/resolver-binding-win32-x64-msvc": {},
                 "napi-postinstall": {
-                  "version": "0.3.4",
-                  "resolved": "https://registry.npmjs.org/napi-postinstall/-/napi-postinstall-0.3.4.tgz",
+                  "version": "0.3.8",
+                  "resolved": "https://registry.npmjs.org/napi-postinstall/-/napi-postinstall-0.3.8.tgz",
                   "overridden": false
                 }
               }
@@ -1749,17 +1751,20 @@
           }
         },
         "eslint-plugin-import-x": {
-          "version": "4.18.1",
-          "resolved": "https://registry.npmjs.org/eslint-plugin-import-x/-/eslint-plugin-import-x-4.18.1.tgz",
+          "version": "4.19.0",
+          "resolved": "https://registry.npmjs.org/eslint-plugin-import-x/-/eslint-plugin-import-x-4.19.0.tgz",
           "overridden": false,
           "dependencies": {
+            "@typescript-eslint/parser": {
+              "version": "8.75.0"
+            },
             "@typescript-eslint/types": {
-              "version": "8.74.0",
-              "resolved": "https://registry.npmjs.org/@typescript-eslint/types/-/types-8.74.0.tgz",
+              "version": "8.75.0",
+              "resolved": "https://registry.npmjs.org/@typescript-eslint/types/-/types-8.75.0.tgz",
               "overridden": false
             },
             "@typescript-eslint/utils": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "cjs-module-lexer": {
               "version": "2.3.0",
@@ -1775,12 +1780,12 @@
               "version": "4.4.3"
             },
             "es-module-lexer": {
-              "version": "3.0.4",
-              "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-3.0.4.tgz",
+              "version": "3.0.5",
+              "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-3.0.5.tgz",
               "overridden": false
             },
             "eslint-import-context": {
-              "version": "0.1.9"
+              "version": "0.2.2"
             },
             "eslint-import-resolver-node": {},
             "eslint": {
@@ -1806,7 +1811,7 @@
               "version": "0.2.0"
             },
             "unrs-resolver": {
-              "version": "1.12.2"
+              "version": "1.13.0"
             }
           }
         },
@@ -1868,7 +1873,7 @@
               "version": "10.16.0"
             },
             "get-tsconfig": {
-              "version": "4.14.0"
+              "version": "4.14.7"
             },
             "globals": {
               "version": "15.15.0",
@@ -2027,7 +2032,7 @@
               "overridden": false
             },
             "globals": {
-              "version": "17.14.0"
+              "version": "17.15.0"
             },
             "identifier-regex": {
               "version": "1.1.0",
@@ -2106,36 +2111,36 @@
           "version": "10.16.0"
         },
         "globals": {
-          "version": "17.14.0",
-          "resolved": "https://registry.npmjs.org/globals/-/globals-17.14.0.tgz",
+          "version": "17.15.0",
+          "resolved": "https://registry.npmjs.org/globals/-/globals-17.15.0.tgz",
           "overridden": false
         },
         "typescript-eslint": {
-          "version": "8.74.0",
-          "resolved": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.74.0.tgz",
+          "version": "8.75.0",
+          "resolved": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.75.0.tgz",
           "overridden": false,
           "dependencies": {
             "@typescript-eslint/eslint-plugin": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/parser": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/typescript-estree": {
-              "version": "8.74.0",
-              "resolved": "https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.74.0.tgz",
+              "version": "8.75.0",
+              "resolved": "https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.75.0.tgz",
               "overridden": false,
               "dependencies": {
                 "@typescript-eslint/project-service": {
-                  "version": "8.74.0",
-                  "resolved": "https://registry.npmjs.org/@typescript-eslint/project-service/-/project-service-8.74.0.tgz",
+                  "version": "8.75.0",
+                  "resolved": "https://registry.npmjs.org/@typescript-eslint/project-service/-/project-service-8.75.0.tgz",
                   "overridden": false,
                   "dependencies": {
                     "@typescript-eslint/tsconfig-utils": {
-                      "version": "8.74.0"
+                      "version": "8.75.0"
                     },
                     "@typescript-eslint/types": {
-                      "version": "8.74.0"
+                      "version": "8.75.0"
                     },
                     "debug": {
                       "version": "4.4.3"
@@ -2146,8 +2151,8 @@
                   }
                 },
                 "@typescript-eslint/tsconfig-utils": {
-                  "version": "8.74.0",
-                  "resolved": "https://registry.npmjs.org/@typescript-eslint/tsconfig-utils/-/tsconfig-utils-8.74.0.tgz",
+                  "version": "8.75.0",
+                  "resolved": "https://registry.npmjs.org/@typescript-eslint/tsconfig-utils/-/tsconfig-utils-8.75.0.tgz",
                   "overridden": false,
                   "dependencies": {
                     "typescript": {
@@ -2156,18 +2161,18 @@
                   }
                 },
                 "@typescript-eslint/types": {
-                  "version": "8.74.0"
+                  "version": "8.75.0"
                 },
                 "@typescript-eslint/visitor-keys": {
-                  "version": "8.74.0"
+                  "version": "8.75.0"
                 },
                 "@typescript/native": {},
                 "debug": {
                   "version": "4.4.3"
                 },
                 "minimatch": {
-                  "version": "11.0.10",
-                  "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz",
+                  "version": "11.0.12",
+                  "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.12.tgz",
                   "overridden": false,
                   "dependencies": {
                     "@isaacs/nonrecursive-glob-match": {
@@ -2193,7 +2198,7 @@
               }
             },
             "@typescript-eslint/utils": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "eslint": {
               "version": "10.16.0"
@@ -3033,32 +3038,32 @@
       "overridden": false,
       "dependencies": {
         "@typescript-eslint/eslint-plugin": {
-          "version": "8.74.0",
-          "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.74.0.tgz",
+          "version": "8.75.0",
+          "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.75.0.tgz",
           "overridden": false,
           "dependencies": {
             "@eslint-community/regexpp": {
               "version": "4.12.2"
             },
             "@typescript-eslint/parser": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/scope-manager": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/type-utils": {
-              "version": "8.74.0",
-              "resolved": "https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.74.0.tgz",
+              "version": "8.75.0",
+              "resolved": "https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.75.0.tgz",
               "overridden": false,
               "dependencies": {
                 "@typescript-eslint/types": {
-                  "version": "8.74.0"
+                  "version": "8.75.0"
                 },
                 "@typescript-eslint/typescript-estree": {
-                  "version": "8.74.0"
+                  "version": "8.75.0"
                 },
                 "@typescript-eslint/utils": {
-                  "version": "8.74.0"
+                  "version": "8.75.0"
                 },
                 "debug": {
                   "version": "4.4.3"
@@ -3075,15 +3080,15 @@
               }
             },
             "@typescript-eslint/utils": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/visitor-keys": {
-              "version": "8.74.0",
-              "resolved": "https://registry.npmjs.org/@typescript-eslint/visitor-keys/-/visitor-keys-8.74.0.tgz",
+              "version": "8.75.0",
+              "resolved": "https://registry.npmjs.org/@typescript-eslint/visitor-keys/-/visitor-keys-8.75.0.tgz",
               "overridden": false,
               "dependencies": {
                 "@typescript-eslint/types": {
-                  "version": "8.74.0"
+                  "version": "8.75.0"
                 },
                 "eslint-visitor-keys": {
                   "version": "5.0.1",
@@ -3117,34 +3122,34 @@
           }
         },
         "@typescript-eslint/scope-manager": {
-          "version": "8.74.0",
-          "resolved": "https://registry.npmjs.org/@typescript-eslint/scope-manager/-/scope-manager-8.74.0.tgz",
+          "version": "8.75.0",
+          "resolved": "https://registry.npmjs.org/@typescript-eslint/scope-manager/-/scope-manager-8.75.0.tgz",
           "overridden": false,
           "dependencies": {
             "@typescript-eslint/types": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/visitor-keys": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             }
           }
         },
         "@typescript-eslint/utils": {
-          "version": "8.74.0",
-          "resolved": "https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.74.0.tgz",
+          "version": "8.75.0",
+          "resolved": "https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.75.0.tgz",
           "overridden": false,
           "dependencies": {
             "@eslint-community/eslint-utils": {
               "version": "4.10.1"
             },
             "@typescript-eslint/scope-manager": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/types": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/typescript-estree": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "eslint": {
               "version": "10.16.0"
@@ -3171,7 +3176,7 @@
       "overridden": false,
       "dependencies": {
         "eslint-config-prettier": {
-          "version": "10.1.9"
+          "version": "10.2.0"
         },
         "eslint-plugin-prettier": {
           "version": "5.5.7",
@@ -3182,7 +3187,7 @@
               "version": "9.6.1"
             },
             "eslint-config-prettier": {
-              "version": "10.1.9"
+              "version": "10.2.0"
             },
             "eslint": {
               "version": "10.16.0"
@@ -3233,7 +3238,7 @@
       "overridden": false,
       "dependencies": {
         "@typescript-eslint/utils": {
-          "version": "8.74.0"
+          "version": "8.75.0"
         },
         "eslint-plugin-vue": {
           "version": "10.13.0"
@@ -3348,7 +3353,7 @@
           }
         },
         "typescript-eslint": {
-          "version": "8.74.0"
+          "version": "8.75.0"
         },
         "typescript": {
           "version": "6.0.3"
@@ -3815,7 +3820,7 @@
           "version": "10.16.0"
         },
         "globals": {
-          "version": "17.14.0"
+          "version": "17.15.0"
         }
       }
     },
@@ -3825,7 +3830,7 @@
       "overridden": false,
       "dependencies": {
         "@typescript-eslint/utils": {
-          "version": "8.74.0"
+          "version": "8.75.0"
         },
         "eslint": {
           "version": "10.16.0"
@@ -3934,21 +3939,21 @@
         },
         "@stylistic/eslint-plugin": {},
         "@typescript-eslint/parser": {
-          "version": "8.74.0",
-          "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.74.0.tgz",
+          "version": "8.75.0",
+          "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.75.0.tgz",
           "overridden": false,
           "dependencies": {
             "@typescript-eslint/scope-manager": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/types": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/typescript-estree": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "@typescript-eslint/visitor-keys": {
-              "version": "8.74.0"
+              "version": "8.75.0"
             },
             "debug": {
               "version": "4.4.3"
@@ -4018,7 +4023,7 @@
           "version": "10.16.0"
         },
         "globals": {
-          "version": "17.14.0"
+          "version": "17.15.0"
         },
         "vue-eslint-parser": {
           "version": "10.4.2"

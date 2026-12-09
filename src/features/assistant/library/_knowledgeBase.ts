@@ -7,8 +7,8 @@ import { AppError } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// One entry in the knowledge base's contents: a page of the guide, which has a slug and a title, or a group of entries,
-// which has items. The contents follow the guide's sidebar on the DPUse website.
+// One entry in the knowledge base's contents: a page, which has a slug and a title, or a group of entries, which has
+// items. The contents follow the DPUse website: a group for each section of its top navigation, holding its sidebar.
 export interface KnowledgeBaseEntry {
     id: string; // Unique among the entries of one group.
     label: string;
@@ -27,7 +27,7 @@ export interface KnowledgeBaseSearchResult {
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const GUIDE_URL = 'https://www.dpuse.app/guide/';
+const SITE_URL = 'https://www.dpuse.app/';
 const KNOWLEDGE_BASE_URL = 'https://api.dpuse.app/kb';
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -78,11 +78,13 @@ export function useKnowledgeBaseSearch(query: MaybeRefOrGetter<string>): UseQuer
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The slug of the guide page a website address points to, so a link in one document can open another in the library.
-// A folder's address stands for its 'index' page. Any other address has no slug.
+// The slug of the page a website address points to, so a link in one document can open another in the library. The
+// guide's pages are published under 'guide/' and every other section's at its own path, so only 'guide/' is dropped. A
+// folder's address stands for its 'index' page. An address off the website has no slug.
 export function resolveKnowledgeBaseSlug(url: string): string | undefined {
-    if (!url.startsWith(GUIDE_URL)) return undefined;
-    const [path = ''] = url.slice(GUIDE_URL.length).split(/[#?]/, 1);
+    if (!url.startsWith(SITE_URL)) return undefined;
+    const [sitePath = ''] = url.slice(SITE_URL.length).split(/[#?]/, 1);
+    const path = sitePath.replace(/^guide\//, '');
     return path === '' || path.endsWith('/') ? `${path}index` : path;
 }
 

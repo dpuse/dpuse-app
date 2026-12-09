@@ -4,26 +4,22 @@ import { useRoute, useRouter } from 'vue-router';
 
 // ── Local Framework
 import { replaceRouteQuery } from '@/router';
-import { t } from '@/state/locale';
-import { TEXT } from './_assistantLibrary_.json';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export type LibraryDocumentType = 'connector' | 'context' | 'dataView' | 'document';
 
 // One entry in the library. Declared here because both the library pane and the document panel, which the layout
 // hosts, use it.
 export interface LibraryDocument {
     id: string;
-    type: LibraryDocumentType;
+    section: string; // The section of the website the entry is in, such as 'Guide'.
     title: string;
-    source: string; // Where the entry sits, e.g. the folders of the guide a page is in.
+    source: string; // Where the entry sits within its section, e.g. the folders of the guide a page is in.
 }
 
 interface AssistantLibrary {
     // Whether the library pane is open. Held in the URL, so a reload or shared link reopens the library.
     paneIsOpen: WritableComputedRef<boolean>;
-    // The breadcrumb trail through the index, as document ids from the root down. Empty at the top level.
+    // The breadcrumb trail through the index, as group ids from the root down. Empty at the top level.
     path: ComputedRef<string[]>;
     query: WritableComputedRef<string>;
     searchHasQuery: ComputedRef<boolean>;
@@ -71,14 +67,3 @@ export function useAssistantLibrary(): AssistantLibrary {
 
     return { paneIsOpen, path, query, searchHasQuery, setPath };
 }
-
-// ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-// Shared rather than held with the list: the library labels a row's type and the document panel labels the same type
-// again, and the two must not be able to disagree about what a 'dataView' is called.
-export const libraryDocumentTypeLabels = computed((): Record<LibraryDocumentType, string> => ({
-    connector: t(TEXT, 'connector.label'),
-    context: t(TEXT, 'context.label'),
-    dataView: t(TEXT, 'dataView.label'),
-    document: t(TEXT, 'document.label')
-}));

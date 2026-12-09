@@ -27,30 +27,42 @@ vi.mock('@/services/useMarkedTool', async () => {
 
 const CONTENTS = [
     {
-        id: 'get-started',
-        label: 'Get Started',
+        id: 'guide',
+        label: 'Guide',
         items: [
-            { id: 'what-is-dpuse', label: 'About DPUse', slug: 'getting-started/what-is-dpuse', title: 'About DPUse' },
-            { id: 'quick-start', label: 'Quick Start Tutorial', slug: 'getting-started/quick-start', title: 'Quick Start Tutorial' }
+            {
+                id: 'get-started',
+                label: 'Get Started',
+                items: [
+                    { id: 'what-is-dpuse', label: 'About DPUse', slug: 'getting-started/what-is-dpuse', title: 'About DPUse' },
+                    { id: 'quick-start', label: 'Quick Start Tutorial', slug: 'getting-started/quick-start', title: 'Quick Start Tutorial' }
+                ]
+            },
+            {
+                id: 'use-the-studio',
+                label: 'Use the Studio',
+                items: [
+                    {
+                        id: 'establish-data-views',
+                        label: 'Establish Data Views',
+                        items: [{ id: 'index', label: 'Overview', slug: 'studio/establish-data-views/index', title: 'Establish Data Views' }]
+                    },
+                    { id: 'contextualise-data', label: 'Contextualise Data', items: [] }
+                ]
+            }
         ]
     },
     {
-        id: 'use-the-studio',
-        label: 'Use the Studio',
-        items: [
-            {
-                id: 'establish-data-views',
-                label: 'Establish Data Views',
-                items: [{ id: 'index', label: 'Overview', slug: 'studio/establish-data-views/index', title: 'Establish Data Views' }]
-            },
-            { id: 'contextualise-data', label: 'Contextualise Data', items: [] }
-        ]
-    }
+        id: 'connectors',
+        label: 'Connectors',
+        items: [{ id: 'introduction', label: 'Introduction', items: [{ id: 'index', label: 'Connectors', slug: 'connectors/index', title: 'Connectors' }] }]
+    },
+    { id: 'context', label: 'Context', items: [{ id: 'introduction', label: 'Introduction', items: [] }] }
 ];
 
 const DOCUMENTS: Record<string, string> = {
     'getting-started/what-is-dpuse':
-        '<p>Start with the <a href="https://www.dpuse.app/guide/getting-started/quick-start">Quick Start Tutorial</a> or see the <a href="https://www.dpuse.app/connectors/">connectors</a>.</p>' +
+        '<p>Start with the <a href="https://www.dpuse.app/guide/getting-started/quick-start">Quick Start Tutorial</a> , see the <a href="https://www.dpuse.app/connectors/">connectors</a> or read the <a href="https://www.dpuse.app/blog/">blog</a>.</p>' +
         '<p>See <a href="#manage-plugins">Manage plugins</a>.</p><h2>Use the Studio</h2>' +
         '<h2><img src="https://www.dpuse.app/guide/getting-started/images/option-manage-plugins.svg" alt="Manage Plugins icon"> Manage plugins</h2>',
     'getting-started/quick-start':
@@ -59,7 +71,8 @@ const DOCUMENTS: Record<string, string> = {
         '<li><p><img src="https://www.dpuse.app/guide/getting-started/images/assistant-button.svg" alt="Assistant button"> Use the Assistant</p></li></ul>' +
         '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> Use the Studio</li><li>Sign in</li></ul>',
     'studio/establish-data-views/index':
-        '<p>Establish a data view.</p><p><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png" alt="The Select File step"></p>'
+        '<p>Establish a data view.</p><p><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png" alt="The Select File step"></p>',
+    'connectors/index': '<p>Connectors read data from where it is kept.</p>'
 };
 
 const SEARCH_DELAY_MS = 350; // Just longer than the panel waits after the last key before it searches.
@@ -91,16 +104,16 @@ describe('LibraryPanel', () => {
     });
 
     describe('contents', () => {
-        it('lists a folder for each kind of document, with the guide’s pages counted under Documents', async () => {
+        it('lists a folder for each section of the website, each with the number of pages inside it', async () => {
             const wrapper = await mountPanel();
 
-            expect(rowTexts(wrapper)).toEqual(['Connectors0', 'Data views0', 'Context0', 'Documents3']);
+            expect(rowTexts(wrapper)).toEqual(['Guide3', 'Connectors1', 'Context0']);
         });
 
-        it('opens Documents on the guide’s groups, each with the number of pages inside it', async () => {
+        it('opens a section on its groups, each with the number of pages inside it', async () => {
             const wrapper = await mountPanel();
 
-            await selectRow(wrapper, 'Documents');
+            await selectRow(wrapper, 'Guide');
 
             expect(rowTexts(wrapper)).toEqual(['Get Started2', 'Use the Studio1']);
         });
@@ -108,22 +121,22 @@ describe('LibraryPanel', () => {
         it('opens a group as a folder, holds the place in the URL and lists a page without a count', async () => {
             const wrapper = await mountPanel();
 
-            await selectRow(wrapper, 'Documents');
+            await selectRow(wrapper, 'Guide');
             await selectRow(wrapper, 'Use the Studio');
             await selectRow(wrapper, 'Establish Data Views');
 
             expect(rowTexts(wrapper)).toEqual(['Overview']);
-            expect(wrapper.vm.$route.query.lPath).toBe('document/use-the-studio/establish-data-views');
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio/establish-data-views');
         });
 
         it('opens on the folder a link names, and on the last folder that still exists when the link is old', async () => {
-            const wrapper = await mountPanel('?lPath=document/use-the-studio/removed-group');
+            const wrapper = await mountPanel('?lPath=guide/use-the-studio/removed-group');
 
             expect(rowTexts(wrapper)).toEqual(['Establish Data Views1', 'Contextualise Data0']);
         });
 
         it('goes back to an earlier folder from the trail', async () => {
-            const wrapper = await mountPanel('?lPath=document/use-the-studio/establish-data-views');
+            const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
 
             await wrapper
                 .findAll('[data-region="TaskTrail"] [data-region="ActionWrapper"]')
@@ -131,18 +144,18 @@ describe('LibraryPanel', () => {
                 ?.trigger('click');
             await settle();
 
-            expect(wrapper.vm.$route.query.lPath).toBe('document/use-the-studio');
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio');
         });
 
         it('says so when a folder has nothing in it', async () => {
-            const wrapper = await mountPanel('?lPath=document/use-the-studio/contextualise-data');
+            const wrapper = await mountPanel('?lPath=guide/use-the-studio/contextualise-data');
 
             expect(wrapper.text()).toContain('Nothing here yet.');
         });
 
         it('shows the failure with a way to try again when the contents cannot be loaded', async () => {
             fetchMock.mockResolvedValueOnce(new Response('Unavailable', { status: 503 }));
-            const wrapper = await mountPanel('?lPath=document');
+            const wrapper = await mountPanel('?lPath=guide');
 
             expect(wrapper.find('[data-region="ErrorNotice"]').text()).toContain('Failed to load the library’s contents.');
 
@@ -155,18 +168,19 @@ describe('LibraryPanel', () => {
 
     describe('documents', () => {
         it('opens a page with its title, the folders it is in and its content', async () => {
-            const wrapper = await mountPanel('?lPath=document/use-the-studio/establish-data-views');
+            const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
 
             await selectRow(wrapper, 'Overview');
 
             const document = wrapper.find('[data-region="LibraryDocumentPanel"]');
             expect(document.find('h2').text()).toBe('Establish Data Views');
+            expect(wrapper.getComponent({ name: 'LibraryDocumentPanel' }).getComponent({ name: 'Tag' }).text()).toBe('Guide');
             expect(document.text()).toContain('Use the Studio › Establish Data Views');
             expect(document.text()).toContain('Establish a data view.');
         });
 
         it('shows a screenshot at half its width in pixels, by naming it as its own double-density source', async () => {
-            const wrapper = await mountPanel('?lPath=document/use-the-studio/establish-data-views');
+            const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
 
             await selectRow(wrapper, 'Overview');
 
@@ -174,7 +188,7 @@ describe('LibraryPanel', () => {
         });
 
         it('marks a list whose every item starts with an icon, so it shows no dots, and leaves a list with a plain item as it is', async () => {
-            const wrapper = await mountPanel('?lPath=document/get-started');
+            const wrapper = await mountPanel('?lPath=guide/get-started');
 
             await selectRow(wrapper, 'Quick Start Tutorial');
 
@@ -182,7 +196,7 @@ describe('LibraryPanel', () => {
         });
 
         it('opens another page of the guide in place of the one on screen when its link is selected', async () => {
-            const wrapper = await mountPanel('?lPath=document/get-started');
+            const wrapper = await mountPanel('?lPath=guide/get-started');
             await selectRow(wrapper, 'About DPUse');
 
             await wrapper.find('.dpuse-prose a[href$="quick-start"]').trigger('click');
@@ -193,19 +207,30 @@ describe('LibraryPanel', () => {
             expect(openMock).not.toHaveBeenCalled();
         });
 
-        it('opens a link that leaves the guide in a new tab, and keeps the document on screen', async () => {
-            const wrapper = await mountPanel('?lPath=document/get-started');
+        it('opens a page of another section in place of the one on screen when its link is selected', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started');
             await selectRow(wrapper, 'About DPUse');
 
             await wrapper.find('.dpuse-prose a[href$="/connectors/"]').trigger('click');
             await settle();
 
-            expect(openMock).toHaveBeenCalledWith('https://www.dpuse.app/connectors/', '_blank', 'noopener');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Connectors');
+            expect(openMock).not.toHaveBeenCalled();
+        });
+
+        it('opens a link to a page the contents do not list in a new tab, and keeps the document on screen', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started');
+            await selectRow(wrapper, 'About DPUse');
+
+            await wrapper.find('.dpuse-prose a[href$="/blog/"]').trigger('click');
+            await settle();
+
+            expect(openMock).toHaveBeenCalledWith('https://www.dpuse.app/blog/', '_blank', 'noopener');
             expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('About DPUse');
         });
 
         it('scrolls to a heading on the same page, named by its words without its icon, and moves focus to it', async () => {
-            const wrapper = await mountPanel('?lPath=document/get-started');
+            const wrapper = await mountPanel('?lPath=guide/get-started');
             await selectRow(wrapper, 'About DPUse');
             const heading = wrapper.findAll<HTMLElement>('.dpuse-prose h2').find((candidate) => candidate.text() === 'Manage plugins');
             if (heading === undefined) throw new Error("No heading reads 'Manage plugins'.");
@@ -225,7 +250,7 @@ describe('LibraryPanel', () => {
         });
 
         it('closes the document and returns to the folder it was opened from', async () => {
-            const wrapper = await mountPanel('?lPath=document/get-started');
+            const wrapper = await mountPanel('?lPath=guide/get-started');
             await selectRow(wrapper, 'About DPUse');
 
             await wrapper.find('[data-region="CloseButton"]').trigger('click');
@@ -235,7 +260,7 @@ describe('LibraryPanel', () => {
         });
 
         it('shows the failure in place of the content when a page cannot be loaded', async () => {
-            const wrapper = await mountPanel('?lPath=document/get-started');
+            const wrapper = await mountPanel('?lPath=guide/get-started');
             fetchMock.mockResolvedValueOnce(new Response('Not found', { status: 404 }));
 
             await selectRow(wrapper, 'About DPUse');
@@ -245,18 +270,18 @@ describe('LibraryPanel', () => {
     });
 
     describe('search', () => {
-        it('lists the pages that match, each with the folders it is in, and leaves out a match the contents do not list', async () => {
+        it('lists the pages that match, each with its section and the folders it is in, and leaves out a match the contents do not list', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
             await waitForSearch();
 
-            expect(rowTexts(wrapper)).toEqual(['DocumentEstablish Data ViewsUse the Studio › Establish Data Views', 'DocumentQuick Start TutorialGet Started']);
+            expect(rowTexts(wrapper)).toEqual(['GuideEstablish Data ViewsUse the Studio › Establish Data Views', 'GuideQuick Start TutorialGet Started']);
         });
 
         it('opens a match as a document', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
             await waitForSearch();
 
-            await selectRow(wrapper, 'DocumentQuick Start TutorialGet Started');
+            await selectRow(wrapper, 'GuideQuick Start TutorialGet Started');
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
         });
