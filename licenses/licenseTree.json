@@ -1,5 +1,5 @@
 {
-  "version": "1.0.360",
+  "version": "1.0.361",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -241,8 +241,8 @@
       "overridden": false
     },
     "@dpuse/dpuse-development": {
-      "version": "1.1.110",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.110.tgz",
+      "version": "1.1.111",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.111.tgz",
       "overridden": false,
       "dependencies": {
         "@cyclonedx/cyclonedx-npm": {
@@ -2640,9 +2640,9 @@
         }
       }
     },
-    "@tsconfig/node24": {
-      "version": "24.0.6",
-      "resolved": "https://registry.npmjs.org/@tsconfig/node24/-/node24-24.0.6.tgz",
+    "@tsconfig/node26": {
+      "version": "26.0.2",
+      "resolved": "https://registry.npmjs.org/@tsconfig/node26/-/node26-26.0.2.tgz",
       "overridden": false
     },
     "@types/eslint-plugin-tailwindcss": {
