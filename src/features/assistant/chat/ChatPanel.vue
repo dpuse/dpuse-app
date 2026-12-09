@@ -17,7 +17,7 @@ import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
 import ChatEmptyState from './ChatEmptyState.vue';
 import ChatInput from './ChatInput.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
-import PendingLabel from '../_components/PendingLabel.vue';
+import PendingLabel from '@/components/ui/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// Vertical divider between the two app panes. The model value is the left pane's width as a percentage of the row
-// holding both panes. It can be dragged with the pointer, nudged with the arrow keys, or double-clicked to toggle
-// between an even split and a wider left pane. Arrow buttons either side of the grip step it between preset widths.
+// Vertical divider between two app panes. The model value is the left pane's width as a percentage of the row holding
+// both panes, which is the nearest ancestor marked 'data-pane-row'. The splitter itself sits inside the pane on its
+// right, so it is within a landmark. It can be dragged with the pointer, nudged with the arrow keys, or double-clicked
+// to toggle between an even split and a wider left pane. Arrow buttons either side of the grip step it between preset
+// widths.
 
 // ── External Dependencies & Registrations
 import { onClickOutside } from '@vueuse/core';
@@ -119,9 +121,11 @@ function handlePointerCancel(): void {
 
 function handlePointerDown(event: PointerEvent): void {
     const splitter = event.currentTarget as HTMLElement;
-    // The pane percentage is relative to the layout row, which is inset from the viewport by the safe areas. The row is
-    // two levels up, because the component's root wraps the separator.
-    splitterContainerRect.value = (splitter.parentElement?.parentElement ?? splitter).getBoundingClientRect();
+    // Stops the browser starting a drag of its own. It decides from where the press began, and once the panes have
+    // moved that spot can be over a link in the pane beside the splitter, whose drag would cancel this one.
+    event.preventDefault();
+    // The pane percentage is relative to the row holding both panes, which is inset from the viewport by the safe areas.
+    splitterContainerRect.value = (splitter.closest('[data-pane-row]') ?? splitter).getBoundingClientRect();
     previousBodyUserSelect.value = document.body.style.userSelect;
     previousBodyWebkitUserSelect.value = document.body.style.getPropertyValue('-webkit-user-select');
     document.body.style.userSelect = 'none';

@@ -7,14 +7,14 @@ import { t } from '@/state/locale';
 import { TEXT } from './LibrarySearchInput_.json';
 
 // ── Local Framework
-import { useAssistantLibrary } from '@/features/assistant/_assistantLibrary';
+import { useLibrary } from '@/features/library/_library';
 
 // ── Static Components
 import IconButton from '@/components/ui/action/IconButton.vue';
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { query } = useAssistantLibrary();
+const { query } = useLibrary();
 
 const inputElement = useTemplateRef<HTMLInputElement>('inputElement');
 

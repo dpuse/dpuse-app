@@ -11,8 +11,8 @@ import { createAppRouter } from '@/router';
 import { queryClient } from '@/services/queryClient';
 import { resetAppPanes } from '@/state/appPanes';
 import { settle } from '~/tests/support/settle';
-import { viewportIsWide } from '@/state/device';
 import { clearAppFailures, handleRaiseVueError } from '@/state/errors';
+import { viewportIsExtraWide, viewportIsWide } from '@/state/device';
 
 // Unmounts after each test, so a test that fails still leaves an empty page for the next.
 enableAutoUnmount(afterEach);
@@ -21,10 +21,11 @@ enableAutoUnmount(afterEach);
 // frame and routing, so the check is left out rather than failing against the network and logging an error.
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 
-// Every media query reads false in tests, so the viewport width is a ref each test can set.
+// Every media query reads false in tests, so the viewport widths are refs each test can set.
 vi.mock('@/state/device', async (importOriginal) => ({
     // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Vitest's documented pattern for typing 'importOriginal'.
     ...(await importOriginal<typeof import('@/state/device')>()),
+    viewportIsExtraWide: ref(false),
     viewportIsWide: ref(false)
 }));
 
@@ -36,6 +37,7 @@ vi.mock('@/state/session', async (importOriginal) => ({
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const viewportIsExtraWideMock = viewportIsExtraWide as unknown as Ref<boolean>; // Writable, because the mock replaces it with a plain ref.
 const viewportIsWideMock = viewportIsWide as unknown as Ref<boolean>; // Writable, because the mock replaces it with a plain ref.
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -43,14 +45,16 @@ const viewportIsWideMock = viewportIsWide as unknown as Ref<boolean>; // Writabl
 describe('App', () => {
     beforeEach(() => {
         resetAppPanes();
+        viewportIsExtraWideMock.value = false;
         viewportIsWideMock.value = false;
     });
 
-    it('renders both pane toggles', async () => {
+    it('renders the three pane toggles', async () => {
         const { wrapper } = await mountApp('/');
 
         expect(wrapper.find('button[aria-label="Studio"]').exists()).toBe(true);
         expect(wrapper.find('button[aria-label="Assistant"]').exists()).toBe(true);
+        expect(wrapper.find('button[aria-label="Library"]').exists()).toBe(true);
     });
 
     // The screen a user lands on with no path. The studio pane opens by itself, because the URL does not ask for only
@@ -123,6 +127,27 @@ describe('App', () => {
             expect(wrapper.find('button[aria-label="Assistant"]').attributes('aria-expanded')).toBe('true');
         });
 
+        it('opens the library in front of the studio when the URL has it open', async () => {
+            const { router, wrapper } = await mountApp('/?lState=1&lPath=guide');
+
+            expect(wrapper.find('[data-region="LibraryPane"]').attributes('hidden')).toBeUndefined();
+            expect(wrapper.find('[data-region="StudioPane"]').attributes('hidden')).toBeDefined();
+            expect(router.currentRoute.value.query).toStrictEqual({ lPath: 'guide', lState: '1', studio: '1' });
+        });
+
+        it('opens the library behind the pane in front when the URL says the user last worked elsewhere', async () => {
+            const { wrapper } = await mountApp('/?studio=1&lState=1&lFront=0');
+
+            expect(wrapper.find('[data-region="LibraryPane"]').attributes('hidden')).toBeDefined();
+            expect(wrapper.find('[data-region="StudioPane"]').attributes('hidden')).toBeUndefined();
+        });
+
+        it('opens the library for a URL that only carries a library search', async () => {
+            const { wrapper } = await mountApp('/?lQuery=encoding');
+
+            expect(wrapper.find('[data-region="LibraryPane"]').attributes('hidden')).toBeUndefined();
+        });
+
         // The URL cannot be trusted when the router fails to start, so the app falls back to the studio alone.
         it('opens only the studio pane when the first navigation fails, whatever the URL asks for', async () => {
             const { wrapper } = await mountApp('/?assistant=1', (router) => {
@@ -174,6 +199,73 @@ describe('App', () => {
             await settle();
             expect(assistantPane().attributes('hidden')).toBeUndefined();
             expect(assistantToggle().attributes('aria-expanded')).toBe('true');
+        });
+    });
+
+    // The library is a side panel: it opens and closes beside the main panes without closing either of them.
+    describe('library', () => {
+        it('shows one pane at a time on a narrow display, each toggle bringing its own pane in front', async () => {
+            const { router, wrapper } = await mountApp('/');
+            const hiddenStates = (): boolean[] => ['StudioPane', 'LibraryPane'].map((region) => wrapper.find(`[data-region="${region}"]`).attributes('hidden') !== undefined);
+
+            await wrapper.find('button[aria-label="Library"]').trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([true, false]);
+            expect(wrapper.find('[data-region="LibraryPane"]').element.tagName).toBe('MAIN'); // The only pane showing.
+            // The library's chunk loads the first time the pane opens, which takes longer than 'settle' waits.
+            await vi.waitFor(() => {
+                expect(wrapper.find('[data-region="LibraryPane"] h1').text()).toBe('Library');
+            });
+            expect(router.currentRoute.value.query).toStrictEqual({ lState: '1', studio: '1' });
+
+            await wrapper.find('button[aria-label="Studio"]').trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([false, true]);
+            expect(router.currentRoute.value.query).toStrictEqual({ lFront: '0', lState: '1', studio: '1' });
+        });
+
+        it('opens and closes beside the studio on a wide display, as side content', async () => {
+            viewportIsWideMock.value = true;
+            const { wrapper } = await mountApp('/');
+            const libraryToggle = (): ReturnType<VueWrapper['find']> => wrapper.find('button[aria-label="Library"]');
+
+            await libraryToggle().trigger('click');
+            await settle();
+            expect(wrapper.find('[data-region="StudioPane"]').attributes('hidden')).toBeUndefined();
+            expect(wrapper.find('[data-region="LibraryPane"]').attributes('hidden')).toBeUndefined();
+            expect(wrapper.find('[data-region="LibraryPane"]').element.tagName).toBe('ASIDE');
+            // The library's chunk loads the first time the pane opens, which takes longer than 'settle' waits.
+            await vi.waitFor(() => {
+                expect(wrapper.find('[data-region="LibraryPane"] h2').text()).toBe('Library');
+            });
+            expect(libraryToggle().attributes('aria-expanded')).toBe('true');
+
+            await libraryToggle().trigger('click');
+            await settle();
+            expect(wrapper.find('[data-region="LibraryPane"]').attributes('hidden')).toBeDefined();
+            expect(wrapper.find('[data-region="StudioPane"]').attributes('hidden')).toBeUndefined();
+        });
+
+        it('keeps the main pane used last beside it on a wide display, and the toggles swap the two', async () => {
+            viewportIsWideMock.value = true;
+            const { wrapper } = await mountApp('/?studio=1&assistant=1&pane=assistant&lState=1');
+            const hiddenStates = (): boolean[] =>
+                ['StudioPane', 'AssistantPane', 'LibraryPane'].map((region) => wrapper.find(`[data-region="${region}"]`).attributes('hidden') !== undefined);
+            expect(hiddenStates()).toStrictEqual([true, false, false]);
+
+            // The studio is open but behind the assistant, so its toggle brings it in front and closes nothing.
+            await wrapper.find('button[aria-label="Studio"]').trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([false, true, false]);
+        });
+
+        it('shows all three panes on an extra wide display', async () => {
+            viewportIsWideMock.value = true;
+            viewportIsExtraWideMock.value = true;
+            const { wrapper } = await mountApp('/?studio=1&assistant=1&lState=1');
+
+            const hiddenStates = ['StudioPane', 'AssistantPane', 'LibraryPane'].map((region) => wrapper.find(`[data-region="${region}"]`).attributes('hidden') !== undefined);
+            expect(hiddenStates).toStrictEqual([false, false, false]);
         });
     });
 

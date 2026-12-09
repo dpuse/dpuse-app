@@ -5,7 +5,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
 import { buildMemoryRouter } from '~/tests/support/router';
-import LibraryPanel from '@/features/assistant/library/LibraryPanel.vue';
+import LibraryPanel from '@/features/library/LibraryPanel.vue';
 import { queryClient } from '@/services/queryClient';
 import { settle } from '~/tests/support/settle';
 

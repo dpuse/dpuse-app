@@ -7,7 +7,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 // ── Local Framework
 import { queryClient } from '@/services/queryClient';
 import { settle } from '~/tests/support/settle';
-import { resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseDocument, useKnowledgeBaseSearch } from '@/features/assistant/library/_knowledgeBase';
+import { resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseDocument, useKnowledgeBaseSearch } from '@/features/library/_knowledgeBase';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

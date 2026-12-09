@@ -21,8 +21,7 @@ interface SplitPanes<TPaneId extends string> {
 
 // A two-pane split: each pane is open or not, and where there is room for only one, the open pane in front is the one
 // shown. Scoped to a container rather than the viewport, so it can be nested inside a pane that is itself one half of a
-// split. '@/state/appPanes' runs one instance at module level for the app's studio and assistant panes, and
-// 'AssistantLayout' runs one per component for its chat and library panes.
+// split. '@/state/appPanes' runs one instance at module level for the app's studio and assistant panes.
 export function useSplitPanes<TPaneId extends string>(
     paneIds: readonly [TPaneId, TPaneId],
     options: { containerIsWide: Ref<boolean>; initialPaneId: TPaneId }

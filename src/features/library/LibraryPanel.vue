@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The library half of the assistant split: an index of the knowledge base, browsed by folder, which becomes a flat
+// The library pane's content: an index of the knowledge base, browsed by folder, which becomes a flat
 // result list while a search is running. There is no mode switch — the query decides, so the two can never disagree
 // about which is showing.
 //
@@ -17,7 +17,7 @@ import { TEXT } from './LibraryPanel_.json';
 // ── Local Framework
 import { useQueryFailure } from '@/services/queryClient';
 import { type KnowledgeBaseEntry, resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseSearch } from './_knowledgeBase';
-import { type LibraryDocument, useAssistantLibrary } from '@/features/assistant/_assistantLibrary';
+import { type LibraryDocument, useLibrary } from '@/features/library/_library';
 import type { TaskTrailContent, TaskTrailItem } from '@/components/ui/taskTrail';
 
 // ── Static Components
@@ -26,7 +26,7 @@ import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import HomeIcon from '@/components/icons/HomeIcon.vue';
 import LibraryDocumentPanel from './LibraryDocumentPanel.vue';
 import LibrarySearchInput from './LibrarySearchInput.vue';
-import PendingLabel from '@/features/assistant/_components/PendingLabel.vue';
+import PendingLabel from '@/components/ui/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import Tag from '@/components/ui/Tag.vue';
 import TaskTrail from '@/components/ui/TaskTrail.vue';
@@ -44,7 +44,7 @@ const SEARCH_DELAY_MS = 300;
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { path, query, searchHasQuery, setPath } = useAssistantLibrary();
+const { path, query, searchHasQuery, setPath } = useLibrary();
 
 // ── Knowledge Base ─ The contents, a folder for each section of the DPUse website, and the pages that match the search.
 const { data: contents, error: contentsError, isPending: contentsArePending, refetch: refetchContents } = useKnowledgeBaseContents();

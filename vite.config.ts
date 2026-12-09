@@ -17,6 +17,9 @@ import { recordShippedPackages } from '@dpuse/dpuse-development/vite';
 // showing both would read as two separate requirements.
 const BROWSER_DISPLAY_NAMES: Record<string, string | undefined> = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari' };
 
+// Vite's name for each browser in 'browserslist'. Only 'ios_saf' differs.
+const BUILD_TARGET_NAMES: Record<string, string | undefined> = { chrome: 'chrome', edge: 'edge', firefox: 'firefox', ios_saf: 'ios', safari: 'safari' };
+
 // ── Derived Configuration ────────────────────────────────────────────────────────────────────────────────────────────
 
 // Everything below comes from 'browserslist' in 'package.json', so the build target, the check that runs in the
@@ -24,15 +27,22 @@ const BROWSER_DISPLAY_NAMES: Record<string, string | undefined> = { chrome: 'Chr
 const minimumVersions = new Map<string, number>();
 for (const entry of browserslist()) {
     const [name, version] = entry.split(' ', 2);
-    const displayName = BROWSER_DISPLAY_NAMES[name];
-    if (displayName === undefined) continue;
-
     const majorVersion = Number(version);
-    const lowestSoFar = minimumVersions.get(displayName);
-    if (lowestSoFar === undefined || majorVersion < lowestSoFar) minimumVersions.set(displayName, majorVersion);
+    const lowestSoFar = minimumVersions.get(name);
+    if (lowestSoFar === undefined || majorVersion < lowestSoFar) minimumVersions.set(name, majorVersion);
 }
 
-const supportedBrowsers = [...minimumVersions].map(([name, version]) => `${name} ${String(version)}`);
+const supportedBrowsers: string[] = [];
+const buildTarget: string[] = [];
+for (const [name, version] of minimumVersions) {
+    const displayName = BROWSER_DISPLAY_NAMES[name];
+    if (displayName !== undefined) supportedBrowsers.push(`${displayName} ${String(version)}`);
+
+    // A browser Vite has no name for would be left out of the build target without anyone noticing.
+    const buildTargetName = BUILD_TARGET_NAMES[name];
+    if (buildTargetName === undefined) throw new Error(`'browserslist' names '${name}', which has no build target name.`);
+    buildTarget.push(`${buildTargetName}${String(version)}`);
+}
 
 // ── Vite Configuration ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -42,9 +52,8 @@ const viteConfig = defineConfig({
             plugins: [Sonda({ filename: 'index', format: 'json', brotli: false, gzip: true, open: false, outputDir: './bundle-analysis-reports/sonda' })]
         },
         sourcemap: 'hidden',
-        // Kept in step with 'browserslist' in 'package.json' and the Browser Support table in 'README.md'. Vite does
-        // not read 'browserslist', so without this it would transpile to its own lower default.
-        target: ['chrome123', 'edge123', 'firefox148', 'safari26', 'ios26']
+        // Vite does not read 'browserslist', so without this it would transpile to its own lower default.
+        target: buildTarget
     },
     define: {
         __SUPPORTED_BROWSERS__: JSON.stringify(supportedBrowsers),

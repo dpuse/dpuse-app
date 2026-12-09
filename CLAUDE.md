@@ -127,10 +127,9 @@ Name a component for what it **is**, not for an architectural role. Plain nouns 
 
 **Pane, Layout and Panel** each have one meaning in this app:
 
-- **Pane** — a resizable part of the screen: the studio and assistant panes in `App.vue`, the chat and library panes
-  in `AssistantLayout`.
+- **Pane** — a resizable part of the screen: the studio, assistant and library panes in `App.vue`.
 - **Layout** — arranges or frames other components, through a `<slot>` or a nested `<RouterView>`, and has no
-  content of its own beyond a header. `StudioLayout`, `DataViewsLayout`, `AssistantLayout`.
+  content of its own beyond a header. `StudioLayout`, `DataViewsLayout`, `AssistantLayout`, `LibraryLayout`.
 - **Panel** — content with no more specific noun: a whole page the router shows, an account section.
   `PresentationsPanel`, `SelectItemPanel`, `ExploreDataPanel`.
 - **Detail** — the area beside a list or diagram that shows the selected item. `DataViewDetail`, `ColumnDetail`.
@@ -142,6 +141,23 @@ A component that a more specific noun describes takes that noun, not `Panel`: `D
 To choose: a component that shows its own content is a panel, unless a more specific noun fits; one that holds other
 components' content is a layout.
 What the router shows at a given level is a **view**, whichever of the two it is.
+
+### App panes
+
+- **Three panes, three toggles.** The studio and the assistant are the main panes. The library is a side panel docked
+  on the right, with its own toggle, and it opens and closes without closing a main pane. The toggles sit in the order
+  of the panes: studio in the top-left corner, then assistant and library in the top-right.
+- **A main pane is always open.** The last of the studio and the assistant never closes, so the library is never alone
+  on a wide display.
+- **What shows depends on the room.** An extra wide display (`viewportIsExtraWide`, 80rem) shows every open pane. A
+  wide one shows the library beside the main pane used last, or both main panes without it. A narrow one shows only
+  the pane in front, and each toggle brings its own pane in front.
+- **The library keeps its width.** It is held in pixels, so resizing the window changes the main panes, not the
+  library.
+- **A splitter sits inside the pane on its right**, on that pane's left edge, so it is within a landmark and a screen
+  reader user moving between landmarks finds it. It measures its share of the nearest ancestor marked `data-pane-row`.
+- **Panes live in the URL.** `studio`, `assistant` and `lState` say which are open, `pane` the main pane used last, and
+  `lFront=0` that an open library is not the pane in front. All pane state is in `src/state/appPanes.ts`.
 
 ### Props
 

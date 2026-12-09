@@ -16,9 +16,7 @@ export interface LibraryDocument {
     source: string; // Where the entry sits within its section, e.g. the folders of the guide a page is in.
 }
 
-interface AssistantLibrary {
-    // Whether the library pane is open. Held in the URL, so a reload or shared link reopens the library.
-    paneIsOpen: WritableComputedRef<boolean>;
+interface Library {
     // The breadcrumb trail through the index, as group ids from the root down, ending with a page's id while a page is
     // open. Empty at the top level.
     path: ComputedRef<string[]>;
@@ -33,20 +31,13 @@ const PATH_SEPARATOR = '/';
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The library's state, held in the URL so a reload or shared link reopens the same search, folder and page. The search bar
-// and the library pane are not parent and child, so the URL is also how both read it. Writes replace the history
-// entry, so Back leaves the assistant rather than undoing each keystroke.
-export function useAssistantLibrary(): AssistantLibrary {
+// What the library shows, held in the URL so a reload or shared link reopens the same search, folder and page. Whether
+// the library pane is open is in the URL too, written by 'App.vue' with the other panes. The search bar and the library
+// panel are not parent and child, so the URL is also how both read it. Writes replace the history entry, so Back leaves
+// the page rather than undoing each keystroke.
+export function useLibrary(): Library {
     const route = useRoute();
     const router = useRouter();
-
-    // Closed is the default: the assistant opens on chat alone, so only the open state is written.
-    const paneIsOpen = computed({
-        get: () => route.query.lState === '1',
-        set: (isOpen: boolean) => {
-            void replaceRouteQuery(router, { lState: isOpen ? '1' : undefined });
-        }
-    });
 
     const path = computed<string[]>(() => {
         const parameter = String(route.query.lPath ?? '');
@@ -66,5 +57,5 @@ export function useAssistantLibrary(): AssistantLibrary {
         void replaceRouteQuery(router, { lPath: newPath.length === 0 ? undefined : newPath.join(PATH_SEPARATOR) });
     }
 
-    return { paneIsOpen, path, query, searchHasQuery, setPath };
+    return { path, query, searchHasQuery, setPath };
 }

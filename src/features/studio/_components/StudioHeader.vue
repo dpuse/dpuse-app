@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── Local Framework
-import { assistantPaneIsVisible } from '@/state/appPanes';
 import { viewportIsWide } from '@/state/device';
+import { assistantPaneIsVisible, libraryPaneIsVisible } from '@/state/appPanes';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -15,17 +15,22 @@ const { overline, title, titleIsPending } = defineProps<{
 <template>
     <header
         class="mt-[env(safe-area-inset-top)] flex h-13.75 flex-none flex-col justify-center"
-        :class="viewportIsWide ? (assistantPaneIsVisible ? 'pr-0 pl-page' : 'pr-16 pl-page') : 'pr-16 pl-16'"
+        :class="viewportIsWide ? (assistantPaneIsVisible || libraryPaneIsVisible ? 'pr-0 pl-page' : 'pr-26 pl-page') : 'px-26'"
         data-region="StudioHeader"
     >
-        <!-- Content indented from left and right to allow for logos when display is narrow.
+        <!-- Content indented on the right to clear the assistant and library toggles, unless a pane to the right holds
+             them. A narrow display centres the title, so both sides take the same indent.
              NOTE: If width of logos changes, the above settings need to be adjusted accordingly. -->
 
         <!-- Overline ─ Names the part of the app a task belongs to, above the task's own title. Plain text, not a link:
              the views beside the tasks lead back, and the rail leads everywhere else. Centred on narrow screens as the
              title is. Long text is cut off sideways only ('overflow-x: clip'), because hiding overflow on both axes
              would clip the tails of letters like 'g'. -->
-        <div v-if="overline" class="max-w-full min-w-0 overflow-x-clip text-sm leading-tight text-ellipsis whitespace-nowrap text-muted" :class="{ 'text-center': !viewportIsWide }">
+        <div
+            v-if="overline"
+            class="max-w-full min-w-0 overflow-x-clip text-sm leading-tight text-ellipsis whitespace-nowrap text-muted"
+            :class="{ 'text-center': !viewportIsWide }"
+        >
             {{ overline }}
         </div>
 

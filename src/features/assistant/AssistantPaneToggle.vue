@@ -13,9 +13,10 @@ const { isOpen } = defineProps<{ isOpen: boolean }>(); // Whether the assistant 
 </script>
 
 <template>
+    <!-- One toggle and a 4px gap in from the corner, which holds the library's toggle. -->
     <ToggleButton
         :accessible-label="t(TEXT, 'toggle.aria')"
-        class="fixed top-(--safe-top-offset) right-(--safe-right-offset) z-20"
+        class="fixed top-(--safe-top-offset) right-[calc(var(--safe-right-offset)+2.75rem)] z-20"
         data-region="AssistantPaneToggle"
         :is-open="isOpen"
     >

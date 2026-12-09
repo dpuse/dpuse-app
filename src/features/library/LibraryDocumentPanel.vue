@@ -13,7 +13,7 @@ import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
 
 // ── Static Components
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
-import PendingLabel from '@/features/assistant/_components/PendingLabel.vue';
+import PendingLabel from '@/components/ui/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
