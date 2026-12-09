@@ -10,7 +10,7 @@ import type { LocalisedConfig } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import { TEXT } from './PluginPanel_.json';
 import { dateLocaleId, localeId, t } from '@/state/locale';
-import type { PluginConfig, SetupOptionConfig } from '@/features/studio/setup/useSetupOptions';
+import type { PluginConfig, PluginTabConfig } from '@/features/session/pluginsPanel/usePluginTabs';
 
 // ── Static Components
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
@@ -39,10 +39,10 @@ const VENDOR_LINKS: VendorLink[] = [
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { isHideable, pluginLocalisedConfig, setupOptionLocalisedConfig } = defineProps<{
+const { isHideable, pluginLocalisedConfig, pluginTabLocalisedConfig } = defineProps<{
     isHideable?: boolean; // Offers a Hide section last, for plugins the user can take out of the app's lists.
     pluginLocalisedConfig: LocalisedConfig<PluginConfig>;
-    setupOptionLocalisedConfig: LocalisedConfig<SetupOptionConfig>;
+    pluginTabLocalisedConfig: LocalisedConfig<PluginTabConfig>;
 }>();
 
 defineSlots<{
@@ -92,7 +92,7 @@ function constructURLText(url: string): string {
             <StudioDocumentPanel
                 :icon="pluginLocalisedConfig.icon"
                 :icon-dark="pluginLocalisedConfig.iconDark"
-                :overline="setupOptionLocalisedConfig.label"
+                :overline="pluginTabLocalisedConfig.label"
                 :title="pluginLocalisedConfig.label"
                 @close="$emit('close')"
             >

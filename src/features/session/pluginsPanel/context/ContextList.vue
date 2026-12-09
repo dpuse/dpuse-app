@@ -7,10 +7,10 @@ import { localiseConfigs } from '@dpuse/dpuse-shared';
 import type { ContextConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
-import type { SetupOptionConfig } from '@/features/studio/setup/useSetupOptions';
+import type { PluginTabConfig } from '@/features/session/pluginsPanel/usePluginTabs';
 import { TEXT } from './ContextList_.json';
 import { useCardRowHeight } from '@/components/ui/config/configCard';
-import { useSetupSelection } from '../useSetupSelection';
+import { usePluginsSelection } from '../usePluginsSelection';
 import { contextConfigs, contextConfigStatus } from '@/state/configs';
 import { localeId, t } from '@/state/locale';
 
@@ -23,7 +23,7 @@ import SelectPlaceholder from '@/components/ui/placeholder/SelectPlaceholder.vue
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { setupOptionLocalisedConfig } = defineProps<{ setupOptionLocalisedConfig: LocalisedConfig<SetupOptionConfig> }>();
+const { pluginTabLocalisedConfig } = defineProps<{ pluginTabLocalisedConfig: LocalisedConfig<PluginTabConfig> }>();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ const {
     activeItem: selectedContextLocalisedConfig,
     dataSource: contextLocalisedConfigsDataSource,
     selectItem
-} = useSetupSelection(contextLocalisedConfigs, () => contextConfigStatus.value.typeId !== 'pending');
+} = usePluginsSelection(contextLocalisedConfigs, () => contextConfigStatus.value.typeId !== 'pending');
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -55,8 +55,8 @@ function handleSelectContext(localisedConfig: LocalisedConfig<ContextConfig>): v
             <template #item="{ item }">
                 <ConfigCard
                     :config="item"
-                    :icon="item.icon ?? setupOptionLocalisedConfig.icon"
-                    :icon-dark="item.icon == null ? setupOptionLocalisedConfig.iconDark : item.iconDark"
+                    :icon="item.icon ?? pluginTabLocalisedConfig.icon"
+                    :icon-dark="item.icon == null ? pluginTabLocalisedConfig.iconDark : item.iconDark"
                     @click="handleSelectContext(item)"
                 />
             </template>

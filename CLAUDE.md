@@ -90,8 +90,9 @@ Design rules:
   building blocks in `src/components/ui/` stay there even when one feature uses them today.
 - Variants of a shared panel are thin wrapper files (`PluginToolPanel.vue` around `PluginPanel.vue`), not branches
   inside one generic component.
-- Setup master-detail screens use `GridDetailPanel` with `useSetupSelection()`. The selection lives in the route's
-  `id` param, and the detail panel is keyed by item id so each selection starts fresh.
+- The plugins dialog's master-detail tabs use `GridDetailPanel` with `usePluginsSelection()`. A dialog has no routes of
+  its own, so the tab and selection live in the `plg` query parameter, and the detail panel is keyed by item id so each
+  selection starts fresh.
 
 ### Services
 
@@ -129,7 +130,7 @@ Name a component for what it **is**, not for an architectural role. Plain nouns 
 - **Pane** — a resizable part of the screen: the studio and assistant panes in `App.vue`, the chat and library panes
   in `AssistantLayout`.
 - **Layout** — arranges or frames other components, through a `<slot>` or a nested `<RouterView>`, and has no
-  content of its own beyond a header. `StudioLayout`, `DataViewsLayout`, `SetupLayout`, `AssistantLayout`.
+  content of its own beyond a header. `StudioLayout`, `DataViewsLayout`, `AssistantLayout`.
 - **Panel** — content with no more specific noun: a whole page the router shows, an account section.
   `PresentationsPanel`, `SelectItemPanel`, `ExploreDataPanel`.
 - **Detail** — the area beside a list or diagram that shows the selected item. `DataViewDetail`, `ColumnDetail`.
@@ -147,9 +148,9 @@ What the router shows at a given level is a **view**, whichever of the two it is
 Type props inline in `defineProps`, destructured directly — no separate `interface Properties`:
 
 ```ts
-const { pluginLocalisedConfig, setupOptionLocalisedConfig } = defineProps<{
+const { pluginLocalisedConfig, pluginTabLocalisedConfig } = defineProps<{
     pluginLocalisedConfig: LocalisedConfig<PluginConfig>;
-    setupOptionLocalisedConfig: LocalisedConfig<SetupOptionConfig>;
+    pluginTabLocalisedConfig: LocalisedConfig<PluginTabConfig>;
 }>();
 ```
 
@@ -315,7 +316,7 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 
 - **Hover and press** ─ `hover:state-hover active:state-press`, a translucent grey, on every interactive element.
 - **Text links** ─ the accent colour (`text-accent`), which is the studio option's colour darkened, and blue in Data
-  Views, in Setup and where no option is on screen. Underlined on hover
+  Views and where no option is on screen. Underlined on hover
   (`hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2`), because a slightly darker shade alone
   is too small a change to notice. The accent is only for text with no other cue that it can be clicked, such as a breadcrumb
   beside crumbs that cannot. A link whose icon already shows it can be clicked, such as the breadcrumb trail's back
@@ -333,9 +334,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   they are: boxed cards, table rows, selected columns, rail options, list rows and selected icon buttons (`IconButton`
   `is-active`), such as account navigation and menu choices. One setting for every selection.
 - **Selection follows the studio option** ─ the selected fill is a pale tint of the colour of the studio option on
-  screen, which is the colour of its icon: blue in Establish Data Views, gold in Contextualise Data, teal in
-  Presentations and Data Apps, and grey in Setup. Grey too where no option is on screen. Grey has its own lighter
-  strength, because a grey as strong as the tints reads as too dark. `useStudioOptionTint` sets the colour on the
+  screen, which is the colour of its icon: blue in Establish Data Views, gold in Contextualise Data, and teal
+  in Presentations and Data Apps. Grey where no option is on screen. Grey has its own lighter strength, because a grey
+  as strong as the tints reads as too dark. `useStudioOptionTint` sets the colour on the
   page's root as `--option-color`, and `--selected`, `--selected-hover` and `--selected-border` in `theme.css` read
   it. The floating pill, the primary button, links, the current step and every other use of the accent follow the
   option too, so a whole screen is in its option's colour. In Data Views, where the option's own colour is blue, they
@@ -360,7 +361,7 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   are not a choice from a set.
 - **Floating pill** ─ solid `bg-pill`, because a translucent fill would show the content it floats over. Its fill,
   border and text take the studio option's colour: gold in Contextualise Data, teal in Presentations and Data Apps. Blue
-  in Data Views, in Setup and where no option is on screen, because a grey pill would look disabled. In the dark
+  in Data Views and where no option is on screen, because a grey pill would look disabled. In the dark
   appearance the fill is a neutral grey and only the text takes the option's colour. The text is at least 4.5:1 on the
   fill.
 - **Neutral floating controls** ─ a round control that floats over content but is not the page's main action, such as
@@ -385,7 +386,7 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   row's name: "Edit {label}".
 - Never nest interactive elements inside a button, link or heading. An expandable row is a heading holding a text
   button, with its actions beside the heading
-  ([ContextDisclosure.vue](src/features/studio/setup/context/_components/ContextDisclosure.vue)). A whole clickable card
+  ([ContextDisclosure.vue](src/features/session/pluginsPanel/context/_components/ContextDisclosure.vue)). A whole clickable card
   uses a stretched overlay with its actions above it, and no heading around the overlay.
 - A custom widget implements the whole WAI-ARIA Authoring Practices pattern: roles, states, relationships and
   keyboard support. `ContextEntityList.vue` is the worked example for tabs.

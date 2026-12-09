@@ -232,7 +232,7 @@ describe('data view diagram', () => {
     });
 
     describe('colours', () => {
-        it('draws data views, connectors and connections in the colour of Setup’s option bar button', async () => {
+        it('draws data views, connectors and connections in neutral grey', async () => {
             const { wrapper } = await mountMap(WORK_PATH);
             const colors = Object.fromEntries(shownData(wrapper).nodes.map((node) => [node.label ?? node.title, node.color]));
 

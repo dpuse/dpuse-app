@@ -9,19 +9,19 @@ import type { BaseConfig, ConnectorConfig, CookbookConfig, LocalisedConfig, Pres
 import { localeId } from '@/state/locale';
 
 // ── Data
-import setupOptionConfigsData from './_data/setupOptionConfigs.json';
+import pluginTabConfigsData from './_data/pluginTabConfigs.json';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export interface SetupOptionConfig<TIcon = string> extends Omit<BaseConfig, 'icon' | 'iconDark'> {
+export interface PluginTabConfig<TIcon = string> extends Omit<BaseConfig, 'icon' | 'iconDark'> {
     icon: TIcon | null;
     iconDark: TIcon | null;
-    groupId?: SetupOptionGroupId; // Every option but the home tab. The plugins home lists each group under its own heading, and the tab bar divides them.
+    groupId?: PluginTabGroupId; // Every option but the home tab. The plugins home lists each group under its own heading, and the tab bar divides them.
     to?: string;
     rightAligned?: boolean;
 }
 
-export type SetupOptionGroupId = 'capabilities' | 'context';
+export type PluginTabGroupId = 'capabilities' | 'context';
 
 // The module types loaded at run time, as listed under 'Manage Plugins'. A union rather than 'ModuleConfig', so
 // each panel can narrow on 'typeId' and reach its own fields.
@@ -29,10 +29,10 @@ export type PluginConfig = ConnectorConfig | CookbookConfig | PresenterConfig | 
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const SETUP_OPTION_CONFIGS = setupOptionConfigsData as SetupOptionConfig[]; // JSON imports aren't checked against the type, so the shape is asserted here.
+const PLUGIN_TAB_CONFIGS = pluginTabConfigsData as PluginTabConfig[]; // JSON imports aren't checked against the type, so the shape is asserted here.
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function useSetupOptions(): ComputedRef<LocalisedConfig<SetupOptionConfig>[]> {
-    return computed(() => localiseConfigs<SetupOptionConfig>(SETUP_OPTION_CONFIGS, localeId.value));
+export function usePluginTabs(): ComputedRef<LocalisedConfig<PluginTabConfig>[]> {
+    return computed(() => localiseConfigs<PluginTabConfig>(PLUGIN_TAB_CONFIGS, localeId.value));
 }

@@ -157,8 +157,7 @@
     --subtle: var(--color-zinc-500); /* Paler than muted, still above 4.5:1 on the plain background. Not under a hover, press or selected layer, where it falls below. */
     --emphasis: var(--color-zinc-900);
     /* Links, the current step and other interactive text and marks take the studio option's colour, darkened so text
-       in it is at least 5.3:1 on the surface and on a selected tint. Blue where no option is on screen, and in Setup,
-       whose colour is grey. */
+       in it is at least 5.3:1 on the surface and on a selected tint. Blue where no option is on screen. */
     --accent-tint: color-mix(in srgb, var(--option-color) 65%, black);
     --accent-hover-tint: color-mix(in srgb, var(--option-color) 50%, black);
     --accent: var(--accent-tint, var(--color-blue-600));
@@ -218,9 +217,8 @@
     --press: color-mix(in srgb, black 10%, transparent);
     /* A selection is a tint of the colour of the studio option on screen, which 'useStudioOptionTint' sets as
        '--option-color' on the page's root: blue in Data Views, gold in Contextualise Data, teal in Presentations and Data
-       Apps. Grey in Setup, whose icon is grey, and wherever no option is on screen. Grey has no '--option-color', which
-       leaves each '-tint' value invalid, so its 'var()' falls back to a lighter grey: a grey as strong as the tints
-       reads as too dark. */
+       Apps. Grey wherever no option is on screen. Grey has no '--option-color', which leaves each '-tint' value
+       invalid, so its 'var()' falls back to a lighter grey: a grey as strong as the tints reads as too dark. */
     --selected-tint: color-mix(in srgb, var(--option-color) 14%, transparent);
     --selected-hover-tint: color-mix(in srgb, var(--option-color) 19%, transparent);
     --selected-border-tint: color-mix(in srgb, var(--option-color) 40%, var(--surface));
@@ -233,8 +231,8 @@
     --selected-border: var(--selected-border-tint, var(--color-zinc-300)); /* Edge of a selected card, in its fill's colour. */
     /* The floating pill takes the studio option's colour too, so a page's main action matches its selections: the
        selected tints made solid over the surface, because a pill floats over content. Its text is the option's colour
-       darkened, which is at least 6.4:1 on the fill for every option. Blue where no option is on screen, and in Setup,
-       whose grey would make the main action look disabled. */
+       darkened, which is at least 6.4:1 on the fill for every option. Blue where no option is on screen, because a
+       grey pill would look disabled. */
     --pill-tint: color-mix(in srgb, var(--option-color) 14%, var(--surface));
     --pill-hover-tint: color-mix(in srgb, var(--option-color) 19%, var(--surface));
     --pill-border-tint: color-mix(in srgb, var(--option-color) 40%, var(--surface));

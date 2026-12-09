@@ -58,7 +58,7 @@ const config = defineConfigWithVueTs(
     // Shared DPUse base configuration: ignores, import-x/regexp/unicorn, Markdown, and common rule overrides.
     ...dpuseBaseESLintConfig({
         files: ['**/*.{vue,ts,mts,tsx}'],
-        ignores: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'playwright-report/**', 'pwa.assets.config.ts', 'test-results/**'],
+        ignores: ['.cloudflare/**', '**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'playwright-report/**', 'pwa.assets.config.ts', 'test-results/**'],
         rules: {
             'no-empty': 'warn',
             'prefer-const': 'warn',

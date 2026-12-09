@@ -4,7 +4,6 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
 // ── Local Framework
-import { assertDefined } from '@/utilities/index.ts';
 import { t } from '@/state/locale';
 import { useStudioOptions } from './useStudioOptions';
 import { isPWA, isSafariBrowser } from '@/state/device';
@@ -36,15 +35,6 @@ const studioOptionConfigs = useStudioOptions();
 
 // Taken from the first path segment rather than the exact route, so an option stays selected on the pages beneath it.
 const selectedOptionId = computed(() => route.path.split('/', 2)[1] || 'home');
-
-// Plugins support the workflow rather than being a step in it, so their option sits apart at the bottom of the rail.
-const workflowOptionConfigs = computed(() => studioOptionConfigs.value.filter((config) => config.id !== 'setup'));
-const setupOptionConfig = computed(() =>
-    assertDefined(
-        studioOptionConfigs.value.find((config) => config.id === 'setup'),
-        "Expected a 'setup' entry from useStudioOptions()."
-    )
-);
 
 // Safari tints its toolbar to match the page, and the installed app runs under a translucent status bar, so neither
 // shows where the page starts without a line of its own. Chrome and Edge draw their own toolbar edge. The installed app
@@ -94,7 +84,7 @@ function constructOptionStateClass(optionId: string): string {
                     </ActionWrapper>
                 </div>
 
-                <div v-for="config in workflowOptionConfigs" :key="config.id" class="flex w-full px-2">
+                <div v-for="config in studioOptionConfigs" :key="config.id" class="flex w-full px-2">
                     <ActionWrapper
                         :aria-current="selectedOptionId === config.id ? 'page' : undefined"
                         :aria-label="config.label"
@@ -108,20 +98,5 @@ function constructOptionStateClass(optionId: string): string {
                 </div>
             </div>
         </ScrollArea>
-
-        <!-- Plugins ─ Outside the scroller, so it stays at the bottom of the rail however many options there are. -->
-        <Separator />
-        <div class="flex w-full p-2">
-            <ActionWrapper
-                :aria-current="selectedOptionId === setupOptionConfig.id ? 'page' : undefined"
-                :aria-label="setupOptionConfig.label"
-                class="flex w-full justify-center rounded p-2.25 dark:text-content [&_svg]:size-5.5"
-                :class="constructOptionStateClass(setupOptionConfig.id)"
-                :to="{ name: setupOptionConfig.id, query: route.query }"
-                @click="handleComplete"
-            >
-                <ConfigIcon class="size-5.5" :icon="setupOptionConfig.icon" :icon-dark="setupOptionConfig.iconDark" />
-            </ActionWrapper>
-        </div>
     </nav>
 </template>

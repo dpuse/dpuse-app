@@ -44,13 +44,12 @@ vi.mock('@/features/studio/dataViews/selectConnection/SelectConnectionPanel.vue'
     };
     return { __esModule: true, default: component };
 });
-vi.mock('@/features/studio/setup/plugins/PluginConnectorPanel.vue', async () => {
+vi.mock('@/features/session/pluginsPanel/plugins/PluginConnectorPanel.vue', async () => {
     const { h } = await import('vue');
     const component = {
-        props: { pluginLocalisedConfig: { type: Object, default: undefined }, setupOptionLocalisedConfig: { type: Object, default: undefined } },
-        setup(properties: { pluginLocalisedConfig?: { label: string }; setupOptionLocalisedConfig?: { id: string } }) {
-            return (): unknown =>
-                h('div', { 'data-setup-option': properties.setupOptionLocalisedConfig?.id, 'data-test': 'connector-panel' }, properties.pluginLocalisedConfig?.label);
+        props: { pluginLocalisedConfig: { type: Object, default: undefined }, pluginTabLocalisedConfig: { type: Object, default: undefined } },
+        setup(properties: { pluginLocalisedConfig?: { label: string }; pluginTabLocalisedConfig?: { id: string } }) {
+            return (): unknown => h('div', { 'data-plugin-tab': properties.pluginTabLocalisedConfig?.id, 'data-test': 'connector-panel' }, properties.pluginLocalisedConfig?.label);
         }
     };
     return { __esModule: true, default: component };
@@ -113,7 +112,12 @@ const MasterDetailPanelStub = {
     setup(properties: { selectedItem?: { id: string } }, { slots }: SetupContext) {
         return (): ReturnType<typeof h> =>
             h('div', [
-                slots.master?.({ detailIsShown: masterDetail.detailIsShown, dismissDetail: masterDetail.dismissDetail, isSplit: masterDetail.isSplit, openDetail: masterDetail.openDetail }),
+                slots.master?.({
+                    detailIsShown: masterDetail.detailIsShown,
+                    dismissDetail: masterDetail.dismissDetail,
+                    isSplit: masterDetail.isSplit,
+                    openDetail: masterDetail.openDetail
+                }),
                 ...(properties.selectedItem
                     ? [
                           slots.detail?.({ item: properties.selectedItem, close: vi.fn() }),
@@ -381,13 +385,13 @@ describe('data views overview diagram selection', () => {
         wrapper.unmount();
     });
 
-    it('shows the connector the diagram is drilled down to, as Setup does, with no action', async () => {
+    it('shows the connector the diagram is drilled down to, as the plugins dialog does, with no action', async () => {
         const router = await buildRouter('/dataViews/diagram/dropbox');
         const wrapper = await mountPanel(router);
 
         const connectorPanel = wrapper.get('[data-test="connector-panel"]');
         expect(connectorPanel.text()).toBe('Dropbox');
-        expect(connectorPanel.attributes('data-setup-option')).toBe('connectors');
+        expect(connectorPanel.attributes('data-plugin-tab')).toBe('connectors');
         expect(findButton(wrapper, t(OVERVIEW_TEXT, 'detail.add.label'))).toBeUndefined();
         wrapper.unmount();
     });

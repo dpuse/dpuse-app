@@ -17,10 +17,17 @@ import { isDataViewLoaded } from '@/features/studio/dataViews/_state/dataViewSto
 import { raiseAppFailure } from '@/state/errors';
 import { readDataViewDiagramFocus } from '@/features/studio/dataViews/_state/dataViewFocus';
 import { TEXT } from './DataViewsOverview_.json';
+import { usePluginTabs } from '@/features/session/pluginsPanel/usePluginTabs';
 import { useQueryFailure } from '@/services/queryClient';
-import { useSetupOptions } from '@/features/studio/setup/useSetupOptions';
 import { assertDefined, defineLazyComponent } from '@/utilities/index.ts';
-import { cancelDataViewRetrieval, constructDataViewsViewRoute, constructNewDataViewConfig, NEW_DATA_VIEW_ID, useDataViews, useDeleteDataView } from '@/features/studio/dataViews/_state/dataViews';
+import {
+    cancelDataViewRetrieval,
+    constructDataViewsViewRoute,
+    constructNewDataViewConfig,
+    NEW_DATA_VIEW_ID,
+    useDataViews,
+    useDeleteDataView
+} from '@/features/studio/dataViews/_state/dataViews';
 import { findDataViewConnection, resolveCurrentDataViewStepId } from '@/features/studio/dataViews/_state/dataViewSummary';
 import { ignoreReportedNavigationFailure, navigationPendingDepth } from '@/router';
 import { localeId, t } from '@/state/locale';
@@ -37,7 +44,7 @@ import SelectPlaceholder from '@/components/ui/placeholder/SelectPlaceholder.vue
 import StudioListLayout from '@/features/studio/_components/StudioListLayout.vue';
 
 // ── Dynamic Components ─ Only the diagram selects a connector or a connection, so their panels load when first shown.
-const PluginConnectorPanel = defineLazyComponent(() => import('@/features/studio/setup/plugins/PluginConnectorPanel.vue'), 'PluginConnectorPanel');
+const PluginConnectorPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/plugins/PluginConnectorPanel.vue'), 'PluginConnectorPanel');
 const SelectConnectionPanel = defineLazyComponent(() => import('@/features/studio/dataViews/selectConnection/SelectConnectionPanel.vue'), 'SelectConnectionPanel');
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -58,7 +65,7 @@ interface DetailControls {
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const CONNECTORS_SETUP_OPTION_ID = 'connectors'; // The Setup page a connector's panel belongs to, which the panel names above its title.
+const CONNECTORS_PLUGIN_TAB_ID = 'connectors'; // The plugins tab a connector's panel belongs to, which the panel names above its title.
 const DOUBLE_CLICK_MS = 500; // A second tap on the same card this soon after the first is a double-click, which opens its data view.
 const SLOW_RETRIEVAL_MS = 2000; // Long enough that a normal load never shows the slow-load message.
 
@@ -67,7 +74,7 @@ const SLOW_RETRIEVAL_MS = 2000; // Long enough that a normal load never shows th
 // ── Route
 const route = useRoute();
 const router = useRouter();
-const setupOptionLocalisedConfigs = useSetupOptions();
+const pluginTabLocalisedConfigs = usePluginTabs();
 
 // ── Data Views ─ 'isPending' on each change stops a second click starting a second one while the first is saving.
 const {
@@ -155,7 +162,7 @@ const selectedDetailSummary = computed((): { kindLabel: string; label: string } 
     if (item.typeId === 'connection') return { kindLabel: t(TEXT, 'connection.label'), label: item.connectionLocalisedConfig.label };
     return { kindLabel: t(TEXT, 'connector.label'), label: item.connectorLocalisedConfig.label };
 });
-const connectorsSetupOptionLocalisedConfig = computed(() => assertDefined(setupOptionLocalisedConfigs.value.find((config) => config.id === CONNECTORS_SETUP_OPTION_ID)));
+const connectorsPluginTabLocalisedConfig = computed(() => assertDefined(pluginTabLocalisedConfigs.value.find((config) => config.id === CONNECTORS_PLUGIN_TAB_ID)));
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -294,7 +301,14 @@ function updateDataViewIdParameter(dataViewId?: string): void {
 
         <!-- Views and Detail Panel ─ The list and the diagram take turns in the left pane, and the one detail panel
              beside them serves both, so it stays as it is when the view changes. -->
-        <MasterDetailPanel v-else class="min-h-0 flex-1" :is-detail-initially-closed="isSelectedDataViewDetailClosed" max-detail-width="65ch" :selected-item="selectedDetailItem" splitter-storage-key="dpuse-dataViewsSplitterPercent">
+        <MasterDetailPanel
+            v-else
+            class="min-h-0 flex-1"
+            :is-detail-initially-closed="isSelectedDataViewDetailClosed"
+            max-detail-width="65ch"
+            :selected-item="selectedDetailItem"
+            splitter-storage-key="dpuse-dataViewsSplitterPercent"
+        >
             <template #master="detailControls">
                 <!-- The list and the diagram take different props and events, so each is rendered by itself. -->
                 <RouterViewTransition v-slot="{ component }" class="min-h-0 flex-1" :is-loading="viewIsLoading">
@@ -348,7 +362,7 @@ function updateDataViewIdParameter(dataViewId?: string): void {
                 <PluginConnectorPanel
                     v-else
                     :plugin-localised-config="item.connectorLocalisedConfig"
-                    :setup-option-localised-config="connectorsSetupOptionLocalisedConfig"
+                    :plugin-tab-localised-config="connectorsPluginTabLocalisedConfig"
                     @close="close"
                 />
             </template>

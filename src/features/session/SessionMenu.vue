@@ -2,8 +2,8 @@
 // ── External Dependencies & Registrations
 import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
+import { CableIcon, ExpandIcon, HardDriveIcon, MonitorIcon, MoonIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
 import { computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
-import { ExpandIcon, MonitorIcon, MoonIcon, ShrinkIcon, SunIcon } from '@lucide/vue';
 import { useConfirmDialog, useEventListener, useFullscreen } from '@vueuse/core';
 
 // ── DPUse Framework
@@ -33,7 +33,6 @@ import Separator from '@/components/ui/Separator.vue';
 
 const TEXT = {
     'appearance.label': { en: 'Appearance', es: 'Apariencia' },
-    'session.title': { en: 'Session', es: 'Sesión' },
     'collapse.label': { en: 'Collapse', es: 'Contraer' },
     'dark.label': { en: 'Dark', es: 'Oscura' },
     'display.label': { en: 'Display', es: 'Pantalla' },
@@ -43,7 +42,9 @@ const TEXT = {
     'light.label': { en: 'Light', es: 'Clara' },
     'manageAccount.label': { en: 'Manage account', es: 'Administrar cuenta' },
     'manageData.label': { en: 'Manage data', es: 'Administrar datos' },
+    'managePlugins.label': { en: 'Manage plugins', es: 'Gestionar complementos' },
     'reload.label': { en: 'Reload', es: 'Recargar' },
+    'settings.title': { en: 'Settings', es: 'Configuración' },
     'signInRegister.label': { en: 'Sign in / Register', es: 'Iniciar sesión / Registrarse' },
     'signOut.confirm.text': { en: 'Your unsaved changes will be lost.', es: 'Tus cambios sin guardar se perderán.' },
     'signOut.confirm.title': { en: 'Sign Out?', es: '¿Desconectar?' },
@@ -133,6 +134,11 @@ async function handleManageData(): Promise<void> {
     emit('continue');
 }
 
+async function handleManagePlugins(): Promise<void> {
+    await openDialog('plugins'); // Awaited so the menu closes only once the URL carries the dialog.
+    emit('continue');
+}
+
 function handleReloadApp(): void {
     location.reload();
 }
@@ -188,8 +194,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
         class="hidden size-auto max-w-sm min-w-xs flex-col overflow-hidden border-separator bg-surface p-0 text-content shadow-md backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
         :class="
             viewportIsWide
-                ? 'fixed top-auto right-auto backdrop:bg-transparent bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] rounded-md border border-boundary'
-                : 'fixed inset-x-0 backdrop:bg-overlay top-auto bottom-0 mx-auto my-0 max-h-[80dvh] rounded-t-2xl border-x border-t border-b-0'
+                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] rounded-md border border-boundary backdrop:bg-transparent'
+                : 'fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[80dvh] rounded-t-2xl border-x border-t border-b-0 backdrop:bg-overlay'
         "
         @cancel="handleCancel"
     >
@@ -210,7 +216,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
              The comments stay inside the root: above it they would be sibling root nodes, making this multi-root and
              costing the transition classes the parent applies here. -->
         <div class="flex items-center justify-between border-b border-b-boundary bg-card px-4 pt-3 pb-2">
-            <span class="text-lg">{{ t(TEXT, 'session.title') }}</span>
+            <span class="text-lg">{{ t(TEXT, 'settings.title') }}</span>
             <CloseButton @click="emit('continue')" />
         </div>
 
@@ -303,12 +309,23 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 </template> -->
 
                 <!-- Manage Account -->
-                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 min-w-50 justify-start" @click="handleManageAccount">{{
-                    t(TEXT, 'manageAccount.label')
-                }}</RectangleButton>
+                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 flex min-w-50 items-center justify-center gap-x-2" @click="handleManageAccount">
+                    <UserCogIcon aria-hidden="true" class="size-4 flex-none text-muted" :stroke-width="1.75" />
+                    {{ t(TEXT, 'manageAccount.label') }}
+                </RectangleButton>
 
                 <!-- Manage Data ─ Shown signed out too, because use without an account keeps data in this browser as well. -->
-                <RectangleButton class="mt-2 min-w-50 justify-start" @click="handleManageData">{{ t(TEXT, 'manageData.label') }}</RectangleButton>
+                <RectangleButton class="mt-2 flex min-w-50 items-center justify-center gap-x-2" @click="handleManageData">
+                    <HardDriveIcon aria-hidden="true" class="size-4 flex-none text-muted" :stroke-width="1.75" />
+                    {{ t(TEXT, 'manageData.label') }}
+                </RectangleButton>
+
+                <!-- Manage Plugins ─ Shown signed out too, because plugins need no account. Its icon is the one the dialog's
+                     header shows, so the two read as the same thing. -->
+                <RectangleButton class="mt-2 flex min-w-50 items-center justify-center gap-x-2" @click="handleManagePlugins">
+                    <CableIcon aria-hidden="true" class="size-4 flex-none text-muted" :stroke-width="1.75" />
+                    {{ t(TEXT, 'managePlugins.label') }}
+                </RectangleButton>
 
                 <!-- Reload -->
                 <RectangleButton v-if="isPWA" class="mt-2 min-w-50 justify-start" variant="guarded" @click="handleReloadApp">{{ t(TEXT, 'reload.label') }}</RectangleButton>

@@ -19,7 +19,7 @@ import { TEXT } from './EventQueryDiagram_.json';
 import { appearanceIsDark, resolveAppearanceIcon } from '@/state/appearance';
 import { constructContextDiagramRoute, readContextDiagramFocus, useContextDiagramFocus } from './_contextDiagramFocus';
 import { constructEventQueryDiagramData, type EventQueryDiagramData, type EventQueryDiagramNode, resolveEventQueryDiagramFocus } from './_eventQueryDiagram';
-import { constructRingColor, readIconColor, useStudioOptions } from '@/features/studio/options/useStudioOptions';
+import { constructRingColor, readIconColor, resolveNeutralColor, useStudioOptions } from '@/features/studio/options/useStudioOptions';
 import { contextConfig, contextConfigStatus } from '@/state/configs';
 import type { ContextDiagramFocus, ContextSearchEntry } from './_contextDiagram';
 import { localeId, t } from '@/state/locale';
@@ -34,7 +34,6 @@ import RetrievalGate from '@/components/ui/RetrievalGate.vue';
 
 const EVENT_QUERIES_OPTION_ID = 'eventQueries'; // The studio option this screen belongs to, whose icon and colour the context node takes.
 const ROOT_ICON_COLOR = '#ffffff'; // The context node's icon, on the solid colour of the option.
-const SETUP_OPTION_ID = 'setup'; // The studio option whose colour every node below the context node, and every line, takes, so only the context node stands out.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -74,16 +73,13 @@ const statusText = computed(() => {
 });
 
 // ── Look ─ The context node is the option's own icon in white on the option's colour, as the data views diagram draws
-// its top node. Every other node, an area's icon and every line take the colour of the setup option.
+// its top node. Every other node, an area's icon and every line are grey, so only the context node stands out.
 const optionIcon = computed(() => {
     const option = studioOptionLocalisedConfigs.value.find((config) => config.id === EVENT_QUERIES_OPTION_ID);
     return resolveAppearanceIcon(option?.icon, option?.iconDark);
 });
-const setupColor = computed(() => {
-    const setupOption = studioOptionLocalisedConfigs.value.find((config) => config.id === SETUP_OPTION_ID);
-    return readIconColor(resolveAppearanceIcon(setupOption?.icon, setupOption?.iconDark));
-});
-const ringColor = computed(() => constructRingColor(setupColor.value));
+const neutralColor = computed(() => resolveNeutralColor());
+const ringColor = computed(() => constructRingColor(neutralColor.value));
 
 // ── Diagram ─ The level the focus asks for, with the selected node marked. The level stays as it is while a model's
 // data loads, so the model is not shown bare and then again with its entities.
@@ -93,7 +89,7 @@ const diagramData = computed<EventQueryDiagramData | undefined>((previousData) =
     const optionColor = readIconColor(optionIcon.value);
     const look = {
         add: t(TEXT, 'add.label'),
-        areaIconColor: setupColor.value,
+        areaIconColor: neutralColor.value,
         eventQueryIcon: optionIcon.value,
         isDark: appearanceIsDark.value,
         nodeColor: ringColor.value,

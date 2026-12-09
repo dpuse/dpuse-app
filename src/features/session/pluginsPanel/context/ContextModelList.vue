@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 
 // ── DPUse Framework
 import { localiseReference } from '@dpuse/dpuse-shared';
@@ -11,7 +10,8 @@ import type { ComponentBaseConfig, ContextConfig, LocalisedConfig } from '@dpuse
 import type { GridListItem } from './_context';
 import type { TaskTrailContent } from '@/components/ui/taskTrail';
 import { TEXT } from './ContextModelList_.json';
-import { useSetupSelection } from '../useSetupSelection';
+import { usePluginsRoute } from '../usePluginsRoute';
+import { usePluginsSelection } from '../usePluginsSelection';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
@@ -27,14 +27,20 @@ const { contextLocalisedConfig } = defineProps<{ contextLocalisedConfig: Localis
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const route = useRoute();
+const { openTab } = usePluginsRoute();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Leads back to the list of contexts, as the Context tab does when selected again.
 const trail = computed((): TaskTrailContent => ({
     items: [
-        { id: 'contexts', label: t(TEXT, 'contexts.label'), to: { name: 'contexts', query: route.query } },
+        {
+            id: 'contexts',
+            label: t(TEXT, 'contexts.label'),
+            select: (): void => {
+                openTab('contexts');
+            }
+        },
         { id: contextLocalisedConfig.id, label: contextLocalisedConfig.label }
     ],
     label: t(TEXT, 'trail.aria')
@@ -56,7 +62,7 @@ const {
     activeItem: activeModelReference,
     dataSource: modelReferencesByAreaDataSource,
     selectItem
-} = useSetupSelection(
+} = usePluginsSelection(
     modelReferencesByArea,
     () => true, // The context has already been retrieved, so its list is complete.
     (item) => !item.isHeader,

@@ -7,7 +7,7 @@
 // over the entire viewport, and this has to stay inside one pane.
 
 // ── External Dependencies & Registrations
-import { computed } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 
 // ── Local Framework
 import { t } from '@/state/locale';
@@ -39,6 +39,7 @@ const emit = defineEmits<{ close: []; followLink: [url: string] }>();
 
 const { data: documentMarkdown, error: documentError, isPending: documentIsPending, refetch: refetchDocument } = useKnowledgeBaseDocument(() => slug);
 const { failure: markedToolFailure, initialise: initialiseMarkedTool } = useMarkedTool();
+const documentElement = useTemplateRef<HTMLDivElement>('document');
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -47,6 +48,22 @@ const documentFailure = useQueryFailure(documentError);
 // A screenshot in the guide is a PNG captured at twice its size on screen. Naming it as its own double-density source
 // makes the browser show it at half its width in pixels, the size it has in the app, and so sharp on any display.
 const documentHtml = computed(() => renderMarkdown(documentMarkdown.value ?? '').replaceAll(/<img src="([^"]+\.png)"/g, '<img src="$1" srcset="$1 2x"'));
+
+// ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A list whose every item starts with one icon and then words has the icons as its markers, so it is marked for
+// 'main.css' to drop its dots. A list with any other item keeps its dots, so no item loses its marker. The formatter's
+// HTML cannot say which lists these are, so they are marked once the document is on the page, before it is painted.
+watch(
+    [documentHtml, documentElement],
+    () => {
+        const lists = documentElement.value?.querySelectorAll('ul') ?? [];
+        for (const list of lists) {
+            list.classList.toggle('is-icon-list', list.children.length > 0 && [...list.children].every((item) => hasOneLeadingIcon(item)));
+        }
+    },
+    { flush: 'post' }
+);
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -74,6 +91,23 @@ function handleClickDocument(event: MouseEvent): void {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// An item's content sits in a paragraph when the list has blank lines between its items.
+function hasOneLeadingIcon(item: Element): boolean {
+    const [firstNode] = listContentNodes(item);
+    const nodes = listContentNodes(firstNode instanceof HTMLParagraphElement ? firstNode : item);
+    return nodes.length > 1 && isIcon(nodes[0]) && !isIcon(nodes[1]);
+}
+
+// An element's content without the white space between its parts.
+function listContentNodes(element: Element): ChildNode[] {
+    return [...element.childNodes].filter((node) => !(node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() === ''));
+}
+
+// An SVG in a document is the icon of the control its words name. Any other image is a screenshot.
+function isIcon(node: ChildNode | undefined): boolean {
+    return node instanceof HTMLImageElement && node.src.endsWith('.svg');
+}
 
 // A link to a heading names it by the anchor the website gives it. The formatter gives headings no ids, so the heading
 // is found by working out that anchor from its words. Focus moves to the heading too, as the browser's own in-page links
@@ -133,7 +167,7 @@ function constructHeadingAnchor(text: string): string {
                     <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
                          handler of its own. The HTML is sanitised by 'renderMarkdown'. -->
                     <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions, vue/no-v-html -->
-                    <div v-else class="dpuse-prose" @click="handleClickDocument" v-html="documentHtml" />
+                    <div v-else ref="document" class="dpuse-prose" @click="handleClickDocument" v-html="documentHtml" />
                 </div>
             </div>
         </ScrollArea>

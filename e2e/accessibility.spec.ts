@@ -12,8 +12,8 @@ const SCREENS = [
     { id: 'eventQueries', paneRegion: 'StudioPane', url: '/eventQueries' },
     { id: 'presentations', paneRegion: 'StudioPane', url: '/presentations' },
     { id: 'dataApps', paneRegion: 'StudioPane', url: '/dataApps' },
-    { id: 'setup', paneRegion: 'StudioPane', url: '/setup' },
-    { id: 'assistant', paneRegion: 'AssistantPane', url: '/?assistant=1' }
+    { id: 'assistant', paneRegion: 'AssistantPane', url: '/?assistant=1' },
+    { id: 'plugins', paneRegion: 'Dialog', url: '/?dlg=plugins' } // A dialog, opened over the studio by the URL.
 ];
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────

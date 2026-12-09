@@ -30,7 +30,8 @@ interface StudioOptionTaskConfig {
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const GREY_CHANNEL_SPREAD = 16; // Out of 255. Setup's icon greys differ by 9 between channels, and the coloured icons by 70 or more.
+const NEUTRAL_COLOR = '#52525b'; // The grey of a line icon.
+const NEUTRAL_COLOR_DARK = '#a1a1aa'; // Lighter in the dark appearance, where the darker grey is lost on the near-black background.
 const RING_COLOR_PERCENT = 45; // How much of an option's colour a ring keeps.
 const RING_COLOR_PERCENT_DARK = 65; // More in the dark appearance, where a ring mixed that far into the near-black background is too faint to see.
 
@@ -82,19 +83,6 @@ const STUDIO_OPTION_CONFIGS: StudioOptionConfig[] = [
         iconDark: null,
         step: 0,
         tasks: []
-    },
-    {
-        id: 'setup',
-        label: { en: 'Manage Plugins', es: 'Gestionar complementos' },
-        description: {
-            en: 'Manage the plugins the workflow relies on: the contexts that give data a shared meaning, the connectors that reach your data sources, and the presenters, cookbooks and tools available to you.',
-            es: 'Gestiona los complementos en los que se basa el flujo de trabajo: los contextos que dan a los datos un significado común, los conectores que acceden a tus fuentes de datos, y los presentadores, recetarios y herramientas disponibles.'
-        },
-        icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="1.38 2.38 21.25 19.25" fill="none" stroke="#52525b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cable-icon lucide-cable"><path d="M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z"/><path d="M17 21v-2"/><path d="M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10"/><path d="M21 21v-2"/><path d="M3 5V3"/><path d="M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z"/><path d="M7 5V3"/></svg>',
-        iconDark:
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="1.38 2.38 21.25 19.25" fill="none" stroke="#a1a1aa" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cable-icon lucide-cable"><path d="M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z"/><path d="M17 21v-2"/><path d="M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10"/><path d="M21 21v-2"/><path d="M3 5V3"/><path d="M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z"/><path d="M7 5V3"/></svg>',
-        step: 0,
-        tasks: []
     }
 ];
 
@@ -105,18 +93,17 @@ export function useStudioOptions(): ComputedRef<LocalisedConfig<StudioOptionConf
 }
 
 // Tints every selection on the page with the colour of the studio option on screen, so each part of the app keeps its
-// own colour: blue in Data Views, gold in Contextualise Data, teal in Presentations and Data Apps, and grey in Setup.
-// The colour goes on the page's root element as '--option-color', which the selected colours in 'theme.css' read, so
-// menus and dialogs moved to the body are tinted too. With no option on screen, or one whose icon is grey, there is no
-// colour, and selections take the theme's own lighter grey. The option is taken from the first path segment, as the
-// option bar takes it, so it holds on the pages beneath.
+// own colour: blue in Data Views, gold in Contextualise Data, and teal in Presentations and Data Apps. The colour goes
+// on the page's root element as '--option-color', which the selected colours in 'theme.css' read, so menus and dialogs
+// moved to the body are tinted too. With no option on screen there is no colour, and selections take the theme's own
+// lighter grey. The option is taken from the first path segment, as the option bar takes it, so it holds on the pages
+// beneath.
 export function useStudioOptionTint(): void {
     const route = useRoute();
     const optionColor = useCssVar('--option-color', document.documentElement);
     watchEffect(() => {
         const optionConfig = STUDIO_OPTION_CONFIGS.find((config) => config.id === route.path.split('/', 2)[1]);
-        const iconColor = optionConfig == null ? undefined : readIconColor(resolveAppearanceIcon(optionConfig.icon, optionConfig.iconDark));
-        optionColor.value = iconColor != null && isColorGrey(iconColor) ? undefined : iconColor;
+        optionColor.value = optionConfig == null ? undefined : readIconColor(resolveAppearanceIcon(optionConfig.icon, optionConfig.iconDark));
         // Names the option too, for the theme rules that set one option's selection apart, such as Data Views' pill blues.
         if (optionConfig == null) delete document.documentElement.dataset.studioOption;
         else document.documentElement.dataset.studioOption = optionConfig.id;
@@ -132,16 +119,13 @@ export function constructRingColor(color: string | undefined): string | undefine
     return color == null ? undefined : `color-mix(in oklab, ${color} ${String(percent)}%, var(--color-surface))`;
 }
 
+// The grey a diagram draws its plain nodes and lines in, so the one node in an option's colour stands out.
+export function resolveNeutralColor(): string {
+    return appearanceIsDark.value ? NEUTRAL_COLOR_DARK : NEUTRAL_COLOR;
+}
+
 // An option's colour is the one its icon is drawn in, because the option configs hold no colour of their own. A
 // diagram node then matches the option's button in the bar without the colour being written down twice.
 export function readIconColor(icon: string | undefined): string | undefined {
     return icon == null ? undefined : /stroke="(#[\da-f]{3,8})"/i.exec(icon)?.[1];
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-// A six-digit hex colour whose red, green and blue are nearly equal has no hue to tint a selection with.
-function isColorGrey(color: string): boolean {
-    const channels = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
-    return Math.max(...channels) - Math.min(...channels) < GREY_CHANNEL_SPREAD;
 }

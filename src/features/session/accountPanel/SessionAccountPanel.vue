@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { ArrowBigLeftIcon } from '@lucide/vue';
 import { useRoute } from 'vue-router';
+import { ArrowBigLeftIcon, UserCogIcon } from '@lucide/vue';
 import { type Component, shallowRef, watch } from 'vue';
 
 // ── Local Framework
@@ -98,7 +98,7 @@ function initialiseActiveOptionConfig(): OptionLocalisedConfig | undefined {
 </script>
 
 <template>
-    <DialogHeader class="flex-none" :title="t(TEXT, 'manageAccount.title')" />
+    <DialogHeader class="flex-none" :icon="UserCogIcon" :title="t(TEXT, 'manageAccount.title')" />
 
     <div class="flex min-h-0 flex-1">
         <div v-if="viewportIsWide || !activeOptionConfig" class="flex flex-1 flex-col gap-y-1 pl-4">

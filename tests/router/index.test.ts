@@ -74,7 +74,7 @@ describe('createAppRouter', () => {
 
         it('reloads into the new version on a move to another screen', async () => {
             liveAppVersion.value = NEWER_APP_VERSION;
-            await navigate('/setup');
+            await navigate('/dataApps');
 
             expect(wasContinued).not.toHaveBeenCalled();
             expect(sessionStorage.getItem(RELOADED_FOR_VERSION_KEY)).toBe(NEWER_APP_VERSION);
@@ -90,13 +90,13 @@ describe('createAppRouter', () => {
         it('does not reload a second time for the same version', async () => {
             liveAppVersion.value = NEWER_APP_VERSION;
             sessionStorage.setItem(RELOADED_FOR_VERSION_KEY, NEWER_APP_VERSION);
-            await navigate('/setup');
+            await navigate('/dataApps');
 
             expect(wasContinued).toHaveBeenCalledOnce();
         });
 
         it('does nothing while the running version is current', async () => {
-            await navigate('/setup');
+            await navigate('/dataApps');
 
             expect(wasContinued).toHaveBeenCalledOnce();
         });
@@ -136,10 +136,10 @@ describe('createAppRouter', () => {
 
     describe('navigation failure', () => {
         it('reports a failed navigation once', async () => {
-            // The setup screen's chunk cannot be fetched. Fresh modules, so the router imports the failing chunk.
-            history.replaceState({}, '', '/setup');
+            // The data apps screen's chunk cannot be fetched. Fresh modules, so the router imports the failing chunk.
+            history.replaceState({}, '', '/dataApps');
             vi.resetModules();
-            vi.doMock('@/features/studio/setup/SetupLayout.vue', () => {
+            vi.doMock('@/features/studio/dataApps/DataAppsPanel.vue', () => {
                 throw new TypeError('Failed to fetch dynamically imported module.');
             });
             const errorTracking = await import('@/observability/errorTracking');
@@ -155,7 +155,7 @@ describe('createAppRouter', () => {
                 // Asserted through the reports below.
             }
             await settle();
-            vi.doUnmock('@/features/studio/setup/SetupLayout.vue');
+            vi.doUnmock('@/features/studio/dataApps/DataAppsPanel.vue');
 
             expect(vi.mocked(errorTracking.hasReportedAppError).mock.calls.map((call) => call[0].message)).toStrictEqual(['Navigation failed.']);
         });

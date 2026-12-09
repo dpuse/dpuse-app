@@ -8,12 +8,12 @@ import { constructConnectorCategoryConfig, constructConnectorItemTypeConfig, con
 
 // ── Local Framework
 import { connectionLocalisedConfigs } from '@/state/configs';
-import type { SetupOptionConfig } from '@/features/studio/setup/useSetupOptions';
+import type { PluginTabConfig } from '@/features/session/pluginsPanel/usePluginTabs';
 import { TEXT } from './PluginConnectorPanel_.json';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
-import PluginPanel from '@/features/studio/setup/plugins/_components/PluginPanel.vue';
+import PluginPanel from '@/features/session/pluginsPanel/plugins/_components/PluginPanel.vue';
 import StudioDocumentSection from '@/features/studio/_components/StudioDocumentSection.vue';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -49,9 +49,9 @@ const SIGN_IN_LABEL_KEYS: Partial<Record<string, keyof typeof TEXT>> = {
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { pluginLocalisedConfig, setupOptionLocalisedConfig } = defineProps<{
+const { pluginLocalisedConfig, pluginTabLocalisedConfig } = defineProps<{
     pluginLocalisedConfig: LocalisedConfig<ConnectorConfig>;
-    setupOptionLocalisedConfig: LocalisedConfig<SetupOptionConfig>;
+    pluginTabLocalisedConfig: LocalisedConfig<PluginTabConfig>;
 }>();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ function resolveLabel(label: LocaleLabel | undefined): string | undefined {
 
 <template>
     <!-- 'close' reaches 'PluginPanel' by attribute fallthrough, so this must stay single-root. -->
-    <PluginPanel is-hideable :plugin-localised-config="pluginLocalisedConfig" :setup-option-localised-config="setupOptionLocalisedConfig">
+    <PluginPanel is-hideable :plugin-localised-config="pluginLocalisedConfig" :plugin-tab-localised-config="pluginTabLocalisedConfig">
         <!-- After the version: the connector rows the data view and connection documents show, and the ones only this
              page needs. -->
         <template #details>

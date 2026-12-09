@@ -3,7 +3,7 @@
 // all together. Open whether or not the user is signed in, because use without an account keeps data here too.
 
 // ── External Dependencies & Registrations
-import { ArrowBigLeftIcon } from '@lucide/vue';
+import { ArrowBigLeftIcon, HardDriveIcon } from '@lucide/vue';
 import { computed, ref, shallowRef } from 'vue';
 import { useAsyncState, useConfirmDialog } from '@vueuse/core';
 
@@ -464,7 +464,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
 </script>
 
 <template>
-    <DialogHeader class="flex-none" :title="t(TEXT, 'manageData.title')" />
+    <DialogHeader class="flex-none" :icon="HardDriveIcon" :title="t(TEXT, 'manageData.title')" />
 
     <!-- Loading and Failure ─ Only before the first snapshot arrives. Later reads keep the last snapshot on
          screen. -->

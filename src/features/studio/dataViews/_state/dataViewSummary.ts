@@ -23,7 +23,7 @@ export type DataViewStepId = 'connection' | 'data' | 'item'; // Each id is also 
 // 'Work'), so the connection's own name leads, and the connector's details describe what kind of connection it is.
 export interface DataViewConnection {
     categoryLabel: string; // The connector's.
-    connectorId: string; // Links to the connector in Setup.
+    connectorId: string; // Links to the connector in the plugins dialog.
     connectorLabel: string;
     icon?: null | string;
     iconDark?: null | string;

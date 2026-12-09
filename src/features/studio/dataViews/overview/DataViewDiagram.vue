@@ -22,7 +22,7 @@ import { TEXT } from './DataViewDiagram_.json';
 import { constructDataViewDiagramData, type DataViewDiagramNode, resolveDataViewDiagramFocus } from './_dataViewDiagram';
 import { constructDataViewDiagramFocusQuery, type DataViewDiagramFocus, readDataViewDiagramFocus } from '@/features/studio/dataViews/_state/dataViewFocus';
 import { constructDataViewsViewRoute, isDataViewUntitled } from '@/features/studio/dataViews/_state/dataViews';
-import { constructRingColor, readIconColor, useStudioOptions } from '@/features/studio/options/useStudioOptions';
+import { constructRingColor, readIconColor, resolveNeutralColor, useStudioOptions } from '@/features/studio/options/useStudioOptions';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
@@ -41,7 +41,7 @@ const ITEM_TYPE_ICONS: Record<Exclude<ConnectorItemTypeId, 'file'>, string> = {
     table: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#52525b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></svg>'
 };
 // A folder of a connection shows Lucide 'database' for a connector that holds tables, or else 'folder'. Neutral grey,
-// as Setup's icon is, because a folder only holds the items: colour is kept for the connection and the data views. A
+// because a folder only holds the items: colour is kept for the connection and the data views. A
 // lighter grey in the dark appearance, where the darker one is lost on the near-black background.
 const FOLDER_ICONS = {
     database:
@@ -51,7 +51,6 @@ const FOLDER_ICONS = {
 const GREY_ICON_COLOR = '#52525b';
 const GREY_ICON_COLOR_DARK = '#a1a1aa';
 const ROOT_ICON_COLOR = '#ffffff'; // The top node's icon, on the solid data views colour.
-const SETUP_OPTION_ID = 'setup'; // The studio option whose colour every node below the top one, and every line, takes, so only the top node stands out.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -106,9 +105,8 @@ const dataViewsIcon = computed(() => {
     return resolveAppearanceIcon(dataViewsOption?.icon, dataViewsOption?.iconDark);
 });
 const diagramLabels = computed(() => {
-    const setupOption = studioOptionLocalisedConfigs.value.find((config) => config.id === SETUP_OPTION_ID);
     const dataViewsColor = readIconColor(dataViewsIcon.value);
-    const ringColor = constructRingColor(readIconColor(resolveAppearanceIcon(setupOption?.icon, setupOption?.iconDark)));
+    const ringColor = constructRingColor(resolveNeutralColor()); // Every node below the top one, and every line, is grey, so only the top node stands out.
 
     // The top node is the data views icon in white on the data views colour itself, which is as light as a background
     // can be with a white icon still clear on it (3.6:1). Its icon is the option's own, redrawn in white.
@@ -165,7 +163,10 @@ function handleClickBackground(): void {
 
 // A folder icon, or the icon of a table's or API endpoint's kind, in the grey of the appearance in use.
 function constructGreyIcon(icon: string): string | undefined {
-    return resolveAppearanceIcon(icon, icon.replaceAll(GREY_ICON_COLOR, () => GREY_ICON_COLOR_DARK));
+    return resolveAppearanceIcon(
+        icon,
+        icon.replaceAll(GREY_ICON_COLOR, () => GREY_ICON_COLOR_DARK)
+    );
 }
 
 // A second click on the same data view opens it when it comes soon enough to make a double-click. A slower one is a
@@ -221,6 +222,12 @@ function resolveDataViewIcon(dataViewLocalisedConfig: LocalisedConfig<DataViewCo
 <template>
     <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-region="DataViewDiagram">
         <!-- The lines take the nodes' ring colour, so the diagram reads as one drawing. -->
-        <NetworkDiagram :data="diagramData" :label="t(TEXT, 'diagram.aria')" :link-color="diagramLabels.dataViewColor" @background-click="handleClickBackground" @node-click="handleClickNode" />
+        <NetworkDiagram
+            :data="diagramData"
+            :label="t(TEXT, 'diagram.aria')"
+            :link-color="diagramLabels.dataViewColor"
+            @background-click="handleClickBackground"
+            @node-click="handleClickNode"
+        />
     </div>
 </template>

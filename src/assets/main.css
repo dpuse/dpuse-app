@@ -141,6 +141,24 @@
         vertical-align: text-bottom;
         width: auto;
     }
+    /* A list whose every item starts with an icon has the icons as its markers, so it has no dots. Each icon sits in
+       its item's left padding, where the dot was, so the words of every line start at the same place. */
+    .dpuse-prose ul.is-icon-list {
+        list-style: none;
+        padding-left: 0.25rem;
+    }
+    .dpuse-prose ul.is-icon-list > li {
+        padding-left: 1.75em;
+        position: relative;
+    }
+    .dpuse-prose ul.is-icon-list > li > img:first-child,
+    .dpuse-prose ul.is-icon-list > li > p:first-child > img:first-child {
+        left: 0;
+        object-fit: contain;
+        position: absolute;
+        top: calc((1lh - 1.25em) / 2); /* Centred on the item's first line. */
+        width: 1.25em;
+    }
     .dpuse-prose table {
         border-collapse: collapse;
         width: 100%;

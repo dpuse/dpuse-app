@@ -53,7 +53,11 @@ const DOCUMENTS: Record<string, string> = {
         '<p>Start with the <a href="https://www.dpuse.app/guide/getting-started/quick-start">Quick Start Tutorial</a> or see the <a href="https://www.dpuse.app/connectors/">connectors</a>.</p>' +
         '<p>See <a href="#manage-plugins">Manage plugins</a>.</p><h2>Use the Studio</h2>' +
         '<h2><img src="https://www.dpuse.app/guide/getting-started/images/option-manage-plugins.svg" alt="Manage Plugins icon"> Manage plugins</h2>',
-    'getting-started/quick-start': '<p>This quick start guides you through establishing your first data view.</p>',
+    'getting-started/quick-start':
+        '<p>This quick start guides you through establishing your first data view.</p>' +
+        '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> <a href="#use-the-studio">Use the Studio</a></li>' +
+        '<li><p><img src="https://www.dpuse.app/guide/getting-started/images/assistant-button.svg" alt="Assistant button"> Use the Assistant</p></li></ul>' +
+        '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> Use the Studio</li><li>Sign in</li></ul>',
     'studio/establish-data-views/index':
         '<p>Establish a data view.</p><p><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png" alt="The Select File step"></p>'
 };
@@ -167,6 +171,14 @@ describe('LibraryPanel', () => {
             await selectRow(wrapper, 'Overview');
 
             expect(wrapper.find('.dpuse-prose img').attributes('srcset')).toBe('https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png 2x');
+        });
+
+        it('marks a list whose every item starts with an icon, so it shows no dots, and leaves a list with a plain item as it is', async () => {
+            const wrapper = await mountPanel('?lPath=document/get-started');
+
+            await selectRow(wrapper, 'Quick Start Tutorial');
+
+            expect(wrapper.findAll('.dpuse-prose ul').map((list) => list.classes('is-icon-list'))).toEqual([true, false]);
         });
 
         it('opens another page of the guide in place of the one on screen when its link is selected', async () => {

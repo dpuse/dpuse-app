@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The detail of the part of the context the diagram is drilled down to: an area, a model, an entity or an event. It is
-// read-only, because the context is changed in Setup. It names the part, says where it sits, and lists what it holds,
-// down to the event queries saved for an event.
+// read-only, because the context is changed in the plugins dialog. It names the part, says where it sits, and lists
+// what it holds, down to the event queries saved for an event.
 
 // ── External Dependencies & Registrations
 import { computed, shallowRef } from 'vue';

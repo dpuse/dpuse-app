@@ -11,7 +11,7 @@ import type { ContextModelConfig, LocaleId } from '@dpuse/dpuse-shared';
 import { queryClient } from '@/services/queryClient';
 
 // ── Data ─ Stands in for a real endpoint until one exists. See 'loadContextModelConfig'.
-import modelConfigsData from '@/features/studio/setup/context/_data/modelConfigs.json';
+import modelConfigsData from '@/features/session/pluginsPanel/context/_data/modelConfigs.json';
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 

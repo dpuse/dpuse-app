@@ -22,7 +22,7 @@ import { localeId } from '@/state/locale';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 
 // ── Data ─ Stands in for a real endpoint until one exists. See 'initialiseContextConfig'.
-import contextConfigData from '@/features/studio/setup/context/_data/contextConfig.json';
+import contextConfigData from '@/features/session/pluginsPanel/context/_data/contextConfig.json';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

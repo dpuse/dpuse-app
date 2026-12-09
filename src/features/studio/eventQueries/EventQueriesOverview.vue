@@ -352,7 +352,7 @@ function updateEventQueryIdParameter(eventQueryId?: string): void {
             </template>
 
             <!-- Detail ─ An event query has the panel it has always had. A part of the context has a read-only panel,
-                 because the context is changed in Setup. -->
+                 because the context is changed in the plugins dialog. -->
             <template #detail="{ item, close }">
                 <EventQueryPanel
                     v-if="item.typeId === 'eventQuery'"

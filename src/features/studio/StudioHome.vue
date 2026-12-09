@@ -32,18 +32,11 @@ const dataAppsOptionConfig = computed(() =>
         "Expected a 'dataApps' entry from useStudioOptions()."
     )
 );
-const setupOptionConfig = computed(() =>
-    assertDefined(
-        studioOptionConfigs.value.find((config) => config.id === 'setup'),
-        "Expected a 'setup' entry from useStudioOptions()."
-    )
-);
 
 // ── Sections ─ The page's sections, in order. Only the workflow cards are numbered steps.
 const sections = computed((): { id: string; configs: typeof workflowOptionConfigs.value; showsSteps: boolean; textKey: keyof typeof TEXT; titleKey: keyof typeof TEXT }[] => [
     { id: 'workflow', configs: workflowOptionConfigs.value, showsSteps: true, textKey: 'workflow.text', titleKey: 'workflow.title' },
-    { id: 'buildDataApps', configs: [dataAppsOptionConfig.value], showsSteps: false, textKey: 'buildDataApps.text', titleKey: 'buildDataApps.title' },
-    { id: 'plugins', configs: [setupOptionConfig.value], showsSteps: false, textKey: 'plugins.text', titleKey: 'plugins.title' }
+    { id: 'buildDataApps', configs: [dataAppsOptionConfig.value], showsSteps: false, textKey: 'buildDataApps.text', titleKey: 'buildDataApps.title' }
 ]);
 </script>
 

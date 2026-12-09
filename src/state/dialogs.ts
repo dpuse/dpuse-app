@@ -13,6 +13,7 @@ const ConnectionPanel = defineLazyComponent(() => import('@/features/studio/conn
 const SessionAccountPanel = defineLazyComponent(() => import('@/features/session/accountPanel/SessionAccountPanel.vue'), 'SessionAccountPanel');
 const SessionAuthPanel = defineLazyComponent(() => import('@/features/session/authPanel/SessionAuthPanel.vue'), 'SessionAuthPanel');
 const SessionDataPanel = defineLazyComponent(() => import('@/features/session/dataPanel/SessionDataPanel.vue'), 'SessionDataPanel');
+const SessionPluginsPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/SessionPluginsPanel.vue'), 'SessionPluginsPanel');
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,9 @@ const DIALOG_CONFIGS = {
     // collapsing around the loading spinner without being taller than the first step.
     auth: { component: SessionAuthPanel, maxWidth: '24rem', minHeight: '250px', sizing: 'reserved' },
     connection: { component: ConnectionPanel, sizing: 'full' },
-    data: { component: SessionDataPanel, sizing: 'full' }
+    data: { component: SessionDataPanel, sizing: 'full' },
+    // Wider than the others, because a plugin's detail sits beside its list.
+    plugins: { component: SessionPluginsPanel, maxWidth: '72rem', sizing: 'full' }
 } satisfies Record<string, DialogConfig>;
 
 export type DialogId = keyof typeof DIALOG_CONFIGS;

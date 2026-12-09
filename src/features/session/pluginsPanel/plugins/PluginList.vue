@@ -8,11 +8,11 @@ import { localiseConfigs, type LocalisedConfig } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import { TEXT } from './PluginList_.json';
 import { useCardRowHeight } from '@/components/ui/config/configCard';
-import { useSetupSelection } from '../useSetupSelection';
+import { usePluginsSelection } from '../usePluginsSelection';
 import { assertDefined, defineLazyComponent } from '@/utilities/index.ts';
 import { configStatus, connectorConfigs, cookbookConfigs, presenterConfigs, toolConfigs } from '@/state/configs';
 import { localeId, t } from '@/state/locale';
-import type { PluginConfig, SetupOptionConfig } from '@/features/studio/setup/useSetupOptions';
+import type { PluginConfig, PluginTabConfig } from '@/features/session/pluginsPanel/usePluginTabs';
 
 // ── Static Components
 import ConfigCard from '@/components/ui/config/ConfigCard.vue';
@@ -21,10 +21,10 @@ import RetrievalGate from '@/components/ui/RetrievalGate.vue';
 import SelectPlaceholder from '@/components/ui/placeholder/SelectPlaceholder.vue';
 
 // ── Dynamic Components
-const PluginConnectorPanel = defineLazyComponent(() => import('@/features/studio/setup/plugins/PluginConnectorPanel.vue'), 'PluginConnectorPanel');
-const PluginCookbookPanel = defineLazyComponent(() => import('@/features/studio/setup/plugins/PluginCookbookPanel.vue'), 'PluginCookbookPanel');
-const PluginPresenterPanel = defineLazyComponent(() => import('@/features/studio/setup/plugins/PluginPresenterPanel.vue'), 'PluginPresenterPanel');
-const PluginToolPanel = defineLazyComponent(() => import('@/features/studio/setup/plugins/PluginToolPanel.vue'), 'PluginToolPanel');
+const PluginConnectorPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/plugins/PluginConnectorPanel.vue'), 'PluginConnectorPanel');
+const PluginCookbookPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/plugins/PluginCookbookPanel.vue'), 'PluginCookbookPanel');
+const PluginPresenterPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/plugins/PluginPresenterPanel.vue'), 'PluginPresenterPanel');
+const PluginToolPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/plugins/PluginToolPanel.vue'), 'PluginToolPanel');
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -37,7 +37,7 @@ const TAB_CONFIGS: Partial<Record<string, { configs: ShallowRef<PluginConfig[]>;
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { setupOptionLocalisedConfig } = defineProps<{ setupOptionLocalisedConfig: LocalisedConfig<SetupOptionConfig> }>();
+const { pluginTabLocalisedConfig } = defineProps<{ pluginTabLocalisedConfig: LocalisedConfig<PluginTabConfig> }>();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -45,12 +45,12 @@ const { setupOptionLocalisedConfig } = defineProps<{ setupOptionLocalisedConfig:
 const cardRowHeight = useCardRowHeight(false);
 
 const pluginLocalisedConfigs = computed(() => localiseConfigs<PluginConfig>(tabActiveConfig.value.configs.value, localeId.value, true)); // Derived, so a language switch re-localises.
-const tabActiveConfig = computed(() => assertDefined(TAB_CONFIGS[setupOptionLocalisedConfig.id], `Expected a plugin tab config with id '${setupOptionLocalisedConfig.id}'.`));
+const tabActiveConfig = computed(() => assertDefined(TAB_CONFIGS[pluginTabLocalisedConfig.id], `Expected a plugin tab config with id '${pluginTabLocalisedConfig.id}'.`));
 const {
     activeItem: pluginLocalisedConfigActive,
     dataSource: pluginLocalisedConfigsDataSource,
     selectItem
-} = useSetupSelection(pluginLocalisedConfigs, () => configStatus.value.typeId !== 'pending');
+} = usePluginsSelection(pluginLocalisedConfigs, () => configStatus.value.typeId !== 'pending');
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ function handleSelectPlugin(localisedConfig: LocalisedConfig<PluginConfig>): voi
             </template>
 
             <template #detail="{ item, close }">
-                <component :is="tabActiveConfig.panel" :plugin-localised-config="item" :setup-option-localised-config="setupOptionLocalisedConfig" @close="close" />
+                <component :is="tabActiveConfig.panel" :plugin-localised-config="item" :plugin-tab-localised-config="pluginTabLocalisedConfig" @close="close" />
             </template>
 
             <template #no-selection>

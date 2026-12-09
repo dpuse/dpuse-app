@@ -227,20 +227,21 @@ const SCREENSHOTS: Screenshot[] = [
         }
     },
 
-    // The Manage Plugins screen, which Find Your Way Around describes.
+    // The Manage Plugins dialog, which Find Your Way Around describes.
     {
         fileName: 'manage-plugins.png',
         folder: 'getting-started',
         async capture(page): Promise<Area> {
-            await page.goto(`${BASE_URL}/setup`);
-            const layout = page.locator('[data-region="StudioLayout"]');
-            await layout.locator('[data-region="ConfigCard"]').last().waitFor({ timeout: READY_TIMEOUT }); // The screen has replaced the one before it.
-            await highlight(layout.locator('[data-region="TabBar"]'), 'inside');
+            await page.goto(`${BASE_URL}/?dlg=plugins`);
+            const dialog = page.locator('[data-region="Dialog"]');
+            await dialog.locator('[data-region="ConfigCard"]').last().waitFor({ timeout: READY_TIMEOUT }); // The home tab's cards arrive after the dialog's frame.
+            await highlight(dialog.locator('[data-region="TabBar"]'), 'inside');
+            await dialog.locator(':focus').blur(); // A dialog opened by its link focuses its close button with a ring, which one opened from the menu with a mouse does not show.
 
-            // The screen down to its last card, without the empty space below it.
-            const layoutBox = await measure(layout);
-            const lastCardBox = await measure(layout.locator('[data-region="ConfigCard"]').last());
-            return { ...layoutBox, height: lastCardBox.y + lastCardBox.height + 16 - layoutBox.y };
+            // The dialog down to its last card, without the empty space below it.
+            const dialogBox = await measure(dialog);
+            const lastCardBox = await measure(dialog.locator('[data-region="ConfigCard"]').last());
+            return { ...dialogBox, height: lastCardBox.y + lastCardBox.height + 16 - dialogBox.y };
         }
     }
 ];
