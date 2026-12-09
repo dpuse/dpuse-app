@@ -1,17 +1,15 @@
 <script setup lang="ts">
-// The library half of the assistant split: a breadcrumb-navigated index of what the workspace knows, which becomes a
-// flat result list while a search is running. There is no mode switch — the query decides, so the two can never
-// disagree about which is showing.
+// The library half of the assistant split: an index of the knowledge base, browsed by folder, which becomes a flat
+// result list while a search is running. There is no mode switch — the query decides, so the two can never disagree
+// about which is showing.
 //
-// The field is pinned to the top of the pane and the list scrolls up behind it, the mirror of the chat composer pinned
-// to the bottom of its thread. The trail is part of the page and scrolls with it. Each is shown where it is the thing
-// being used: the field at the top level, where starting a search is what the pane is for, and the trail wherever there
-// is a position in the index to describe. Opening a folder is a commitment to browsing, so it takes the field away and
-// leaves the trail as the way back to it.
+// The search field and the trail stay at the top of the pane on every page, and only the area below them changes: a
+// folder's list, the search results, or a page. A search can therefore start from anywhere, and the trail always says
+// where the user is and leads back.
 
 // ── External Dependencies & Registrations
+import { computed } from 'vue';
 import { refDebounced } from '@vueuse/core';
-import { computed, shallowRef } from 'vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
@@ -53,13 +51,9 @@ const { data: contents, error: contentsError, isPending: contentsArePending, ref
 const debouncedQuery = refDebounced(query, SEARCH_DELAY_MS);
 const { data: searchMatches, error: searchError, isFetching: searchIsFetching, refetch: refetchSearch } = useKnowledgeBaseSearch(() => debouncedQuery.value.trim());
 
-// The document a row opened, or nothing. Held here rather than by the layout because the panel that shows it covers
-// this pane alone.
-const activeDocument = shallowRef<LibraryDocument | undefined>();
-
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The pages by slug, each with the section and folders it sits in. A search result and a link in a document both name a
+// The pages by slug, each with the section and folders it sits in. A search result and a link in a page both name a
 // page by its slug, and neither says where the page is.
 const documentsBySlug = computed(() => {
     const documents = new Map<string, LibraryDocument>();
@@ -82,31 +76,42 @@ const currentGroups = computed((): KnowledgeBaseEntry[] => {
     return groups;
 });
 
-// The path of the folder on screen, which is the URL's path without any folder that no longer exists.
+// The path of the folder on screen, which is the URL's path without any folder that no longer exists or the page open
+// inside it.
 const currentPath = computed((): string[] => currentGroups.value.map((group) => group.id));
+
+// The entries of the group that is open, or the sections at the top level.
+const indexEntries = computed((): KnowledgeBaseEntry[] => currentGroups.value.at(-1)?.items ?? contents.value ?? []);
+
+// The page that is open, which the URL names by the id after its folders'. A page the folder no longer holds is not
+// found, so an old link opens the folder instead.
+const currentDocument = computed((): LibraryDocument | undefined => {
+    const pageId = path.value[currentGroups.value.length];
+    const entry = indexEntries.value.find((candidate) => candidate.id === pageId && candidate.slug !== undefined);
+    return entry?.slug === undefined ? undefined : documentsBySlug.value.get(entry.slug);
+});
 
 const contentsFailure = useQueryFailure(contentsError);
 const searchFailure = useQueryFailure(searchError);
 
+// The trail says where the user is and leads back. The house leads to the top level, where it is the only crumb and
+// leads nowhere. A search's results sit in no folder, so the trail names them instead and keeps the place the user was
+// browsing out of sight until the query is cleared.
 const trail = computed((): TaskTrailContent => {
-    const items: TaskTrailItem[] = [
-        {
-            id: 'root',
-            icon: HomeIcon,
-            isLabelHidden: true,
-            label: ROOT_LABEL,
-            select: (): void => {
-                handleSelectBreadcrumb(0);
-            }
-        }
-    ];
+    const isAtTopLevel = currentGroups.value.length === 0 && currentDocument.value === undefined && !searchHasQuery.value;
+    const items: TaskTrailItem[] = [{ id: 'root', icon: HomeIcon, isLabelHidden: true, label: ROOT_LABEL, ...(!isAtTopLevel && { select: handleSelectHome }) }];
+
+    if (searchHasQuery.value) {
+        items.push({ id: 'search', label: t(TEXT, 'searchResults.label') });
+        return { items, label: t(TEXT, 'trail.aria') };
+    }
 
     // Built from 'currentGroups' rather than from the path itself, which is what drops a folder that no longer exists
     // instead of showing it as a step that leads nowhere.
-    // The last crumb names the folder on screen, so it leads nowhere. Each crumb before it leads back to its folder.
+    // The last crumb names what is on screen, so it leads nowhere. Each crumb before it leads back to its folder.
     for (const [index, group] of currentGroups.value.entries()) {
         const crumbPath = currentPath.value.slice(0, index + 1);
-        const isLast = index === currentGroups.value.length - 1;
+        const isLast = index === currentGroups.value.length - 1 && currentDocument.value === undefined;
         items.push({
             id: crumbPath.join('/'),
             label: group.label,
@@ -117,23 +122,10 @@ const trail = computed((): TaskTrailContent => {
             })
         });
     }
+    if (currentDocument.value) items.push({ id: currentDocument.value.path.join('/'), label: currentDocument.value.title });
 
     return { items, label: t(TEXT, 'trail.aria') };
 });
-
-// Only once a folder is open. At the top level the trail would be a lone home step naming the pane the user is already
-// looking at, and the field above it already says what this is — so it earns its place only when there is somewhere to
-// go back from. It gives way to a search for the same reason it always did: results are a flat list, and a flat list
-// has no position in the index for a trail to describe.
-const breadcrumbsAreVisible = computed(() => currentGroups.value.length > 0 && !searchHasQuery.value);
-
-// The entries of the group that is open, or the sections at the top level.
-const indexEntries = computed((): KnowledgeBaseEntry[] => currentGroups.value.at(-1)?.items ?? contents.value ?? []);
-
-// Shown at the top level and nowhere else, which makes it and the trail exact complements: the field is the top
-// level's control, the trail is every level below it, and neither appears where the other does. It stays through a
-// search, because while one is running this is the only way to read, edit or clear the query.
-const searchFieldIsVisible = computed(() => currentGroups.value.length === 0);
 
 // A search waits for the user to stop typing, so it is also pending while the query on screen is ahead of the one
 // searched for.
@@ -145,10 +137,6 @@ const searchResults = computed((): LibraryDocument[] => (searchMatches.value ?? 
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-function handleCloseDocument(): void {
-    activeDocument.value = undefined;
-}
-
 function handleRetryContents(): void {
     void refetchContents();
 }
@@ -157,40 +145,49 @@ function handleRetrySearch(): void {
     void refetchSearch();
 }
 
-function handleOpenDocument(document: LibraryDocument): void {
-    activeDocument.value = document;
-}
-
+// A folder opens as the next folder of the trail and a page as its last step, so either is one more id on the path.
 function handleOpenEntry(entry: KnowledgeBaseEntry): void {
-    if (entry.slug === undefined) setPath([...currentPath.value, entry.id]);
-    else activeDocument.value = documentsBySlug.value.get(entry.slug);
+    setPath([...currentPath.value, entry.id]);
 }
 
-// A link to a page the contents list opens that page in place of the document on screen. Any other link leaves the
-// library, so it opens in a new tab and the app keeps its place.
+// A result opens in its own place in the index and ends the search, so the trail shows where the page is.
+function handleOpenSearchResult(document: LibraryDocument): void {
+    setPath(document.path);
+    query.value = '';
+}
+
+// A link to a page the contents list opens that page in place of the one on screen. Any other link leaves the library,
+// so it opens in a new tab and the app keeps its place.
 function handleFollowLink(url: string): void {
     const slug = resolveKnowledgeBaseSlug(url);
     const document = slug === undefined ? undefined : documentsBySlug.value.get(slug);
     if (document === undefined) window.open(url, '_blank', 'noopener');
-    else activeDocument.value = document;
+    else setPath(document.path);
 }
 
-function handleSelectBreadcrumb(index: number): void {
-    setPath(path.value.slice(0, index)); // The root is index 0 and names no folder, so slicing to it empties the trail.
+function handleSelectHome(): void {
+    setPath([]);
+    query.value = '';
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function collectDocuments(entries: KnowledgeBaseEntry[], folderLabels: string[], documents: Map<string, LibraryDocument>): void {
+function collectDocuments(entries: KnowledgeBaseEntry[], folders: KnowledgeBaseEntry[], documents: Map<string, LibraryDocument>): void {
     for (const entry of entries) {
-        if (entry.slug === undefined) collectDocuments(entry.items ?? [], [...folderLabels, entry.label], documents);
-        else
-            documents.set(entry.slug, {
-                id: entry.slug,
-                section: folderLabels[0] ?? '',
-                title: entry.title ?? entry.label,
-                source: folderLabels.slice(1).join(PATH_LABEL_SEPARATOR)
-            });
+        if (entry.slug === undefined) {
+            collectDocuments(entry.items ?? [], [...folders, entry], documents);
+            continue;
+        }
+        documents.set(entry.slug, {
+            id: entry.slug,
+            path: [...folders.map((folder) => folder.id), entry.id],
+            section: folders.at(0)?.label ?? '',
+            title: entry.title ?? entry.label,
+            source: folders
+                .slice(1)
+                .map((folder) => folder.label)
+                .join(PATH_LABEL_SEPARATOR)
+        });
     }
 }
 
@@ -200,45 +197,47 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
 </script>
 
 <template>
-    <div class="relative flex min-h-0 min-w-0 flex-1 flex-col" data-region="LibraryPanel">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-region="LibraryPanel">
         <!-- 'min-w-0' is load-bearing: this is a flex item of its pane, and a flex item's default 'min-width: auto' is
              its content's minimum, not zero. Without it a long row widens the panel rather than scrolling inside it,
              and the pane overflows the split. -->
 
-        <!-- One scroller for the whole pane. The trail scrolls with the list it describes; the field sticks to the top
-             and the list scrolls up behind it. -->
-        <ScrollArea class="flex flex-1 flex-col" scroll-area-padding-left="var(--spacing-page)" scroll-area-padding-top="16px">
-            <!-- Sticky rather than floated over the pane, so it takes its own space and nothing has to measure it. -->
-            <template v-if="searchFieldIsVisible" #header>
-                <!-- 'px-page' matches the margins the scroller keeps on the list's sides, so the field stays centred over
-                     the list. -->
-                <div class="sticky top-4 z-20 mb-4 px-page">
-                    <div class="mx-auto max-w-prose">
-                        <LibrarySearchInput />
-                    </div>
-                </div>
-            </template>
-
-            <!-- Trail and list are one column, declared once and on one element, which is also what keeps it one
-                 width: 'max-w-prose' is 65ch, and 'ch' resolves against the font size of whatever element carries it,
-                 so the same class on a 'text-sm' row would yield a narrower column than on the trail above it.
-                 The sticky field repeats the same class on a wrapper of its own, at the same font size.
-                 The rows carry no right padding of their own — the scroller reserves the page margin there for its thumb,
-                 which mirrors its left padding and leaves the column centred on the pane. The left margin is inside the scroller, not
-                 outside it, so the trail's hover fill can reach past the column's edge without being clipped. -->
+        <!-- Header ─ The search field and the trail, on every page. They sit outside the scroller, so what is below
+             scrolls under neither. 'px-page' matches the margins the scrollers keep on their sides, and 'max-w-prose'
+             the column they hold, so the field and the trail stay in line with the list or page below them. -->
+        <div class="px-page pt-4">
             <div class="mx-auto max-w-prose">
-                <!-- The way back to the top level once a folder has taken the field away, which is the whole of its
-                     job here — hence its absence at the top level, where there is nothing to go back to. -->
+                <LibrarySearchInput />
+
                 <!-- Trail Row ─ As tall as the house icon's hover fill, because 'TaskTrail' clips what overflows its row.
-                     'contain-inline-size' stops a trail of several folders widening the column to fit every name: the
-                     scroller grows to its content's narrowest width, and the trail's would push the rows past the
-                     pane's edge instead of letting the trail cut its names short. -->
-                <div v-if="breadcrumbsAreVisible" class="mb-3 flex h-8.5 items-center text-xs contain-inline-size">
+                     'contain-inline-size' stops a trail of several folders widening the column to fit every name,
+                     so the trail cuts its names short instead. -->
+                <div class="mt-2 mb-1 flex h-8.5 items-center text-xs contain-inline-size">
                     <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
                 </div>
+            </div>
+        </div>
 
-                <!-- Search ─ A flat list of what matches, whatever folder the index was left on. The trail is kept
-                     rather than cleared, so clearing the query returns the user to where they were browsing. -->
+        <!-- Page ─ Hidden by a search rather than closed, so clearing the query returns the user to the page. Keyed by
+             the page, so a link that opens another one starts it at the top. -->
+        <LibraryDocumentPanel
+            v-if="currentDocument && !searchHasQuery"
+            :key="currentDocument.id"
+            :section="currentDocument.section"
+            :slug="currentDocument.id"
+            :title="currentDocument.title"
+            @follow-link="handleFollowLink"
+        />
+
+        <ScrollArea v-else class="flex flex-1 flex-col" scroll-area-padding-left="var(--spacing-page)">
+            <!-- One column, declared once and on one element, which is also what keeps it one width: 'max-w-prose' is
+                 65ch, and 'ch' resolves against the font size of whatever element carries it, so the same class on a
+                 'text-sm' row would yield a narrower column than on the header above it.
+                 The rows carry no right padding of their own — the scroller reserves the page margin there for its thumb,
+                 which mirrors its left padding and leaves the column centred on the pane. -->
+            <div class="mx-auto max-w-prose">
+                <!-- Search ─ A flat list of what matches, whatever folder or page the index was left on. The path is
+                     kept rather than cleared, so clearing the query returns the user to where they were browsing. -->
                 <div v-if="searchHasQuery">
                     <ErrorNotice v-if="searchFailure" :failures="[searchFailure]" @retry="handleRetrySearch" />
 
@@ -249,7 +248,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                             v-for="document in searchResults"
                             :key="document.id"
                             class="flex w-full flex-col items-start border-b border-separator py-3 text-left"
-                            @click="handleOpenDocument(document)"
+                            @click="handleOpenSearchResult(document)"
                         >
                             <div class="flex max-w-full items-center gap-x-2">
                                 <Tag :text="document.section" />
@@ -277,7 +276,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                             @click="handleOpenEntry(entry)"
                         >
                             <span class="truncate text-sm font-medium">{{ entry.label }}</span>
-                            <!-- Only a folder has a count, which is how a folder is told from a document. -->
+                            <!-- Only a folder has a count, which is how a folder is told from a page. -->
                             <span v-if="entry.slug === undefined" class="ml-2 flex-none text-xs text-subtle">{{ countDocuments(entry) }}</span>
                         </ActionWrapper>
 
@@ -286,19 +285,5 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                 </div>
             </div>
         </ScrollArea>
-
-        <!-- Covers this pane, but stops at its edge: the chat beside it is
-             untouched, and the document carries its own close. -->
-        <!-- Keyed by the document, so a link that opens another one starts it at the top. -->
-        <LibraryDocumentPanel
-            v-if="activeDocument"
-            :key="activeDocument.id"
-            :section="activeDocument.section"
-            :slug="activeDocument.id"
-            :source="activeDocument.source"
-            :title="activeDocument.title"
-            @close="handleCloseDocument"
-            @follow-link="handleFollowLink"
-        />
     </div>
 </template>

@@ -7,10 +7,10 @@ import { replaceRouteQuery } from '@/router';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// One entry in the library. Declared here because both the library pane and the document panel, which the layout
-// hosts, use it.
+// One page in the library.
 export interface LibraryDocument {
     id: string;
+    path: string[]; // The ids of the groups the page sits in, from the root down, then the page's own id.
     section: string; // The section of the website the entry is in, such as 'Guide'.
     title: string;
     source: string; // Where the entry sits within its section, e.g. the folders of the guide a page is in.
@@ -19,7 +19,8 @@ export interface LibraryDocument {
 interface AssistantLibrary {
     // Whether the library pane is open. Held in the URL, so a reload or shared link reopens the library.
     paneIsOpen: WritableComputedRef<boolean>;
-    // The breadcrumb trail through the index, as group ids from the root down. Empty at the top level.
+    // The breadcrumb trail through the index, as group ids from the root down, ending with a page's id while a page is
+    // open. Empty at the top level.
     path: ComputedRef<string[]>;
     query: WritableComputedRef<string>;
     searchHasQuery: ComputedRef<boolean>;
@@ -32,7 +33,7 @@ const PATH_SEPARATOR = '/';
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The library's state, held in the URL so a reload or shared link reopens the same search and folder. The search bar
+// The library's state, held in the URL so a reload or shared link reopens the same search, folder and page. The search bar
 // and the library pane are not parent and child, so the URL is also how both read it. Writes replace the history
 // entry, so Back leaves the assistant rather than undoing each keystroke.
 export function useAssistantLibrary(): AssistantLibrary {

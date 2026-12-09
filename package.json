@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.0.362",
+    "version": "1.0.363",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -69,7 +69,7 @@
         "@fontsource-variable/inter": "^5.3.1",
         "@formkit/drag-and-drop": "^0.9.0",
         "@lucide/vue": "^1.89.0",
-        "@tanstack/ai": "^1.13.0",
+        "@tanstack/ai": "^1.13.1",
         "@tanstack/ai-client": "^1.5.0",
         "@tanstack/vue-query": "^5.108.7",
         "@tanstack/vue-table": "^9.3.1",

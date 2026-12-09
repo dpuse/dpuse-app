@@ -135,14 +135,28 @@ describe('LibraryPanel', () => {
             expect(rowTexts(wrapper)).toEqual(['Establish Data Views1', 'Contextualise Data0']);
         });
 
+        it('shows the search field and the trail on every page, with the house alone at the top level', async () => {
+            const wrapper = await mountPanel();
+
+            expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
+            expect(crumbTexts(wrapper)).toEqual(['Library']);
+
+            await selectRow(wrapper, 'Guide');
+            await selectRow(wrapper, 'Get Started');
+
+            expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started']);
+
+            await selectRow(wrapper, 'About DPUse');
+
+            expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started', 'About DPUse']);
+        });
+
         it('goes back to an earlier folder from the trail', async () => {
             const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
 
-            await wrapper
-                .findAll('[data-region="TaskTrail"] [data-region="ActionWrapper"]')
-                .find((crumb) => crumb.text() === 'Use the Studio')
-                ?.trigger('click');
-            await settle();
+            await selectCrumb(wrapper, 'Use the Studio');
 
             expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio');
         });
@@ -167,16 +181,30 @@ describe('LibraryPanel', () => {
     });
 
     describe('documents', () => {
-        it('opens a page with its title, the folders it is in and its content', async () => {
+        it('opens a page with its title, its section and its content, names its folders in the trail and holds it in the URL', async () => {
             const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
 
             await selectRow(wrapper, 'Overview');
 
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio/establish-data-views/index');
+
             const document = wrapper.find('[data-region="LibraryDocumentPanel"]');
             expect(document.find('h2').text()).toBe('Establish Data Views');
             expect(wrapper.getComponent({ name: 'LibraryDocumentPanel' }).getComponent({ name: 'Tag' }).text()).toBe('Guide');
-            expect(document.text()).toContain('Use the Studio › Establish Data Views');
+            expect(document.text()).not.toContain('Use the Studio');
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Use the Studio', 'Establish Data Views', 'Establish Data Views']);
             expect(document.text()).toContain('Establish a data view.');
+        });
+
+        it('opens on the page a link names, and on its folder when the page is no longer there', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started/quick-start');
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+
+            const staleWrapper = await mountPanel('?lPath=guide/get-started/removed-page');
+
+            expect(staleWrapper.find('[data-region="LibraryDocumentPanel"]').exists()).toBe(false);
+            expect(rowTexts(staleWrapper)).toEqual(['About DPUse', 'Quick Start Tutorial']);
         });
 
         it('shows a screenshot at half its width in pixels, by naming it as its own double-density source', async () => {
@@ -203,6 +231,7 @@ describe('LibraryPanel', () => {
             await settle();
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
             expect(wrapper.text()).toContain('This quick start guides you');
             expect(openMock).not.toHaveBeenCalled();
         });
@@ -215,6 +244,7 @@ describe('LibraryPanel', () => {
             await settle();
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Connectors');
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Connectors', 'Introduction', 'Connectors']);
             expect(openMock).not.toHaveBeenCalled();
         });
 
@@ -249,13 +279,13 @@ describe('LibraryPanel', () => {
             expect(openMock).not.toHaveBeenCalled();
         });
 
-        it('closes the document and returns to the folder it was opened from', async () => {
-            const wrapper = await mountPanel('?lPath=guide/get-started');
-            await selectRow(wrapper, 'About DPUse');
+        it('returns to the folder a page is in from the trail', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started/what-is-dpuse');
 
-            await wrapper.find('[data-region="CloseButton"]').trigger('click');
+            await selectCrumb(wrapper, 'Get Started');
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"]').exists()).toBe(false);
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started');
             expect(rowTexts(wrapper)).toEqual(['About DPUse', 'Quick Start Tutorial']);
         });
 
@@ -277,13 +307,47 @@ describe('LibraryPanel', () => {
             expect(rowTexts(wrapper)).toEqual(['GuideEstablish Data ViewsUse the Studio › Establish Data Views', 'GuideQuick Start TutorialGet Started']);
         });
 
-        it('opens a match as a document', async () => {
+        it('names the results in the trail, in place of the folder the index was left on', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started&lQuery=data view');
+            await waitForSearch();
+
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Search results']);
+        });
+
+        it('opens a match in its own place in the index and ends the search', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
             await waitForSearch();
 
             await selectRow(wrapper, 'GuideQuick Start TutorialGet Started');
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started', 'Quick Start Tutorial']);
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+        });
+
+        it('shows the results in place of an open page, and the page again once the query is cleared', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started/quick-start&lQuery=data view');
+            await waitForSearch();
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"]').exists()).toBe(false);
+
+            await wrapper.find('[data-region="LibrarySearchInput"] input').setValue('');
+            await settle();
+
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+        });
+
+        it('returns to the top level and ends the search from the house', async () => {
+            const wrapper = await mountPanel('?lPath=guide/get-started&lQuery=data view');
+            await waitForSearch();
+
+            await wrapper.find('[data-region="TaskTrail"] [data-region="ActionWrapper"]').trigger('click');
+            await settle();
+
+            expect(wrapper.vm.$route.query.lPath).toBeUndefined();
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+            expect(rowTexts(wrapper)).toEqual(['Guide3', 'Connectors1', 'Context0']);
         });
 
         it('says so when nothing matches', async () => {
@@ -323,8 +387,23 @@ function rows(wrapper: VueWrapper): ReturnType<VueWrapper['findAll']> {
     return wrapper.findAll('[data-region="ActionWrapper"]').filter((row) => row.element.closest('[data-region="TaskTrail"], [data-region="LibraryDocumentPanel"]') == null);
 }
 
+// The trail's crumbs in order. The house is drawn as an icon and named 'Library'.
+function crumbTexts(wrapper: VueWrapper): string[] {
+    return wrapper
+        .getComponent({ name: 'TaskTrail' })
+        .props('items')
+        .map((item: { label: string }) => item.label);
+}
+
 function rowTexts(wrapper: VueWrapper): string[] {
     return rows(wrapper).map((row) => row.text());
+}
+
+async function selectCrumb(wrapper: VueWrapper, text: string): Promise<void> {
+    const crumb = wrapper.findAll('[data-region="TaskTrail"] [data-region="ActionWrapper"]').find((candidate) => candidate.text() === text);
+    if (crumb === undefined) throw new Error(`No crumb reads '${text}'.`);
+    await crumb.trigger('click');
+    await settle();
 }
 
 async function selectRow(wrapper: VueWrapper, text: string): Promise<void> {

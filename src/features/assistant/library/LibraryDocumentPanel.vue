@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// A document opened from the library, filling that pane and stopping at its edge — the chat beside it carries on. A
-// document is what the user came for, so it takes the pane outright: an opaque surface, no scrim and no raised card,
-// because there is nothing to see behind it and a floating panel would only shrink what there is to read.
-//
-// Not built from 'Dialog': that promotes its element with 'showModal', which puts it in the browser's top layer
-// over the entire viewport, and this has to stay inside one pane.
+// A page opened in the library. It fills the pane below the library's search field and trail, which stay on screen, so
+// the trail is the way back to the page's folder and a search can start from any page.
 
 // ── External Dependencies & Registrations
 import { computed, useTemplateRef, watch } from 'vue';
@@ -16,7 +12,6 @@ import { useQueryFailure } from '@/services/queryClient';
 import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
 
 // ── Static Components
-import CloseButton from '@/components/ui/action/CloseButton.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import PendingLabel from '@/features/assistant/_components/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
@@ -25,15 +20,14 @@ import Tag from '@/components/ui/Tag.vue';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const TEXT = {
-    'close.aria': { en: 'Close the document', es: 'Cerrar el documento' },
     'loading.text': { en: 'Loading…', es: 'Cargando…' }
 };
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { section, slug, source, title } = defineProps<{ section: string; slug: string; source: string; title: string }>();
+const { section, slug, title } = defineProps<{ section: string; slug: string; title: string }>();
 
-const emit = defineEmits<{ close: []; followLink: [url: string] }>();
+const emit = defineEmits<{ followLink: [url: string] }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -137,23 +131,20 @@ function constructHeadingAnchor(text: string): string {
 </script>
 
 <template>
-    <div class="absolute inset-0 z-30 flex flex-col bg-surface" data-region="LibraryDocumentPanel">
-        <!-- 'z-30' clears the library's search field at 'z-20', which floats over the page this covers. Sealed into the
-             layout's '@container' stacking context, clear of the app-level ladder. -->
-
-        <!-- Full width of the pane, so its scrollbar sits at the pane's edge rather than beside the article. -->
-        <ScrollArea class="min-h-0 flex-1">
+    <div class="flex min-h-0 flex-1 flex-col" data-region="LibraryDocumentPanel">
+        <!-- Full width of the pane, so its scrollbar sits at the pane's edge rather than beside the article. The left
+             padding matches the library's list, so the page lines up with the search field and trail above it. -->
+        <ScrollArea class="min-h-0 flex-1" scroll-area-padding-left="var(--spacing-page)">
             <!-- Heading and body are one column inside the scroller, so they scroll together and share a single
                  measure. Declared once and on one element, which is also what keeps it one width: 'max-w-prose' is
                  65ch, and 'ch' resolves against the font size of whatever element carries it, so the same class written
                  on both a 'text-sm' body and a heading above it yields two different widths. -->
-            <div class="mx-auto max-w-prose p-4">
-                <header class="border-b border-separator pr-10 pb-3">
+            <div class="mx-auto max-w-prose pb-4">
+                <header class="border-b border-separator pb-3">
                     <div class="flex max-w-full items-center gap-x-2">
                         <Tag :text="section" />
                         <h2 class="truncate font-medium text-emphasis">{{ title }}</h2>
                     </div>
-                    <p class="mt-1 truncate text-xs text-subtle">{{ source }}</p>
                 </header>
 
                 <div class="pt-4 text-sm">
@@ -171,9 +162,5 @@ function constructHeadingAnchor(text: string): string {
                 </div>
             </div>
         </ScrollArea>
-
-        <!-- Pinned rather than carried in the heading, which now scrolls away: a document that cannot be dismissed
-             without scrolling back to the top is a trap. -->
-        <CloseButton :aria-label="t(TEXT, 'close.aria')" class="absolute top-3 right-3 bg-surface shadow-md" @click="emit('close')" />
     </div>
 </template>
