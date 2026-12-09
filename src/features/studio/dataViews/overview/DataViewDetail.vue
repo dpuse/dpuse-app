@@ -137,7 +137,7 @@ async function handleSaveEdits(): Promise<void> {
                      user writes one. The prompt is not stored, so it follows the language and can never be saved as the
                      user's own text. -->
                 <template #description>
-                    <div v-if="dataViewLocalisedConfig.description" class="text-muted" v-html="renderMarkdown(dataViewLocalisedConfig.description)" />
+                    <div v-if="dataViewLocalisedConfig.description" class="text-muted" data-markdown v-html="renderMarkdown(dataViewLocalisedConfig.description)" />
                     <p v-else class="text-muted">{{ t(TEXT, 'description.pending.text') }}</p>
                 </template>
 

@@ -147,15 +147,13 @@ async function handleSaveEdits(): Promise<void> {
 
                 <!-- Description ─ A prompt in its place until the user writes one. The prompt is not stored, so it follows the
                      language and can never be saved as the user's own text. -->
-                <div v-if="eventQueryLocalisedConfig.description" v-html="renderMarkdown(eventQueryLocalisedConfig.description)" />
+                <div v-if="eventQueryLocalisedConfig.description" data-markdown v-html="renderMarkdown(eventQueryLocalisedConfig.description)" />
                 <p v-else class="text-muted">{{ t(TEXT, 'description.pending.text') }}</p>
 
                 <!-- Event ─ Laid out as the data view panel's lists are: a line under every row but the last, and a label
                      column that widens to fit its longest label. -->
                 <StudioDocumentSection :title="t(TEXT, 'event.title')">
-                    <dl
-                        class="grid grid-cols-[minmax(7.5rem,max-content)_1fr] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4"
-                    >
+                    <dl class="grid grid-cols-[minmax(7.5rem,max-content)_1fr] text-sm *:border-b *:border-separator *:py-1 [&>:nth-last-child(-n+2)]:border-b-0 [&>dt]:pr-4">
                         <template v-for="fact in contextEventFacts" :key="fact.id">
                             <dt class="text-muted">{{ fact.label }}</dt>
                             <dd class="m-0 min-w-0 wrap-break-word">{{ fact.value }}</dd>

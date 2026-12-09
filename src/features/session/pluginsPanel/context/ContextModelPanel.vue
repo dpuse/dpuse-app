@@ -160,7 +160,7 @@ function handleRetryMarkedTool(): void {
                 </template>
 
                 <!-- Description -->
-                <div v-html="renderMarkdown(modelReferenceDescription)" />
+                <div data-markdown v-html="renderMarkdown(modelReferenceDescription)" />
 
                 <ContextEntityList :entities="activeModel?.entities ?? []" @edit="handleEditItem('entities', $event)" @show-erd-diagram="handleOpenDialog('erdDiagram')" />
 

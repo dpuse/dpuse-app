@@ -42,7 +42,7 @@ function handleClear(): void {
             ref="inputElement"
             v-model="query"
             :aria-label="t(TEXT, 'search.aria')"
-            class="w-full rounded-lg border border-boundary bg-surface py-2 pr-8 pl-9 text-sm text-muted shadow-md placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring [&::-webkit-search-cancel-button]:appearance-none"
+            class="w-full rounded-lg border border-boundary bg-surface py-2 pr-8 pl-9 text-sm text-muted placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring [&::-webkit-search-cancel-button]:appearance-none"
             enterkeyhint="search"
             :placeholder="t(TEXT, 'search.placeholder')"
             type="search"

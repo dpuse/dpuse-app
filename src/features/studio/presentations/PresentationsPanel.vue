@@ -39,7 +39,6 @@ const presenterByPresentationReference = new WeakMap<LocalisedReference<Componen
 const renderFailure = shallowRef<AppFailure | undefined>();
 const renderIsPending = ref(false); // The detail is blank while the presenter draws, so the wait is shown.
 
-
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const presentationReferencesDataSource = computed((): DataSource<LocalisedReference<ComponentReferenceConfig>> => ({
@@ -166,6 +165,7 @@ async function loadPresenters(): Promise<void> {
                     ref="container"
                     :aria-busy="renderIsPending"
                     class="dpuse-prose relative min-h-0 flex-1 overflow-y-scroll overscroll-y-none px-page pt-4 [&_math_*]:[font-size:inherit]"
+                    data-markdown
                 />
             </template>
 

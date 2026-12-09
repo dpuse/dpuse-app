@@ -38,8 +38,13 @@ const headerMarginRight = computed(() => `${String(Math.max(36, actionsWidth.val
 
 <template>
     <!-- In a sheet the header starts lower, so the actions on the title row sit clear below the sheet's close button
-         rather than against it. -->
-    <div class="dpuse-prose relative [&_ul]:list-none [&_ul]:pl-0" :class="detailIsSheet ? 'pt-9' : 'pt-4'" data-region="StudioDocumentPanel">
+         rather than against it. The document's own lists are rows of facts, not prose, so they take no dots or indent.
+         A list in rendered markdown ('data-markdown') keeps them, as in every other document. -->
+    <div
+        class="dpuse-prose relative [&_ul:not([data-markdown]_ul)]:list-none [&_ul:not([data-markdown]_ul)]:pl-0"
+        :class="detailIsSheet ? 'pt-9' : 'pt-4'"
+        data-region="StudioDocumentPanel"
+    >
         <!-- Header -->
         <div class="relative">
             <ActionWrapper class="group block w-full min-w-0 cursor-pointer text-left" :class="{ 'pointer-events-none': panesAreSplit }" @click="$emit('close')">

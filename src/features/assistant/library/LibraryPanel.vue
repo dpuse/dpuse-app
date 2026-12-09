@@ -96,7 +96,8 @@ const searchFailure = useQueryFailure(searchError);
 
 // The trail says where the user is and leads back. The house leads to the top level, where it is the only crumb and
 // leads nowhere. A search's results sit in no folder, so the trail names them instead and keeps the place the user was
-// browsing out of sight until the query is cleared.
+// browsing out of sight until the query is cleared. An open page is not a crumb, because its title is directly below
+// the trail, so the trail ends with the page's folder, which leads back to it.
 const trail = computed((): TaskTrailContent => {
     const isAtTopLevel = currentGroups.value.length === 0 && currentDocument.value === undefined && !searchHasQuery.value;
     const items: TaskTrailItem[] = [{ id: 'root', icon: HomeIcon, isLabelHidden: true, label: ROOT_LABEL, ...(!isAtTopLevel && { select: handleSelectHome }) }];
@@ -108,7 +109,8 @@ const trail = computed((): TaskTrailContent => {
 
     // Built from 'currentGroups' rather than from the path itself, which is what drops a folder that no longer exists
     // instead of showing it as a step that leads nowhere.
-    // The last crumb names what is on screen, so it leads nowhere. Each crumb before it leads back to its folder.
+    // The last crumb names the folder on screen, so it leads nowhere. Each crumb before it, and every crumb while a
+    // page is open, leads back to its folder.
     for (const [index, group] of currentGroups.value.entries()) {
         const crumbPath = currentPath.value.slice(0, index + 1);
         const isLast = index === currentGroups.value.length - 1 && currentDocument.value === undefined;
@@ -122,8 +124,6 @@ const trail = computed((): TaskTrailContent => {
             })
         });
     }
-    if (currentDocument.value) items.push({ id: currentDocument.value.path.join('/'), label: currentDocument.value.title });
-
     return { items, label: t(TEXT, 'trail.aria') };
 });
 
@@ -204,15 +204,16 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
 
         <!-- Header ─ The search field and the trail, on every page. They sit outside the scroller, so what is below
              scrolls under neither. 'px-page' matches the margins the scrollers keep on their sides, and 'max-w-prose'
-             the column they hold, so the field and the trail stay in line with the list or page below them. -->
-        <div class="px-page pt-4">
-            <div class="mx-auto max-w-prose">
+             the column they hold, so the field and the trail stay in line with the list or page below them. The line
+             under them is as wide as that column, not the pane, so it reads as the top of the page below it. -->
+        <div class="flex-none px-page pt-4">
+            <div class="mx-auto max-w-prose border-b border-separator pb-1.5">
                 <LibrarySearchInput />
 
                 <!-- Trail Row ─ As tall as the house icon's hover fill, because 'TaskTrail' clips what overflows its row.
                      'contain-inline-size' stops a trail of several folders widening the column to fit every name,
                      so the trail cuts its names short instead. -->
-                <div class="mt-2 mb-1 flex h-8.5 items-center text-xs contain-inline-size">
+                <div class="mt-2 flex h-8.5 items-center text-sm contain-inline-size">
                     <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
                 </div>
             </div>
@@ -223,7 +224,6 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
         <LibraryDocumentPanel
             v-if="currentDocument && !searchHasQuery"
             :key="currentDocument.id"
-            :section="currentDocument.section"
             :slug="currentDocument.id"
             :title="currentDocument.title"
             @follow-link="handleFollowLink"
@@ -232,7 +232,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
         <ScrollArea v-else class="flex flex-1 flex-col" scroll-area-padding-left="var(--spacing-page)">
             <!-- One column, declared once and on one element, which is also what keeps it one width: 'max-w-prose' is
                  65ch, and 'ch' resolves against the font size of whatever element carries it, so the same class on a
-                 'text-sm' row would yield a narrower column than on the header above it.
+                 'text-sm' row would yield a narrower column than the header's.
                  The rows carry no right padding of their own — the scroller reserves the page margin there for its thumb,
                  which mirrors its left padding and leaves the column centred on the pane. -->
             <div class="mx-auto max-w-prose">

@@ -3060,7 +3060,7 @@ const infoString = ref('');
                 <!-- Markdown ─ Rendered only while shown, as rendering parses the whole preview. 'renderMarkdown' sanitises
                      the HTML, which comes from the file itself. -->
                 <ScrollArea v-if="currentPreviewTabId === 'text' && previewIsMarkdown" class="flex-1" :scroll-area-padding-bottom="PREVIEW_SCROLL_PADDING_BOTTOM">
-                    <div class="dpuse-prose px-page py-3 text-sm" v-html="renderMarkdown(text ?? '')" />
+                    <div class="dpuse-prose px-page py-3" data-markdown v-html="renderMarkdown(text ?? '')" />
                 </ScrollArea>
                 <ScrollArea
                     v-show="currentPreviewTabId === 'details' && activeItemReading != null"

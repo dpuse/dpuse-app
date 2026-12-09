@@ -4,7 +4,7 @@
 // pane shows at a time, so they become a labelled switch in the title's place.
 
 // ── External Dependencies & Registrations
-import { LibraryIcon, MessageSquareIcon } from '@lucide/vue';
+import { LibraryIcon, MessagesSquareIcon } from '@lucide/vue';
 
 // ── Local Framework
 import { prefetchLibrary } from '../assistantLoaders';
@@ -23,7 +23,7 @@ type AssistantPaneId = 'chat' | 'library';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const PANE_CONFIGS = [
-    { id: 'chat', icon: MessageSquareIcon, labelKey: 'chat.label' },
+    { id: 'chat', icon: MessagesSquareIcon, labelKey: 'chat.label' },
     { id: 'library', icon: LibraryIcon, labelKey: 'library.label' }
 ] as const;
 

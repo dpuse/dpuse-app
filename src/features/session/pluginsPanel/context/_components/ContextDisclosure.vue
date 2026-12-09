@@ -51,7 +51,7 @@ defineEmits<{ edit: []; toggle: [] }>();
         <!-- Body -->
         <div v-if="isExpanded" class="overflow-y-hidden rounded-b-md px-4 pb-4">
             <!-- Description -->
-            <div v-html="renderMarkdown(description)" />
+            <div data-markdown v-html="renderMarkdown(description)" />
 
             <slot />
         </div>

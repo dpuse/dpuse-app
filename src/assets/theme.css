@@ -156,6 +156,12 @@
     --muted: var(--color-zinc-600); /* zinc-500 fell below 4.5:1 under the hover, press and selected layers. */
     --subtle: var(--color-zinc-500); /* Paler than muted, still above 4.5:1 on the plain background. Not under a hover, press or selected layer, where it falls below. */
     --emphasis: var(--color-zinc-900);
+    /* A document's text, headings and inline code take the DPUse website's colours, so a page reads the same in the
+       library as on the website. They are VitePress's own values, copied because the website's styles are not loaded
+       here. */
+    --document-text: #3c3c43;
+    --document-code: #3451b2;
+    --document-code-fill: rgb(142 150 170 / 14%);
     /* Links, the current step and other interactive text and marks take the studio option's colour, darkened so text
        in it is at least 5.3:1 on the surface and on a selected tint. Blue where no option is on screen. */
     --accent-tint: color-mix(in srgb, var(--option-color) 65%, black);
@@ -277,6 +283,9 @@
     --muted: var(--color-zinc-400);
     --subtle: var(--color-zinc-400); /* The same as muted, because zinc-500 falls below 4.5:1 on the dark background. */
     --emphasis: var(--color-zinc-100);
+    --document-text: #dfdfd6;
+    --document-code: #a8b1ff;
+    --document-code-fill: rgb(101 117 133 / 16%);
     --accent-tint: color-mix(in srgb, var(--option-color) 70%, white); /* The option's colour lightened: at least 7.3:1 on the zinc-950 surface and the zinc-900 backdrop. */
     --accent-hover-tint: color-mix(in srgb, var(--option-color) 45%, white);
     --accent: var(--accent-tint, var(--color-blue-400));

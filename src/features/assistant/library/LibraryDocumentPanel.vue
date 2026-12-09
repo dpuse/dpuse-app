@@ -15,7 +15,6 @@ import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import PendingLabel from '@/features/assistant/_components/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
-import Tag from '@/components/ui/Tag.vue';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -25,7 +24,7 @@ const TEXT = {
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { section, slug, title } = defineProps<{ section: string; slug: string; title: string }>();
+const { slug, title } = defineProps<{ slug: string; title: string }>();
 
 const emit = defineEmits<{ followLink: [url: string] }>();
 
@@ -135,31 +134,25 @@ function constructHeadingAnchor(text: string): string {
         <!-- Full width of the pane, so its scrollbar sits at the pane's edge rather than beside the article. The left
              padding matches the library's list, so the page lines up with the search field and trail above it. -->
         <ScrollArea class="min-h-0 flex-1" scroll-area-padding-left="var(--spacing-page)">
-            <!-- Heading and body are one column inside the scroller, so they scroll together and share a single
-                 measure. Declared once and on one element, which is also what keeps it one width: 'max-w-prose' is
-                 65ch, and 'ch' resolves against the font size of whatever element carries it, so the same class written
-                 on both a 'text-sm' body and a heading above it yields two different widths. -->
-            <div class="mx-auto max-w-prose pb-4">
-                <header class="border-b border-separator pb-3">
-                    <div class="flex max-w-full items-center gap-x-2">
-                        <Tag :text="section" />
-                        <h2 class="truncate font-medium text-emphasis">{{ title }}</h2>
-                    </div>
-                </header>
-
-                <div class="pt-4 text-sm">
-                    <!-- Without the formatter a document would show as raw markdown, so its failure takes the page. -->
-                    <ErrorNotice v-if="markedToolFailure" :failures="[markedToolFailure]" @retry="handleRetryMarkedTool" />
-
-                    <ErrorNotice v-else-if="documentFailure" :failures="[documentFailure]" @retry="handleRetryDocument" />
-
-                    <PendingLabel v-else-if="documentIsPending" class="py-8 text-center text-muted" :label="t(TEXT, 'loading.text')" />
-
-                    <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
-                         handler of its own. The HTML is sanitised by 'renderMarkdown'. -->
-                    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions, vue/no-v-html -->
-                    <div v-else ref="document" class="dpuse-prose" @click="handleClickDocument" v-html="documentHtml" />
+            <!-- Title and body are one column inside the scroller, so they scroll together and share a single measure. -->
+            <div class="mx-auto max-w-prose pt-5 pb-4">
+                <!-- Title ─ The page's own heading, which the knowledge base leaves out of its content. It takes the
+                     document styles, so a page here reads as every other document in the app does. -->
+                <div class="dpuse-prose">
+                    <h1>{{ title }}</h1>
                 </div>
+
+                <!-- Without the formatter a document would show as raw markdown, so its failure takes the page. -->
+                <ErrorNotice v-if="markedToolFailure" :failures="[markedToolFailure]" @retry="handleRetryMarkedTool" />
+
+                <ErrorNotice v-else-if="documentFailure" :failures="[documentFailure]" @retry="handleRetryDocument" />
+
+                <PendingLabel v-else-if="documentIsPending" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
+
+                <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
+                     handler of its own. The HTML is sanitised by 'renderMarkdown'. -->
+                <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions, vue/no-v-html -->
+                <div v-else ref="document" class="dpuse-prose" data-markdown @click="handleClickDocument" v-html="documentHtml" />
             </div>
         </ScrollArea>
     </div>

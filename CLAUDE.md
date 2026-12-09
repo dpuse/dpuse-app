@@ -297,6 +297,24 @@ Toolbars are 40px high. Their icons are 20px (`size-5`) and their text is 14px (
 breadcrumb rows above them, so every row of controls reads at one size. An icon in a toolbar's open list or menu is the
 same size as the closed control it belongs to. Chevrons on menu buttons stay smaller (`size-3.5`).
 
+### Documents
+
+A document is a page of text the app shows: a library page, a Studio document, a presentation, a markdown preview.
+
+- **One style.** Every document takes `.dpuse-prose` from `main.css`, at the normal text size. Never a size utility on
+  a document's container. A formatting change goes in `.dpuse-prose`, so every document changes together.
+- **The website's look, smaller.** Documents follow the DPUse website (semibold headings, underlined links, open
+  lines) at smaller sizes, because a pane has less room than a page: a 26px title and 20px section headings.
+- **The website's colours.** A document's text, headings and inline code take the website's colours, from the
+  `--document-*` tokens in `theme.css`. Headings are the colour of the text, not `text-emphasis`, and inline code has
+  its own soft grey, not `surface-muted`. Links keep the app's accent, so they still follow the studio option.
+- **Rendered text is marked `data-markdown`.** Its links are always underlined, because they sit in running text, and
+  its lists keep their dots inside a Studio document, whose own lists are rows of facts and take none.
+- **A dialog's title stays at 22px** (`document-title`). It is the header of a bar, not the heading of a page.
+- **The library's header** holds the search field and the trail on every page. The line under it is as wide as the
+  text column, not the pane, so it reads as the top of the page below it. An open page is not a crumb, because its
+  title is directly below the trail.
+
 ### Icons
 
 Line icons (Lucide) come in three sizes, each with the stroke that draws a line of about 1.2px, so every icon has the

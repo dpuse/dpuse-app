@@ -34,8 +34,12 @@
 
 /* Component classes sit in the 'components' layer, so a Tailwind utility on an element inside them wins. */
 @layer components {
-    /* Sized for a document shown inside a workspace pane, not a full reading page: tighter headings and line height,
-       and font sizes in rem so the text follows the user's browser font size. */
+    /* Sized for a document shown inside a workspace pane, not a full reading page. A document follows the DPUse website's
+       look (semibold headings, underlined links, open lines) at smaller sizes, because a pane has less room than a page.
+       Font sizes are in rem so the text follows the user's browser font size. */
+    .dpuse-prose {
+        color: var(--document-text);
+    }
     .dpuse-prose h1,
     .dpuse-prose h2,
     .dpuse-prose h3,
@@ -52,24 +56,36 @@
     .dpuse-prose h4,
     .dpuse-prose h5,
     .dpuse-prose h6 {
-        color: var(--color-emphasis);
-        font-weight: 500; /* Medium rather than semibold, so a document does not outweigh the dashboard around it. */
+        color: var(--document-text); /* The same colour as the text, as on the website. Size and weight mark a heading. */
+        font-weight: 600;
     }
+    /* Larger than a dialog's title ('document-title'), because a document's title heads a page of text. */
     .dpuse-prose h1 {
-        @apply document-title;
+        font-size: 1.625rem;
+        letter-spacing: -0.02em;
+        line-height: 2rem;
+        margin-bottom: 0.5rem;
     }
+    /* The spacing is matched by the heading row in 'StudioDocumentSection.vue'. */
     .dpuse-prose h2 {
         border-top: 1px solid var(--color-separator);
-        font-size: 1.125rem;
+        font-size: 1.25rem;
         letter-spacing: -0.01em;
-        line-height: 1.625rem;
-        margin-bottom: 1rem; /* Matched by the heading row in 'StudioDocumentSection.vue'. */
-        margin-top: 1.5rem;
-        padding-top: 0.5rem;
+        line-height: 1.75rem;
+        margin-bottom: 1rem;
+        margin-top: 2rem;
+        padding-top: 1.25rem;
     }
     .dpuse-prose h3 {
-        font-size: 1.0625rem;
-        line-height: 1.5rem;
+        font-size: 1.125rem;
+        line-height: 1.625rem;
+    }
+    /* In a document's rendered text ('data-markdown') a sub-heading has a gap above, so it starts a new part of its
+       section. A sub-heading the app draws itself, such as the title of a row that opens, sets its own spacing. */
+    .dpuse-prose[data-markdown] h3,
+    .dpuse-prose [data-markdown] h3 {
+        margin-bottom: 0.5rem;
+        margin-top: 1.5rem;
     }
     /* Below h3 the size stops changing, so weight and colour alone mark the heading (Tailwind's reset would leave them as body text). */
     .dpuse-prose h4,
@@ -86,7 +102,7 @@
     .dpuse-prose blockquote,
     .dpuse-prose li,
     .dpuse-prose p {
-        line-height: 1.5rem;
+        line-height: 1.625rem;
         max-width: 65ch; /* Keeps lines readable when the pane is wide. */
     }
     .dpuse-prose li {
@@ -121,11 +137,37 @@
             text-decoration-line: underline;
         }
     }
+    /* A link in a document's rendered text ('data-markdown') sits in a running sentence, where colour alone is too
+       small a cue, so it is always underlined, faintly until hovered. A link the app draws itself, such as a step link
+       in a document's header, has other cues and underlines only on hover. */
+    .dpuse-prose[data-markdown] a,
+    .dpuse-prose [data-markdown] a {
+        text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+        text-decoration-line: underline;
+        text-underline-offset: 2px;
+        &:hover {
+            text-decoration-color: currentColor;
+        }
+    }
     .dpuse-prose blockquote {
         color: var(--color-muted);
         border-left: 3px solid var(--color-separator);
         padding-left: 0.75rem;
         margin: 0;
+    }
+    /* A word of code in a sentence, in the website's colours, so it reads as something to type or look for. A block of
+       code is left plain, because the fill would stripe its lines. */
+    .dpuse-prose code {
+        background-color: var(--document-code-fill);
+        border-radius: 4px;
+        color: var(--document-code);
+        font-size: 0.875em;
+        padding: 0.125rem 0.375rem;
+    }
+    .dpuse-prose pre code {
+        background-color: transparent;
+        color: inherit;
+        padding: 0;
     }
     .dpuse-prose .dpuse-prose-overline {
         color: var(--color-muted);
@@ -141,6 +183,19 @@
         vertical-align: text-bottom;
         width: auto;
     }
+    /* An icon in a heading, centred on the heading's text. The heading is a row, because any 'vertical-align' leaves
+       the icon sitting low beside capital letters. */
+    .dpuse-prose :is(h2, h3):has(> img[src$='.svg']) {
+        align-items: center;
+        display: flex;
+        gap: 0.3em;
+    }
+    /* A screenshot is a PNG and mostly white, as the page is, so a thin frame shows where it ends. A Workbench diagram
+       is also a PNG, captured from the website, but it fades out at its edges and takes no frame there or here. */
+    .dpuse-prose img[src$='.png']:not([src*='/images/workbench-']) {
+        border: 1px solid var(--color-separator);
+        border-radius: 8px;
+    }
     /* A list whose every item starts with an icon has the icons as its markers, so it has no dots. Each icon sits in
        its item's left padding, where the dot was, so the words of every line start at the same place. */
     .dpuse-prose ul.is-icon-list {
@@ -148,6 +203,8 @@
         padding-left: 0.25rem;
     }
     .dpuse-prose ul.is-icon-list > li {
+        margin-bottom: 0.375rem;
+        margin-top: 0.375rem;
         padding-left: 1.75em;
         position: relative;
     }
@@ -253,8 +310,8 @@
    the transition and then vanish together, which reads as a flash. 'overlay' and 'display' keep the element in the top
    layer while it animates out. */
 
-/* The title of a document, and of a dialog, so a dialog on a narrow screen reads as the detail sheet does. Medium
-   rather than semibold, so a document does not outweigh the dashboard around it. */
+/* The title of a dialog. Smaller and lighter than a document's title ('.dpuse-prose h1'), because a dialog's header is
+   a bar above its content, not the heading of a page. */
 @utility document-title {
     color: var(--color-emphasis);
     font-size: 1.375rem;

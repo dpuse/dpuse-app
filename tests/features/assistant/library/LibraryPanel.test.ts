@@ -150,7 +150,7 @@ describe('LibraryPanel', () => {
             await selectRow(wrapper, 'About DPUse');
 
             expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
-            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started', 'About DPUse']);
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started']);
         });
 
         it('goes back to an earlier folder from the trail', async () => {
@@ -181,7 +181,7 @@ describe('LibraryPanel', () => {
     });
 
     describe('documents', () => {
-        it('opens a page with its title, its section and its content, names its folders in the trail and holds it in the URL', async () => {
+        it('opens a page with its title and its content, names its folders but not the page in the trail and holds it in the URL', async () => {
             const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
 
             await selectRow(wrapper, 'Overview');
@@ -189,17 +189,16 @@ describe('LibraryPanel', () => {
             expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio/establish-data-views/index');
 
             const document = wrapper.find('[data-region="LibraryDocumentPanel"]');
-            expect(document.find('h2').text()).toBe('Establish Data Views');
-            expect(wrapper.getComponent({ name: 'LibraryDocumentPanel' }).getComponent({ name: 'Tag' }).text()).toBe('Guide');
+            expect(document.find('h1').text()).toBe('Establish Data Views');
             expect(document.text()).not.toContain('Use the Studio');
-            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Use the Studio', 'Establish Data Views', 'Establish Data Views']);
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Use the Studio', 'Establish Data Views']);
             expect(document.text()).toContain('Establish a data view.');
         });
 
         it('opens on the page a link names, and on its folder when the page is no longer there', async () => {
             const wrapper = await mountPanel('?lPath=guide/get-started/quick-start');
 
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('Quick Start Tutorial');
 
             const staleWrapper = await mountPanel('?lPath=guide/get-started/removed-page');
 
@@ -230,7 +229,7 @@ describe('LibraryPanel', () => {
             await wrapper.find('.dpuse-prose a[href$="quick-start"]').trigger('click');
             await settle();
 
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('Quick Start Tutorial');
             expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
             expect(wrapper.text()).toContain('This quick start guides you');
             expect(openMock).not.toHaveBeenCalled();
@@ -243,8 +242,8 @@ describe('LibraryPanel', () => {
             await wrapper.find('.dpuse-prose a[href$="/connectors/"]').trigger('click');
             await settle();
 
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Connectors');
-            expect(crumbTexts(wrapper)).toEqual(['Library', 'Connectors', 'Introduction', 'Connectors']);
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('Connectors');
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Connectors', 'Introduction']);
             expect(openMock).not.toHaveBeenCalled();
         });
 
@@ -256,7 +255,7 @@ describe('LibraryPanel', () => {
             await settle();
 
             expect(openMock).toHaveBeenCalledWith('https://www.dpuse.app/blog/', '_blank', 'noopener');
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('About DPUse');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('About DPUse');
         });
 
         it('scrolls to a heading on the same page, named by its words without its icon, and moves focus to it', async () => {
@@ -275,7 +274,7 @@ describe('LibraryPanel', () => {
             expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
             expect(focus).toHaveBeenCalledWith({ preventScroll: true });
             expect(heading.attributes('tabindex')).toBe('-1');
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('About DPUse');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('About DPUse');
             expect(openMock).not.toHaveBeenCalled();
         });
 
@@ -320,8 +319,8 @@ describe('LibraryPanel', () => {
 
             await selectRow(wrapper, 'GuideQuick Start TutorialGet Started');
 
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
-            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started', 'Quick Start Tutorial']);
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('Quick Start Tutorial');
+            expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started']);
             expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
             expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
         });
@@ -335,7 +334,7 @@ describe('LibraryPanel', () => {
             await wrapper.find('[data-region="LibrarySearchInput"] input').setValue('');
             await settle();
 
-            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h2').text()).toBe('Quick Start Tutorial');
+            expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('Quick Start Tutorial');
         });
 
         it('returns to the top level and ends the search from the house', async () => {
