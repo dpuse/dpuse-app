@@ -258,6 +258,12 @@
         border-radius: 8px;
         margin: 1rem 0;
     }
+    /* An image with a copy for the dark appearance is followed by that copy, named with '-dark' before its extension.
+       Only the one for the appearance in use shows. */
+    :root:not(.dark) .dpuse-prose img[src$='-dark.png'],
+    .dark .dpuse-prose img:has(+ img[src$='-dark.png']) {
+        display: none;
+    }
     /* A list whose every item starts with an icon has the icons as its markers, so it has no dots. Each icon sits in
        its item's left padding, where the dot was, so the words of every line start at the same place. */
     .dpuse-prose ul.is-icon-list {

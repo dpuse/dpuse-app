@@ -16,6 +16,8 @@ interface Screenshot {
     capture: (page: Page) => Promise<Area>; // Leaves the page showing what the screenshot is of, and says which part to keep.
 }
 
+type Appearance = (typeof APPEARANCES)[number];
+
 interface Area {
     x: number;
     y: number;
@@ -25,6 +27,7 @@ interface Area {
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const APPEARANCES = ['light', 'dark'] as const; // The app follows the browser's appearance until a user chooses one.
 const BASE_URL = process.env.DPUSE_APP_URL ?? 'https://localhost:5173';
 const GUIDE_DIRECTORY = path.join(import.meta.dirname, '../../dpuse-kb/docs');
 const OUTPUT_DIRECTORY = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../../dpuse-kb/docs/studio/establish-data-views/images'));
@@ -248,32 +251,36 @@ const SCREENSHOTS: Screenshot[] = [
 
 // ── Initialisation ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A fixed window, scale and appearance, so a new capture differs from the last only where the app has changed.
+// A fixed window and scale, so a new capture differs from the last only where the app has changed. The walk-through
+// runs once in each appearance, as a new guest each time, and a dark image takes '-dark' before its extension.
 const browser = await chromium.launch();
 try {
-    const context = await browser.newContext({ colorScheme: 'light', deviceScaleFactor: 2, locale: 'en-GB', viewport: VIEWPORT });
-    await context.addInitScript((css) => {
-        document.addEventListener('DOMContentLoaded', () => {
-            const style = document.createElement('style');
-            style.textContent = css;
-            document.head.append(style);
-        });
-    }, HIDDEN_NOTICES_CSS);
-    const page = await context.newPage();
-    for (const screenshot of SCREENSHOTS) {
-        const outputPath = constructOutputPath(screenshot);
-        let area: Area;
-        try {
-            area = await screenshot.capture(page);
-        } catch (error) {
-            await page.screenshot({ path: path.join(path.dirname(outputPath), `failed-${screenshot.fileName}`) }); // Shows where the walk-through stopped.
-            throw error;
+    for (const appearance of APPEARANCES) {
+        const context = await browser.newContext({ colorScheme: appearance, deviceScaleFactor: 2, locale: 'en-GB', viewport: VIEWPORT });
+        await context.addInitScript((css) => {
+            document.addEventListener('DOMContentLoaded', () => {
+                const style = document.createElement('style');
+                style.textContent = css;
+                document.head.append(style);
+            });
+        }, HIDDEN_NOTICES_CSS);
+        const page = await context.newPage();
+        for (const screenshot of SCREENSHOTS) {
+            const outputPath = constructOutputPath(screenshot, appearance);
+            let area: Area;
+            try {
+                area = await screenshot.capture(page);
+            } catch (error) {
+                await page.screenshot({ path: path.join(path.dirname(outputPath), `failed-${path.basename(outputPath)}`) }); // Shows where the walk-through stopped.
+                throw error;
+            }
+            await page.screenshot({ animations: 'disabled', clip: area, path: outputPath, style: HIDDEN_CONTROLS_CSS + HIGHLIGHT_CSS });
+            await page.evaluate(() => {
+                for (const element of document.querySelectorAll<HTMLElement>('[data-guide-highlight]')) delete element.dataset.guideHighlight;
+            }); // The next screenshot outlines its own part.
+            console.log(`Captured ${path.basename(outputPath)}`);
         }
-        await page.screenshot({ animations: 'disabled', clip: area, path: outputPath, style: HIDDEN_CONTROLS_CSS + HIGHLIGHT_CSS });
-        await page.evaluate(() => {
-            for (const element of document.querySelectorAll<HTMLElement>('[data-guide-highlight]')) delete element.dataset.guideHighlight;
-        }); // The next screenshot outlines its own part.
-        console.log(`Captured ${screenshot.fileName}`);
+        await context.close();
     }
 } finally {
     await browser.close();
@@ -282,9 +289,9 @@ try {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // An output directory given on the command line takes every image, so a trial run leaves the guide's own images alone.
-function constructOutputPath(screenshot: Screenshot): string {
+function constructOutputPath(screenshot: Screenshot, appearance: Appearance): string {
     const directory = process.argv.length <= 2 && screenshot.folder !== undefined ? path.join(GUIDE_DIRECTORY, screenshot.folder, 'images') : OUTPUT_DIRECTORY;
-    return path.join(directory, screenshot.fileName);
+    return path.join(directory, appearance === 'dark' ? screenshot.fileName.replace(/\.png$/, '-dark.png') : screenshot.fileName);
 }
 
 // Waits for anything still sliding or fading in, such as a dialog or a detail panel, so the box is where it comes to rest.

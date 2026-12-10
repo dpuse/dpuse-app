@@ -305,7 +305,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
             @follow-link="handleFollowLink"
         />
 
-        <ScrollArea v-else class="flex flex-1 flex-col" scroll-area-padding-left="var(--spacing-page)">
+        <ScrollArea v-else class="flex flex-1 flex-col" scroll-area-padding-bottom="var(--vertical-scroll-bottom-screen-inset)" scroll-area-padding-left="var(--spacing-page)">
             <!-- One column, declared once and on one element, which is also what keeps it one width: 'max-w-prose' is
                  65ch, and 'ch' resolves against the font size of whatever element carries it, so the same class on a
                  'text-sm' row would yield a narrower column than the header's.

@@ -18,26 +18,31 @@ const GUIDE_DIRECTORY = path.join(import.meta.dirname, '../../dpuse-kb/docs');
 const PAGE_SLUGS = ['getting-started/find-your-way-around'];
 
 const VIEWPORT = { width: 1280, height: 900 }; // Wide enough for the site to show a page's text at its full width.
+const APPEARANCES = ['light', 'dark'] as const; // The site follows the browser's appearance until a visitor chooses one.
 
 // ── Initialisation ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A fixed window, scale and appearance, so a new capture differs from the last only where a diagram has changed.
+// A fixed window and scale, so a new capture differs from the last only where a diagram has changed. Each diagram is
+// captured in both appearances, and the dark one takes '-dark' before its extension.
 const browser = await chromium.launch();
 try {
-    const context = await browser.newContext({ colorScheme: 'light', deviceScaleFactor: 2, locale: 'en-GB', viewport: VIEWPORT });
-    const page = await context.newPage();
-    for (const pageSlug of PAGE_SLUGS) {
-        const markdown = await readFile(path.join(GUIDE_DIRECTORY, `${pageSlug}.md`), 'utf-8');
-        await page.goto(`${SITE_URL}/guide/${pageSlug}`);
-        for (const match of markdown.matchAll(/<WorkbenchDiagram scene="(?<scene>[^"]+)" description="(?<description>[^"]+)" \/>/g)) {
-            const { description = '', scene = '' } = match.groups ?? {};
-            const fileName = `workbench-${scene}.png`;
-            // The site names each diagram by its description, which is the only thing that tells two diagrams apart.
-            await page
-                .getByRole('img', { name: description, exact: true })
-                .screenshot({ animations: 'disabled', path: path.join(GUIDE_DIRECTORY, path.dirname(pageSlug), 'images', fileName) });
-            console.log(`Captured ${fileName}`);
+    for (const appearance of APPEARANCES) {
+        const context = await browser.newContext({ colorScheme: appearance, deviceScaleFactor: 2, locale: 'en-GB', viewport: VIEWPORT });
+        const page = await context.newPage();
+        for (const pageSlug of PAGE_SLUGS) {
+            const markdown = await readFile(path.join(GUIDE_DIRECTORY, `${pageSlug}.md`), 'utf-8');
+            await page.goto(`${SITE_URL}/guide/${pageSlug}`);
+            for (const match of markdown.matchAll(/<WorkbenchDiagram scene="(?<scene>[^"]+)" description="(?<description>[^"]+)" \/>/g)) {
+                const { description = '', scene = '' } = match.groups ?? {};
+                const fileName = appearance === 'dark' ? `workbench-${scene}-dark.png` : `workbench-${scene}.png`;
+                // The site names each diagram by its description, which is the only thing that tells two diagrams apart.
+                await page
+                    .getByRole('img', { name: description, exact: true })
+                    .screenshot({ animations: 'disabled', path: path.join(GUIDE_DIRECTORY, path.dirname(pageSlug), 'images', fileName) });
+                console.log(`Captured ${fileName}`);
+            }
         }
+        await context.close();
     }
 } finally {
     await browser.close();

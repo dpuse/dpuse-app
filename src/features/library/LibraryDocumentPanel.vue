@@ -133,9 +133,9 @@ function constructHeadingAnchor(text: string): string {
     <div class="flex min-h-0 flex-1 flex-col" data-region="LibraryDocumentPanel">
         <!-- Full width of the pane, so its scrollbar sits at the pane's edge rather than beside the article. The left
              padding matches the library's list, so the page lines up with the trail above it. -->
-        <ScrollArea class="min-h-0 flex-1" scroll-area-padding-left="var(--spacing-page)">
+        <ScrollArea class="min-h-0 flex-1" scroll-area-padding-bottom="var(--vertical-scroll-bottom-screen-inset)" scroll-area-padding-left="var(--spacing-page)">
             <!-- Title and body are one column inside the scroller, so they scroll together and share a single measure. -->
-            <div class="mx-auto max-w-prose pt-5 pb-4">
+            <div class="mx-auto max-w-prose pt-5">
                 <!-- Title ─ The page's own heading, which the knowledge base leaves out of its content. It takes the
                      document styles, so a page here reads as every other document in the app does. -->
                 <div class="dpuse-prose">
@@ -150,9 +150,11 @@ function constructHeadingAnchor(text: string): string {
                 <PendingLabel v-else-if="documentIsPending" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
 
                 <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
-                     handler of its own. The HTML is sanitised by 'renderMarkdown'. -->
+                     handler of its own. The HTML is sanitised by 'renderMarkdown'. The page's last block drops its
+                     bottom margin, so the scroll area's padding alone sets the space under the page, as it does under
+                     a Studio document. -->
                 <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions, vue/no-v-html -->
-                <div v-else ref="document" class="dpuse-prose" data-markdown @click="handleClickDocument" v-html="documentHtml" />
+                <div v-else ref="document" class="dpuse-prose *:last:mb-0" data-markdown @click="handleClickDocument" v-html="documentHtml" />
             </div>
         </ScrollArea>
     </div>
