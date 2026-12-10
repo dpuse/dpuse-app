@@ -313,6 +313,13 @@ Toolbars are 40px high. Their icons are 20px (`size-5`) and their text is 14px (
 breadcrumb rows above them, so every row of controls reads at one size. An icon in a toolbar's open list or menu is the
 same size as the closed control it belongs to. Chevrons on menu buttons stay smaller (`size-3.5`).
 
+A pane's title (the Studio's, the Assistant's and the Library's) is 18px on a wide display in a pane at least 20rem
+wide, and 16px otherwise. Each header is a container (`@container`) and its title takes `@xs:text-lg`, so the size
+follows the pane's own width, not the display's. A narrow display keeps 16px at any width, because its title is centred
+between the toggles and has the least room. A pane title is medium weight (`font-medium`) at every width, so it reads
+as a title beside body text. It stays smaller and lighter than a section heading (20px, semibold), because it names a
+bar, not a page.
+
 ### Documents
 
 A document is a page of text the app shows: a library page, a Studio document, a presentation, a markdown preview.
@@ -323,17 +330,23 @@ A document is a page of text the app shows: a library page, a Studio document, a
   lines) at smaller sizes, because a pane has less room than a page: a 26px title and 20px section headings.
 - **The website's colours.** A document's text, headings, lines, inline code and tables take the website's colours,
   from the `--document-*` tokens in `theme.css`. Headings are the colour of the text, not `text-emphasis`, and inline
-  code and table rows have their own soft greys, not `surface-muted`. Links keep the app's accent, so they still
-  follow the studio option.
+  code and table rows have their own soft greys, not `surface-muted`. Links take the website's link colour too
+  (`--document-link`), in every document, the Studio's included, so a page looks the same whichever studio option is on
+  screen.
 - **Rendered text takes the website's spacing.** Inside `data-markdown`, lists, tables, links and sub-headings follow
   the website's spacing and weights. Sizes stay compact: only the title, the headings and the paragraph's line height
   and gaps differ from the website on purpose.
 - **Rendered text is marked `data-markdown`.** Its links are always underlined, because they sit in running text, and
   its lists keep their dots inside a Studio document, whose own lists are rows of facts and take none.
 - **A dialog's title stays at 22px** (`document-title`). It is the header of a bar, not the heading of a page.
-- **The library's header** holds the search field and the trail on every page. The line under it is as wide as the
-  text column, not the pane, so it reads as the top of the page below it. An open page is not a crumb, because its
-  title is directly below the trail.
+- **The library's header** holds the title alone, as the other panes' headers do. Under it, on every page, is a
+  toolbar: the trail, with the search button on its row, centred under the Library toggle. The trail never scrolls away, so it always
+  says where the user is and leads back. The search button, or `/`, opens the search field in a row under the trail,
+  which names the results while a search runs. Escape or the button closes the field and clears the query. One line,
+  under the toolbar, runs the full width of the pane. No line is drawn between the title and the trail. The toolbar's
+  rows keep the Studio header's spacing: 34px rows, the first drawn 6px up into the header, and 6px before the line. The
+  search field has 4px above it, so its focus ring keeps clear of the search button. An open page is
+  not a crumb, because its title is directly below the trail.
 
 ### Icons
 
@@ -353,8 +366,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 `state-*` utilities in `main.css` and the tokens in `theme.css`. Never a raw colour such as `hover:bg-zinc-100`.
 
 - **Hover and press** ─ `hover:state-hover active:state-press`, a translucent grey, on every interactive element.
-- **Text links** ─ the accent colour (`text-accent`), which is the studio option's colour darkened, and blue in Data
-  Views and where no option is on screen. Underlined on hover
+- **Text links** ─ the accent colour (`text-accent`), which is the studio option's colour darkened. In Data Views and
+  where no option is on screen it is the website's link colour (`--accent-blue`), a muted indigo, because a saturated
+  blue distracts from the text around it. Underlined on hover
   (`hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2`), because a slightly darker shade alone
   is too small a change to notice. The accent is only for text with no other cue that it can be clicked, such as a breadcrumb
   beside crumbs that cannot. A link whose icon already shows it can be clicked, such as the breadcrumb trail's back
@@ -377,9 +391,12 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   as strong as the tints reads as too dark. `useStudioOptionTint` sets the colour on the
   page's root as `--option-color`, and `--selected`, `--selected-hover` and `--selected-border` in `theme.css` read
   it. The floating pill, the primary button, links, the current step and every other use of the accent follow the
-  option too, so a whole screen is in its option's colour. In Data Views, where the option's own colour is blue, they
-  keep the theme's blues, and a selection takes the pill's (`--pill`, `--pill-hover`, `--pill-border`) in light mode,
-  so two near-matching blues never sit side by side. Text in the accent is at least 4.5:1 on its background.
+  option too, so a whole screen is in its option's colour. In Data Views, where the option's own colour is blue, the
+  accent is the website's link colour and the pill is a pale tint of it (`--pill-blue`). A selection takes the pill's
+  (`--pill`, `--pill-hover`, `--pill-border`) in light mode, so two near-matching blues never sit side by side. Text in the accent is at least 4.5:1 on its background.
+- **The option's colour stays in the Studio** ─ the assistant and library panes are marked `data-option-neutral`,
+  which sets the accent, selection and pill tokens back to the values they take where no option is on screen. What
+  those panes show does not belong to the option, so their links and selections never change with the Studio.
 - **Focus rings** ─ neutral, the darkest text colour (`--focus-ring`), on every focusable thing, so a ring sits beside
   any option's colour without clashing and means only "the keyboard is here". Never a light or mid grey, which reads as
   a border or a hover fill.

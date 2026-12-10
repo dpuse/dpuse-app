@@ -166,12 +166,22 @@
     --document-line: #e2e2e3; /* Under a heading and around a table cell or a screenshot. */
     --document-soft: #f6f6f7; /* A table's header row and every second row. */
     --document-text-muted: #67676c; /* A table's header text. */
+    --document-link: var(--accent-blue); /* One colour wherever a document is shown, whichever studio option is on screen. */
+    --document-link-hover: #3a5ccc; /* VitePress's own hover, a little brighter than the link. */
     /* Links, the current step and other interactive text and marks take the studio option's colour, darkened so text
-       in it is at least 5.3:1 on the surface and on a selected tint. Blue where no option is on screen. */
+       in it is at least 5.3:1 on the surface and on a selected tint. Where no option is on screen they take the DPUse
+       website's link colour, VitePress's indigo, which is calmer in running text than a saturated blue: 7.1:1 on the
+       surface and at least 5.8:1 on a selected tint. */
+    --accent-blue: #3451b2;
+    --accent-blue-hover: #2a4290;
+    /* The pill and a selection where the accent is the website's link colour: pale tints of it over the surface. */
+    --pill-blue: color-mix(in srgb, var(--accent-blue) 8%, var(--surface));
+    --pill-blue-hover: color-mix(in srgb, var(--accent-blue) 13%, var(--surface));
+    --pill-blue-border: color-mix(in srgb, var(--accent-blue) 28%, var(--surface));
     --accent-tint: color-mix(in srgb, var(--option-color) 65%, black);
     --accent-hover-tint: color-mix(in srgb, var(--option-color) 50%, black);
-    --accent: var(--accent-tint, var(--color-blue-600));
-    --accent-hover: var(--accent-hover-tint, var(--color-blue-700));
+    --accent: var(--accent-tint, var(--accent-blue));
+    --accent-hover: var(--accent-hover-tint, var(--accent-blue-hover));
     /* Focus is neutral, the darkest text colour, so it sits beside any studio option's colour without clashing and
        means only "the keyboard is here". zinc-900 is 17.7:1 on the white surface, far past the 3:1 that WCAG 2.2's
        focus-appearance criterion asks for. Never a light or mid grey, which would read as a border or a hover fill:
@@ -241,29 +251,55 @@
     --selected-border: var(--selected-border-tint, var(--color-zinc-300)); /* Edge of a selected card, in its fill's colour. */
     /* The floating pill takes the studio option's colour too, so a page's main action matches its selections: the
        selected tints made solid over the surface, because a pill floats over content. Its text is the option's colour
-       darkened, which is at least 6.4:1 on the fill for every option. Blue where no option is on screen, because a
-       grey pill would look disabled. */
+       darkened, which is at least 6.4:1 on the fill for every option. Tints of the website's link colour where no
+       option is on screen, because a grey pill would look disabled. */
     --pill-tint: color-mix(in srgb, var(--option-color) 14%, var(--surface));
     --pill-hover-tint: color-mix(in srgb, var(--option-color) 19%, var(--surface));
     --pill-border-tint: color-mix(in srgb, var(--option-color) 40%, var(--surface));
     --pill-text-tint: color-mix(in srgb, var(--option-color) 55%, black);
-    --pill: var(--pill-tint, var(--color-blue-50));
-    --pill-hover: var(--pill-hover-tint, var(--color-blue-100));
-    --pill-border: var(--pill-border-tint, var(--color-blue-200));
-    --selected-text: var(--pill-text-tint, var(--color-blue-700)); /* The pill's text and icons. */
+    --pill: var(--pill-tint, var(--pill-blue));
+    --pill-hover: var(--pill-hover-tint, var(--pill-blue-hover));
+    --pill-border: var(--pill-border-tint, var(--pill-blue-border));
+    --selected-text: var(--pill-text-tint, var(--accent-blue)); /* The pill's text and icons. */
 }
 
-/* Data Views' option colour is blue, and its pill and links keep the theme's own blues, which are a little lighter and
-   cleaner than a tint of the option's blue. A selection there takes the pill's blues, so the pill and the selection
-   match as they do under every other option. 'useStudioOptionTint' names the option on screen on the page's root. Light mode
-   only, because the dark pill is a neutral grey. */
+/* The assistant and library panes are marked 'data-option-neutral', because what they show does not belong to the
+   studio option on screen. The tokens that follow the option are set again there, to the values they take where no
+   option is on screen. Each is repeated, not inherited, because the page's root has already worked them out from
+   '--option-color'. */
+[data-option-neutral] {
+    --accent: var(--accent-blue);
+    --accent-hover: var(--accent-blue-hover);
+    --selected: color-mix(in srgb, black 6%, transparent);
+    --selected-hover: color-mix(in srgb, black 9%, transparent);
+    --selected-border: var(--color-zinc-300);
+    --option-mark: var(--content);
+    --pill: var(--pill-blue);
+    --pill-hover: var(--pill-blue-hover);
+    --pill-border: var(--pill-blue-border);
+    --selected-text: var(--accent-blue);
+}
+.dark [data-option-neutral] {
+    --selected: color-mix(in srgb, white 12%, transparent);
+    --selected-hover: color-mix(in srgb, white 16%, transparent);
+    --selected-border: var(--color-zinc-600);
+    --pill: var(--color-zinc-700);
+    --pill-hover: var(--color-zinc-600);
+    --pill-border: var(--color-zinc-600);
+    --selected-text: var(--accent-blue-hover);
+}
+
+/* Data Views' option colour is blue, and its links, pill and selection take the website's link colour and its tints
+   instead, which are cleaner than tints of the option's blue. A selection there takes the pill's tints, so the pill
+   and the selection match as they do under every other option. 'useStudioOptionTint' names the option on screen on
+   the page's root. Light mode only, because the dark pill is a neutral grey. */
 :root:not(.dark)[data-studio-option='dataViews'] {
-    --pill-tint: var(--color-blue-50);
-    --pill-hover-tint: var(--color-blue-100);
-    --pill-border-tint: var(--color-blue-200);
-    --pill-text-tint: var(--color-blue-700);
-    --accent-tint: var(--color-blue-600);
-    --accent-hover-tint: var(--color-blue-700);
+    --pill-tint: var(--pill-blue);
+    --pill-hover-tint: var(--pill-blue-hover);
+    --pill-border-tint: var(--pill-blue-border);
+    --pill-text-tint: var(--accent-blue);
+    --accent-tint: var(--accent-blue);
+    --accent-hover-tint: var(--accent-blue-hover);
     --selected-tint: var(--pill);
     --selected-hover-tint: var(--pill-hover);
     --selected-border-tint: var(--pill-border);
@@ -293,10 +329,13 @@
     --document-line: #2e2e32;
     --document-soft: #202127;
     --document-text-muted: #98989f;
+    --document-link-hover: #5c73e7;
     --accent-tint: color-mix(in srgb, var(--option-color) 70%, white); /* The option's colour lightened: at least 7.3:1 on the zinc-950 surface and the zinc-900 backdrop. */
     --accent-hover-tint: color-mix(in srgb, var(--option-color) 45%, white);
-    --accent: var(--accent-tint, var(--color-blue-400));
-    --accent-hover: var(--accent-hover-tint, var(--color-blue-200));
+    --accent-blue: #a8b1ff; /* The website's link colour in dark mode: 9.8:1 on the zinc-950 surface. */
+    --accent-blue-hover: #c9cfff;
+    --accent: var(--accent-tint, var(--accent-blue));
+    --accent-hover: var(--accent-hover-tint, var(--accent-blue-hover));
     --focus-ring: var(--emphasis); /* zinc-100: 18.1:1 on the zinc-950 surface. */
 
     /* Dark mode status colors — Tailwind UI's documented dark badge/alert palette (bg-400/10, text-400, ring-400/20; green uses 500 for bg and ring). */
@@ -358,7 +397,7 @@
     --pill-hover: var(--color-zinc-600);
     --pill-border: var(--color-zinc-600);
     --pill-text-tint: color-mix(in srgb, var(--option-color) 40%, white); /* The option's colour lightened: at least 4.8:1 on the pill and its hover. */
-    --selected-text: var(--pill-text-tint, var(--color-blue-200));
+    --selected-text: var(--pill-text-tint, var(--accent-blue-hover));
 }
 
 /* Dark mode softens Tailwind's colours: the same steps with their chroma halved, lightness and hue kept, so contrast is

@@ -14,7 +14,7 @@ const { overline, title, titleIsPending } = defineProps<{
 
 <template>
     <header
-        class="mt-[env(safe-area-inset-top)] flex h-13.75 flex-none flex-col justify-center"
+        class="@container mt-[env(safe-area-inset-top)] flex h-13.75 flex-none flex-col justify-center"
         :class="viewportIsWide ? (assistantPaneIsVisible || libraryPaneIsVisible ? 'pr-0 pl-page' : 'pr-26 pl-page') : 'px-26'"
         data-region="StudioHeader"
     >
@@ -34,11 +34,14 @@ const { overline, title, titleIsPending } = defineProps<{
             {{ overline }}
         </div>
 
-        <!-- Title ─ A placeholder title is for screen readers only, so it never flashes on screen during a short load.
+        <!-- Title ─ 18px on a wide display in a pane at least 20rem wide, and 16px otherwise: the header is a container,
+             so the size follows the pane's own width. A narrow display keeps 16px, because its title is centred between
+             the toggles and has the least room.
+             A placeholder title is for screen readers only, so it never flashes on screen during a short load.
              The real title fades in when it replaces the placeholder. A title already known on first render just shows,
              because 'Transition' does not run on first render. The heading keeps one line's height while the title is
              blank, so the overline does not move as the title arrives. -->
-        <h1 class="ml-0.5 min-h-lh truncate leading-snug text-content" :class="{ 'text-center': !viewportIsWide }">
+        <h1 class="ml-0.5 min-h-lh truncate leading-snug font-medium text-content" :class="viewportIsWide ? '@xs:text-lg' : 'text-center'">
             <Transition enter-active-class="dpuse-action-fade-enter-active" enter-from-class="dpuse-action-fade-enter-from">
                 <span v-if="titleIsPending" class="sr-only">{{ title }}</span>
                 <span v-else>{{ title }}</span>

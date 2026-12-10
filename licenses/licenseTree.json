@@ -1,5 +1,5 @@
 {
-  "version": "1.0.365",
+  "version": "1.0.366",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -20,23 +20,23 @@
       }
     },
     "@cloudflare/vite-plugin": {
-      "version": "2.0.1",
-      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.0.1.tgz",
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.0.2.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {
-          "version": "1.0.0",
-          "resolved": "https://registry.npmjs.org/@cloudflare/build-output-utils/-/build-output-utils-1.0.0.tgz",
+          "version": "1.0.1",
+          "resolved": "https://registry.npmjs.org/@cloudflare/build-output-utils/-/build-output-utils-1.0.1.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/config": {
-              "version": "1.0.0"
+              "version": "1.1.0"
             }
           }
         },
         "@cloudflare/config": {
-          "version": "1.0.0",
-          "resolved": "https://registry.npmjs.org/@cloudflare/config/-/config-1.0.0.tgz",
+          "version": "1.1.0",
+          "resolved": "https://registry.npmjs.org/@cloudflare/config/-/config-1.1.0.tgz",
           "overridden": false,
           "dependencies": {
             "zod": {
@@ -47,22 +47,22 @@
           }
         },
         "@cloudflare/runtime-types": {
-          "version": "1.0.1",
-          "resolved": "https://registry.npmjs.org/@cloudflare/runtime-types/-/runtime-types-1.0.1.tgz",
+          "version": "1.0.2",
+          "resolved": "https://registry.npmjs.org/@cloudflare/runtime-types/-/runtime-types-1.0.2.tgz",
           "overridden": false,
           "dependencies": {
             "miniflare": {
-              "version": "5.20261207.1"
+              "version": "5.20261208.0"
             },
             "workerd": {
-              "version": "1.20261207.1",
-              "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261207.1.tgz",
+              "version": "1.20261208.1",
+              "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261208.1.tgz",
               "overridden": false,
               "dependencies": {
                 "@cloudflare/workerd-darwin-64": {},
                 "@cloudflare/workerd-darwin-arm64": {
-                  "version": "1.20261207.1",
-                  "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261207.1.tgz",
+                  "version": "1.20261208.1",
+                  "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261208.1.tgz",
                   "overridden": false
                 },
                 "@cloudflare/workerd-linux-64": {},
@@ -81,17 +81,17 @@
               "version": "2.0.0-rc.24"
             },
             "workerd": {
-              "version": "1.20261207.1"
+              "version": "1.20261208.1"
             }
           }
         },
         "miniflare": {
-          "version": "5.20261207.1",
-          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261207.1.tgz",
+          "version": "5.20261208.0",
+          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261208.0.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/workers-types": {
-              "version": "5.20261207.1"
+              "version": "5.20261208.1"
             },
             "@cspotcode/source-map-support": {
               "version": "0.8.1",
@@ -119,7 +119,7 @@
               "overridden": false,
               "dependencies": {
                 "@types/node": {
-                  "version": "26.6.11"
+                  "version": "26.6.12"
                 }
               }
             },
@@ -128,12 +128,12 @@
               "version": "0.35.5"
             },
             "undici": {
-              "version": "7.30.2",
-              "resolved": "https://registry.npmjs.org/undici/-/undici-7.30.2.tgz",
+              "version": "8.13.1",
+              "resolved": "https://registry.npmjs.org/undici/-/undici-8.13.1.tgz",
               "overridden": false
             },
             "workerd": {
-              "version": "1.20261207.1"
+              "version": "1.20261208.1"
             },
             "ws": {
               "version": "8.23.1"
@@ -236,8 +236,8 @@
       }
     },
     "@cloudflare/workers-types": {
-      "version": "5.20261207.1",
-      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261207.1.tgz",
+      "version": "5.20261208.1",
+      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261208.1.tgz",
       "overridden": false
     },
     "@dpuse/dpuse-development": {
@@ -284,7 +284,7 @@
                   "overridden": false,
                   "dependencies": {
                     "lru-cache": {
-                      "version": "11.5.3"
+                      "version": "11.6.0"
                     }
                   }
                 },
@@ -2062,7 +2062,7 @@
               }
             },
             "parse5": {
-              "version": "8.1.0"
+              "version": "8.1.1"
             },
             "pluralize": {
               "version": "8.0.0",
@@ -2619,13 +2619,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.13.58",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.13.58.tgz",
+      "version": "3.13.60",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.13.60.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.19.17",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.19.17.tgz",
+          "version": "3.20.0",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.20.0.tgz",
           "overridden": false
         },
         "vue": {
@@ -2676,7 +2676,7 @@
       "overridden": false,
       "dependencies": {
         "@types/node": {
-          "version": "26.6.11"
+          "version": "26.6.12"
         },
         "@types/tough-cookie": {
           "version": "4.0.5",
@@ -2684,8 +2684,8 @@
           "overridden": false
         },
         "parse5": {
-          "version": "8.1.0",
-          "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.1.0.tgz",
+          "version": "8.1.1",
+          "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
           "overridden": false,
           "dependencies": {
             "entities": {
@@ -2703,8 +2703,8 @@
       }
     },
     "@types/node": {
-      "version": "26.6.11",
-      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
+      "version": "26.6.12",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
       "overridden": false,
       "dependencies": {
         "undici-types": {
@@ -3517,7 +3517,7 @@
                   "overridden": false,
                   "dependencies": {
                     "lru-cache": {
-                      "version": "11.5.3"
+                      "version": "11.6.0"
                     },
                     "minipass": {
                       "version": "7.1.3"
@@ -3705,16 +3705,16 @@
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {
-          "version": "1.0.0"
-        },
-        "@cloudflare/config": {
-          "version": "1.0.0"
-        },
-        "@cloudflare/runtime-types": {
           "version": "1.0.1"
         },
+        "@cloudflare/config": {
+          "version": "1.1.0"
+        },
+        "@cloudflare/runtime-types": {
+          "version": "1.0.2"
+        },
         "miniflare": {
-          "version": "5.20261207.1"
+          "version": "5.20261208.0"
         }
       }
     },
@@ -4529,8 +4529,8 @@
       "overridden": false
     },
     "jsdom": {
-      "version": "31.0.1",
-      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.0.1.tgz",
+      "version": "31.1.0",
+      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.1.0.tgz",
       "overridden": false,
       "dependencies": {
         "@exodus/bytes": {
@@ -4543,13 +4543,13 @@
         },
         "@napi-rs/canvas": {},
         "bcp-47-match": {
-          "version": "2.0.3",
-          "resolved": "https://registry.npmjs.org/bcp-47-match/-/bcp-47-match-2.0.3.tgz",
+          "version": "3.0.0",
+          "resolved": "https://registry.npmjs.org/bcp-47-match/-/bcp-47-match-3.0.0.tgz",
           "overridden": false
         },
         "bcp-47": {
-          "version": "2.1.2",
-          "resolved": "https://registry.npmjs.org/bcp-47/-/bcp-47-2.1.2.tgz",
+          "version": "3.0.1",
+          "resolved": "https://registry.npmjs.org/bcp-47/-/bcp-47-3.0.1.tgz",
           "overridden": false,
           "dependencies": {
             "is-alphabetical": {
@@ -4586,7 +4586,7 @@
               "version": "5.0.0"
             },
             "whatwg-url": {
-              "version": "17.3.0"
+              "version": "17.3.1"
             }
           }
         },
@@ -4611,22 +4611,22 @@
           "overridden": false
         },
         "lru-cache": {
-          "version": "11.5.3",
-          "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.3.tgz",
+          "version": "11.6.0",
+          "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.0.tgz",
           "overridden": false
         },
         "parse5-parser-stream": {
-          "version": "8.1.0",
-          "resolved": "https://registry.npmjs.org/parse5-parser-stream/-/parse5-parser-stream-8.1.0.tgz",
+          "version": "8.1.1",
+          "resolved": "https://registry.npmjs.org/parse5-parser-stream/-/parse5-parser-stream-8.1.1.tgz",
           "overridden": false,
           "dependencies": {
             "parse5": {
-              "version": "8.1.0"
+              "version": "8.1.1"
             }
           }
         },
         "parse5": {
-          "version": "8.1.0"
+          "version": "8.1.1"
         },
         "saxes": {
           "version": "6.0.0",
@@ -4641,18 +4641,18 @@
           }
         },
         "tough-cookie": {
-          "version": "6.0.2",
-          "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.0.2.tgz",
+          "version": "6.1.0",
+          "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.0.tgz",
           "overridden": false,
           "dependencies": {
             "tldts": {
-              "version": "7.4.7",
-              "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.4.7.tgz",
+              "version": "7.6.6",
+              "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.6.tgz",
               "overridden": false,
               "dependencies": {
                 "tldts-core": {
-                  "version": "7.4.7",
-                  "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.4.7.tgz",
+                  "version": "7.6.6",
+                  "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.6.tgz",
                   "overridden": false
                 }
               }
@@ -4660,8 +4660,8 @@
           }
         },
         "undici": {
-          "version": "8.12.3",
-          "resolved": "https://registry.npmjs.org/undici/-/undici-8.12.3.tgz",
+          "version": "8.14.1",
+          "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
           "overridden": false
         },
         "w3c-xmlserializer": {
@@ -4685,8 +4685,8 @@
           "overridden": false
         },
         "whatwg-url": {
-          "version": "17.3.0",
-          "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.0.tgz",
+          "version": "17.3.1",
+          "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.1.tgz",
           "overridden": false,
           "dependencies": {
             "@exodus/bytes": {
@@ -4865,7 +4865,7 @@
           }
         },
         "@tanstack/vue-virtual": {
-          "version": "3.13.58"
+          "version": "3.13.60"
         },
         "@vueuse/core": {
           "version": "14.4.0",
@@ -4988,7 +4988,7 @@
         "@automerge/automerge-repo": {},
         "@capacitor-community/sqlite": {},
         "@cloudflare/workers-types": {
-          "version": "5.20261207.1"
+          "version": "5.20261208.1"
         },
         "@electric-sql/pglite": {},
         "@libsql/client": {},
@@ -5040,7 +5040,7 @@
       "overridden": false,
       "dependencies": {
         "@types/node": {
-          "version": "26.6.11"
+          "version": "26.6.12"
         },
         "@vitejs/devtools": {},
         "esbuild": {},
@@ -5182,7 +5182,7 @@
           }
         },
         "@types/node": {
-          "version": "26.6.11"
+          "version": "26.6.12"
         },
         "@vitest/browser-playwright": {},
         "@vitest/browser-preview": {},
@@ -5248,7 +5248,7 @@
         },
         "happy-dom": {},
         "jsdom": {
-          "version": "31.0.1"
+          "version": "31.1.0"
         },
         "magic-string": {
           "version": "1.4.5",

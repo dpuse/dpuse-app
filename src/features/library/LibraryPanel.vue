@@ -3,13 +3,14 @@
 // result list while a search is running. There is no mode switch — the query decides, so the two can never disagree
 // about which is showing.
 //
-// The search field and the trail stay at the top of the pane on every page, and only the area below them changes: a
-// folder's list, the search results, or a page. A search can therefore start from anywhere, and the trail always says
-// where the user is and leads back.
+// The trail stays at the top of the panel on every page, and only the area below it changes: a folder's list, the
+// search results, or a page. The trail therefore always says where the user is and leads back. The search button ends
+// the trail's row and opens the search field under it, so a search can start from anywhere.
 
 // ── External Dependencies & Registrations
-import { computed } from 'vue';
-import { refDebounced } from '@vueuse/core';
+import { SearchIcon } from '@lucide/vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { onKeyStroke, refDebounced } from '@vueuse/core';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
@@ -24,6 +25,7 @@ import type { TaskTrailContent, TaskTrailItem } from '@/components/ui/taskTrail'
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import HomeIcon from '@/components/icons/HomeIcon.vue';
+import IconButton from '@/components/ui/action/IconButton.vue';
 import LibraryDocumentPanel from './LibraryDocumentPanel.vue';
 import LibrarySearchInput from './LibrarySearchInput.vue';
 import PendingLabel from '@/components/ui/PendingLabel.vue';
@@ -45,6 +47,12 @@ const SEARCH_DELAY_MS = 300;
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const { path, query, searchHasQuery, setPath } = useLibrary();
+
+// ── Search Field
+const panelElement = useTemplateRef<HTMLDivElement>('panel');
+const searchInput = useTemplateRef<InstanceType<typeof LibrarySearchInput>>('searchInput');
+const searchToggle = useTemplateRef<InstanceType<typeof IconButton>>('searchToggle');
+const searchIsOpen = ref(false); // Whether the search field shows under the trail. Clearing the query leaves it open, so the user can type another.
 
 // ── Knowledge Base ─ The contents, a folder for each section of the DPUse website, and the pages that match the search.
 const { data: contents, error: contentsError, isPending: contentsArePending, refetch: refetchContents } = useKnowledgeBaseContents();
@@ -135,6 +143,29 @@ const searchIsPending = computed(() => searchIsFetching.value || query.value.tri
 // the website's sidebars, is left out.
 const searchResults = computed((): LibraryDocument[] => (searchMatches.value ?? []).flatMap((match) => documentsBySlug.value.get(match.slug) ?? []));
 
+// ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A link or a reload can arrive with a query in the URL, and its field must show, or the results would have no visible
+// cause and no way to change them.
+watch(
+    searchHasQuery,
+    (hasQuery) => {
+        if (hasQuery) searchIsOpen.value = true;
+    },
+    { immediate: true }
+);
+
+// '/' opens the search, as it does on GitHub and most documentation sites. Not while the user is typing somewhere, where
+// it is a character, while a dialog is open over the app, or while the library is hidden behind another pane.
+onKeyStroke('/', (event) => {
+    const isModified = event.altKey || event.ctrlKey || event.metaKey;
+    const dialogIsOpen = document.querySelector('dialog[open]') !== null;
+    const libraryIsHidden = panelElement.value?.closest('[hidden]') != null;
+    if (isModified || dialogIsOpen || libraryIsHidden || isEditable(event.target)) return;
+    event.preventDefault(); // Keeps the '/' out of the field that is about to take focus.
+    void openSearch();
+});
+
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 function handleRetryContents(): void {
@@ -170,7 +201,32 @@ function handleSelectHome(): void {
     query.value = '';
 }
 
+function handleToggleSearch(): void {
+    if (searchIsOpen.value) handleCloseSearch();
+    else void openSearch();
+}
+
+// Closing ends the search, so the list or page it replaced returns. Focus goes to the button, because the field that
+// held it has gone.
+function handleCloseSearch(): void {
+    searchIsOpen.value = false;
+    query.value = '';
+    const toggleElement: unknown = searchToggle.value?.$el;
+    if (toggleElement instanceof HTMLElement) toggleElement.focus();
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The field does not exist until the next render, so the cursor goes into it after that.
+async function openSearch(): Promise<void> {
+    searchIsOpen.value = true;
+    await nextTick();
+    searchInput.value?.focus();
+}
+
+function isEditable(target: EventTarget | null): boolean {
+    return target instanceof HTMLElement && (target.isContentEditable || target.matches('input, select, textarea'));
+}
 
 function collectDocuments(entries: KnowledgeBaseEntry[], folders: KnowledgeBaseEntry[], documents: Map<string, LibraryDocument>): void {
     for (const entry of entries) {
@@ -197,26 +253,46 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
 </script>
 
 <template>
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-region="LibraryPanel">
+    <div ref="panel" class="flex min-h-0 min-w-0 flex-1 flex-col" data-region="LibraryPanel">
         <!-- 'min-w-0' is load-bearing: this is a flex item of its pane, and a flex item's default 'min-width: auto' is
              its content's minimum, not zero. Without it a long row widens the panel rather than scrolling inside it,
              and the pane overflows the split. -->
 
-        <!-- Header ─ The search field and the trail, on every page. They sit outside the scroller, so what is below
-             scrolls under neither. 'px-page' matches the margins the scrollers keep on their sides, and 'max-w-prose'
-             the column they hold, so the field and the trail stay in line with the list or page below them. The line
-             under them is as wide as that column, not the pane, so it reads as the top of the page below it. -->
-        <div class="flex-none px-page pt-4">
-            <div class="mx-auto max-w-prose border-b border-separator pb-1.5">
-                <LibrarySearchInput />
-
-                <!-- Trail Row ─ As tall as the house icon's hover fill, because 'TaskTrail' clips what overflows its row.
-                     'contain-inline-size' stops a trail of several folders widening the column to fit every name,
-                     so the trail cuts its names short instead. -->
-                <div class="mt-2 flex h-8.5 items-center text-sm contain-inline-size">
+        <!-- Toolbar ─ The trail and the search button, on every page, outside the scroller, so what is below never
+             scrolls under them. 'px-page' matches the margins the scrollers keep on their sides, and 'max-w-prose' the
+             column they hold, so the toolbar stays in line with the list or page below it. The line under it is the
+             only one in the pane's header, and runs the full width of the pane. Its rows are 34px, with 6px before the
+             line, as the rows under the studio's header are. -->
+        <div class="relative flex-none border-b border-separator px-page pb-1.5">
+            <div class="mx-auto max-w-prose">
+                <!-- Trail Row ─ As tall as the house icon's hover fill, because 'TaskTrail' clips what overflows its
+                     row. 'contain-inline-size' stops a trail of several folders widening the column to fit every name,
+                     so the trail cuts its names short instead. The right padding keeps the trail clear of the search
+                     button, which sits over the end of the row. -->
+                <div class="flex h-8.5 items-center pr-9 text-sm contain-inline-size">
                     <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
                 </div>
+
+                <!-- Search Row ─ Under the trail, which names the results while a search runs, so the field has the
+                     column's whole width. The 4px above it keeps the field's focus ring clear of the search button. -->
+                <LibrarySearchInput v-if="searchIsOpen" ref="searchInput" class="mt-1" @close="handleCloseSearch" />
             </div>
+
+            <!-- Search Button ─ Level with the trail and centred under the app's library toggle, so the two line up
+                 as one column of controls. Placed from the pane's right edge by the toggle's own offset, not from the
+                 text column, which is narrower than the pane when the pane is wide. The 3px is half the difference
+                 between the toggle's 40px and this button's 34px. NOTE: If the toggles move, this needs adjusting. -->
+            <IconButton
+                ref="searchToggle"
+                :accessible-label="t(TEXT, 'search.aria')"
+                class="absolute top-0 right-[calc(var(--safe-right-offset)+3px)]"
+                data-region="LibrarySearchToggle"
+                :is-pressed="searchIsOpen"
+                size="sm"
+                @click="handleToggleSearch"
+            >
+                <SearchIcon :stroke-width="1.5" />
+            </IconButton>
         </div>
 
         <!-- Page ─ Hidden by a search rather than closed, so clearing the query returns the user to the page. Keyed by

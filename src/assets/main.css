@@ -139,9 +139,9 @@
         list-style: circle;
     }
     .dpuse-prose a {
-        color: var(--color-accent);
+        color: var(--document-link);
         &:hover {
-            color: var(--color-accent-hover);
+            color: var(--document-link-hover);
             text-decoration-line: underline;
         }
     }
@@ -150,16 +150,12 @@
        and keep their own look. */
     .dpuse-prose[data-markdown],
     .dpuse-prose [data-markdown] {
-        /* A link sits in a running sentence, where colour alone is too small a cue, so it is always underlined, faintly
-           until hovered, and a little heavier than the words around it. */
+        /* A link sits in a running sentence, where colour alone is too small a cue, so it is always underlined, in its
+           own colour as on the website, and a little heavier than the words around it. */
         & a {
             font-weight: 500;
-            text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
             text-decoration-line: underline;
             text-underline-offset: 2px;
-            &:hover {
-                text-decoration-color: currentColor;
-            }
         }
         /* A sub-heading has a gap above, so it starts a new part of its section. */
         & h3 {

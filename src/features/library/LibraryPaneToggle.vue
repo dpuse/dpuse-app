@@ -1,12 +1,10 @@
 <script setup lang="ts">
-// ── External Dependencies & Registrations
-import { QuestionMarkIcon } from '@lucide/vue';
-
 // ── Local Framework
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPaneToggle_.json';
 
 // ── Static Components
+import LibraryLogo from '@/components/branding/LibraryLogo.vue';
 import ToggleButton from '@/components/ui/action/ToggleButton.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
@@ -23,10 +21,6 @@ const { isOpen } = defineProps<{ isOpen: boolean }>(); // Whether the library pa
         data-region="LibraryPaneToggle"
         :is-open="isOpen"
     >
-        <!-- The library is a utility, not one of the app's two main panes, so its mark is grey and not in the logo
-             colours of the studio's and assistant's toggles. It takes the theme's palest text colour, because the
-             usual icon colour is meant for thin lines and is too strong on a mark this heavy. The view box is cropped
-             to the question mark, which leaves Lucide's 24-unit box partly empty, so the mark fills the icon's height. -->
-        <QuestionMarkIcon class="text-subtle" :stroke-width="3" viewBox="2.5 2.5 19 19" />
+        <LibraryLogo />
     </ToggleButton>
 </template>

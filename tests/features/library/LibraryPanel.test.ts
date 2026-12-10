@@ -57,7 +57,7 @@ const CONTENTS = [
         label: 'Connectors',
         items: [{ id: 'introduction', label: 'Introduction', items: [{ id: 'index', label: 'Connectors', slug: 'connectors/index', title: 'Connectors' }] }]
     },
-    { id: 'context', label: 'Context', items: [{ id: 'introduction', label: 'Introduction', items: [] }] }
+    { id: 'contexts', label: 'Contexts', items: [{ id: 'introduction', label: 'Introduction', items: [] }] }
 ];
 
 const DOCUMENTS: Record<string, string> = {
@@ -99,6 +99,7 @@ describe('LibraryPanel', () => {
 
     afterEach(() => {
         for (const wrapper of wrappers.splice(0)) wrapper.unmount();
+        document.body.replaceChildren();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
@@ -107,7 +108,7 @@ describe('LibraryPanel', () => {
         it('lists a folder for each section of the website, each with the number of pages inside it', async () => {
             const wrapper = await mountPanel();
 
-            expect(rowTexts(wrapper)).toEqual(['Guide3', 'Connectors1', 'Context0']);
+            expect(rowTexts(wrapper)).toEqual(['Guide3', 'Connectors1', 'Contexts0']);
         });
 
         it('opens a section on its groups, each with the number of pages inside it', async () => {
@@ -135,21 +136,18 @@ describe('LibraryPanel', () => {
             expect(rowTexts(wrapper)).toEqual(['Establish Data Views1', 'Contextualise Data0']);
         });
 
-        it('shows the search field and the trail on every page, with the house alone at the top level', async () => {
+        it('shows the trail on every page, with the house alone at the top level', async () => {
             const wrapper = await mountPanel();
 
-            expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
             expect(crumbTexts(wrapper)).toEqual(['Library']);
 
             await selectRow(wrapper, 'Guide');
             await selectRow(wrapper, 'Get Started');
 
-            expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
             expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started']);
 
             await selectRow(wrapper, 'About DPUse');
 
-            expect(wrapper.find('[data-region="LibrarySearchInput"]').exists()).toBe(true);
             expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started']);
         });
 
@@ -346,7 +344,7 @@ describe('LibraryPanel', () => {
 
             expect(wrapper.vm.$route.query.lPath).toBeUndefined();
             expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
-            expect(rowTexts(wrapper)).toEqual(['Guide3', 'Connectors1', 'Context0']);
+            expect(rowTexts(wrapper)).toEqual(['Guide3', 'Connectors1', 'Contexts0']);
         });
 
         it('says so when nothing matches', async () => {
@@ -354,6 +352,99 @@ describe('LibraryPanel', () => {
             await waitForSearch();
 
             expect(wrapper.text()).toContain('No results found.');
+        });
+    });
+
+    describe('search field', () => {
+        it('keeps the search field closed until the search button is selected, then puts the cursor in it', async () => {
+            const wrapper = await mountPanel();
+
+            expect(findField(wrapper).exists()).toBe(false);
+            expect(findToggle(wrapper).attributes('aria-pressed')).toBe('false');
+
+            await findToggle(wrapper).trigger('click');
+            await settle();
+
+            expect(document.activeElement).toBe(findField(wrapper).element);
+            expect(findToggle(wrapper).attributes('aria-pressed')).toBe('true');
+        });
+
+        it('opens with the field showing when the URL holds a query, without taking the cursor', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            expect((findField(wrapper).element as HTMLInputElement).value).toBe('data view');
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('keeps the field open when the query is cleared, so another can be typed', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await findField(wrapper).setValue('');
+            await settle();
+
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+            expect(findField(wrapper).exists()).toBe(true);
+        });
+
+        it('closes the field, clears the query and returns the cursor to the button on Escape', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await findField(wrapper).trigger('keydown', { key: 'Escape' });
+            await settle();
+
+            expect(findField(wrapper).exists()).toBe(false);
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+            expect(document.activeElement).toBe(findToggle(wrapper).element);
+        });
+
+        it('closes the field and clears the query when the search button is selected again', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await findToggle(wrapper).trigger('click');
+            await settle();
+
+            expect(findField(wrapper).exists()).toBe(false);
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+        });
+    });
+
+    describe('search shortcut', () => {
+        it('opens the field on "/" and keeps the character out of it', async () => {
+            const wrapper = await mountPanel();
+
+            const event = await pressSlash(document.body);
+
+            expect(document.activeElement).toBe(findField(wrapper).element);
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        it('leaves "/" alone while the user is typing in another field', async () => {
+            const wrapper = await mountPanel();
+            const otherField = document.createElement('textarea');
+            document.body.append(otherField);
+
+            const event = await pressSlash(otherField);
+
+            expect(findField(wrapper).exists()).toBe(false);
+            expect(event.defaultPrevented).toBe(false);
+        });
+
+        it('leaves "/" alone while a dialog is open or the library is hidden', async () => {
+            const wrapper = await mountPanel();
+            const dialog = document.createElement('dialog');
+            dialog.setAttribute('open', '');
+            document.body.append(dialog);
+
+            await pressSlash(document.body);
+
+            expect(findField(wrapper).exists()).toBe(false);
+
+            dialog.remove();
+            (wrapper.element.parentElement as HTMLElement).hidden = true;
+
+            await pressSlash(document.body);
+
+            expect(findField(wrapper).exists()).toBe(false);
         });
     });
 });
@@ -373,9 +464,13 @@ function answerRequest(url: string, init?: { body?: string }): Promise<Response>
     return Promise.resolve(Object.hasOwn(DOCUMENTS, slug) ? new Response(DOCUMENTS[slug]) : new Response('Not found', { status: 404 }));
 }
 
+// Attached to the page, inside an element standing in for the library pane, because focus only moves between elements
+// that are in the page.
 async function mountPanel(query = ''): Promise<VueWrapper> {
+    const pane = document.createElement('div');
+    document.body.append(pane);
     const router = await buildMemoryRouter(query);
-    const wrapper = mount(LibraryPanel, { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } });
+    const wrapper = mount(LibraryPanel, { attachTo: pane, global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } });
     wrappers.push(wrapper);
     await settle();
     return wrapper;
@@ -392,6 +487,21 @@ function crumbTexts(wrapper: VueWrapper): string[] {
         .getComponent({ name: 'TaskTrail' })
         .props('items')
         .map((item: { label: string }) => item.label);
+}
+
+function findField(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
+    return wrapper.find('[data-region="LibrarySearchInput"] input');
+}
+
+function findToggle(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
+    return wrapper.find('[data-region="LibrarySearchToggle"]');
+}
+
+async function pressSlash(target: HTMLElement): Promise<KeyboardEvent> {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '/' });
+    target.dispatchEvent(event);
+    await settle();
+    return event;
 }
 
 function rowTexts(wrapper: VueWrapper): string[] {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// A page opened in the library. It fills the pane below the library's search field and trail, which stay on screen, so
-// the trail is the way back to the page's folder and a search can start from any page.
+// A page opened in the library. It fills the pane below the library's trail, which stays on screen, so the trail is
+// the way back to the page's folder.
 
 // ── External Dependencies & Registrations
 import { computed, useTemplateRef, watch } from 'vue';
@@ -132,7 +132,7 @@ function constructHeadingAnchor(text: string): string {
 <template>
     <div class="flex min-h-0 flex-1 flex-col" data-region="LibraryDocumentPanel">
         <!-- Full width of the pane, so its scrollbar sits at the pane's edge rather than beside the article. The left
-             padding matches the library's list, so the page lines up with the search field and trail above it. -->
+             padding matches the library's list, so the page lines up with the trail above it. -->
         <ScrollArea class="min-h-0 flex-1" scroll-area-padding-left="var(--spacing-page)">
             <!-- Title and body are one column inside the scroller, so they scroll together and share a single measure. -->
             <div class="mx-auto max-w-prose pt-5 pb-4">

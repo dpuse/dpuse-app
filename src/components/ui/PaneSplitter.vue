@@ -20,7 +20,7 @@ import { TEXT } from './PaneSplitter_.json';
 // screens. Hidden buttons ignore the pointer, so they cannot be pressed unseen. 44px on touch is Apple's minimum
 // target. The background is translucent, so the content behind shows through.
 const ARROW_BUTTON_CLASS = [
-    'pointer-events-none absolute top-1/2 flex size-7 -translate-y-1/2 items-center justify-center border border-boundary',
+    'pointer-events-none absolute top-1/2 flex size-7 -translate-y-1/2 items-center justify-center border border-separator',
     'bg-surface/70 text-content opacity-0 transition-opacity pointer-coarse:size-11',
     'group-focus-within/splitter:pointer-events-auto group-focus-within/splitter:opacity-100',
     'group-hover/splitter:pointer-events-auto group-hover/splitter:opacity-100',
@@ -186,7 +186,7 @@ function moveToPreset(percent: number): void {
             :aria-valuemin="MINIMUM_PERCENT"
             :aria-valuenow="Math.round(splitterLeftPanePercent)"
             :class="[
-                'group relative flex-1 cursor-col-resize touch-none border-x border-boundary transition-colors select-none',
+                'group relative flex-1 cursor-col-resize touch-none border-x border-separator transition-colors select-none',
                 // The handle is a few pixels wide, so it shows focus by lighting up rather than by being ringed.
                 // 'outline-hidden' rather than 'outline-none': in Tailwind v4 the former keeps an outline in
                 // forced-colors mode, where this background change is not rendered and would otherwise leave no

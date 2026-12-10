@@ -332,6 +332,7 @@ function syncPaneQuery(): void {
                 :hidden="!assistantPaneIsVisible"
                 :aria-label="t(TEXT, 'assistantPane.aria')"
                 class="flex min-w-0 flex-1"
+                data-option-neutral
                 data-region="AssistantPane"
                 @focusin="currentAppPaneId = 'assistant'"
                 @pointerdown="currentAppPaneId = 'assistant'"
@@ -356,6 +357,7 @@ function syncPaneQuery(): void {
             :hidden="!libraryPaneIsVisible"
             :aria-label="t(TEXT, 'libraryPane.aria')"
             class="flex min-w-0"
+            data-option-neutral
             data-region="LibraryPane"
             :style="libraryPaneStyle"
             @focusin="currentAppPaneId = 'library'"

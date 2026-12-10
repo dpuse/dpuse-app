@@ -22,7 +22,7 @@ const paddingClasses = computed(() => {
 </script>
 
 <template>
-    <header class="mt-[env(safe-area-inset-top)] flex h-13.75 flex-none items-center" :class="paddingClasses" data-region="AssistantHeader">
+    <header class="@container mt-[env(safe-area-inset-top)] flex h-13.75 flex-none items-center" :class="paddingClasses" data-region="AssistantHeader">
         <component
             :is="to ? 'RouterLink' : 'div'"
             class="min-w-0 flex-1"
@@ -38,8 +38,9 @@ const paddingClasses = computed(() => {
             </div>
 
             <!-- Title ─ The page's main heading when the assistant pane is shown alone, and a section heading when it sits
-                 beside the studio, whose own title is then the 'h1'. -->
-            <component :is="studioPaneIsVisible ? 'h2' : 'h1'" class="truncate leading-snug">
+                 beside the studio, whose own title is then the 'h1'. 18px on a wide display in a pane at least 20rem
+                 wide, and 16px otherwise: the header is a container, so the size follows the pane's own width. -->
+            <component :is="studioPaneIsVisible ? 'h2' : 'h1'" class="truncate leading-snug font-medium" :class="{ '@xs:text-lg': viewportIsWide }">
                 {{ title }}
             </component>
         </component>

@@ -227,10 +227,10 @@ const SCREENSHOTS: Screenshot[] = [
         }
     },
 
-    // The Manage Plugins dialog, which Find Your Way Around describes.
+    // The Manage Plugins dialog, which Manage Your Plugins describes.
     {
         fileName: 'manage-plugins.png',
-        folder: 'getting-started',
+        folder: 'settings',
         async capture(page): Promise<Area> {
             await page.goto(`${BASE_URL}/?dlg=plugins`);
             const dialog = page.locator('[data-region="Dialog"]');
