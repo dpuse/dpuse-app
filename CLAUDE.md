@@ -152,6 +152,9 @@ What the router shows at a given level is a **view**, whichever of the two it is
 - **What shows depends on the room.** An extra wide display (`viewportIsExtraWide`, 80rem) shows every open pane. A
   wide one shows the library beside the main pane used last, or both main panes without it. A narrow one shows only
   the pane in front, and each toggle brings its own pane in front.
+- **A second press goes back on a narrow display.** The toggle of the pane in front never does nothing. The
+  assistant's shows the studio and leaves the assistant open behind it. The library's closes the library, which shows
+  the main pane used last. The studio's opens and closes the option bar.
 - **The library keeps its width.** It is held in pixels, so resizing the window changes the main panes, not the
   library.
 - **A splitter sits inside the pane on its right**, on that pane's left edge, so it is within a landmark and a screen

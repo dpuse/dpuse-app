@@ -174,9 +174,9 @@ function handleToggleAssistantPane(): void {
         return;
     }
 
-    if (assistantPaneIsVisible.value) return; // The assistant pane is already in front, so there is nothing to do.
-
-    setPaneOpenState('assistant', true);
+    // On a narrow viewport with the assistant already in front, the button goes back to the studio. The assistant
+    // stays open behind it. The studio is opened, not just put in front, because it may never have been open.
+    setPaneOpenState(assistantPaneIsVisible.value ? 'studio' : 'assistant', true);
 }
 
 // Pointing at or focusing the assistant toggle signals an open is likely, so the pane's chunks start loading then.
@@ -187,14 +187,10 @@ function handlePrefetchAssistantPane(): void {
 }
 
 function handleToggleLibraryPane(): void {
-    if (viewportIsWide.value) {
-        setPaneOpenState('library', !libraryPaneIsOpen.value);
-        return;
-    }
-
-    if (libraryPaneIsVisible.value) return; // The library pane is already in front, so there is nothing to do.
-
-    setPaneOpenState('library', true);
+    // On a narrow viewport the library is open behind the pane in front when the user last worked elsewhere, so the
+    // button brings it in front. With the library already in front, the button closes it, as on a wide viewport, and
+    // the main pane used last shows again.
+    setPaneOpenState('library', viewportIsWide.value ? !libraryPaneIsOpen.value : !libraryPaneIsVisible.value);
 }
 
 // Pointing at, focusing or pressing the library toggle signals an open is likely, so the pane's chunk starts loading.

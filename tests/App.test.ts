@@ -224,6 +224,23 @@ describe('App', () => {
             expect(router.currentRoute.value.query).toStrictEqual({ lFront: '0', lState: '1', studio: '1' });
         });
 
+        it('closes on a second press on a narrow display, showing the main pane used last again', async () => {
+            const { router, wrapper } = await mountApp('/?studio=1&assistant=1&pane=assistant');
+            const hiddenStates = (): boolean[] =>
+                ['StudioPane', 'AssistantPane', 'LibraryPane'].map((region) => wrapper.find(`[data-region="${region}"]`).attributes('hidden') !== undefined);
+            const libraryToggle = (): ReturnType<VueWrapper['find']> => wrapper.find('button[aria-label="Library"]');
+
+            await libraryToggle().trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([true, true, false]);
+
+            await libraryToggle().trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([true, false, true]);
+            expect(libraryToggle().attributes('aria-expanded')).toBe('false');
+            expect(router.currentRoute.value.query).toStrictEqual({ assistant: '1', pane: 'assistant', studio: '1' });
+        });
+
         it('opens and closes beside the studio on a wide display, as side content', async () => {
             viewportIsWideMock.value = true;
             const { wrapper } = await mountApp('/');
@@ -266,6 +283,35 @@ describe('App', () => {
 
             const hiddenStates = ['StudioPane', 'AssistantPane', 'LibraryPane'].map((region) => wrapper.find(`[data-region="${region}"]`).attributes('hidden') !== undefined);
             expect(hiddenStates).toStrictEqual([false, false, false]);
+        });
+    });
+
+    describe('assistant toggle', () => {
+        it('goes back to the studio on a second press on a narrow display, leaving the assistant open behind it', async () => {
+            const { router, wrapper } = await mountApp('/');
+            const hiddenStates = (): boolean[] => ['StudioPane', 'AssistantPane'].map((region) => wrapper.find(`[data-region="${region}"]`).attributes('hidden') !== undefined);
+            const assistantToggle = (): ReturnType<VueWrapper['find']> => wrapper.find('button[aria-label="Assistant"]');
+
+            await assistantToggle().trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([true, false]);
+
+            await assistantToggle().trigger('click');
+            await settle();
+            expect(hiddenStates()).toStrictEqual([false, true]);
+            expect(assistantToggle().attributes('aria-expanded')).toBe('false');
+            expect(router.currentRoute.value.query).toStrictEqual({ assistant: '1', pane: 'studio', studio: '1' });
+        });
+
+        // The URL asked for only the assistant, so the studio has never been open and has to be opened to show.
+        it('opens the studio on a second press when only the assistant was open', async () => {
+            const { wrapper } = await mountApp('/?assistant=1');
+
+            await wrapper.find('button[aria-label="Assistant"]').trigger('click');
+            await settle();
+
+            expect(wrapper.find('[data-region="StudioPane"]').attributes('hidden')).toBeUndefined();
+            expect(wrapper.find('[data-region="AssistantPane"]').attributes('hidden')).toBeDefined();
         });
     });
 

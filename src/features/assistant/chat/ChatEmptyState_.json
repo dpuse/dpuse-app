@@ -1,6 +1,9 @@
 {
     "TEXT": {
-        "intro.text": { "en": "Ask about your data, or start with the workflow", "es": "Pregunta sobre tus datos, o empieza por el flujo de trabajo" },
-        "intro.title": { "en": "From data to understanding", "es": "De los datos a la comprensión" }
+        "intro.text": {
+            "en": "Ask a question about your data or your connections to get started.",
+            "es": "Haz una pregunta sobre tus datos o tus conexiones para empezar."
+        },
+        "intro.title": { "en": "Chat with the AI Assistant", "es": "Chatea con el Asistente de IA" }
     }
 }

@@ -1,6 +1,6 @@
 // ── External Dependencies & Registrations
 import { defineComponent } from 'vue';
-import type { Router } from 'vue-router';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { describe, expect, it } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -54,15 +54,20 @@ describe('usePluginsRoute', () => {
     });
 
     it('replaces the history entry, so Back never returns to a tab of a dialog that has been closed', async () => {
-        const { route, router } = await mountRoute('?dlg=plugins');
-        const historyLength = router.options.history.state.position;
+        // The router's own 'history' option is typed without 'state', so the test builds a router on a history it keeps.
+        const history = createMemoryHistory();
+        const router = createRouter({ history, routes: [{ path: '/', component: { template: '<div />' } }] });
+        await router.push('/?dlg=plugins');
+        await router.isReady();
+        const { route } = mountRouteWith(router, 'id');
+        const historyLength = history.state.position;
 
         route.openTab('connectors');
         await flushPromises();
         route.setRouteId('duckdb');
         await flushPromises();
 
-        expect(router.options.history.state.position).toBe(historyLength);
+        expect(history.state.position).toBe(historyLength);
     });
 });
 
