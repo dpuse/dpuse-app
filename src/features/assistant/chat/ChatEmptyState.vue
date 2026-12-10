@@ -38,8 +38,10 @@ const workflowOptionConfigs = useStudioOptions();
         <ul class="mt-6 grid grid-cols-1 gap-3 @md:grid-cols-2">
             <li v-for="config in workflowOptionConfigs" :key="config.id" class="flex">
                 <ActionWrapper class="flex flex-1 flex-col items-start rounded-md border border-separator p-3 text-left" :to="{ name: config.id, query: route.query }">
-                    <span class="flex items-center gap-x-2 text-sm font-semibold text-emphasis">
-                        <ConfigIcon class="size-6" :icon="config.icon" :icon-dark="config.iconDark" />
+                    <!-- The icon is centred on the label's first line, so it stays beside the first words when a long
+                         label wraps. -->
+                    <span class="flex items-start gap-x-2 text-sm font-semibold text-emphasis">
+                        <ConfigIcon class="mt-[calc((1lh-1.5rem)/2)] size-6" :icon="config.icon" :icon-dark="config.iconDark" />
                         {{ config.label }}
                     </span>
                     <p class="mt-1 text-sm text-muted">{{ config.description }}</p>

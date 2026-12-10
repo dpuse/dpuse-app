@@ -236,12 +236,20 @@
         vertical-align: text-bottom;
         width: auto;
     }
-    /* An icon in a heading, centred on the heading's text. The heading is a row, because any 'vertical-align' leaves
-       the icon sitting low beside capital letters. */
+    /* An icon in a heading, centred on the first line of the heading's text, so it stays beside the first words when
+       a long heading wraps, as an icon in a list does. The heading is a row, because any 'vertical-align' leaves the
+       icon sitting low beside capital letters. */
     .dpuse-prose :is(h2, h3):has(> img[src$='.svg']) {
-        align-items: center;
+        align-items: flex-start;
         display: flex;
         gap: 0.3em;
+    }
+    /* As tall as the heading's text size, 20px in a section heading. An icon in running text is 1.25em, which at a
+       heading's size outweighs the words. */
+    .dpuse-prose :is(h2, h3) > img[src$='.svg'] {
+        flex: none;
+        height: 1em;
+        margin-top: calc((1lh - 1em) / 2);
     }
     /* A screenshot is a PNG and mostly white, as the page is, so a thin frame shows where it ends. A Workbench diagram
        is also a PNG, captured from the website, but it fades out at its edges and takes no frame there or here. */

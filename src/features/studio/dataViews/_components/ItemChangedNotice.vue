@@ -36,11 +36,11 @@ const noticeText = computed(() => {
          view from the changed item, or ignore the change. The actions are underlined in the warning colour, because
          accent blue reads poorly on the warning fill. They wrap below the text on a narrow screen. -->
     <div
-        class="flex flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-warning-border bg-warning px-page py-2 text-sm text-warning-text"
+        class="flex flex-none flex-wrap items-start gap-x-3 gap-y-1 border-b border-warning-border bg-warning px-page py-2 text-sm text-warning-text"
         data-region="ItemChangedNotice"
         role="status"
     >
-        <TriangleAlertIcon aria-hidden="true" class="size-4.5 flex-none" :stroke-width="1.5" />
+        <TriangleAlertIcon aria-hidden="true" class="mt-[calc((1lh-1.125rem)/2)] size-4.5 flex-none" :stroke-width="1.5" />
         <p class="min-w-0 flex-1">{{ noticeText }}</p>
         <div class="flex flex-none items-center gap-x-3">
             <ActionWrapper class="font-medium underline underline-offset-2 enabled:hover:decoration-2 disabled:opacity-50" :disabled="isDisabled" @click="emit('refresh')">{{

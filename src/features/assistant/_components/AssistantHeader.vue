@@ -9,6 +9,10 @@ import { libraryPaneIsVisible, studioPaneIsVisible } from '@/state/appPanes';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
+// The header is the container its title's size follows, so it must be as wide as the pane. A caller's classes, such as
+// its side padding, therefore go on the row inside the header, not on the header itself.
+defineOptions({ inheritAttrs: false });
+
 const { overline, title, to } = defineProps<{ overline?: string; title: string; to?: RouteLocationRaw }>();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -22,27 +26,30 @@ const paddingClasses = computed(() => {
 </script>
 
 <template>
-    <header class="@container mt-[env(safe-area-inset-top)] flex h-13.75 flex-none items-center" :class="paddingClasses" data-region="AssistantHeader">
-        <component
-            :is="to ? 'RouterLink' : 'div'"
-            class="min-w-0 flex-1"
-            :class="{
-                'text-center': !viewportIsWide,
-                'cursor-pointer text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2': to
-            }"
-            :to="to"
-        >
-            <!-- Overline -->
-            <div v-if="overline" class="truncate text-sm leading-tight">
-                {{ overline }}
-            </div>
+    <header class="@container mt-[env(safe-area-inset-top)] flex-none" data-region="AssistantHeader">
+        <div v-bind="$attrs" class="flex h-13.75 items-center" :class="paddingClasses">
+            <component
+                :is="to ? 'RouterLink' : 'div'"
+                class="min-w-0 flex-1"
+                :class="{
+                    'text-center': !viewportIsWide,
+                    'cursor-pointer text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2': to
+                }"
+                :to="to"
+            >
+                <!-- Overline -->
+                <div v-if="overline" class="truncate text-sm leading-tight">
+                    {{ overline }}
+                </div>
 
-            <!-- Title ─ The page's main heading when the assistant pane is shown alone, and a section heading when it sits
+                <!-- Title ─ The page's main heading when the assistant pane is shown alone, and a section heading when it sits
                  beside the studio, whose own title is then the 'h1'. 18px on a wide display in a pane at least 20rem
-                 wide, and 16px otherwise: the header is a container, so the size follows the pane's own width. -->
-            <component :is="studioPaneIsVisible ? 'h2' : 'h1'" class="truncate leading-snug font-medium" :class="{ '@xs:text-lg': viewportIsWide }">
-                {{ title }}
+                 wide, and 16px otherwise: the header is a container with no padding of its own, so the size follows the
+                 pane's own width. -->
+                <component :is="studioPaneIsVisible ? 'h2' : 'h1'" class="truncate leading-snug font-medium" :class="{ '@xs:text-lg': viewportIsWide }">
+                    {{ title }}
+                </component>
             </component>
-        </component>
+        </div>
     </header>
 </template>

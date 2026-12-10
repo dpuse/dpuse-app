@@ -11,8 +11,9 @@ const { icon, title } = defineProps<{
 </script>
 
 <template>
-    <div class="flex items-center justify-start gap-x-2 border-b border-separator p-4 document-title" data-region="DialogHeader">
-        <component :is="icon" v-if="icon" aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+    <div class="flex items-start justify-start gap-x-2 border-b border-separator p-4 document-title" data-region="DialogHeader">
+        <!-- The icon is centred on the title's first line, so it stays beside the first words when a long title wraps. -->
+        <component :is="icon" v-if="icon" aria-hidden="true" class="mt-[calc((1lh-1.25rem)/2)] size-5 flex-none text-muted" :stroke-width="1.5" />
         {{ title }}
     </div>
 </template>

@@ -696,8 +696,8 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                     >
                         <!-- Each fact has the icon its column's tab shows for it, so the tab's icons are explained here. -->
                         <template v-for="fact in overviewFacts" :key="fact.id">
-                            <dt class="flex items-center gap-x-1.5 text-muted">
-                                <component :is="fact.icon" aria-hidden="true" class="size-3.5 flex-none" :stroke-width="2" />
+                            <dt class="flex items-start gap-x-1.5 text-muted">
+                                <component :is="fact.icon" aria-hidden="true" class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none" :stroke-width="2" />
                                 {{ fact.label }}
                             </dt>
                             <dd class="m-0 min-w-0 wrap-break-word">{{ fact.value }}</dd>
@@ -739,9 +739,9 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                     />
                     <!-- Null Words ─ Off by default, because in a text column 'NA' can be data, such as Namibia's country
                          code. -->
-                    <label v-if="nullWordReading != null" class="mt-2 flex items-center gap-x-1.5">
+                    <label v-if="nullWordReading != null" class="mt-2 flex items-start gap-x-1.5">
                         <input
-                            class="size-3.5 rounded accent-accent"
+                            class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none rounded accent-accent"
                             :checked="nullWordReading === 'empty'"
                             :disabled="isTypeDisabled"
                             type="checkbox"
@@ -750,9 +750,9 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                         {{ t(TEXT, 'nullWords.label', { count: new Intl.NumberFormat(localeId).format(columnConfig?.nullWordValueCount ?? 0) }) }}
                     </label>
                     <!-- Blank Values ─ Off by default, because a blank value can be data, and databases keep it as written. -->
-                    <label v-if="blankValueReading != null" class="mt-2 flex items-center gap-x-1.5">
+                    <label v-if="blankValueReading != null" class="mt-2 flex items-start gap-x-1.5">
                         <input
-                            class="size-3.5 rounded accent-accent"
+                            class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none rounded accent-accent"
                             :checked="blankValueReading === 'empty'"
                             :disabled="isTypeDisabled"
                             type="checkbox"
@@ -761,9 +761,9 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                         {{ t(TEXT, 'blankValues.label', { count: new Intl.NumberFormat(localeId).format(columnConfig?.blankValueCount ?? 0) }) }}
                     </label>
                     <!-- Ignore ─ The column stays in the preview, so it can still be checked, but a load leaves it out. -->
-                    <label class="mt-2 flex items-center gap-x-1.5">
+                    <label class="mt-2 flex items-start gap-x-1.5">
                         <input
-                            class="size-3.5 rounded accent-accent"
+                            class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none rounded accent-accent"
                             :checked="isIgnored"
                             :disabled="isTypeDisabled"
                             type="checkbox"

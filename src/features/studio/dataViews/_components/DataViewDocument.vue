@@ -101,8 +101,16 @@ type DurationPartLabelKey = keyof typeof DURATION_PART_COLOR_CLASSES;
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const COLLAPSED_COLUMN_COUNT = 10;
-const UNDECODABLE_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ isDecodable }) => !isDecodable).map(({ id }) => id)); // From the encoding table, which knows which encodings the browser or iconv-lite can decode. // Columns the table shows until the user asks for the rest.
-const NON_BROWSER_ENCODING_IDS = new Set<string>(getEncodingTypeConfigs().filter(({ textDecoderId }) => textDecoderId == null).map(({ id }) => id)); // Detection passes over those nothing decodes, and those only iconv-lite decodes when it is under 10% sure of them.
+const UNDECODABLE_ENCODING_IDS = new Set<string>(
+    getEncodingTypeConfigs()
+        .filter(({ isDecodable }) => !isDecodable)
+        .map(({ id }) => id)
+); // From the encoding table, which knows which encodings the browser or iconv-lite can decode. // Columns the table shows until the user asks for the rest.
+const NON_BROWSER_ENCODING_IDS = new Set<string>(
+    getEncodingTypeConfigs()
+        .filter(({ textDecoderId }) => textDecoderId == null)
+        .map(({ id }) => id)
+); // Detection passes over those nothing decodes, and those only iconv-lite decodes when it is under 10% sure of them.
 // Each part of a duration in a chart colour of its own, so a part keeps its colour in both the audit's and the load's
 // bars. Starting is slate, set apart from the work on the records. Other is grey, because its time is not put down to
 // any one task.
@@ -280,11 +288,7 @@ const columnCount = computed(() => itemReading?.columnConfigs.filter((columnConf
 // about the item. Every fact is listed, and one that does not apply or is not known says so, because a missing row
 // reads as "not there".
 const itemSectionTitle = computed(() => dataViewConnection?.itemTypeLabel ?? t(TEXT, 'item.title'));
-const shownItemParts = computed(() =>
-    [itemDetailSection.value, ...sections.value]
-        .filter((section) => section != null)
-        .map((section) => resolveShownDetails(section))
-);
+const shownItemParts = computed(() => [itemDetailSection.value, ...sections.value].filter((section) => section != null).map((section) => resolveShownDetails(section)));
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -618,7 +622,11 @@ function formatDateTime(timestamp: number): string {
         <!-- Columns ─ First, as what the reader most needs. The section heading names the table on screen, so its label is
              for screen readers only. -->
         <StudioDocumentSection v-if="itemReading && columnCount > 0" is-reading-width :title="t(TEXT, 'detail.columns.title')">
-            <PreviewColumnTable :is-audit-complete="contentAuditConfig?.isComplete === true" :item-reading="itemReading" :row-limit="columnTableIsExpanded ? undefined : COLLAPSED_COLUMN_COUNT" />
+            <PreviewColumnTable
+                :is-audit-complete="contentAuditConfig?.isComplete === true"
+                :item-reading="itemReading"
+                :row-limit="columnTableIsExpanded ? undefined : COLLAPSED_COLUMN_COUNT"
+            />
             <div v-if="columnCount > COLLAPSED_COLUMN_COUNT" class="mt-2 px-3 text-sm">
                 <ActionWrapper :aria-expanded="columnTableIsExpanded" class="text-left text-accent hover:underline" @click="columnTableIsExpanded = !columnTableIsExpanded">
                     {{ columnTableIsExpanded ? t(TEXT, 'column.showFewer.label') : t(TEXT, 'column.showAll.label', { count: columnCount }) }}
@@ -655,9 +663,9 @@ function formatDateTime(timestamp: number): string {
                                 <!-- Value Icon ─ Before the value, as the item step's toolbar draws the same setting. Every
                                      icon sits in the same 18px box, the size of a delimiter's mark, so the values beside
                                      them line up. A long value, its note and its legend wrap at the width of prose, so
-                                     their lines stay easy to read. -->
-                                <div class="flex max-w-prose items-center gap-x-1.5">
-                                    <span v-if="detail.valueIcon" class="flex size-4.5 flex-none items-center justify-center text-muted">
+                                     their lines stay easy to read. The icon is centred on the value's first line. -->
+                                <div class="flex max-w-prose items-start gap-x-1.5">
+                                    <span v-if="detail.valueIcon" class="mt-[calc((1lh-1.125rem)/2)] flex size-4.5 flex-none items-center justify-center text-muted">
                                         <component :is="detail.valueIcon.component" v-bind="detail.valueIcon.props" />
                                     </span>
                                     <span class="min-w-0">

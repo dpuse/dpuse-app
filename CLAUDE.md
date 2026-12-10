@@ -360,6 +360,12 @@ same visual weight. The stroke setting scales with the icon, so a smaller icon n
 A bold mark that must read at a tiny size, such as a tick in a circle, keeps its heavier stroke (2.5 or 3). Identity
 icons and logos are artwork, not line icons, and keep their own sizes.
 
+An icon, or a checkbox, that leads text which can wrap (a heading, a list item, a notice, a label, a row of facts) is
+centred on the first line of that text, never on the whole block, so it stays beside the first words. The row aligns to the top (`items-start`)
+and the icon takes a top margin of half the difference between the line height and its own height:
+`calc((1lh - 1.25em) / 2)` in `main.css`, or `mt-[calc((1lh-…)/2)]` on the icon. A row whose text is kept to one line
+(`truncate`) may stay `items-center`, because the two are then the same.
+
 ### Hover, press and selected
 
 Each state looks the same everywhere, by meaning. The states are layers over an element's own fill, from the
