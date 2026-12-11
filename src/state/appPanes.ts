@@ -1,5 +1,6 @@
 // ── External Dependencies & Registrations
 import { computed, type ComputedRef, type Ref, ref, type WritableComputedRef } from 'vue';
+import { useLocalStorage, useMediaQuery } from '@vueuse/core';
 
 // ── Local Framework
 import { useSplitPanes } from '@/composables/useSplitPanes';
@@ -10,12 +11,19 @@ import { viewportIsExtraWide, viewportIsWide } from '@/state/device';
 export type AppPaneId = 'assistant' | 'library' | 'studio';
 export type MainPaneId = 'assistant' | 'studio';
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const LIBRARY_PANE_IS_WIDE_KEY = 'dpuse-libraryPaneIsWide';
+export const LIBRARY_PANE_NARROW_WIDTH_PX = 400;
+export const LIBRARY_PANE_WIDE_WIDTH_PX = 640; // About where a library page reaches its widest line, so a wider pane would only add margin.
+
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // ── Library ─ A side panel docked beside the main panes, which opens and closes without closing either of them.
 const libraryPaneIsOpenState = ref(false);
 const libraryPaneWasOpenedState = ref(false);
 const libraryPaneIsInFront = ref(false); // The library is where the user last worked. Decides what a narrow display shows.
+export const libraryPaneIsWide: Ref<boolean> = useLocalStorage(LIBRARY_PANE_IS_WIDE_KEY, false); // Which of its two widths the library takes beside a main pane.
 
 // ── Main Panes ─ The studio and the assistant share the width the library leaves. An open library takes the room of
 // one pane, so only an extra wide display shows both beside it. A wide display then shows the one used last.
@@ -52,8 +60,9 @@ export const libraryPaneWasOpened: ComputedRef<boolean> = computed(() => library
 export const studioPaneIsVisible: ComputedRef<boolean> = computed(() => mainPanes.isPaneVisible('studio') && !libraryPaneCoversMainPanes.value);
 export const appPaneSplitterIsVisible: ComputedRef<boolean> = mainPanes.splitterIsVisible;
 export const assistantPaneIsVisible: ComputedRef<boolean> = computed(() => mainPanes.isPaneVisible('assistant') && !libraryPaneCoversMainPanes.value);
-export const libraryPaneSplitterIsVisible: ComputedRef<boolean> = computed(() => viewportIsWide.value && libraryPaneIsOpenState.value);
 export const libraryPaneIsVisible: ComputedRef<boolean> = computed(() => libraryPaneIsOpenState.value && (viewportIsWide.value || libraryPaneIsInFront.value));
+// A wide library takes at most half the screen, which is no wider than the narrow width until the screen is twice it.
+export const libraryPaneWidthCanChange: ComputedRef<boolean> = useMediaQuery(`(min-width: ${String(LIBRARY_PANE_NARROW_WIDTH_PX * 2 + 1)}px)`);
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -77,4 +86,5 @@ export function resetAppPanes(): void {
     libraryPaneIsOpenState.value = false;
     libraryPaneWasOpenedState.value = false;
     libraryPaneIsInFront.value = false;
+    libraryPaneIsWide.value = false;
 }

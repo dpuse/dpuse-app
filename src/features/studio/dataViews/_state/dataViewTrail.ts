@@ -1,5 +1,5 @@
 // ── External Dependencies & Registrations
-import { CableIcon, FolderIcon } from '@lucide/vue';
+import { CableIcon } from '@lucide/vue';
 
 // ── DPUse Framework
 import type { ConnectionNodeConfig, DataFormatId } from '@dpuse/dpuse-shared';
@@ -52,13 +52,7 @@ export function constructDataViewTrail(
         isLabelHidden: itemStepTrail != null || itemConfig != null || connection == null,
         select: selectFolder(0)
     };
-    // A narrow trail shows the folders above the last one as folder icons, so the last folder's name stays in view.
-    const folderItems = folderLabels.map((folderLabel, index): TaskTrailItem => ({
-        id: `folder-${String(index)}`,
-        label: folderLabel,
-        ...(index < folderLabels.length - 1 && { compactIcon: FolderIcon }),
-        select: selectFolder(index + 1)
-    }));
+    const folderItems = folderLabels.map((folderLabel, index): TaskTrailItem => ({ id: `folder-${String(index)}`, label: folderLabel, select: selectFolder(index + 1) }));
     const itemItems: TaskTrailItem[] = itemConfig
         ? [{ id: 'item', label: itemConfig.label, ...resolveItemIcon(itemConfig, dataFormatId, connection?.itemTypeId), select: itemStepTrail?.revealItem }]
         : []; // On the item task, the item scrolls the list back to it.

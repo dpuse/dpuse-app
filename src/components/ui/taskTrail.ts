@@ -16,7 +16,6 @@ export interface TaskTrailContent {
 export interface TaskTrailItem {
     id: string;
     label: string;
-    compactIcon?: Component; // Shown in place of the label while the trail is too narrow for every label, e.g. a folder's.
     configIcon?: { icon: string | null | undefined; iconDark?: string | null | undefined }; // A config's own icon.
     icon?: Component; // An icon for a crumb with no config icon.
     iconClass?: string; // Tints 'icon', e.g. an item's kind in neutral grey.

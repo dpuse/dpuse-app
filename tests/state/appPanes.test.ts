@@ -4,7 +4,7 @@ import { type Ref, ref } from 'vue';
 
 // ── Local Framework
 import { appPaneSplitterIsVisible, assistantPaneIsOpen, assistantPaneIsVisible, assistantPaneWasOpened, currentAppPaneId } from '@/state/appPanes';
-import { currentMainPaneId, libraryPaneIsVisible, libraryPaneSplitterIsVisible, libraryPaneWasOpened, resetAppPanes } from '@/state/appPanes';
+import { currentMainPaneId, libraryPaneIsVisible, libraryPaneIsWide, libraryPaneWasOpened, resetAppPanes } from '@/state/appPanes';
 import { setPaneOpenState, studioPaneIsOpen, studioPaneIsVisible } from '@/state/appPanes';
 import { viewportIsExtraWide, viewportIsWide } from '@/state/device';
 
@@ -63,7 +63,6 @@ describe('app panes', () => {
             setPaneOpenState('library', true);
             expect(currentAppPaneId.value).toBe('library');
             expect([studioPaneIsVisible.value, assistantPaneIsVisible.value, libraryPaneIsVisible.value]).toStrictEqual([false, false, true]);
-            expect(libraryPaneSplitterIsVisible.value).toBe(false);
 
             setPaneOpenState('studio', true);
             expect(currentAppPaneId.value).toBe('studio');
@@ -80,7 +79,6 @@ describe('app panes', () => {
             expect(currentMainPaneId.value).toBe('assistant'); // Opened last.
             expect([studioPaneIsVisible.value, assistantPaneIsVisible.value, libraryPaneIsVisible.value]).toStrictEqual([false, true, true]);
             expect(appPaneSplitterIsVisible.value).toBe(false);
-            expect(libraryPaneSplitterIsVisible.value).toBe(true);
 
             currentAppPaneId.value = 'studio';
             expect([studioPaneIsVisible.value, assistantPaneIsVisible.value, libraryPaneIsVisible.value]).toStrictEqual([true, false, true]);
@@ -95,6 +93,19 @@ describe('app panes', () => {
 
             expect([studioPaneIsVisible.value, assistantPaneIsVisible.value, libraryPaneIsVisible.value]).toStrictEqual([true, true, true]);
             expect(appPaneSplitterIsVisible.value).toBe(true);
+        });
+
+        it('keeps the width the user chose while it is closed and opened again', () => {
+            viewportIsWideMock.value = true;
+            setPaneOpenState('studio', true);
+            setPaneOpenState('library', true);
+            expect(libraryPaneIsWide.value).toBe(false);
+
+            libraryPaneIsWide.value = true;
+            setPaneOpenState('library', false);
+            setPaneOpenState('library', true);
+
+            expect(libraryPaneIsWide.value).toBe(true);
         });
 
         it('gives both main panes their room back when it closes, and stays mounted', () => {

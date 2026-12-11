@@ -155,8 +155,10 @@ What the router shows at a given level is a **view**, whichever of the two it is
 - **A second press goes back on a narrow display.** The toggle of the pane in front never does nothing. The
   assistant's shows the studio and leaves the assistant open behind it. The library's closes the library, which shows
   the main pane used last. The studio's opens and closes the option bar.
-- **The library keeps its width.** It is held in pixels, so resizing the window changes the main panes, not the
-  library.
+- **The library has two widths and no splitter.** Narrow is 400px and wide is 640px, about where a library page
+  reaches its widest line. A wide library takes at most half the screen. The width button in the library's toolbar
+  switches between them, and the choice is remembered. Both are held in pixels, so resizing the window changes the main
+  panes, not the library. The button is disabled on a display too small for the two widths to differ.
 - **A splitter sits inside the pane on its right**, on that pane's left edge, so it is within a landmark and a screen
   reader user moving between landmarks finds it. It measures its share of the nearest ancestor marked `data-pane-row`.
 - **Panes live in the URL.** `studio`, `assistant` and `lState` say which are open, `pane` the main pane used last, and
@@ -316,6 +318,11 @@ Toolbars are 40px high. Their icons are 20px (`size-5`) and their text is 14px (
 breadcrumb rows above them, so every row of controls reads at one size. An icon in a toolbar's open list or menu is the
 same size as the closed control it belongs to. Chevrons on menu buttons stay smaller (`size-3.5`).
 
+A trail (`TaskTrail`) too narrow for every name keeps its first and last crumbs and shows the ones between them as one
+`…`, never as a row of clipped names. The `…` opens a menu of the crumbs it stands for, or is text named by its
+tooltip when none of them goes anywhere. An icon-only first crumb, such as the library's house, always shows. The last
+crumb is cut last, with an ellipsis, so as much of its name as fits stays in view.
+
 A pane's title (the Studio's, the Assistant's and the Library's) is 18px on a wide display in a pane at least 20rem
 wide, and 16px otherwise. Each header is a container (`@container`) and its title takes `@xs:text-lg`, so the size
 follows the pane's own width, not the display's. A narrow display keeps 16px at any width, because its title is centred
@@ -343,7 +350,8 @@ A document is a page of text the app shows: a library page, a Studio document, a
   its lists keep their dots inside a Studio document, whose own lists are rows of facts and take none.
 - **A dialog's title stays at 22px** (`document-title`). It is the header of a bar, not the heading of a page.
 - **The library's header** holds the title alone, as the other panes' headers do. Under it, on every page, is a
-  toolbar: the trail, with the search button on its row, centred under the Library toggle. The trail never scrolls away, so it always
+  toolbar: the trail, with the search button on its row, centred under the Library toggle, and on a wide display the
+  width button beside it, centred under the Assistant toggle. The trail never scrolls away, so it always
   says where the user is and leads back. The search button, or `/`, opens the search field in a row under the trail,
   which names the results while a search runs. Escape or the button closes the field and clears the query. One line,
   under the toolbar, runs the full width of the pane. No line is drawn between the title and the trail. The toolbar's

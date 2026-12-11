@@ -1,8 +1,8 @@
 // ── External Dependencies & Registrations
+import { CableIcon } from '@lucide/vue';
 import { ref } from 'vue';
 import { useElementSize } from '@vueuse/core';
-import { CableIcon, FolderIcon } from '@lucide/vue';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
@@ -19,9 +19,22 @@ vi.mock('@vueuse/core', async (importOriginal) => ({
     useElementSize: vi.fn(() => ({ height: ref(0), stop: vi.fn(), width: ref(0) }))
 }));
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const NARROW = { fullWidth: 500, navWidth: 200 };
+const WIDE = { fullWidth: 200, navWidth: 500 };
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const wrappers: VueWrapper[] = [];
+
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('TaskTrail', () => {
+    afterEach(() => {
+        for (const wrapper of wrappers.splice(0)) wrapper.unmount();
+    });
+
     it('shows each crumb in order, with crumbs that go somewhere as links or buttons and the rest as text', async () => {
         const select = vi.fn();
         const wrapper = await mountTrail({
@@ -33,7 +46,7 @@ describe('TaskTrail', () => {
             label: 'Level'
         });
 
-        expect(wrapper.text()).toBe('Context/Human Resource/Workforce');
+        expect(crumbText(wrapper)).toBe('Context/Human Resource/Workforce');
         const actions = wrapper.findAll('a, button'); // A crumb with a route is a link, and one that runs code is a button.
         expect(actions.map((action) => action.text())).toStrictEqual(['Context', 'Human Resource']);
 
@@ -49,34 +62,88 @@ describe('TaskTrail', () => {
         expect(crumb.text()).toBe('');
     });
 
-    it('shows a crumb as its compact icon, named by its tooltip, while the trail is too narrow for every name', async () => {
-        setWidths({ fullWidth: 500, navWidth: 200 });
-        const wrapper = await mountTrail({
-            items: [
-                { id: 'folder', label: 'HR', compactIcon: FolderIcon },
-                { id: 'item', label: 'people.csv' }
-            ],
-            label: 'Trail'
-        });
+    it('shows every crumb while the trail is wide enough for them', async () => {
+        setWidths(WIDE);
+        const wrapper = await mountTrail(buildFolderTrail());
 
-        const crumb = wrapper.get('[title="HR"]');
-        expect(crumb.attributes('aria-label')).toBe('HR');
-        expect(crumb.text()).toBe('');
-        expect(wrapper.find('[title="people.csv"]').exists()).toBe(false);
+        expect(crumbText(wrapper)).toBe('Work/HR/2024/people.csv');
+        expect(wrapper.find('[data-region="TaskTrailHiddenToggle"]').exists()).toBe(false);
     });
 
-    it('shows every name while the trail is wide enough for them', async () => {
-        setWidths({ fullWidth: 200, navWidth: 500 });
+    it('keeps the first and last crumbs and shows the ones between them as one button while the trail is too narrow', async () => {
+        setWidths(NARROW);
+        const wrapper = await mountTrail(buildFolderTrail());
+
+        expect(crumbText(wrapper)).toBe('Work//people.csv');
+        const toggle = wrapper.get('[data-region="TaskTrailHiddenToggle"]');
+        expect(toggle.attributes()).toMatchObject({ 'aria-expanded': 'false', 'aria-label': 'Show the rest of the path', title: 'HR / 2024' });
+    });
+
+    it('lists the hidden crumbs in a menu, and goes to the one chosen', async () => {
+        setWidths(NARROW);
+        const selectFolder = vi.fn();
+        const wrapper = await mountTrail(buildFolderTrail(selectFolder));
+
+        await wrapper.get('[data-region="TaskTrailHiddenToggle"]').trigger('click');
+        const menuItems = wrapper.findAll('[role="menuitem"]');
+        expect(wrapper.get('[role="menu"]').attributes('aria-label')).toBe('Rest of the path');
+        expect(menuItems.map((menuItem) => menuItem.text())).toStrictEqual(['HR', '2024']);
+
+        await menuItems[1]?.trigger('click');
+        expect(selectFolder).toHaveBeenCalledExactlyOnceWith('2024');
+        expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    });
+
+    it('follows the route of a hidden crumb chosen from the menu', async () => {
+        setWidths(NARROW);
         const wrapper = await mountTrail({
             items: [
-                { id: 'folder', label: 'HR', compactIcon: FolderIcon },
+                { id: 'context', label: 'Context' },
+                { id: 'area', label: 'Human Resource', to: '/up' },
+                { id: 'model', label: 'Workforce' }
+            ],
+            label: 'Level'
+        });
+        const push = vi.spyOn(wrapper.vm.$router, 'push').mockResolvedValue(undefined);
+
+        await wrapper.get('[data-region="TaskTrailHiddenToggle"]').trigger('click');
+        await wrapper.get('[role="menuitem"]').trigger('click');
+
+        expect(push).toHaveBeenCalledExactlyOnceWith('/up');
+    });
+
+    it('shows hidden crumbs that go nowhere as text, named by its tooltip, with no menu', async () => {
+        setWidths(NARROW);
+        const wrapper = await mountTrail({
+            items: [
+                { id: 'connection', label: 'Work' },
+                { id: 'folder-0', label: 'HR' },
+                { id: 'folder-1', label: '2024' },
                 { id: 'item', label: 'people.csv' }
             ],
             label: 'Trail'
         });
 
-        expect(wrapper.find('[title="HR"]').exists()).toBe(false);
-        expect(wrapper.get('nav > span:not([aria-hidden])').text()).toBe('HR');
+        expect(wrapper.get('[data-region="TaskTrailHidden"]').attributes('title')).toBe('HR / 2024');
+        expect(wrapper.find('[aria-haspopup="menu"]').exists()).toBe(false);
+    });
+
+    it('lets the last crumb shrink only after the crumbs before it, and never an icon-only crumb', async () => {
+        const wrapper = await mountTrail({
+            items: [
+                { id: 'home', label: 'Library', icon: CableIcon, isLabelHidden: true },
+                { id: 'folder', label: 'Guide' },
+                { id: 'page', label: 'Get Started' }
+            ],
+            label: 'Trail'
+        });
+        const crumbs = wrapper.findAll('nav > span:not([aria-hidden])');
+
+        expect(crumbs[0]?.classes()).toContain('flex-none');
+        expect(crumbs[1]?.classes()).toContain('shrink-[1000000]');
+        expect(crumbs[2]?.classes()).not.toContain('shrink-[1000000]');
+        expect(crumbs[2]?.classes()).not.toContain('shrink-0');
+        expect(crumbs[2]?.get('span').classes()).toContain('truncate');
     });
 
     it('is named for screen readers while it has links, and hidden from them while it is only text', async () => {
@@ -92,19 +159,24 @@ describe('TaskTrail', () => {
         const wrapper = await mountTrail({ emptyText: 'Select a data view', items: [], label: 'Trail' });
 
         expect(wrapper.get('.text-subtle').text()).toBe('Select a data view');
-        wrapper.unmount();
     });
 
     it('leaves out the empty text once there are crumbs', async () => {
         const wrapper = await mountTrail({ emptyText: 'Select a data view', items: [{ id: 'model', label: 'Workforce' }], label: 'Trail' });
 
         expect(wrapper.text()).toBe('Workforce');
-        wrapper.unmount();
     });
 
     it('gives way to one button back, followed by the last crumb', async () => {
         const back = { label: 'Files', select: vi.fn() };
-        const wrapper = await mountTrail({ back, items: [{ id: 'connection', label: 'Work' }, { id: 'item', label: 'people.csv' }], label: 'Trail' });
+        const wrapper = await mountTrail({
+            back,
+            items: [
+                { id: 'connection', label: 'Work' },
+                { id: 'item', label: 'people.csv' }
+            ],
+            label: 'Trail'
+        });
 
         expect(wrapper.text()).toBe('Files/people.csv');
         await wrapper.get('[aria-label="Back to Files"]').trigger('click');
@@ -121,7 +193,33 @@ function setWidths({ fullWidth, navWidth }: { fullWidth: number; navWidth: numbe
         .mockReturnValueOnce({ height: ref(0), stop: vi.fn(), width: ref(fullWidth) });
 }
 
+// Attached to the page, because a menu only takes focus and closes on a choice there.
 async function mountTrail(content: TaskTrailContent): Promise<VueWrapper> {
     const router = await buildMemoryRouter();
-    return mount(TaskTrail, { props: content, global: { plugins: [router] } });
+    const wrapper = mount(TaskTrail, { attachTo: document.body, props: content, global: { plugins: [router] } });
+    wrappers.push(wrapper);
+    return wrapper;
+}
+
+// A connection, two folders and an item, as a data view's trail has. The folders go somewhere when 'selectFolder' is given.
+function buildFolderTrail(selectFolder?: (label: string) => void): TaskTrailContent {
+    const select = (label: string) => (): void => {
+        selectFolder?.(label);
+    };
+    return {
+        items: [
+            { id: 'connection', label: 'Work' },
+            { id: 'folder-0', label: 'HR', select: select('HR') },
+            { id: 'folder-1', label: '2024', select: select('2024') },
+            { id: 'item', label: 'people.csv' }
+        ],
+        label: 'Trail'
+    };
+}
+
+// The words of the crumbs on screen, without the hidden copy that measures the trail.
+function crumbText(wrapper: VueWrapper): string {
+    const nav = wrapper.get('nav').element.cloneNode(true) as HTMLElement;
+    nav.querySelector('.invisible')?.remove();
+    return nav.textContent.trim();
 }

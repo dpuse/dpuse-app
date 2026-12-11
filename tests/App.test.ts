@@ -9,9 +9,9 @@ import { type Ref, ref } from 'vue';
 import App from '@/App.vue';
 import { createAppRouter } from '@/router';
 import { queryClient } from '@/services/queryClient';
-import { resetAppPanes } from '@/state/appPanes';
 import { settle } from '~/tests/support/settle';
 import { clearAppFailures, handleRaiseVueError } from '@/state/errors';
+import { libraryPaneIsWide, resetAppPanes } from '@/state/appPanes';
 import { viewportIsExtraWide, viewportIsWide } from '@/state/device';
 
 // Unmounts after each test, so a test that fails still leaves an empty page for the next.
@@ -261,6 +261,25 @@ describe('App', () => {
             await settle();
             expect(wrapper.find('[data-region="LibraryPane"]').attributes('hidden')).toBeDefined();
             expect(wrapper.find('[data-region="StudioPane"]').attributes('hidden')).toBeUndefined();
+        });
+
+        it('takes one of two widths beside a main pane, with no splitter, and fills a narrow display', async () => {
+            viewportIsWideMock.value = true;
+            const { wrapper } = await mountApp('/?lState=1');
+            // Found again each time, because the pane's element changes when it becomes the page's main content.
+            const libraryPane = (): HTMLElement => wrapper.find<HTMLElement>('[data-region="LibraryPane"]').element;
+
+            expect(libraryPane().style.width).toBe('400px');
+            expect(libraryPane().querySelector('[role="separator"]')).toBeNull();
+
+            libraryPaneIsWide.value = true;
+            await settle();
+            expect(libraryPane().style.width).toBe('clamp(400px, 50%, 640px)'); // At most half the screen, and never less than the narrow width.
+
+            viewportIsWideMock.value = false;
+            await settle();
+            expect(libraryPane().style.width).toBe('');
+            expect(libraryPane().style.flex).toContain('1');
         });
 
         it('keeps the main pane used last beside it on a wide display, and the toggles swap the two', async () => {

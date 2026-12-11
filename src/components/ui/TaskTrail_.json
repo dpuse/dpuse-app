@@ -1,5 +1,7 @@
 {
     "TEXT": {
-        "back.aria": { "en": "Back to {label}", "es": "Volver a {label}" }
+        "back.aria": { "en": "Back to {label}", "es": "Volver a {label}" },
+        "hidden.aria": { "en": "Show the rest of the path", "es": "Mostrar el resto de la ruta" },
+        "hiddenMenu.aria": { "en": "Rest of the path", "es": "Resto de la ruta" }
     }
 }

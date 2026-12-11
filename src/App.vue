@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import { computed, onMounted, ref, watch } from 'vue';
-import { debounceFilter, useLocalStorage, useWindowSize } from '@vueuse/core';
+import { debounceFilter, useLocalStorage } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 
 // ── Local Framework
@@ -12,9 +12,10 @@ import { useDialogs } from '@/state/dialogs';
 import { useStudioOptionTint } from '@/features/studio/options/useStudioOptions';
 import { appFailures, clearAppFailures, retryAppFailures } from '@/state/errors';
 import { appPaneSplitterIsVisible, assistantPaneIsOpen, assistantPaneIsVisible, assistantPaneWasOpened, currentAppPaneId } from '@/state/appPanes';
-import { currentMainPaneId, libraryPaneIsOpen, libraryPaneIsVisible, libraryPaneSplitterIsVisible, libraryPaneWasOpened } from '@/state/appPanes';
+import { currentMainPaneId, LIBRARY_PANE_NARROW_WIDTH_PX, LIBRARY_PANE_WIDE_WIDTH_PX, libraryPaneIsOpen } from '@/state/appPanes';
 import { initialiseServices, sessionStartFailureIsVisible, signInFollowsGuestUse } from '@/state/session';
 import { isPWA, isSafariBrowser, viewportIsWide } from '@/state/device';
+import { libraryPaneIsVisible, libraryPaneIsWide, libraryPaneWasOpened } from '@/state/appPanes';
 import { loadAssistantLayout, prefetchAssistant } from '@/features/assistant/assistantLoaders';
 import { loadLibraryLayout, prefetchLibrary } from '@/features/library/libraryLoaders';
 import { type MainPaneId, setPaneOpenState, studioPaneIsOpen, studioPaneIsVisible, studioPaneWasOpened } from '@/state/appPanes';
@@ -40,9 +41,6 @@ const PaneSplitter = defineLazyComponent(() => import('@/components/ui/PaneSplit
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const LIBRARY_PANE_DEFAULT_WIDTH_PX = 400;
-const LIBRARY_PANE_SPLITTER_DEFAULT_PERCENT = 70; // Where the library's splitter is taken to be if the window's width is not known.
-const LIBRARY_PANE_WIDTH_KEY = 'dpuse-libraryPaneWidth';
 const PANE_SPLITTER_DEFAULT_PERCENT = 50;
 const PANE_SPLITTER_PERCENT_KEY = 'dpuse-paneSplitterPercent';
 const PANE_SPLITTER_PERCENT_SAVE_DEBOUNCE_MS = 250;
@@ -60,15 +58,6 @@ const studioOptionBarIsVisible = ref(false); // Narrow displays only, because a 
 const paneSplitterPercent = useLocalStorage(PANE_SPLITTER_PERCENT_KEY, PANE_SPLITTER_DEFAULT_PERCENT, {
     eventFilter: debounceFilter(PANE_SPLITTER_PERCENT_SAVE_DEBOUNCE_MS),
     serializer: { read: (value) => Number(value) || PANE_SPLITTER_DEFAULT_PERCENT, write: String }
-});
-
-// ── Library Pane ─ Held as a width, not a share of the screen, so the library stays the same size while the window is
-// resized and the main panes take up the change. The window's width, not a measurement of the app's element, because
-// a measurement arrives after the display turns wide, and the splitter would mount against the narrow width.
-const { width: appWidth } = useWindowSize();
-const libraryPaneWidth = useLocalStorage(LIBRARY_PANE_WIDTH_KEY, LIBRARY_PANE_DEFAULT_WIDTH_PX, {
-    eventFilter: debounceFilter(PANE_SPLITTER_PERCENT_SAVE_DEBOUNCE_MS),
-    serializer: { read: (value) => Number(value) || LIBRARY_PANE_DEFAULT_WIDTH_PX, write: String }
 });
 
 // ── Dialogs
@@ -97,16 +86,15 @@ const mainPanesAreVisible = computed(() => studioPaneIsVisible.value || assistan
 const studioViewIsLoading = computed(() => navigationPendingDepth.value === 0);
 const studioViewKey = computed(() => route.matched.find((record) => record.components?.default)?.path);
 
-// ── Library Pane ─ 'PaneSplitter' works in the share of the row to its left, so the library's width is converted to
-// that share and back. On a narrow display the library is the only pane showing and fills the screen.
-const libraryPaneSplitterPercent = computed({
-    get: () => (appWidth.value > 0 ? 100 - (libraryPaneWidth.value / appWidth.value) * 100 : LIBRARY_PANE_SPLITTER_DEFAULT_PERCENT),
-    set: (percent) => {
-        if (appWidth.value > 0) libraryPaneWidth.value = Math.round(((100 - percent) / 100) * appWidth.value);
-    }
+// ── Library Pane ─ Held as a width, not a share of the screen, so the library stays the same size while the window is
+// resized and the main panes take up the change. A wide library takes at most half the screen, so the main panes keep
+// the other half, and never less than the narrow width. On a narrow display the library is the only pane showing and
+// fills the screen.
+const libraryPaneStyle = computed(() => {
+    if (!viewportIsWide.value) return { flex: '1' };
+    const narrowWidth = `${String(LIBRARY_PANE_NARROW_WIDTH_PX)}px`;
+    return { flex: 'none', width: libraryPaneIsWide.value ? `clamp(${narrowWidth}, 50%, ${String(LIBRARY_PANE_WIDE_WIDTH_PX)}px)` : narrowWidth };
 });
-// The width is capped, so a library sized on a large window still leaves room for a main pane on a small one.
-const libraryPaneStyle = computed(() => (viewportIsWide.value ? { flex: 'none', width: `min(${String(libraryPaneWidth.value)}px, 80%)` } : { flex: '1' }));
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -223,11 +211,9 @@ function syncPaneQuery(): void {
 </script>
 
 <template>
-    <!-- 'data-pane-row' marks the row the library's splitter measures its share of. -->
     <div
         class="flex bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-content"
         :class="isPWA ? 'h-screen w-screen' : 'h-dvh w-dvw'"
-        data-pane-row
         data-region="App"
     >
         <!-- App Failures ─ Failures that no pane or panel shows itself, in the app-level failure dialog. -->
@@ -346,13 +332,14 @@ function syncPaneQuery(): void {
         </div>
 
         <!-- Library Pane ─ Mounted the first time it opens, then hidden rather than removed, so it keeps its state. It
-             is side content beside a main pane, and the page's main content when it is the only pane showing. -->
+             is side content beside a main pane, and the page's main content when it is the only pane showing. The
+             change between its two widths is animated, so the page beside it is seen to give or take the room. -->
         <component
             :is="mainPanesAreVisible ? 'aside' : 'main'"
             v-if="libraryPaneWasOpened"
             :hidden="!libraryPaneIsVisible"
             :aria-label="t(TEXT, 'libraryPane.aria')"
-            class="flex min-w-0"
+            class="flex min-w-0 transition-[width] duration-200 ease-out motion-reduce:transition-none"
             data-option-neutral
             data-region="LibraryPane"
             :style="libraryPaneStyle"
@@ -360,9 +347,9 @@ function syncPaneQuery(): void {
             @pointerdown="currentAppPaneId = 'library'"
             @scroll.capture="currentAppPaneId = 'library'"
         >
-            <!-- Library Pane Splitter ─ Only on a wide display, where the library shows beside a main pane. Inside the
-                 pane, on its left edge, as the main panes' splitter is. -->
-            <PaneSplitter v-if="libraryPaneSplitterIsVisible" v-model="libraryPaneSplitterPercent" class="mt-[env(safe-area-inset-top)]" />
+            <!-- Line ─ Only on a wide display, where the library shows beside a main pane. The top margin starts it
+                 below the status bar, level with the pane headers. -->
+            <div v-if="viewportIsWide" class="mt-[env(safe-area-inset-top)] w-px flex-none bg-separator" />
 
             <div class="min-w-0 flex-1">
                 <LibraryLayout :is-main-content="!mainPanesAreVisible" />

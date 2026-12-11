@@ -9,8 +9,8 @@
 
 // ── External Dependencies & Registrations
 import { onKeyStroke } from '@vueuse/core';
+import { ArrowLeftFromLineIcon, ArrowRightToLineIcon, FileIcon, FolderIcon, SearchIcon } from '@lucide/vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { FileIcon, FolderIcon, SearchIcon } from '@lucide/vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
@@ -18,8 +18,10 @@ import { TEXT } from './LibraryPanel_.json';
 // ── Local Framework
 import { useDelayedPending } from '@/composables/useDelayedPending';
 import { useQueryFailure } from '@/services/queryClient';
+import { viewportIsWide } from '@/state/device';
 import { type KnowledgeBaseEntry, resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseSearch } from './_knowledgeBase';
 import { type LibraryDocument, useLibrary } from '@/features/library/_library';
+import { libraryPaneIsWide, libraryPaneWidthCanChange } from '@/state/appPanes';
 import type { TaskTrailContent, TaskTrailItem } from '@/components/ui/taskTrail';
 
 // ── Static Components
@@ -206,6 +208,10 @@ function handleSelectHome(): void {
     query.value = '';
 }
 
+function handleToggleWidth(): void {
+    libraryPaneIsWide.value = !libraryPaneIsWide.value;
+}
+
 function handleToggleSearch(): void {
     if (searchIsOpen.value) handleCloseSearch();
     else void openSearch();
@@ -272,9 +278,9 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
             <div class="mx-auto max-w-prose">
                 <!-- Trail Row ─ As tall as the house icon's hover fill, because 'TaskTrail' clips what overflows its
                      row. 'contain-inline-size' stops a trail of several folders widening the column to fit every name,
-                     so the trail cuts its names short instead. The right padding keeps the trail clear of the search
-                     button, which sits over the end of the row. -->
-                <div class="flex h-8.5 items-center pr-9 text-sm contain-inline-size">
+                     so the trail cuts its names short instead. The right padding keeps the trail clear of the buttons
+                     that sit over the end of the row: the search button, and on a wide display the width button. -->
+                <div class="flex h-8.5 items-center text-sm contain-inline-size" :class="viewportIsWide ? 'pr-20' : 'pr-9'">
                     <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
                 </div>
 
@@ -282,6 +288,22 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                      column's whole width. The 4px above it keeps the field's focus ring clear of the search button. -->
                 <LibrarySearchInput v-if="searchIsOpen" ref="searchInput" class="mt-1" @close="handleCloseSearch" />
             </div>
+
+            <!-- Width Button ─ Switches the pane between its narrow and wide widths. Only on a wide display, because a
+                 narrow one shows the library full screen. Centred under the app's assistant toggle, one toggle and a
+                 4px gap in from the search button. Named for what it does next, so it takes no pressed state. Its arrow
+                 points the way the pane's left edge will move. -->
+            <IconButton
+                v-if="viewportIsWide"
+                :accessible-label="t(TEXT, libraryPaneIsWide ? 'narrow.aria' : 'widen.aria')"
+                class="absolute top-0 right-[calc(var(--safe-right-offset)+2.75rem+3px)]"
+                data-region="LibraryWidthToggle"
+                :disabled="!libraryPaneWidthCanChange"
+                size="sm"
+                @click="handleToggleWidth"
+            >
+                <component :is="libraryPaneIsWide ? ArrowRightToLineIcon : ArrowLeftFromLineIcon" :stroke-width="1.5" />
+            </IconButton>
 
             <!-- Search Button ─ Level with the trail and centred under the app's library toggle, so the two line up
                  as one column of controls. Placed from the pane's right edge by the toggle's own offset, not from the

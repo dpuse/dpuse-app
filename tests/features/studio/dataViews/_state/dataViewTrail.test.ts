@@ -1,5 +1,4 @@
 // ── External Dependencies & Registrations
-import { FolderIcon } from '@lucide/vue';
 import { describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
@@ -25,7 +24,6 @@ describe('constructDataViewTrail', () => {
         expect(trail.items.map((item) => item.label)).toStrictEqual(['Work', 'HR', '2024', 'people.csv']);
         expect(trail.items.every((item) => item.select == null && item.to == null)).toBe(true);
         expect(trail.items[0]).toMatchObject({ configIcon: { icon: WORK.icon }, isLabelHidden: true });
-        expect(trail.items.map((item) => item.compactIcon)).toStrictEqual([undefined, FolderIcon, undefined, undefined]); // The last folder keeps its name.
         expect(trail.tooltip).toBeDefined();
     });
 

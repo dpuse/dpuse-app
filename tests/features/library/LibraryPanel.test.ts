@@ -2,16 +2,33 @@
 import { VueQueryPlugin } from '@tanstack/vue-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
+import { type Ref, ref } from 'vue';
 
 // ── Local Framework
 import { buildMemoryRouter } from '~/tests/support/router';
 import LibraryPanel from '@/features/library/LibraryPanel.vue';
 import { queryClient } from '@/services/queryClient';
 import { settle } from '~/tests/support/settle';
+import { viewportIsWide } from '@/state/device';
+import { libraryPaneIsWide, libraryPaneWidthCanChange, resetAppPanes } from '@/state/appPanes';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
+
+// Every media query reads false in tests, so the display's width and its room for a wide library are refs each test
+// can set.
+vi.mock('@/state/device', async (importOriginal) => ({
+    // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Vitest's documented pattern for typing 'importOriginal'.
+    ...(await importOriginal<typeof import('@/state/device')>()),
+    viewportIsWide: ref(false)
+}));
+
+vi.mock('@/state/appPanes', async (importOriginal) => ({
+    // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Vitest's documented pattern for typing 'importOriginal'.
+    ...(await importOriginal<typeof import('@/state/appPanes')>()),
+    libraryPaneWidthCanChange: ref(true)
+}));
 
 // The formatter is a tool loaded from the network. The pages in these tests are written as HTML, which passes through.
 // A test empties 'markedTool' to stand for a formatter that is still loading.
@@ -93,12 +110,17 @@ const LOADING_LABEL_DELAY_MS = 200; // Just longer than a page loads before its 
 const fetchMock = vi.fn<(url: string) => Promise<Response>>();
 const openMock = vi.fn();
 const wrappers: VueWrapper[] = [];
+const libraryPaneWidthCanChangeMock = libraryPaneWidthCanChange as unknown as Ref<boolean>; // Writable, because the mock replaces it with a plain ref.
+const viewportIsWideMock = viewportIsWide as unknown as Ref<boolean>; // Writable, because the mock replaces it with a plain ref.
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('LibraryPanel', () => {
     beforeEach(() => {
         queryClient.clear();
+        resetAppPanes();
+        libraryPaneWidthCanChangeMock.value = true;
+        viewportIsWideMock.value = false;
         formatter.markedTool.value = {};
         fetchMock.mockReset();
         fetchMock.mockImplementation(answerRequest);
@@ -459,6 +481,39 @@ describe('LibraryPanel', () => {
         });
     });
 
+    describe('width button', () => {
+        it('switches the pane between narrow and wide on a wide display, and is named for what it does next', async () => {
+            viewportIsWideMock.value = true;
+            const wrapper = await mountPanel();
+            const widthToggle = findWidthToggle(wrapper);
+
+            expect(widthToggle.attributes('aria-label')).toBe('Widen the library');
+            expect(widthToggle.attributes('aria-pressed')).toBeUndefined();
+
+            await widthToggle.trigger('click');
+            expect(libraryPaneIsWide.value).toBe(true);
+            expect(widthToggle.attributes('aria-label')).toBe('Narrow the library');
+
+            await widthToggle.trigger('click');
+            expect(libraryPaneIsWide.value).toBe(false);
+            expect(widthToggle.attributes('aria-label')).toBe('Widen the library');
+        });
+
+        it('stays in place, disabled, when the display has no room for a wider library', async () => {
+            viewportIsWideMock.value = true;
+            libraryPaneWidthCanChangeMock.value = false;
+            const wrapper = await mountPanel();
+
+            expect(findWidthToggle(wrapper).attributes('disabled')).toBeDefined();
+        });
+
+        it('is left out on a narrow display, where the library fills the screen', async () => {
+            const wrapper = await mountPanel();
+
+            expect(findWidthToggle(wrapper).exists()).toBe(false);
+        });
+    });
+
     describe('search shortcut', () => {
         it('opens the field on "/" and keeps the character out of it', async () => {
             const wrapper = await mountPanel();
@@ -542,6 +597,10 @@ function findField(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
 
 function findToggle(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
     return wrapper.find('[data-region="LibrarySearchToggle"]');
+}
+
+function findWidthToggle(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
+    return wrapper.find('[data-region="LibraryWidthToggle"]');
 }
 
 async function pressSlash(target: HTMLElement): Promise<KeyboardEvent> {
