@@ -31,12 +31,15 @@ const emit = defineEmits<{ followLink: [url: string] }>();
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const { data: documentMarkdown, error: documentError, isPending: documentIsPending, refetch: refetchDocument } = useKnowledgeBaseDocument(() => slug);
-const { failure: markedToolFailure, initialise: initialiseMarkedTool } = useMarkedTool();
+const { markedTool, failure: markedToolFailure, initialise: initialiseMarkedTool } = useMarkedTool();
 const documentElement = useTemplateRef<HTMLDivElement>('document');
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const documentFailure = useQueryFailure(documentError);
+
+// 'renderMarkdown' returns the raw markdown until the formatter has loaded, so a page that arrives first waits for it.
+const documentIsLoading = computed(() => documentIsPending.value || markedTool.value == null);
 
 // A screenshot in the guide is a PNG captured at twice its size on screen. Naming it as its own double-density source
 // makes the browser show it at half its width in pixels, the size it has in the app, and so sharp on any display.
@@ -147,7 +150,7 @@ function constructHeadingAnchor(text: string): string {
 
                 <ErrorNotice v-else-if="documentFailure" :failures="[documentFailure]" @retry="handleRetryDocument" />
 
-                <PendingLabel v-else-if="documentIsPending" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
+                <PendingLabel v-else-if="documentIsLoading" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
 
                 <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
                      handler of its own. The HTML is sanitised by 'renderMarkdown'. The page's last block drops its

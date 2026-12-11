@@ -14,14 +14,16 @@ import { settle } from '~/tests/support/settle';
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 
 // The formatter is a tool loaded from the network. The pages in these tests are written as HTML, which passes through.
-vi.mock('@/services/useMarkedTool', async () => {
-    const { ref } = await import('vue');
-    const failure = ref(undefined);
-    return {
-        renderMarkdown: (text: string): string => text,
-        useMarkedTool: (): { failure: typeof failure; initialise: () => Promise<undefined> } => ({ failure, initialise: (): Promise<undefined> => Promise.resolve(undefined) })
-    };
+// A test empties 'markedTool' to stand for a formatter that is still loading.
+const formatter = await vi.hoisted(async () => {
+    const { shallowRef } = await import('vue');
+    return { failure: shallowRef(undefined), markedTool: shallowRef<object | undefined>({}) };
 });
+
+vi.mock('@/services/useMarkedTool', () => ({
+    renderMarkdown: (text: string): string => text,
+    useMarkedTool: (): typeof formatter & { initialise: () => Promise<undefined> } => ({ ...formatter, initialise: (): Promise<undefined> => Promise.resolve(undefined) })
+}));
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -89,6 +91,7 @@ const wrappers: VueWrapper[] = [];
 describe('LibraryPanel', () => {
     beforeEach(() => {
         queryClient.clear();
+        formatter.markedTool.value = {};
         fetchMock.mockReset();
         fetchMock.mockImplementation(answerRequest);
         openMock.mockReset();
@@ -191,6 +194,22 @@ describe('LibraryPanel', () => {
             expect(document.text()).not.toContain('Use the Studio');
             expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Use the Studio', 'Establish Data Views']);
             expect(document.text()).toContain('Establish a data view.');
+        });
+
+        it('shows a page as loading until the formatter is ready, so its markdown is never shown unformatted', async () => {
+            formatter.markedTool.value = undefined;
+            const wrapper = await mountPanel('?lPath=guide/get-started/quick-start');
+
+            const document = wrapper.find('[data-region="LibraryDocumentPanel"]');
+            expect(document.find('h1').text()).toBe('Quick Start Tutorial');
+            expect(document.find('[role="status"]').attributes('aria-label')).toBe('Loading…');
+            expect(document.find('[data-markdown]').exists()).toBe(false);
+
+            formatter.markedTool.value = {};
+            await settle();
+
+            expect(document.find('[role="status"]').exists()).toBe(false);
+            expect(document.find('[data-markdown]').text()).toContain('This quick start guides you');
         });
 
         it('opens on the page a link names, and on its folder when the page is no longer there', async () => {

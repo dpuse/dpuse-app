@@ -315,7 +315,7 @@
     --card-hover: var(--color-zinc-700);
     --boundary: var(--color-zinc-800);
     --boundary-hover: var(--color-zinc-600);
-    --separator: var(--color-zinc-700);
+    --separator: color-mix(in srgb, var(--color-zinc-700), var(--color-zinc-800)); /* Halfway, because zinc-700 is too bright and zinc-800 too faint on the zinc-950 surface. */
     --surface-muted: var(--color-zinc-800); /* A step lighter than the backdrop. */
     --tab-bar: var(--surface-muted); /* So the near-black selected tab stands out. */
     --overlay: color-mix(in srgb, black 60%, transparent); /* Dims the near-black page; a grey scrim lightened it. */
