@@ -19,6 +19,12 @@ const CONTENTS = [
     { id: 'get-started', label: 'Get Started', items: [{ id: 'quick-start', label: 'Quick Start Tutorial', slug: 'getting-started/quick-start', title: 'Quick Start Tutorial' }] }
 ];
 
+const SEARCH_DOCUMENTS = [
+    { slug: 'concepts/glossary', title: 'Glossary', headings: 'Terms', text: 'Plugin: a module that extends DPUse. Connector: a plugin for one product.' },
+    { slug: 'concepts/plugins', title: 'Plugins', headings: 'Connector plugins\nPresenter plugins', text: 'A plugin extends DPUse. There are four types.' },
+    { slug: 'studio/file-encoding', title: 'How File Encoding Works', headings: 'Choose an encoding', text: 'An encoding says how a file’s bytes become characters.' }
+];
+
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Typed as the module calls it, with the address and the body as text, so a test reads them without converting them.
@@ -108,23 +114,69 @@ describe('_knowledgeBase', () => {
     });
 
     describe('useKnowledgeBaseSearch', () => {
-        it('searches for nothing while the query is empty', async () => {
-            await runInComponent(() => useKnowledgeBaseSearch(''));
-
-            expect(fetchMock).not.toHaveBeenCalled();
+        beforeEach(() => {
+            fetchMock.mockImplementation(() => Promise.resolve(Response.json(SEARCH_DOCUMENTS)));
         });
 
-        it('posts the query and returns the pages that match', async () => {
-            const results = [{ slug: 'concepts/plugins', title: 'Plugins', section: 'Concepts', score: 0.9, text: 'A plugin extends DPUse.' }];
-            fetchMock.mockResolvedValue(Response.json({ results }));
+        it('fetches nothing until a search is wanted', async () => {
+            const isWanted = ref(false);
+            const { isPending } = await runInComponent(() => useKnowledgeBaseSearch('plugin', isWanted));
 
-            const { data } = await runInComponent(() => useKnowledgeBaseSearch('plugin'));
+            expect(fetchMock).not.toHaveBeenCalled();
 
-            const [url, init] = fetchMock.mock.calls[0] ?? [];
-            expect(url).toBe('https://api.dpuse.app/kb/search');
-            expect(init?.method).toBe('POST');
-            expect(JSON.parse(init?.body ?? '')).toEqual({ query: 'plugin', maxResults: 20 });
-            expect(data.value).toEqual(results);
+            isWanted.value = true;
+            await settle();
+
+            expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.dpuse.app/kb/search-index');
+            expect(isPending.value).toBe(false);
+        });
+
+        it('returns the pages that match, with a match in the title ahead of one in the text', async () => {
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch('plugin', true));
+
+            expect(results.value.map((result) => result.slug)).toEqual(['concepts/plugins', 'concepts/glossary']);
+        });
+
+        it('searches again as the query changes, without another request', async () => {
+            const query = ref('plugin');
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch(query, true));
+
+            query.value = 'encoding';
+
+            expect(results.value.map((result) => result.slug)).toEqual(['studio/file-encoding']);
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('matches the start of a word and a word with a letter wrong', async () => {
+            const query = ref('enc');
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch(query, true));
+
+            expect(results.value.map((result) => result.slug)).toEqual(['studio/file-encoding']);
+
+            query.value = 'encodng';
+
+            expect(results.value.map((result) => result.slug)).toEqual(['studio/file-encoding']);
+        });
+
+        it('returns only the pages that match every word', async () => {
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch('connector product', true));
+
+            expect(results.value.map((result) => result.slug)).toEqual(['concepts/glossary']);
+        });
+
+        it('returns nothing for an empty query', async () => {
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch('', true));
+
+            expect(results.value).toEqual([]);
+        });
+
+        it('fails with a message the user can read when the search index cannot be loaded', async () => {
+            fetchMock.mockResolvedValue(new Response('Unavailable', { status: 503 }));
+
+            const { error, results } = await runInComponent(() => useKnowledgeBaseSearch('plugin', true));
+
+            expect(results.value).toEqual([]);
+            expect(error.value?.message).toBe('Failed to search the library.');
         });
     });
 });

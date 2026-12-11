@@ -8,14 +8,15 @@
 // the trail's row and opens the search field under it, so a search can start from anywhere.
 
 // ── External Dependencies & Registrations
-import { SearchIcon } from '@lucide/vue';
+import { onKeyStroke } from '@vueuse/core';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { onKeyStroke, refDebounced } from '@vueuse/core';
+import { FileIcon, FolderIcon, SearchIcon } from '@lucide/vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
 
 // ── Local Framework
+import { useDelayedPending } from '@/composables/useDelayedPending';
 import { useQueryFailure } from '@/services/queryClient';
 import { type KnowledgeBaseEntry, resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseSearch } from './_knowledgeBase';
 import { type LibraryDocument, useLibrary } from '@/features/library/_library';
@@ -41,9 +42,6 @@ const ROOT_LABEL = 'Library';
 
 const PATH_LABEL_SEPARATOR = ' › '; // Between the folders a document sits in, where they are shown on one line.
 
-// How long the search waits after the last key, so a search runs for what the user typed rather than for each letter.
-const SEARCH_DELAY_MS = 300;
-
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const { path, query, searchHasQuery, setPath } = useLibrary();
@@ -56,8 +54,15 @@ const searchIsOpen = ref(false); // Whether the search field shows under the tra
 
 // ── Knowledge Base ─ The contents, a folder for each section of the DPUse website, and the pages that match the search.
 const { data: contents, error: contentsError, isPending: contentsArePending, refetch: refetchContents } = useKnowledgeBaseContents();
-const debouncedQuery = refDebounced(query, SEARCH_DELAY_MS);
-const { data: searchMatches, error: searchError, isFetching: searchIsFetching, refetch: refetchSearch } = useKnowledgeBaseSearch(() => debouncedQuery.value.trim());
+const {
+    results: searchMatches,
+    error: searchError,
+    isPending: searchIsPending, // Until the search index has loaded, which starts when the search field opens.
+    refetch: refetchSearch
+} = useKnowledgeBaseSearch(
+    () => query.value.trim(),
+    () => searchIsOpen.value || searchHasQuery.value
+);
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -135,13 +140,13 @@ const trail = computed((): TaskTrailContent => {
     return { items, label: t(TEXT, 'trail.aria') };
 });
 
-// A search waits for the user to stop typing, so it is also pending while the query on screen is ahead of the one
-// searched for.
-const searchIsPending = computed(() => searchIsFetching.value || query.value.trim() !== debouncedQuery.value.trim());
+// A list that arrives quickly never flashes its pending label.
+const contentsLabelIsShown = useDelayedPending(contentsArePending);
+const searchLabelIsShown = useDelayedPending(searchIsPending);
 
 // The search covers every page of the knowledge base, so a match the contents do not list, such as a page left out of
 // the website's sidebars, is left out.
-const searchResults = computed((): LibraryDocument[] => (searchMatches.value ?? []).flatMap((match) => documentsBySlug.value.get(match.slug) ?? []));
+const searchResults = computed((): LibraryDocument[] => searchMatches.value.flatMap((match) => documentsBySlug.value.get(match.slug) ?? []));
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -309,26 +314,32 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
             <!-- One column, declared once and on one element, which is also what keeps it one width: 'max-w-prose' is
                  65ch, and 'ch' resolves against the font size of whatever element carries it, so the same class on a
                  'text-sm' row would yield a narrower column than the header's.
-                 The rows carry no right padding of their own — the scroller reserves the page margin there for its thumb,
-                 which mirrors its left padding and leaves the column centred on the pane. -->
+                 The column carries no right padding of its own — the scroller reserves the page margin there for its thumb,
+                 which mirrors its left padding and leaves the column centred on the pane.
+                 A row is a plain list row, as a compact 'ConfigCard' row is in the Studio: no line between rows, and a
+                 rounded fill on hover that reaches 8px past the column on both sides, so the row's icon and text stay in
+                 line with the trail. -->
             <div class="mx-auto max-w-prose">
                 <!-- Search ─ A flat list of what matches, whatever folder or page the index was left on. The path is
                      kept rather than cleared, so clearing the query returns the user to where they were browsing. -->
                 <div v-if="searchHasQuery">
                     <ErrorNotice v-if="searchFailure" :failures="[searchFailure]" @retry="handleRetrySearch" />
 
-                    <PendingLabel v-else-if="searchIsPending" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'searching.text')" />
+                    <!-- Searching ─ Nothing is shown until the label is due. -->
+                    <template v-else-if="searchIsPending">
+                        <PendingLabel v-if="searchLabelIsShown" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'searching.text')" />
+                    </template>
 
                     <template v-else>
                         <ActionWrapper
                             v-for="document in searchResults"
                             :key="document.id"
-                            class="flex w-full flex-col items-start border-b border-separator py-3 text-left"
+                            class="-mx-2 flex w-[calc(100%+1rem)] flex-col items-start rounded p-2 text-left first:mt-2 hover:state-hover-row active:state-press"
                             @click="handleOpenSearchResult(document)"
                         >
                             <div class="flex max-w-full items-center gap-x-2">
                                 <Tag :text="document.section" />
-                                <div class="truncate text-sm font-medium">{{ document.title }}</div>
+                                <div class="truncate leading-tight text-content">{{ document.title }}</div>
                             </div>
                             <p class="mt-1 text-xs text-subtle">{{ document.source }}</p>
                         </ActionWrapper>
@@ -342,18 +353,23 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                 <div v-else>
                     <ErrorNotice v-if="contentsFailure" :failures="[contentsFailure]" @retry="handleRetryContents" />
 
-                    <PendingLabel v-else-if="contentsArePending" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
+                    <!-- Loading ─ Nothing is shown until the label is due. -->
+                    <template v-else-if="contentsArePending">
+                        <PendingLabel v-if="contentsLabelIsShown" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
+                    </template>
 
                     <template v-else>
                         <ActionWrapper
                             v-for="entry in indexEntries"
                             :key="entry.id"
-                            class="flex w-full items-center justify-between border-b border-separator py-2.5 text-left last:border-b-0"
+                            class="-mx-2 flex h-8.5 w-[calc(100%+1rem)] items-center gap-x-2 rounded px-2 text-left first:mt-2 hover:state-hover-row active:state-press"
                             @click="handleOpenEntry(entry)"
                         >
-                            <span class="truncate text-sm font-medium">{{ entry.label }}</span>
-                            <!-- Only a folder has a count, which is how a folder is told from a page. -->
-                            <span v-if="entry.slug === undefined" class="ml-2 flex-none text-xs text-subtle">{{ countDocuments(entry) }}</span>
+                            <!-- The icon tells a folder, which opens a list, from a page. -->
+                            <component :is="entry.slug === undefined ? FolderIcon : FileIcon" aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                            <span class="min-w-0 flex-1 truncate leading-tight text-content">{{ entry.label }}</span>
+                            <!-- Only a folder has a count: the pages it holds. -->
+                            <span v-if="entry.slug === undefined" class="flex-none text-xs text-muted">{{ countDocuments(entry) }}</span>
                         </ActionWrapper>
 
                         <div v-if="indexEntries.length === 0" class="py-8 text-center text-sm text-muted">{{ t(TEXT, 'folderEmpty.text') }}</div>

@@ -77,12 +77,20 @@ const DOCUMENTS: Record<string, string> = {
     'connectors/index': '<p>Connectors read data from where it is kept.</p>'
 };
 
-const SEARCH_DELAY_MS = 350; // Just longer than the panel waits after the last key before it searches.
+// The pages as the library searches them. One is not in the contents, as a page left out of the website's sidebars is.
+const SEARCH_DOCUMENTS = [
+    { slug: 'studio/establish-data-views/index', title: 'Establish Data Views', headings: '', text: 'Establish a data view.' },
+    { slug: 'develop/app-architecture', title: 'App Architecture', headings: 'Data views', text: 'How a data view is stored.' },
+    { slug: 'getting-started/quick-start', title: 'Quick Start Tutorial', headings: '', text: 'This quick start guides you through establishing your first data view.' },
+    { slug: 'connectors/index', title: 'Connectors', headings: '', text: 'Connectors read data from where it is kept.' }
+];
+
+const LOADING_LABEL_DELAY_MS = 200; // Just longer than a page loads before its loading label appears.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Typed as the library calls it, with the address and the body as text, so a test reads them without converting them.
-const fetchMock = vi.fn<(url: string, init?: { body?: string }) => Promise<Response>>();
+// Typed as the library calls it, with the address as text, so a test reads it without converting it.
+const fetchMock = vi.fn<(url: string) => Promise<Response>>();
 const openMock = vi.fn();
 const wrappers: VueWrapper[] = [];
 
@@ -196,12 +204,17 @@ describe('LibraryPanel', () => {
             expect(document.text()).toContain('Establish a data view.');
         });
 
-        it('shows a page as loading until the formatter is ready, so its markdown is never shown unformatted', async () => {
+        it('shows a page as loading, after a short wait, until the formatter is ready, so its markdown is never shown unformatted', async () => {
             formatter.markedTool.value = undefined;
             const wrapper = await mountPanel('?lPath=guide/get-started/quick-start');
 
             const document = wrapper.find('[data-region="LibraryDocumentPanel"]');
             expect(document.find('h1').text()).toBe('Quick Start Tutorial');
+            expect(document.find('[role="status"]').exists()).toBe(false);
+            expect(document.find('[data-markdown]').exists()).toBe(false);
+
+            await waitForLoadingLabel();
+
             expect(document.find('[role="status"]').attributes('aria-label')).toBe('Loading…');
             expect(document.find('[data-markdown]').exists()).toBe(false);
 
@@ -318,21 +331,18 @@ describe('LibraryPanel', () => {
     describe('search', () => {
         it('lists the pages that match, each with its section and the folders it is in, and leaves out a match the contents do not list', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
-            await waitForSearch();
 
             expect(rowTexts(wrapper)).toEqual(['GuideEstablish Data ViewsUse the Studio › Establish Data Views', 'GuideQuick Start TutorialGet Started']);
         });
 
         it('names the results in the trail, in place of the folder the index was left on', async () => {
             const wrapper = await mountPanel('?lPath=guide/get-started&lQuery=data view');
-            await waitForSearch();
 
             expect(crumbTexts(wrapper)).toEqual(['Library', 'Search results']);
         });
 
         it('opens a match in its own place in the index and ends the search', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
-            await waitForSearch();
 
             await selectRow(wrapper, 'GuideQuick Start TutorialGet Started');
 
@@ -344,7 +354,6 @@ describe('LibraryPanel', () => {
 
         it('shows the results in place of an open page, and the page again once the query is cleared', async () => {
             const wrapper = await mountPanel('?lPath=guide/get-started/quick-start&lQuery=data view');
-            await waitForSearch();
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"]').exists()).toBe(false);
 
@@ -356,7 +365,6 @@ describe('LibraryPanel', () => {
 
         it('returns to the top level and ends the search from the house', async () => {
             const wrapper = await mountPanel('?lPath=guide/get-started&lQuery=data view');
-            await waitForSearch();
 
             await wrapper.find('[data-region="TaskTrail"] [data-region="ActionWrapper"]').trigger('click');
             await settle();
@@ -368,9 +376,33 @@ describe('LibraryPanel', () => {
 
         it('says so when nothing matches', async () => {
             const wrapper = await mountPanel('?lQuery=nothing');
-            await waitForSearch();
 
             expect(wrapper.text()).toContain('No results found.');
+        });
+
+        it('narrows the results as the query is typed, without waiting and without another request', async () => {
+            const wrapper = await mountPanel('?lQuery=data');
+
+            expect(rowTexts(wrapper)).toHaveLength(3);
+
+            await findField(wrapper).setValue('data kept');
+            await settle();
+
+            expect(rowTexts(wrapper)).toEqual(['ConnectorsConnectorsIntroduction']);
+            expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/kb/search-index'))).toHaveLength(1);
+        });
+
+        it('shows the failure, and searches once a retry loads the search index', async () => {
+            fetchMock.mockImplementation((url) => (url.endsWith('/kb/search-index') ? Promise.resolve(new Response('Unavailable', { status: 503 })) : answerRequest(url)));
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            expect(wrapper.find('[data-region="ErrorNotice"]').text()).toContain('Failed to search the library.');
+
+            fetchMock.mockImplementation(answerRequest);
+            wrapper.getComponent({ name: 'ErrorNotice' }).vm.$emit('retry');
+            await settle();
+
+            expect(rowTexts(wrapper)).toHaveLength(2);
         });
     });
 
@@ -471,14 +503,10 @@ describe('LibraryPanel', () => {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Answers as the DPUse API does: the contents, a page by its slug, and the pages matching a search.
-function answerRequest(url: string, init?: { body?: string }): Promise<Response> {
+function answerRequest(url: string): Promise<Response> {
     const path = new URL(url).pathname;
     if (path === '/kb/nav') return Promise.resolve(Response.json(CONTENTS));
-    if (path === '/kb/search') {
-        const { query } = JSON.parse(init?.body ?? '{}') as { query: string };
-        const slugs = query === 'data view' ? ['studio/establish-data-views/index', 'develop/app-architecture', 'getting-started/quick-start'] : [];
-        return Promise.resolve(Response.json({ results: slugs.map((slug) => ({ slug, title: slug, section: '', score: 0.5, text: '' })) }));
-    }
+    if (path === '/kb/search-index') return Promise.resolve(Response.json(SEARCH_DOCUMENTS));
     const slug = path.replace('/kb/doc/', '');
     return Promise.resolve(Object.hasOwn(DOCUMENTS, slug) ? new Response(DOCUMENTS[slug]) : new Response('Not found', { status: 404 }));
 }
@@ -541,9 +569,9 @@ async function selectRow(wrapper: VueWrapper, text: string): Promise<void> {
     await settle();
 }
 
-async function waitForSearch(): Promise<void> {
+async function waitForLoadingLabel(): Promise<void> {
     await new Promise((resolve) => {
-        setTimeout(resolve, SEARCH_DELAY_MS);
+        setTimeout(resolve, LOADING_LABEL_DELAY_MS);
     });
     await settle();
 }

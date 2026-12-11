@@ -7,6 +7,7 @@ import { computed, useTemplateRef, watch } from 'vue';
 
 // ── Local Framework
 import { t } from '@/state/locale';
+import { useDelayedPending } from '@/composables/useDelayedPending';
 import { useKnowledgeBaseDocument } from './_knowledgeBase';
 import { useQueryFailure } from '@/services/queryClient';
 import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
@@ -40,6 +41,7 @@ const documentFailure = useQueryFailure(documentError);
 
 // 'renderMarkdown' returns the raw markdown until the formatter has loaded, so a page that arrives first waits for it.
 const documentIsLoading = computed(() => documentIsPending.value || markedTool.value == null);
+const loadingLabelIsShown = useDelayedPending(documentIsLoading); // A page that arrives quickly never flashes the label.
 
 // A screenshot in the guide is a PNG captured at twice its size on screen. Naming it as its own double-density source
 // makes the browser show it at half its width in pixels, the size it has in the app, and so sharp on any display.
@@ -150,7 +152,10 @@ function constructHeadingAnchor(text: string): string {
 
                 <ErrorNotice v-else-if="documentFailure" :failures="[documentFailure]" @retry="handleRetryDocument" />
 
-                <PendingLabel v-else-if="documentIsLoading" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
+                <!-- Loading ─ Nothing is shown under the title until the label is due. -->
+                <template v-else-if="documentIsLoading">
+                    <PendingLabel v-if="loadingLabelIsShown" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'loading.text')" />
+                </template>
 
                 <!-- The click is a link's, which a keyboard reaches and presses by itself, so the block needs no key
                      handler of its own. The HTML is sanitised by 'renderMarkdown'. The page's last block drops its

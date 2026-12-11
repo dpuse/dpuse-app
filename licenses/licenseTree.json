@@ -1,5 +1,5 @@
 {
-  "version": "1.0.371",
+  "version": "1.0.372",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -13,30 +13,30 @@
           "overridden": false
         },
         "playwright-core": {
-          "version": "1.65.2",
-          "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz",
+          "version": "1.66.0",
+          "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0.tgz",
           "overridden": false
         }
       }
     },
     "@cloudflare/vite-plugin": {
-      "version": "2.0.2",
-      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.0.2.tgz",
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.0.3.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {
-          "version": "1.0.1",
-          "resolved": "https://registry.npmjs.org/@cloudflare/build-output-utils/-/build-output-utils-1.0.1.tgz",
+          "version": "1.0.2",
+          "resolved": "https://registry.npmjs.org/@cloudflare/build-output-utils/-/build-output-utils-1.0.2.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/config": {
-              "version": "1.1.0"
+              "version": "1.1.1"
             }
           }
         },
         "@cloudflare/config": {
-          "version": "1.1.0",
-          "resolved": "https://registry.npmjs.org/@cloudflare/config/-/config-1.1.0.tgz",
+          "version": "1.1.1",
+          "resolved": "https://registry.npmjs.org/@cloudflare/config/-/config-1.1.1.tgz",
           "overridden": false,
           "dependencies": {
             "zod": {
@@ -47,12 +47,12 @@
           }
         },
         "@cloudflare/runtime-types": {
-          "version": "1.0.2",
-          "resolved": "https://registry.npmjs.org/@cloudflare/runtime-types/-/runtime-types-1.0.2.tgz",
+          "version": "1.0.3",
+          "resolved": "https://registry.npmjs.org/@cloudflare/runtime-types/-/runtime-types-1.0.3.tgz",
           "overridden": false,
           "dependencies": {
             "miniflare": {
-              "version": "5.20261208.0"
+              "version": "5.20261208.1"
             },
             "workerd": {
               "version": "1.20261208.1",
@@ -86,8 +86,8 @@
           }
         },
         "miniflare": {
-          "version": "5.20261208.0",
-          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261208.0.tgz",
+          "version": "5.20261208.1",
+          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261208.1.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/workers-types": {
@@ -2318,8 +2318,8 @@
       }
     },
     "@lucide/vue": {
-      "version": "1.89.0",
-      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.89.0.tgz",
+      "version": "1.90.0",
+      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.90.0.tgz",
       "overridden": false,
       "dependencies": {
         "vue": {
@@ -2328,17 +2328,17 @@
       }
     },
     "@playwright/test": {
-      "version": "1.65.2",
-      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.2.tgz",
+      "version": "1.66.0",
+      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.66.0.tgz",
       "overridden": false,
       "dependencies": {
         "playwright": {
-          "version": "1.65.2",
-          "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.2.tgz",
+          "version": "1.66.0",
+          "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.66.0.tgz",
           "overridden": false,
           "dependencies": {
             "playwright-core": {
-              "version": "1.65.2"
+              "version": "1.66.0"
             }
           }
         }
@@ -2636,8 +2636,8 @@
       }
     },
     "@teamhanko/hanko-frontend-sdk": {
-      "version": "3.2.0",
-      "resolved": "https://registry.npmjs.org/@teamhanko/hanko-frontend-sdk/-/hanko-frontend-sdk-3.2.0.tgz",
+      "version": "3.2.1",
+      "resolved": "https://registry.npmjs.org/@teamhanko/hanko-frontend-sdk/-/hanko-frontend-sdk-3.2.1.tgz",
       "overridden": false,
       "dependencies": {
         "@types/js-cookie": {
@@ -3707,16 +3707,16 @@
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {
-          "version": "1.0.1"
-        },
-        "@cloudflare/config": {
-          "version": "1.1.0"
-        },
-        "@cloudflare/runtime-types": {
           "version": "1.0.2"
         },
+        "@cloudflare/config": {
+          "version": "1.1.1"
+        },
+        "@cloudflare/runtime-types": {
+          "version": "1.0.3"
+        },
         "miniflare": {
-          "version": "5.20261208.0"
+          "version": "5.20261208.1"
         }
       }
     },
@@ -4531,8 +4531,8 @@
       "overridden": false
     },
     "jsdom": {
-      "version": "31.1.0",
-      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.1.0.tgz",
+      "version": "31.2.0",
+      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.2.0.tgz",
       "overridden": false,
       "dependencies": {
         "@exodus/bytes": {
@@ -4713,6 +4713,11 @@
           "version": "5.0.0"
         }
       }
+    },
+    "minisearch": {
+      "version": "7.2.0",
+      "resolved": "https://registry.npmjs.org/minisearch/-/minisearch-7.2.0.tgz",
+      "overridden": false
     },
     "npm-run-all2": {
       "version": "9.1.0",
@@ -5250,7 +5255,7 @@
         },
         "happy-dom": {},
         "jsdom": {
-          "version": "31.1.0"
+          "version": "31.2.0"
         },
         "magic-string": {
           "version": "1.4.5",
@@ -5299,8 +5304,8 @@
       }
     },
     "vue-router": {
-      "version": "5.7.0",
-      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.0.tgz",
+      "version": "5.7.1",
+      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.1.tgz",
       "overridden": false,
       "dependencies": {
         "@pinia/colada": {},

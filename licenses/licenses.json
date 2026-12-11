@@ -27,12 +27,12 @@
         "path": "node_modules/@formkit/drag-and-drop",
         "licenseFile": "downloads/@formkit/drag-and-drop@0.9.0-LICENSE.txt"
     },
-    "@lucide/vue@1.89.0": {
+    "@lucide/vue@1.90.0": {
         "licenses": "ISC",
         "repository": "https://github.com/lucide-icons/lucide",
         "publisher": "Eric Fennis",
         "path": "node_modules/@lucide/vue",
-        "licenseFile": "downloads/@lucide/vue@1.89.0-LICENSE.txt"
+        "licenseFile": "downloads/@lucide/vue@1.90.0-LICENSE.txt"
     },
     "@tanstack/ai-client@1.5.0": {
         "licenses": "MIT",
@@ -97,12 +97,12 @@
         "path": "node_modules/@tanstack/vue-virtual",
         "licenseFile": "downloads/@tanstack/vue-virtual@3.13.60-LICENSE.txt"
     },
-    "@teamhanko/hanko-frontend-sdk@3.2.0": {
+    "@teamhanko/hanko-frontend-sdk@3.2.1": {
         "licenses": "MIT",
         "repository": "https://github.com/teamhanko/hanko",
         "publisher": "Hanko GmbH",
         "path": "node_modules/@teamhanko/hanko-frontend-sdk",
-        "licenseFile": "downloads/@teamhanko/hanko-frontend-sdk@3.2.0-LICENSE.txt"
+        "licenseFile": "downloads/@teamhanko/hanko-frontend-sdk@3.2.1-LICENSE.txt"
     },
     "@vue/reactivity@3.5.47": {
         "licenses": "MIT",
@@ -181,6 +181,13 @@
         "path": "node_modules/flag-icons",
         "licenseFile": "downloads/flag-icons@7.8.0-LICENSE.txt"
     },
+    "minisearch@7.2.0": {
+        "licenses": "MIT",
+        "repository": "https://github.com/lucaong/minisearch",
+        "publisher": "Luca Ongaro",
+        "path": "node_modules/minisearch",
+        "licenseFile": "downloads/minisearch@7.2.0-LICENSE.txt"
+    },
     "ohash@2.0.12": {
         "licenses": "MIT",
         "repository": "https://github.com/unjs/ohash",
@@ -228,12 +235,12 @@
         "path": "node_modules/valibot",
         "licenseFile": "downloads/valibot@1.6.0-LICENSE.txt"
     },
-    "vue-router@5.7.0": {
+    "vue-router@5.7.1": {
         "licenses": "MIT",
         "repository": "https://github.com/vuejs/router",
         "publisher": "Eduardo San Martin Morote",
         "path": "node_modules/vue-router",
-        "licenseFile": "downloads/vue-router@5.7.0-LICENSE.txt"
+        "licenseFile": "downloads/vue-router@5.7.1-LICENSE.txt"
     },
     "web-vitals@6.2.3": {
         "licenses": "Apache-2.0",
