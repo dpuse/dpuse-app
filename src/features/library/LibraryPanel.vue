@@ -82,7 +82,9 @@ const {
 // ends when the query changes and the best match is selected again.
 const chosenSearchResult = ref<{ id: string; query: string }>();
 const searchResultsId = useId(); // Names the list for the search field, and starts each result's own id.
-const searchResultElements = useTemplateRef<HTMLDivElement[]>('searchResults');
+// The key is not 'searchResults', because a production build binds a template ref to a variable of the same name, and
+// would add each element to the list of results itself.
+const searchResultElements = useTemplateRef<HTMLDivElement[]>('searchResultElement');
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -473,7 +475,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                             v-for="(result, resultIndex) in searchResults"
                             :id="constructSearchResultElementId(resultIndex)"
                             :key="result.id"
-                            ref="searchResults"
+                            ref="searchResultElement"
                             :aria-labelledby="`${constructSearchResultElementId(resultIndex)}-name`"
                             :aria-selected="resultIndex === selectedSearchResultIndex"
                             class="group cursor-pointer rounded border-2 p-3 max-md:p-2"
