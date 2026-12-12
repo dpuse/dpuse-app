@@ -1,14 +1,14 @@
 // ── External Dependencies & Registrations
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { h, nextTick, ref } from 'vue';
+import { defineComponent, h, inject, nextTick, ref } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
 import MasterDetailPanel from '@/components/ui/MasterDetailPanel.vue';
-import PaneSplitter from '@/components/ui/PaneSplitter.vue';
 import { TEXT as SHEET_TEXT } from '@/components/ui/SheetHeader_.json';
 import SheetHeader from '@/components/ui/SheetHeader.vue';
 import { t } from '@/state/locale';
+import { gridDetailIsWide, gridDetailWidthKey } from '@/components/ui/grid/gridDetail';
 
 // jsdom lays nothing out, so the panel's measured width is set by each test, and its foot is at the bottom of the screen.
 vi.mock('@vueuse/core', async (importOriginal) => ({
@@ -21,8 +21,16 @@ vi.mock('@vueuse/core', async (importOriginal) => ({
 
 const BODY_HEIGHT = 800;
 const NARROW_WIDTH = 400;
-const SPLITTER_STORAGE_KEY = 'test-splitterPercent';
 const WIDE_WIDTH = 1200;
+
+// Stands for a detail's header, which reads what the panel says about the detail's two widths.
+const WidthProbe = defineComponent({
+    setup() {
+        const detailWidth = inject(gridDetailWidthKey, null);
+        return (): ReturnType<typeof h> =>
+            h('div', { 'data-can-change': String(detailWidth?.canChange.value), 'data-offered': String(detailWidth?.isOffered.value), 'data-test': 'width' });
+    }
+});
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -34,7 +42,7 @@ const wrappers: VueWrapper[] = [];
 describe('master detail panel', () => {
     afterEach(() => {
         for (const wrapper of wrappers.splice(0)) wrapper.unmount();
-        localStorage.removeItem(SPLITTER_STORAGE_KEY);
+        gridDetailIsWide.value = true;
     });
 
     it('shows both panes side by side when there is room', () => {
@@ -99,22 +107,41 @@ describe('master detail panel', () => {
         expect(wrapper.get('[data-test="detail"]').isVisible()).toBe(true);
     });
 
-    describe('with a splitter', () => {
-        it('puts a splitter between the panes side by side, sized from the saved split, in place of the fixed widths', () => {
-            localStorage.setItem(SPLITTER_STORAGE_KEY, '30');
-            const wrapper = mountPanel(WIDE_WIDTH, { maxDetailWidth: '65ch', selectedItem: { id: 'a' }, splitterStorageKey: SPLITTER_STORAGE_KEY });
-            const masterPane = wrapper.get('[data-test="master"]').element.parentElement;
-            const detailPane = wrapper.get('[data-test="detail"]').element.closest<HTMLElement>('.\\@container');
+    describe('with a detail that is a document', () => {
+        it('gives the detail one of two widths side by side, at most half the panel, and animates the change', async () => {
+            const wrapper = mountPanel(WIDE_WIDTH, { isDetailResizable: true, selectedItem: { id: 'a' } });
+            const detailPane = findDetailPane(wrapper);
 
-            expect(wrapper.findComponent(PaneSplitter).exists()).toBe(true);
-            expect(masterPane?.style.width).toBe('calc(30% - var(--pane-splitter-width) / 2)');
-            expect(detailPane?.style.maxWidth).toBe('');
-            expect(detailPane?.classList.contains('border-l')).toBe(false);
+            expect(detailPane.style.width).toBe('min(640px, 50%)');
+            expect(detailPane.classList.contains('transition-[width]')).toBe(true);
+            expect(detailPane.classList.contains('border-l')).toBe(true);
+
+            gridDetailIsWide.value = false;
+            await nextTick();
+            expect(detailPane.style.width).toBe('min(400px, 50%)');
         });
 
-        it('has no splitter on a narrow screen, or when the caller keeps no split', () => {
-            expect(mountPanel(NARROW_WIDTH, { selectedItem: { id: 'a' }, splitterStorageKey: SPLITTER_STORAGE_KEY }).findComponent(PaneSplitter).exists()).toBe(false);
-            expect(mountPanel(WIDE_WIDTH, { selectedItem: { id: 'a' } }).findComponent(PaneSplitter).exists()).toBe(false);
+        it('offers the two widths to the detail’s header only side by side, and says when the panel has no room for them to differ', async () => {
+            const wrapper = mountPanel(WIDE_WIDTH, { isDetailResizable: true, selectedItem: { id: 'a' } });
+            const probe = wrapper.get('[data-test="width"]');
+            expect(probe.attributes()).toMatchObject({ 'data-can-change': 'true', 'data-offered': 'true' });
+
+            bodyWidth.value = 800; // Twice the narrow width, so both widths come to half the panel.
+            await nextTick();
+            expect(probe.attributes()).toMatchObject({ 'data-can-change': 'false', 'data-offered': 'true' });
+
+            bodyWidth.value = NARROW_WIDTH;
+            await nextTick();
+            expect(probe.attributes('data-offered')).toBe('false');
+            expect(findDetailPane(wrapper).style.width).toBe('');
+        });
+
+        it('lets the panes share the row, and offers no widths, when the detail is not a document', () => {
+            const wrapper = mountPanel(WIDE_WIDTH, { selectedItem: { id: 'a' } });
+
+            expect(findDetailPane(wrapper).style.width).toBe('');
+            expect(wrapper.get('[data-test="width"]').attributes('data-offered')).toBe('false');
+            expect(wrapper.find('[role="separator"]').exists()).toBe(false);
         });
     });
 
@@ -226,7 +253,11 @@ describe('master detail panel', () => {
             detail.dispatchEvent(new Event('scroll'));
             await nextTick();
 
-            expect(findSheet(wrapper).get(`[aria-label="${t(SHEET_TEXT, 'close.aria')}"]`).classes()).not.toContain('shadow-md');
+            expect(
+                findSheet(wrapper)
+                    .get(`[aria-label="${t(SHEET_TEXT, 'close.aria')}"]`)
+                    .classes()
+            ).not.toContain('shadow-md');
         });
 
         it('closes the sheet from its close button and on Escape, keeping the item selected, and shows it again when asked', async () => {
@@ -249,11 +280,7 @@ describe('master detail panel', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function mountPanel(
-    width: number,
-    properties: { isDetailInitiallyClosed?: boolean; maxDetailWidth?: string; selectedItem?: { id: string }; splitterStorageKey?: string },
-    hasSummary = false
-): VueWrapper {
+function mountPanel(width: number, properties: { isDetailInitiallyClosed?: boolean; isDetailResizable?: boolean; selectedItem?: { id: string } }, hasSummary = false): VueWrapper {
     bodyWidth.value = width;
     const wrapper = mount(MasterDetailPanel, {
         attachTo: document.body, // 'isVisible' reads the styles of an element on the page.
@@ -262,7 +289,7 @@ function mountPanel(
             master: ({ detailIsShown, isSplit, openDetail }: { detailIsShown: boolean; isSplit: boolean; openDetail: () => void }) =>
                 h('div', { 'data-detail-shown': String(detailIsShown), 'data-split': String(isSplit), 'data-test': 'master', onClick: openDetail, tabindex: 0 }),
             detail: ({ item, close }: { item: { id: string }; close: () => void }) =>
-                h('div', { 'data-test': 'detail' }, [item.id, h('button', { 'data-test': 'close', onClick: close })]),
+                h('div', { 'data-test': 'detail' }, [item.id, h('button', { 'data-test': 'close', onClick: close }), h(WidthProbe)]),
             ...(hasSummary && { 'detail-summary': ({ item }: { item: { id: string } }): ReturnType<typeof h> => h('div', { 'data-test': 'summary' }, item.id) }),
             'detail-action': () => h('button', { 'data-test': 'action' }),
             'no-selection': () => h('div', { 'data-test': 'placeholder' })
@@ -270,6 +297,12 @@ function mountPanel(
     });
     wrappers.push(wrapper);
     return wrapper;
+}
+
+function findDetailPane(wrapper: VueWrapper): HTMLElement {
+    const detailPane = wrapper.get('[data-test="detail"]').element.closest<HTMLElement>('.\\@container');
+    if (detailPane == null) throw new Error('No detail pane.');
+    return detailPane;
 }
 
 function findSheet(wrapper: VueWrapper): ReturnType<VueWrapper['get']> {

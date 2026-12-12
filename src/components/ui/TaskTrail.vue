@@ -21,7 +21,7 @@ import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { back, emptyText, items, label, tooltip } = defineProps<TaskTrailContent>();
+const { back, emptyText, items, label, lastItemLeadsBack, tooltip } = defineProps<TaskTrailContent>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -66,8 +66,9 @@ function isLink(item: TaskTrailItem): boolean {
 // The last crumb is cut last, with an ellipsis, so as much of its name as fits stays in view. An earlier crumb takes
 // a shrink factor large enough that it gives up all its width before the last crumb loses any. The last crumb names
 // the current item, so it stays in the text colour even as a link, and only an underline on hover shows it can be
-// clicked. An earlier crumb is blue as a link and muted as text. Every link with a name underlines on hover, as the header's back link does,
-// because a slightly darker blue is too small a change to notice. A link shown as its icon alone has no text to
+// clicked. With 'lastItemLeadsBack' the item on screen is not in the trail, so the last crumb is a link like the
+// others. An earlier crumb is blue as a link and muted as text. Every link with a name underlines on hover, as the
+// header's back link does, because a slightly darker blue is too small a change to notice. A link shown as its icon alone has no text to
 // underline, so it takes the grey hover fill of an icon button instead, with the same padding and radius as a small
 // 'IconButton'. A matching negative margin cancels the padding, so the fill has room without moving the crumbs. The
 // trail clips its overflow, so long names can be cut short, and is widened by the same 7px on each side with padding
@@ -81,7 +82,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
             'cursor-pointer transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring',
             isLabelHidden
                 ? '-m-1.75 rounded-lg p-1.75 hover:state-hover active:state-press'
-                : isLast
+                : isLast && !lastItemLeadsBack
                   ? 'text-content hover:underline hover:decoration-content/40 hover:underline-offset-2'
                   : 'text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2'
         );

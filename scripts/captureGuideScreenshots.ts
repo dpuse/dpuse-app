@@ -37,6 +37,7 @@ const READY_TIMEOUT = 30_000; // The first screen waits for the engine and the c
 // so its text is shrunk little, if at all.
 const VIEWPORT = { width: 1024, height: 900 }; // Tall enough for the whole of the connection's detail.
 const WIDE_VIEWPORT = { width: 1600, height: 900 };
+const PREVIEW_VIEWPORT = { width: 1024, height: 520 }; // Short enough that a preview shows only its first few records above its status line.
 const SHORT_VIEWPORT = { width: 1024, height: 560 }; // Short enough that a dialog's description box shrinks to fit, so its Save button stays in view. // Wide enough for the preview's toolbar to show each setting's value beside its icon.
 
 // The floating pill sits over the content each screenshot is of, and is not what any of them is about. It is hidden
@@ -75,6 +76,7 @@ const SCREENSHOTS: Screenshot[] = [
     {
         fileName: 'select-item.png',
         async capture(page): Promise<Area> {
+            await page.setViewportSize(PREVIEW_VIEWPORT);
             await page.getByRole('button', { name: 'Select', exact: true }).click();
             await openFolders(page, ['Application', 'HR', 'Workforce']);
             await openItem(page, 'engagements.csv');
@@ -113,6 +115,7 @@ const SCREENSHOTS: Screenshot[] = [
         async capture(page): Promise<Area> {
             await page.locator('[data-region="DataViewPill"]').getByRole('button', { name: 'Save', exact: true }).click();
             await page.waitForURL(/\/dataViews\/(?!new\/)[^/]+\//); // Saved, so it has its own id.
+            await page.setViewportSize(VIEWPORT); // Back from the shorter window the previews were captured in.
             await page.locator('[data-region="TaskLayoutViews"]').getByRole('link', { name: 'List' }).click();
             const card = page.locator('[data-region="ConfigCard"]').first();
             await card.waitFor();
@@ -136,7 +139,7 @@ const SCREENSHOTS: Screenshot[] = [
         async capture(page): Promise<Area> {
             await page.setViewportSize(SHORT_VIEWPORT);
             await page.getByRole('button', { name: /^Edit / }).click();
-            return await measure(page.locator('[data-region="Dialog"]'));
+            return await measure(page.locator('[data-region="Dialog"][open]'));
         }
     },
     {
@@ -197,7 +200,12 @@ const SCREENSHOTS: Screenshot[] = [
                 .locator('[data-region="ColumnDetail"]')
                 .getByRole('tab', { name: /^Values/ })
                 .click();
-            return limitToWindow(await measure(page.locator('[data-region="ColumnDetail"]')));
+
+            // The tab down to its fifth value in order. The rest of the list repeats the same kind of row.
+            const detail = page.locator('[data-region="ColumnDetail"]');
+            const detailBox = await measure(detail);
+            const fifthValueBox = await measure(detail.getByRole('list').last().getByRole('listitem').nth(4));
+            return { ...detailBox, height: fifthValueBox.y + fifthValueBox.height + 2 - detailBox.y };
         }
     },
     {
@@ -208,10 +216,10 @@ const SCREENSHOTS: Screenshot[] = [
             await page.getByRole('tab', { name: 'Structure', exact: true }).click();
             await page.getByRole('treeitem').filter({ hasNotText: 'Reading…' }).nth(1).waitFor(); // The file's top level has been read.
 
-            // The preview down to the end of the tree, without the empty space below it.
+            // The preview down to the fifth item of the whole file. The rest of the tree repeats the same kind of line.
             const previewArea = await measurePreview(page);
-            const treeBox = await measure(page.getByRole('tree'));
-            return { ...previewArea, height: treeBox.y + treeBox.height - previewArea.y };
+            const fifthItemBox = await measure(page.getByRole('treeitem').nth(5));
+            return { ...previewArea, height: fifthItemBox.y + fifthItemBox.height - previewArea.y };
         }
     },
     {
@@ -221,7 +229,7 @@ const SCREENSHOTS: Screenshot[] = [
             await openFolders(page, ['Encoding Samples', 'dpuse']);
             await openItem(page, 'windows-1252_names.csv');
             await page.getByRole('combobox', { name: 'Encoding', exact: true }).selectOption({ label: 'Compare encodings…' });
-            const dialog = page.locator('[data-region="Dialog"]');
+            const dialog = page.locator('[data-region="Dialog"][open]');
             await dialog
                 .getByText(/unreadable character/)
                 .first()
@@ -236,7 +244,7 @@ const SCREENSHOTS: Screenshot[] = [
         folder: 'settings',
         async capture(page): Promise<Area> {
             await page.goto(`${BASE_URL}/?dlg=plugins`);
-            const dialog = page.locator('[data-region="Dialog"]');
+            const dialog = page.locator('[data-region="Dialog"][open]');
             await dialog.locator('[data-region="ConfigCard"]').last().waitFor({ timeout: READY_TIMEOUT }); // The home tab's cards arrive after the dialog's frame.
             await highlight(dialog.locator('[data-region="TabBar"]'), 'inside');
             await dialog.locator(':focus').blur(); // A dialog opened by its link focuses its close button with a ring, which one opened from the menu with a mouse does not show.
@@ -366,9 +374,4 @@ async function measurePreview(page: Page): Promise<Area> {
 // The preview's toolbar: the row of read settings and tabs above the records.
 async function measureToolbar(page: Page): Promise<Area> {
     return await measure(page.getByRole('tablist', { name: /^View .+ as$/ }).locator('..'));
-}
-
-// Keeps an area that runs past the bottom of the window to the part on screen.
-function limitToWindow(area: Area): Area {
-    return { ...area, height: Math.min(area.height, VIEWPORT.height - area.y) };
 }

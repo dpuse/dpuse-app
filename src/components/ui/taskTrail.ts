@@ -9,6 +9,7 @@ export interface TaskTrailContent {
     emptyText?: string; // Shown pale and in italics while there are no crumbs, so an empty row does not look like a missing one.
     items: TaskTrailItem[];
     label: string; // Names the row for screen readers.
+    lastItemLeadsBack?: boolean; // The last crumb is a place above the item on screen, not the item itself, so as a link it is blue as the others are.
     tooltip?: string;
 }
 

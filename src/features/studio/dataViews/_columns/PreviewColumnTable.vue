@@ -102,7 +102,7 @@ function constructValueKindLabel(valueKindId: ValueKindId): string {
     <div data-region="PreviewColumnTable">
         <!-- Scrolls sideways on its own, so a wide item does not widen the document. A shown title sits above the region's
              frame, which a caption inside the table cannot, and names the table. -->
-        <ScrollRegion v-slot="{ labelId }" :is-label-shown="isLabelShown" :label="t(TEXT, 'columnTable.title')">
+        <ScrollRegion v-slot="{ labelId }" is-expandable :is-label-shown="isLabelShown" :label="t(TEXT, 'columnTable.title')">
             <table :aria-labelledby="labelId" class="text-sm whitespace-nowrap">
                 <!-- Header ─ The Values and Format headers carry the legend of their bars under their titles, so the colours
                      are named where they are read. The legends are hidden from screen readers, because each cell
@@ -201,9 +201,7 @@ function constructValueKindLabel(valueKindId: ValueKindId): string {
                             <!-- A number's separator is extra bold, because a dot is too small to see otherwise, and its decimal
                                  places are italic, so the two ranges read apart. -->
                             <span v-else-if="key === 'lengthText' && columnRow.decimalLengthParts"
-                                >{{ columnRow.decimalLengthParts.wholeDigitsText }}{{ THIN_SPACE }}<span class="font-extrabold">{{
-                                    columnRow.decimalLengthParts.separator
-                                }}</span
+                                >{{ columnRow.decimalLengthParts.wholeDigitsText }}{{ THIN_SPACE }}<span class="font-extrabold">{{ columnRow.decimalLengthParts.separator }}</span
                                 >{{ THIN_SPACE }}<span class="italic">{{ columnRow.decimalLengthParts.decimalsText }}</span></span
                             >
                             <!-- Format ─ The most common format, with a bar of how many values have it, in green, against how

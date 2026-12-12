@@ -17,7 +17,7 @@ interface Properties {
     dataSource: DataSource<T>;
     isCompact?: boolean;
     isDetailInitiallyClosed?: boolean; // Shows the grid, not the detail, for the first selection on a narrow screen, as when the user comes back up to the list.
-    maxDetailWidth?: string;
+    isDetailResizable?: boolean; // The detail is a document, which takes one of two widths the user switches between.
     maxGridWidth?: string;
     rowHeight?: number; // Row height in px. Default: 'Grid''s own.
     scrollAreaPaddingTop?: number | string;
@@ -29,7 +29,7 @@ const {
     dataSource,
     isCompact,
     isDetailInitiallyClosed,
-    maxDetailWidth,
+    isDetailResizable,
     maxGridWidth,
     rowHeight,
     scrollAreaPaddingTop,
@@ -86,7 +86,7 @@ function revealSelectedItem(): void {
         ref="masterDetailPanel"
         data-region="GridDetailPanel"
         :is-detail-initially-closed="isDetailInitiallyClosed"
-        :max-detail-width="maxDetailWidth"
+        :is-detail-resizable="isDetailResizable"
         :max-master-width="maxGridWidth"
         :selected-item="selectedItem"
     >

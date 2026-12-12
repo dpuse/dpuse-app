@@ -210,7 +210,7 @@ function pickConnection(connectionId: string): void {
         :selected-item="pickedConnectionLocalisedConfig"
         :add-label="addPillIsInActionRow ? undefined : t(TEXT, 'connection.label')"
         :data-source="connectionLocalisedConfigsDataSource"
-        max-detail-width="65ch"
+        is-detail-resizable
         :row-height="cardRowHeight"
         :target-column-width="340"
         @add="handleAddConnection"

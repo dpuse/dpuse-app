@@ -1,10 +1,10 @@
 // ── External Dependencies & Registrations
+import MiniSearch from 'minisearch';
 import { computed, type ComputedRef, markRaw, type MaybeRefOrGetter, type Ref, toValue } from 'vue';
-import MiniSearch, { type SearchOptions } from 'minisearch';
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 
 // ── DPUse Framework
-import { AppError } from '@dpuse/dpuse-shared';
+import { AppError, KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS, type KnowledgeBaseSearchDocument } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -23,14 +23,6 @@ export interface KnowledgeBaseSearchResult {
     score: number;
 }
 
-// One page as it is searched, as dpuse-kb's ingest prepared it: its words without their markup.
-interface KnowledgeBaseSearchDocument {
-    slug: string;
-    title: string;
-    headings: string; // The page's section headings, one to a line.
-    text: string;
-}
-
 interface KnowledgeBaseSearch {
     results: ComputedRef<KnowledgeBaseSearchResult[]>; // Best first. Empty until the search index has loaded.
     error: Ref<Error | null>;
@@ -42,10 +34,6 @@ interface KnowledgeBaseSearch {
 
 const SITE_URL = 'https://www.dpuse.app/';
 const KNOWLEDGE_BASE_URL = 'https://api.dpuse.app/kb';
-
-// A word matches from its first letters and with a letter or two wrong, and a page must match every word typed, so the
-// list narrows as the user types. A match in a page's title counts most, then one in its headings.
-const SEARCH_OPTIONS: SearchOptions = { boost: { title: 4, headings: 2 }, combineWith: 'AND', fuzzy: 0.2, prefix: true };
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -87,7 +75,7 @@ export function useKnowledgeBaseSearch(query: MaybeRefOrGetter<string>, isWanted
         queryKey: ['knowledgeBase', 'searchIndex'],
         queryFn: async ({ signal }): Promise<MiniSearch<KnowledgeBaseSearchDocument>> => {
             const response = await fetchKnowledgeBase('/search-index', 'Failed to search the library.', 'useKnowledgeBaseSearch', { signal });
-            const index = new MiniSearch<KnowledgeBaseSearchDocument>({ fields: ['title', 'headings', 'text'], idField: 'slug', searchOptions: SEARCH_OPTIONS });
+            const index = new MiniSearch<KnowledgeBaseSearchDocument>(KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS); // The website builds its index with the same options.
             index.addAll((await response.json()) as KnowledgeBaseSearchDocument[]);
             return markRaw(index); // Kept out of Vue's reactivity, which would wrap every part of the index for nothing.
         },

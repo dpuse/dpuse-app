@@ -1,4 +1,10 @@
 <script setup lang="ts">
+// ── External Dependencies & Registrations
+import { provide, useTemplateRef } from 'vue';
+
+// ── Local Framework
+import { scrollRegionExpandTargetKey } from '@/components/ui/scroll/scrollRegion';
+
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 const { isReadingWidth, title } = defineProps<{
@@ -11,6 +17,14 @@ defineSlots<{
     default?(): unknown; // Rendered below the heading.
     icon?(): unknown; // Rendered before the heading, e.g. a step's state.
 }>();
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const expandTargetElement = useTemplateRef<HTMLDivElement>('expandTarget');
+
+// ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+provide(scrollRegionExpandTargetKey, expandTargetElement);
 </script>
 
 <template>
@@ -22,6 +36,9 @@ defineSlots<{
                 <h2 class="m-0 border-t-0 p-0">{{ title }}</h2>
             </div>
             <slot name="actions" />
+
+            <!-- Expand Target ─ Where a table in the section puts its expand button, so the button is on the heading's row. -->
+            <div ref="expandTarget" class="flex flex-none empty:hidden" />
         </div>
 
         <slot />

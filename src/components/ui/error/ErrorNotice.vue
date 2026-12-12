@@ -82,18 +82,19 @@ function handleShowDetail(): void {
 </script>
 
 <template>
-    <!-- Takes the height its host gives it, so the presentation inside has something to fill. A container, so the
+    <!-- Fills its host, so the warning ground shows the user how much of the app the failure covers. 'h-full' as
+         well as 'flex-auto', because some hosts, such as the app's panes, are not flex containers. A container, so the
          presentation is chosen by this element's width. -->
-    <div class="@container flex min-h-0 flex-auto" data-region="ErrorNotice">
+    <div class="@container flex h-full min-h-0 flex-auto" data-region="ErrorNotice">
         <!-- Badge ─ Below 11rem, about 20 characters a line once the inset is taken, an error message stops being
              readable, so only the badge shows and the body moves to the dialog. Width alone decides, because these
              containers are scroll regions whose height says nothing about the room available. The badge fills the
-             region with the same ground, inset and centring as the card, so the two read as one treatment at two
+             region with the same ground, inset and alignment as the card, so the two read as one treatment at two
              widths. 'outline' rather than a ring for focus, because a ring is drawn outside the edge, where an
              ancestor's overflow would clip it. -->
         <button
             :aria-label="t(TEXT, 'detail.aria')"
-            class="group flex min-h-40 flex-auto items-center-safe justify-center bg-warning p-4 text-warning-text hover:bg-warning-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-warning-ring active:bg-warning-active @min-[11rem]:hidden"
+            class="group flex min-h-40 flex-auto items-start justify-center bg-warning p-4 text-warning-text hover:bg-warning-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-warning-ring active:bg-warning-active @min-[11rem]:hidden"
             :title="mainSerialisedError.message"
             type="button"
             @click="handleShowDetail"
@@ -105,10 +106,9 @@ function handleShowDetail(): void {
             </span>
         </button>
 
-        <!-- Card ─ Room for the whole body. The region scrolls, not the body, so a scrollbar does not read as part of
-             the error text. 'safe' centring falls back to the top edge for a body that does not fit, where plain
-             centring would push its top out of reach. -->
-        <div class="hidden min-h-40 flex-auto items-center-safe justify-center overflow-y-auto overscroll-y-none bg-warning p-4 @min-[11rem]:flex">
+        <!-- Card ─ Room for the whole body, which starts at the top so it is in view however tall the panel is. The
+             region scrolls, not the body, so a scrollbar does not read as part of the error text. -->
+        <div class="hidden min-h-40 flex-auto items-start justify-center overflow-y-auto overscroll-y-none bg-warning p-4 @min-[11rem]:flex">
             <ErrorBody class="w-full max-w-prose" :can-retry="canRetry" :failures="failures" is-embedded @reload="handleReload" @retry="handleRetry" />
         </div>
 

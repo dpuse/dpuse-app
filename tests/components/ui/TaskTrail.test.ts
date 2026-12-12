@@ -146,6 +146,19 @@ describe('TaskTrail', () => {
         expect(crumbs[2]?.get('span').classes()).toContain('truncate');
     });
 
+    it('keeps a last crumb that is a link in the text colour, unless it leads back from an item the trail leaves out', async () => {
+        const items = [
+            { id: 'folder', label: 'Guide', select: (): void => undefined },
+            { id: 'last', label: 'Get Started', select: (): void => undefined }
+        ];
+
+        const current = await mountTrail({ items, label: 'Trail' });
+        const leadsBack = await mountTrail({ items, label: 'Trail', lastItemLeadsBack: true });
+
+        expect(findLinkClasses(current)).toEqual([true, false]);
+        expect(findLinkClasses(leadsBack)).toEqual([true, true]);
+    });
+
     it('is named for screen readers while it has links, and hidden from them while it is only text', async () => {
         const linked = await mountTrail({ items: [{ id: 'context', label: 'Context', to: '/up' }], label: 'Level' });
         const textOnly = await mountTrail({ items: [{ id: 'context', label: 'Context' }], label: 'Level' });
@@ -222,4 +235,9 @@ function crumbText(wrapper: VueWrapper): string {
     const nav = wrapper.get('nav').element.cloneNode(true) as HTMLElement;
     nav.querySelector('.invisible')?.remove();
     return nav.textContent.trim();
+}
+
+// Whether each link in the trail is in the accent colour, leaving out the hidden copy the trail measures itself with.
+function findLinkClasses(wrapper: VueWrapper): boolean[] {
+    return wrapper.findAll('nav button').flatMap((link) => (link.element.closest('.invisible') == null ? [link.classes().includes('text-accent')] : []));
 }

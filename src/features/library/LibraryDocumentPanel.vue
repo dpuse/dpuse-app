@@ -63,6 +63,31 @@ watch(
     { flush: 'post' }
 );
 
+// A screenshot on the page can pass for part of the app around it. Each one is set in a figure, which 'main.css' puts
+// on a grey mat, and its description shows below it as a caption. A screenshot sits alone in its paragraph, beside its
+// copy for the dark appearance.
+watch(
+    [documentHtml, documentElement],
+    () => {
+        const paragraphs = documentElement.value?.querySelectorAll('p') ?? [];
+        for (const paragraph of paragraphs) {
+            const nodes = listContentNodes(paragraph);
+            const screenshots = nodes.filter((node) => isScreenshot(node));
+            if (screenshots.length === 0 || screenshots.length < nodes.length) continue;
+            const figure = document.createElement('figure');
+            figure.className = 'is-screenshot';
+            figure.append(...screenshots);
+            // The caption repeats the image's description, which a screen reader already reads from its 'alt'.
+            const caption = document.createElement('figcaption');
+            caption.ariaHidden = 'true';
+            caption.textContent = screenshots[0].alt;
+            figure.append(caption);
+            paragraph.replaceWith(figure);
+        }
+    },
+    { flush: 'post' }
+);
+
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 function handleRetryMarkedTool(): void {
@@ -93,7 +118,8 @@ function handleClickDocument(event: MouseEvent): void {
 // An item's content sits in a paragraph when the list has blank lines between its items.
 function hasOneLeadingIcon(item: Element): boolean {
     const [firstNode] = listContentNodes(item);
-    const nodes = listContentNodes(firstNode instanceof HTMLParagraphElement ? firstNode : item);
+    // An icon's copy for the dark appearance follows it, and the two count as one icon.
+    const nodes = listContentNodes(firstNode instanceof HTMLParagraphElement ? firstNode : item).filter((node, index) => index === 0 || !isDarkIconCopy(node));
     return nodes.length > 1 && isIcon(nodes[0]) && !isIcon(nodes[1]);
 }
 
@@ -105,6 +131,15 @@ function listContentNodes(element: Element): ChildNode[] {
 // An SVG in a document is the icon of the control its words name. Any other image is a screenshot.
 function isIcon(node: ChildNode | undefined): boolean {
     return node instanceof HTMLImageElement && node.src.endsWith('.svg');
+}
+
+// A Workbench diagram is also a PNG, but it fades out at its edges and is a drawing, not a screenshot.
+function isScreenshot(node: ChildNode): node is HTMLImageElement {
+    return node instanceof HTMLImageElement && node.src.endsWith('.png') && !node.src.includes('/images/workbench-');
+}
+
+function isDarkIconCopy(node: ChildNode): boolean {
+    return node instanceof HTMLImageElement && node.src.endsWith('-dark.svg');
 }
 
 // A link to a heading names it by the anchor the website gives it. The formatter gives headings no ids, so the heading

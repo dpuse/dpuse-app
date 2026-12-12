@@ -51,7 +51,7 @@ function handleSelectContext(localisedConfig: LocalisedConfig<ContextConfig>): v
         <ContextModelList v-if="selectedContextLocalisedConfig" :key="selectedContextLocalisedConfig.id" :context-localised-config="selectedContextLocalisedConfig" />
 
         <!-- Contexts ─ A context with no icon of its own shows the Context tab's icon. -->
-        <GridDetailPanel v-else class="min-h-0 flex-1" :data-source="contextLocalisedConfigsDataSource" max-detail-width="65ch" :row-height="cardRowHeight">
+        <GridDetailPanel v-else class="min-h-0 flex-1" :data-source="contextLocalisedConfigsDataSource" is-detail-resizable :row-height="cardRowHeight">
             <template #item="{ item }">
                 <ConfigCard
                     :config="item"

@@ -321,7 +321,7 @@ function updateEventQueryIdParameter(eventQueryId?: string): void {
 
         <!-- Views and Detail Panel ─ The list and the diagram take turns in the left pane, and the one detail panel
              beside them serves both, so it stays as it is when the view changes. -->
-        <MasterDetailPanel v-else class="min-h-0 flex-1" max-detail-width="65ch" :selected-item="selectedDetailItem">
+        <MasterDetailPanel v-else class="min-h-0 flex-1" is-detail-resizable :selected-item="selectedDetailItem">
             <template #master="{ isSplit, openDetail }">
                 <!-- The list and the diagram take different props and events, so each is rendered by itself. -->
                 <RouterViewTransition v-slot="{ component }" class="min-h-0 flex-1" :is-loading="viewIsLoading">

@@ -305,9 +305,8 @@ function updateDataViewIdParameter(dataViewId?: string): void {
             v-else
             class="min-h-0 flex-1"
             :is-detail-initially-closed="isSelectedDataViewDetailClosed"
-            max-detail-width="65ch"
+            is-detail-resizable
             :selected-item="selectedDetailItem"
-            splitter-storage-key="dpuse-dataViewsSplitterPercent"
         >
             <template #master="detailControls">
                 <!-- The list and the diagram take different props and events, so each is rendered by itself. -->

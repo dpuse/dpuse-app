@@ -159,6 +159,11 @@ What the router shows at a given level is a **view**, whichever of the two it is
   reaches its widest line. A wide library takes at most half the screen. The width button in the library's toolbar
   switches between them, and the choice is remembered. Both are held in pixels, so resizing the window changes the main
   panes, not the library. The button is disabled on a display too small for the two widths to differ.
+- **A detail that is a document has the same two widths.** `MasterDetailPanel` with `is-detail-resizable` gives the
+  detail 400px or 640px, at most half the panel, and the master pane the rest. The width button is the first action in
+  the document's header (`StudioDocumentPanel`). One choice is remembered for every panel. A detail beside a master
+  pane of fixed width (`max-grid-width`) fills the rest and has no button. Only the studio and the assistant have a
+  splitter between them.
 - **A splitter sits inside the pane on its right**, on that pane's left edge, so it is within a landmark and a screen
   reader user moving between landmarks finds it. It measures its share of the nearest ancestor marked `data-pane-row`.
 - **Panes live in the URL.** `studio`, `assistant` and `lState` say which are open, `pane` the main pane used last, and
@@ -269,6 +274,9 @@ close path) and none of the look.
 - `Dialog` ─ content. Header, ✕, 'full' or 'reserved' sizing, full screen below `md`.
 - `ConfirmDialog` ─ questions. `role="alertdialog"`, no ✕, a bottom sheet below `md` (in thumb reach, page still
   visible) and a small centred box from `md` up.
+
+A failure shown in place of a panel (`ErrorNotice`) fills the whole panel with its warning ground, so the user sees
+how much of the app the failure covers. Its content starts at the top.
 
 Floating notices sit above the bottom row of controls (the session button and the pill actions), never over it:
 `bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.75rem)]`.
@@ -390,7 +398,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   is too small a change to notice. The accent is only for text with no other cue that it can be clicked, such as a breadcrumb
   beside crumbs that cannot. A link whose icon already shows it can be clicked, such as the breadcrumb trail's back
   link with its arrow, is muted text that darkens and underlines on hover. The last breadcrumb names the current item,
-  so it stays in the text colour even when it can be clicked, and only its hover underline shows it.
+  so it stays in the text colour even when it can be clicked, and only its hover underline shows it. The library's trail
+  leaves out the open page, so its last crumb is the page's folder and is a blue link as the others are
+  (`lastItemLeadsBack`).
 - **Steps** ─ the task bar is a control, like tabs, not a row of links, so its labels are neutral text: the darkest
   colour for the current step, the text colour for the others, dimmed as any disabled control is for a locked one. Each
   step's state is in its circle and the line after it, in the accent colour for the current and done steps and grey for
@@ -467,6 +477,11 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   the frame, matching the background, shows that a side has more to scroll to, because a border alone cannot: when the
   content fills the width, a cut-off column looks like the last one. A fade, not a darker shadow, because a shadow reads
   as depth and distracts. The region takes keyboard focus while it can scroll and is named for screen readers.
+- A table that can be wider than a document takes `is-expandable` on its `ScrollRegion`. An expand button then shows
+  the table in a dialog as wide as the screen, centred when it is shorter than the screen. The button sits on the row
+  of the section heading that names the table (`StudioDocumentSection`), or above the frame's right edge where there is
+  no such heading. It is disabled while the whole table is in view, because the dialog would show nothing more. Tables
+  in rendered markdown have no button.
 - A table in a `ScrollRegion` is named after the region's label through `aria-labelledby`, never a `<caption>`. The
   label shows above the frame with `is-label-shown`. Without it the label is hidden from view, for a table whose title
   is already on screen, such as its section heading. A hidden caption is not used, because it stops Chromium merging

@@ -16,17 +16,19 @@ import DialogHeader from '@/components/ui/dialog/DialogHeader.vue';
 //   'full'      A set size, independent of content. The size itself is a parameter: the wide dialogs and the
 //               near-fullscreen diagrams are the same mode with different numbers.
 //   'reserved'  Starts at 'minHeight' and grows with its content — what a multi-step body needs.
+// 'isCentred' centres a dialog shorter than the screen, for content whose height does not change while it is open.
 // Below 'md' both modes take the whole screen.
 //
 // URL-driven dialogs are mounted only while open and pass a literal true for 'isOpen'.
 const {
     icon,
+    isCentred,
     isOpen,
     maxWidth = '48rem',
     minHeight,
     sizing = 'full',
     title
-} = defineProps<{ icon?: Component; isOpen: boolean; maxWidth?: string; minHeight?: string; sizing?: 'full' | 'reserved'; title?: string }>(); // 'icon' is drawn before the title.
+} = defineProps<{ icon?: Component; isCentred?: boolean; isOpen: boolean; maxWidth?: string; minHeight?: string; sizing?: 'full' | 'reserved'; title?: string }>(); // 'icon' is drawn before the title.
 const emit = defineEmits<{ close: [] }>();
 defineSlots<{ default: () => unknown }>();
 
@@ -81,7 +83,8 @@ function handleScrollContent(event: Event): void {
             'max-md:mx-2 max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)] max-md:w-[calc(100%-1rem)]',
             'max-md:rounded-t-3xl max-md:border-x max-md:border-t max-md:border-separator max-md:shadow-sheet',
             'pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:pb-[env(safe-area-inset-bottom)] md:pt-[calc(env(safe-area-inset-top))]',
-            'md:mx-auto md:mt-6 md:mb-auto md:max-h-[calc(100%-48px)] md:min-h-(--dialog-modal-min-height) md:w-(--dialog-modal-max-width) md:max-w-[calc(100vw-2rem)] md:rounded-lg',
+            'md:mx-auto md:max-h-[calc(100%-48px)] md:min-h-(--dialog-modal-min-height) md:w-(--dialog-modal-max-width) md:max-w-[calc(100vw-2rem)] md:rounded-lg',
+            isCentred ? 'md:my-auto' : 'md:mt-6 md:mb-auto',
             sizing === 'full' ? '' : 'md:h-fit'
         ]"
         data-region="Dialog"

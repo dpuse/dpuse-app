@@ -65,7 +65,7 @@ function handleSelectPlugin(localisedConfig: LocalisedConfig<PluginConfig>): voi
             :selected-item="pluginLocalisedConfigActive"
             class="min-h-0 flex-1"
             :data-source="pluginLocalisedConfigsDataSource"
-            max-detail-width="65ch"
+            is-detail-resizable
             :row-height="cardRowHeight"
         >
             <template #item="{ item }">

@@ -88,9 +88,11 @@ const DOCUMENTS: Record<string, string> = {
         '<p>This quick start guides you through establishing your first data view.</p>' +
         '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> <a href="#use-the-studio">Use the Studio</a></li>' +
         '<li><p><img src="https://www.dpuse.app/guide/getting-started/images/assistant-button.svg" alt="Assistant button"> Use the Assistant</p></li></ul>' +
-        '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> Use the Studio</li><li>Sign in</li></ul>',
+        '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> Use the Studio</li><li>Sign in</li></ul>' +
+        '<ul><li><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/format-arrow.svg" alt="Arrow icon"><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/format-arrow-dark.svg" alt="Arrow icon"> Arrow</li></ul>',
     'studio/establish-data-views/index':
-        '<p>Establish a data view.</p><p><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png" alt="The Select File step"></p>',
+        '<p>Establish a data view.</p><p><img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png" alt="The Select File step">' +
+        '<img src="https://www.dpuse.app/guide/studio/establish-data-views/images/select-item-dark.png" alt="The Select File step"></p>',
     'connectors/index': '<p>Connectors read data from where it is kept.</p>'
 };
 
@@ -266,12 +268,25 @@ describe('LibraryPanel', () => {
             expect(wrapper.find('.dpuse-prose img').attributes('srcset')).toBe('https://www.dpuse.app/guide/studio/establish-data-views/images/select-item.png 2x');
         });
 
+        it('sets a screenshot and its copy for the dark appearance in one figure, captioned with its description', async () => {
+            const wrapper = await mountPanel('?lPath=guide/use-the-studio/establish-data-views');
+
+            await selectRow(wrapper, 'Overview');
+
+            const figure = wrapper.find('.dpuse-prose figure.is-screenshot');
+            expect(figure.findAll('img')).toHaveLength(2);
+            expect(figure.find('figcaption').text()).toBe('The Select File step');
+            expect(figure.find('figcaption').attributes('aria-hidden')).toBe('true'); // A screen reader already reads the description from the image.
+            expect(wrapper.find('.dpuse-prose p img').exists()).toBe(false);
+        });
+
         it('marks a list whose every item starts with an icon, so it shows no dots, and leaves a list with a plain item as it is', async () => {
             const wrapper = await mountPanel('?lPath=guide/get-started');
 
             await selectRow(wrapper, 'Quick Start Tutorial');
 
-            expect(wrapper.findAll('.dpuse-prose ul').map((list) => list.classes('is-icon-list'))).toEqual([true, false]);
+            // The third list's icon is followed by its copy for the dark appearance, and the two count as one icon.
+            expect(wrapper.findAll('.dpuse-prose ul').map((list) => list.classes('is-icon-list'))).toEqual([true, false, true]);
         });
 
         it('opens another page of the guide in place of the one on screen when its link is selected', async () => {

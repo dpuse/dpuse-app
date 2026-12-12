@@ -1,5 +1,5 @@
 {
-  "version": "1.0.373",
+  "version": "1.0.374",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -238,8 +238,8 @@
       }
     },
     "@cloudflare/workers-types": {
-      "version": "5.20261209.1",
-      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261209.1.tgz",
+      "version": "5.20261210.1",
+      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261210.1.tgz",
       "overridden": false
     },
     "@dpuse/dpuse-development": {
@@ -363,7 +363,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.270"
+          "version": "1.0.271"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -439,8 +439,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.270",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.270.tgz",
+      "version": "1.0.271",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.271.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -526,7 +526,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.270"
+          "version": "1.0.271"
         },
         "@tanstack/charts": {
           "version": "1.5.0",
@@ -1627,7 +1627,7 @@
               "version": "4.0.0"
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "ignore": {
               "version": "7.0.5",
@@ -1645,7 +1645,7 @@
           "overridden": false,
           "dependencies": {
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             }
           }
         },
@@ -1681,7 +1681,7 @@
             },
             "eslint-plugin-import": {},
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "get-tsconfig": {
               "version": "4.14.7",
@@ -1791,7 +1791,7 @@
             },
             "eslint-import-resolver-node": {},
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "is-glob": {
               "version": "4.0.3"
@@ -1859,7 +1859,7 @@
                   "overridden": false,
                   "dependencies": {
                     "eslint": {
-                      "version": "10.16.0"
+                      "version": "10.17.0"
                     },
                     "semver": {
                       "version": "7.8.6"
@@ -1867,12 +1867,12 @@
                   }
                 },
                 "eslint": {
-                  "version": "10.16.0"
+                  "version": "10.17.0"
                 }
               }
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "get-tsconfig": {
               "version": "4.14.7"
@@ -1928,7 +1928,7 @@
               "version": "1.4.9"
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "jsdoc-type-pratt-parser": {
               "version": "9.5.0",
@@ -2026,7 +2026,7 @@
               "overridden": false
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "find-up-simple": {
               "version": "1.0.1",
@@ -2110,7 +2110,7 @@
           }
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "globals": {
           "version": "17.15.0",
@@ -2203,7 +2203,7 @@
               "version": "8.75.0"
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "typescript": {
               "version": "6.0.3"
@@ -2277,7 +2277,7 @@
       "overridden": false,
       "dependencies": {
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         }
       }
     },
@@ -2318,8 +2318,8 @@
       }
     },
     "@lucide/vue": {
-      "version": "1.90.0",
-      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.90.0.tgz",
+      "version": "1.91.0",
+      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.91.0.tgz",
       "overridden": false,
       "dependencies": {
         "vue": {
@@ -3071,7 +3071,7 @@
                   "version": "4.4.3"
                 },
                 "eslint": {
-                  "version": "10.16.0"
+                  "version": "10.17.0"
                 },
                 "ts-api-utils": {
                   "version": "2.5.0"
@@ -3100,7 +3100,7 @@
               }
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "ignore": {
               "version": "7.0.5"
@@ -3154,7 +3154,7 @@
               "version": "8.75.0"
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "typescript": {
               "version": "6.0.3"
@@ -3162,7 +3162,7 @@
           }
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "typescript": {
           "version": "6.0.3"
@@ -3192,7 +3192,7 @@
               "version": "10.2.0"
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "prettier-linter-helpers": {
               "version": "1.0.1",
@@ -3227,7 +3227,7 @@
           }
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "prettier": {
           "version": "3.10.2"
@@ -3246,7 +3246,7 @@
           "version": "10.13.0"
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "fast-glob": {
           "version": "3.3.3",
@@ -3369,7 +3369,7 @@
               "version": "4.4.3"
             },
             "eslint-scope": {
-              "version": "9.1.2"
+              "version": "9.1.3"
             },
             "eslint-visitor-keys": {
               "version": "5.0.1",
@@ -3377,7 +3377,7 @@
               "overridden": false
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "espree": {
               "version": "11.2.0"
@@ -3756,7 +3756,7 @@
           "version": "4.29.3"
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "find-up": {
           "version": "5.0.0",
@@ -3819,7 +3819,7 @@
       "overridden": false,
       "dependencies": {
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "globals": {
           "version": "17.15.0"
@@ -3835,7 +3835,7 @@
           "version": "8.75.0"
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "postcss-nested": {
           "version": "7.0.2",
@@ -3935,7 +3935,7 @@
               "overridden": false
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             }
           }
         },
@@ -3961,7 +3961,7 @@
               "version": "4.4.3"
             },
             "eslint": {
-              "version": "10.16.0"
+              "version": "10.17.0"
             },
             "typescript": {
               "version": "6.0.3"
@@ -3969,7 +3969,7 @@
           }
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "natural-compare": {
           "version": "1.4.0"
@@ -4022,7 +4022,7 @@
           "overridden": false
         },
         "eslint": {
-          "version": "10.16.0"
+          "version": "10.17.0"
         },
         "globals": {
           "version": "17.15.0"
@@ -4033,8 +4033,8 @@
       }
     },
     "eslint": {
-      "version": "10.16.0",
-      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.16.0.tgz",
+      "version": "10.17.0",
+      "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.17.0.tgz",
       "overridden": false,
       "dependencies": {
         "@eslint-community/eslint-utils": {
@@ -4215,27 +4215,12 @@
           "overridden": false
         },
         "eslint-scope": {
-          "version": "9.1.2",
-          "resolved": "https://registry.npmjs.org/eslint-scope/-/eslint-scope-9.1.2.tgz",
+          "version": "9.1.3",
+          "resolved": "https://registry.npmjs.org/eslint-scope/-/eslint-scope-9.1.3.tgz",
           "overridden": false,
           "dependencies": {
-            "@types/esrecurse": {
-              "version": "4.3.1",
-              "resolved": "https://registry.npmjs.org/@types/esrecurse/-/esrecurse-4.3.1.tgz",
-              "overridden": false
-            },
             "@types/estree": {
               "version": "1.0.10"
-            },
-            "esrecurse": {
-              "version": "4.3.0",
-              "resolved": "https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz",
-              "overridden": false,
-              "dependencies": {
-                "estraverse": {
-                  "version": "5.3.0"
-                }
-              }
             },
             "estraverse": {
               "version": "5.3.0",
@@ -4995,7 +4980,7 @@
         "@automerge/automerge-repo": {},
         "@capacitor-community/sqlite": {},
         "@cloudflare/workers-types": {
-          "version": "5.20261209.1"
+          "version": "5.20261210.1"
         },
         "@electric-sql/pglite": {},
         "@libsql/client": {},

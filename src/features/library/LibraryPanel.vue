@@ -112,7 +112,8 @@ const searchFailure = useQueryFailure(searchError);
 // The trail says where the user is and leads back. The house leads to the top level, where it is the only crumb and
 // leads nowhere. A search's results sit in no folder, so the trail names them instead and keeps the place the user was
 // browsing out of sight until the query is cleared. An open page is not a crumb, because its title is directly below
-// the trail, so the trail ends with the page's folder, which leads back to it.
+// the trail, so the trail ends with the page's folder, which leads back to it and is a blue link as the crumbs before
+// it are.
 const trail = computed((): TaskTrailContent => {
     const isAtTopLevel = currentGroups.value.length === 0 && currentDocument.value === undefined && !searchHasQuery.value;
     const items: TaskTrailItem[] = [{ id: 'root', icon: HomeIcon, isLabelHidden: true, label: ROOT_LABEL, ...(!isAtTopLevel && { select: handleSelectHome }) }];
@@ -139,7 +140,7 @@ const trail = computed((): TaskTrailContent => {
             })
         });
     }
-    return { items, label: t(TEXT, 'trail.aria') };
+    return { items, label: t(TEXT, 'trail.aria'), lastItemLeadsBack: true };
 });
 
 // A list that arrives quickly never flashes its pending label.

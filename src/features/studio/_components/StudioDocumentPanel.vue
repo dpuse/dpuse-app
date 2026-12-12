@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { ArrowLeftIcon } from '@lucide/vue';
 import { useElementSize } from '@vueuse/core';
+import { ArrowLeftFromLineIcon, ArrowLeftIcon, ArrowRightToLineIcon } from '@lucide/vue';
 import { computed, inject, ref, useTemplateRef } from 'vue';
 
 // ── Local Framework
-import { gridDetailIsSheetKey, gridDetailIsSplitKey } from '@/components/ui/grid/gridDetail';
+import { t } from '@/state/locale';
+import { TEXT } from './StudioDocumentPanel_.json';
+import { gridDetailIsSheetKey, gridDetailIsSplitKey, gridDetailIsWide, gridDetailWidthKey } from '@/components/ui/grid/gridDetail';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -28,12 +30,20 @@ defineEmits<{ close: [] }>();
 const actionsElement = useTemplateRef<HTMLElement>('actionsElement');
 const panesAreSplit = inject(gridDetailIsSplitKey, ref(false));
 const detailIsSheet = inject(gridDetailIsSheetKey, ref(false));
+const detailWidth = inject(gridDetailWidthKey, null); // Absent where no panel is above. A default, so Vue does not warn that nothing provides it.
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const iconIsPresent = computed(() => [icon, iconDark].some((svg) => svg != null && svg !== ''));
 const { width: actionsWidth } = useElementSize(actionsElement);
+const widthButtonIsShown = computed(() => detailWidth?.isOffered.value === true);
 const headerMarginRight = computed(() => `${String(Math.max(36, actionsWidth.value + 8))}px`); // Keeps the title clear of however many actions there are.
+
+// ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+function handleToggleWidth(): void {
+    gridDetailIsWide.value = !gridDetailIsWide.value;
+}
 </script>
 
 <template>
@@ -81,7 +91,20 @@ const headerMarginRight = computed(() => `${String(Math.max(36, actionsWidth.val
                  the right margin the header keeps clear, and are centred on the title row whatever the overline's height.
                  'right-1' puts the last action's centre under the assistant toggle's in the top right corner: the page
                  margin ends 16px from the edge, so a 20px icon 4px inside it is centred 30px in, as the toggle is. -->
-            <div v-if="$slots.actions" ref="actionsElement" class="absolute right-1 bottom-0 flex h-10 items-center gap-x-2">
+            <div v-if="$slots.actions || widthButtonIsShown" ref="actionsElement" class="absolute right-1 bottom-0 flex h-10 items-center gap-x-2">
+                <!-- Width Button ─ Switches the detail between its narrow and wide widths, where the panel above offers
+                     them. First, so the document's own actions keep their place. Named for what it does next, so it
+                     takes no pressed state, and its arrow points the way the detail's left edge will move. Disabled,
+                     not hidden, while the panel has no room for the two widths to differ. -->
+                <ActionWrapper
+                    v-if="widthButtonIsShown"
+                    :aria-label="t(TEXT, gridDetailIsWide ? 'narrow.aria' : 'widen.aria')"
+                    data-region="DetailWidthToggle"
+                    :disabled="detailWidth?.canChange.value === false"
+                    @click="handleToggleWidth"
+                >
+                    <component :is="gridDetailIsWide ? ArrowRightToLineIcon : ArrowLeftFromLineIcon" aria-hidden="true" class="size-5" :stroke-width="1.5" />
+                </ActionWrapper>
                 <slot name="actions" />
             </div>
         </div>
