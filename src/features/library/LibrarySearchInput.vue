@@ -14,13 +14,7 @@ import IconButton from '@/components/ui/action/IconButton.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { resultsAreListed, resultsElementId, selectedResultElementId } = defineProps<{
-    resultsAreListed: boolean;
-    resultsElementId: string; // The id of the list of results, which the field controls.
-    selectedResultElementId: string | undefined; // The id of the selected result, which Enter opens.
-}>();
-
-const emit = defineEmits<{ close: []; moveResult: [step: -1 | 1]; openResult: [] }>();
+const emit = defineEmits<{ close: [] }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -54,28 +48,19 @@ defineExpose({
         <SearchIcon aria-hidden="true" class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" :stroke-width="1.75" />
 
         <!-- 34px tall, as the trail's row above it is, so the rows of the library's toolbar keep one height.
-             An 'input' rather than a textarea: one line of value, announced as one. The field is the combobox of the
-             list of results: the arrow keys move the selected result and Enter opens it, while the cursor stays here.
-             'prevent' stops the arrow keys also moving the cursor to the start or end of the query.
+             An 'input' rather than a textarea: one line of value, announced as one. Enter needs no handler because
+             there is no form here to submit to, and 'enterkeyhint' labels the key on a soft keyboard accordingly.
              The webkit pseudo-element is the clear control 'type="search"' brings with it, suppressed so it does not
              sit beside the button below rather than instead of it. -->
         <input
             ref="inputElement"
             v-model="query"
-            :aria-activedescendant="selectedResultElementId"
-            aria-autocomplete="list"
-            :aria-controls="resultsAreListed ? resultsElementId : undefined"
-            :aria-expanded="resultsAreListed"
             :aria-label="t(TEXT, 'search.aria')"
             class="w-full rounded-lg border border-boundary bg-surface py-1.5 pr-8 pl-9 text-sm text-muted placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring [&::-webkit-search-cancel-button]:appearance-none"
             enterkeyhint="search"
             :placeholder="t(TEXT, 'search.placeholder')"
-            role="combobox"
             type="search"
-            @keydown.down.prevent="emit('moveResult', 1)"
-            @keydown.enter="emit('openResult')"
             @keydown.escape="emit('close')"
-            @keydown.up.prevent="emit('moveResult', -1)"
         />
 
         <IconButton
