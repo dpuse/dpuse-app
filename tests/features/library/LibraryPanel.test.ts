@@ -8,6 +8,7 @@ import { type Ref, ref } from 'vue';
 import { buildKnowledgeBaseSearchIndex } from '~/tests/support/knowledgeBaseSearchIndex';
 import { buildMemoryRouter } from '~/tests/support/router';
 import LibraryPanel from '@/features/library/LibraryPanel.vue';
+import { librarySearchPreviewsAreShown } from '@/features/library/_library';
 import { queryClient } from '@/services/queryClient';
 import { settle } from '~/tests/support/settle';
 import { viewportIsWide } from '@/state/device';
@@ -84,7 +85,8 @@ const DOCUMENTS: Record<string, string> = {
     'getting-started/what-is-dpuse':
         '<p>Start with the <a href="https://www.dpuse.app/guide/getting-started/quick-start">Quick Start Tutorial</a> , see the <a href="https://www.dpuse.app/connectors/">connectors</a> or read the <a href="https://www.dpuse.app/blog/">blog</a>.</p>' +
         '<p>See <a href="#manage-plugins">Manage plugins</a>.</p><h2>Use the Studio</h2>' +
-        '<h2><img src="https://www.dpuse.app/guide/getting-started/images/option-manage-plugins.svg" alt="Manage Plugins icon"> Manage plugins</h2>',
+        '<h2><img src="https://www.dpuse.app/guide/getting-started/images/option-manage-plugins.svg" alt="Manage Plugins icon"> Manage plugins</h2>' +
+        '<p>Plugins extend the workbench.</p><h3>Remove a plugin</h3><p>Select the bin.</p>',
     'getting-started/quick-start':
         '<p>This quick start guides you through establishing your first data view.</p>' +
         '<ul><li><img src="https://www.dpuse.app/guide/getting-started/images/studio-button.svg" alt="Studio button"> <a href="#use-the-studio">Use the Studio</a></li>' +
@@ -108,7 +110,10 @@ const SEARCH_INDEX = buildKnowledgeBaseSearchIndex([
         titles: [],
         text: 'This quick start guides you through establishing your first data view.'
     },
-    { id: '/connectors/#connectors', title: 'Connectors', titles: [], text: 'Connectors read data from where it is kept.' }
+    { id: '/connectors/#connectors', title: 'Connectors', titles: [], text: 'Connectors read data from where it is kept.' },
+    { id: '/guide/getting-started/what-is-dpuse.html#manage-plugins', title: 'Manage plugins', titles: ['About DPUse'], text: 'Plugins extend the workbench.' },
+    // More sections than the list shows, all matching one word.
+    ...Array.from({ length: 18 }, (_, index) => ({ id: `/connectors/#zebra-${String(index)}`, title: `Zebra ${String(index)}`, titles: ['Connectors'], text: 'A zebra crossing.' }))
 ]);
 
 const LOADING_LABEL_DELAY_MS = 200; // Just longer than a page loads before its loading label appears.
@@ -129,6 +134,7 @@ describe('LibraryPanel', () => {
         queryClient.clear();
         resetAppPanes();
         libraryPaneWidthCanChangeMock.value = true;
+        librarySearchPreviewsAreShown.value = false;
         viewportIsWideMock.value = false;
         formatter.markedTool.value = {};
         fetchMock.mockReset();
@@ -373,14 +379,23 @@ describe('LibraryPanel', () => {
     });
 
     describe('search', () => {
-        it('lists the pages that match, each with its section and the folders it is in, and leaves out a match the contents do not list', async () => {
+        it('lists the sections that match, and leaves out a match on a page the contents do not list', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
 
-            expect(rowTexts(wrapper)).toEqual([
-                'GuideEstablish Data ViewsUse the Studio › Establish Data Views',
-                'GuideQuick Start TutorialGet Started',
-                'ConnectorsConnectorsIntroduction'
-            ]);
+            expect(resultTexts(wrapper)).toEqual(['#Establish Data Views', '#Quick Start Tutorial', '#Connectors']);
+        });
+
+        it("names a section by its page's title and the headings down to its own, and marks the words that matched", async () => {
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            expect(resultTexts(wrapper)).toEqual(['#About DPUseManage plugins']);
+            expect(wrapper.findAll('[data-region="LibrarySearchResult"] mark').map((mark) => mark.text())).toEqual(['plugins']);
+        });
+
+        it('lists no more sections than the website does', async () => {
+            const wrapper = await mountPanel('?lQuery=zebra');
+
+            expect(resultTexts(wrapper)).toHaveLength(16);
         });
 
         it('names the results in the trail, in place of the folder the index was left on', async () => {
@@ -392,12 +407,28 @@ describe('LibraryPanel', () => {
         it('opens a match in its own place in the index and ends the search', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
 
-            await selectRow(wrapper, 'GuideQuick Start TutorialGet Started');
+            await selectResult(wrapper, 'Quick Start Tutorial');
 
             expect(wrapper.find('[data-region="LibraryDocumentPanel"] h1').text()).toBe('Quick Start Tutorial');
             expect(crumbTexts(wrapper)).toEqual(['Library', 'Guide', 'Get Started']);
             expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
             expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+        });
+
+        it('opens a match at its section, and forgets the section once another folder or page is opened', async () => {
+            const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            await selectResult(wrapper, 'Manage plugins');
+
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/what-is-dpuse');
+            expect(wrapper.vm.$route.query.lAnchor).toBe('manage-plugins');
+            expect(scrollIntoView.mock.contexts.map((heading) => (heading as Element).textContent.trim())).toEqual(['Manage plugins']);
+
+            await wrapper.find('[data-region="TaskTrail"] [data-region="ActionWrapper"]').trigger('click');
+            await settle();
+
+            expect(wrapper.vm.$route.query.lAnchor).toBeUndefined();
         });
 
         it('shows the results in place of an open page, and the page again once the query is cleared', async () => {
@@ -431,12 +462,12 @@ describe('LibraryPanel', () => {
         it('puts the best match first as the query is typed, without waiting and without another request', async () => {
             const wrapper = await mountPanel('?lQuery=data');
 
-            expect(rowTexts(wrapper)[0]).toBe('GuideEstablish Data ViewsUse the Studio › Establish Data Views');
+            expect(resultTexts(wrapper)[0]).toBe('#Establish Data Views');
 
             await findField(wrapper).setValue('data kept');
             await settle();
 
-            expect(rowTexts(wrapper)[0]).toBe('ConnectorsConnectorsIntroduction');
+            expect(resultTexts(wrapper)[0]).toBe('#Connectors');
             expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/kb/search-index'))).toHaveLength(1);
         });
 
@@ -450,7 +481,123 @@ describe('LibraryPanel', () => {
             wrapper.getComponent({ name: 'ErrorNotice' }).vm.$emit('retry');
             await settle();
 
-            expect(rowTexts(wrapper)).toHaveLength(3);
+            expect(resultTexts(wrapper)).toHaveLength(3);
+        });
+    });
+
+    describe('search keys', () => {
+        it('selects the best match until another is chosen, and names it to the field as its current option', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Establish Data Views']);
+            expect(findField(wrapper).attributes('aria-expanded')).toBe('true');
+            expect(findField(wrapper).attributes('aria-controls')).toBe(wrapper.find('[role="listbox"]').attributes('id'));
+            expect(findField(wrapper).attributes('aria-activedescendant')).toBe(wrapper.find('[aria-selected="true"]').attributes('id'));
+        });
+
+        it('moves the selection with the arrow keys, round either end, and keeps the cursor in the field', async () => {
+            const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+            const wrapper = await mountPanel('?lQuery=data view');
+            (findField(wrapper).element as HTMLInputElement).focus();
+
+            await pressKey(wrapper, 'ArrowDown');
+            expect(selectedResultTexts(wrapper)).toEqual(['#Quick Start Tutorial']);
+            expect(scrollIntoView.mock.contexts).toEqual([wrapper.find('[aria-selected="true"]').element]);
+
+            await pressKey(wrapper, 'ArrowUp');
+            await pressKey(wrapper, 'ArrowUp');
+            expect(selectedResultTexts(wrapper)).toEqual(['#Connectors']);
+
+            await pressKey(wrapper, 'ArrowDown');
+            expect(selectedResultTexts(wrapper)).toEqual(['#Establish Data Views']);
+            expect(document.activeElement).toBe(findField(wrapper).element);
+            expect(findField(wrapper).attributes('aria-activedescendant')).toBe(wrapper.find('[aria-selected="true"]').attributes('id'));
+        });
+
+        it('opens the selected result when Enter is pressed', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await pressKey(wrapper, 'Enter');
+
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+        });
+
+        it('opens the best match when Enter is pressed before any arrow key', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'Enter');
+
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio/establish-data-views/index');
+        });
+
+        it('selects the best match again when the query changes', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await findField(wrapper).setValue('data views');
+            await settle();
+
+            expect(wrapper.findAll('[data-region="LibrarySearchResult"]')[0]?.attributes('aria-selected')).toBe('true');
+        });
+
+        it('selects the result the pointer moves over', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await wrapper.findAll('[data-region="LibrarySearchResult"]')[2]?.trigger('pointermove');
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Connectors']);
+        });
+
+        it('lists no options, and does nothing on Enter, when nothing matches', async () => {
+            const wrapper = await mountPanel('?lQuery=xyzzy');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await pressKey(wrapper, 'Enter');
+
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+            expect(findField(wrapper).attributes('aria-expanded')).toBe('false');
+            expect(findField(wrapper).attributes('aria-activedescendant')).toBeUndefined();
+            expect(wrapper.vm.$route.query.lQuery).toBe('xyzzy');
+        });
+    });
+
+    describe('search previews', () => {
+        it('shows no preview until previews are switched on', async () => {
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            expect(findPreviewToggle(wrapper).attributes('aria-pressed')).toBe('false');
+            expect(wrapper.find('[data-region="LibrarySearchPreview"]').exists()).toBe(false);
+            expect(fetchMock.mock.calls.filter(([url]) => url.includes('/kb/doc/'))).toHaveLength(0);
+        });
+
+        it("shows the content of each result's section under it, with the words that matched marked", async () => {
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            await findPreviewToggle(wrapper).trigger('click');
+            await settle();
+
+            const preview = wrapper.find('[data-region="LibrarySearchPreview"]');
+            expect(findPreviewToggle(wrapper).attributes('aria-pressed')).toBe('true');
+            expect(preview.text()).toBe('Plugins extend the workbench.');
+            expect(preview.findAll('mark').map((mark) => mark.text())).toEqual(['Plugins']);
+        });
+
+        it('remembers that previews are switched on', async () => {
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            await findPreviewToggle(wrapper).trigger('click');
+            await settle();
+
+            expect(localStorage.getItem('dpuse-librarySearchPreviewsAreShown')).toBe('true');
+        });
+
+        it('shows previews from the start once they are switched on', async () => {
+            librarySearchPreviewsAreShown.value = true;
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            expect(wrapper.find('[data-region="LibrarySearchPreview"]').text()).toBe('Plugins extend the workbench.');
         });
     });
 
@@ -621,6 +768,10 @@ function findField(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
     return wrapper.find('[data-region="LibrarySearchInput"] input');
 }
 
+function findPreviewToggle(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
+    return wrapper.find('[data-region="LibrarySearchPreviewToggle"]');
+}
+
 function findToggle(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
     return wrapper.find('[data-region="LibrarySearchToggle"]');
 }
@@ -634,6 +785,30 @@ async function pressSlash(target: HTMLElement): Promise<KeyboardEvent> {
     target.dispatchEvent(event);
     await settle();
     return event;
+}
+
+async function pressKey(wrapper: VueWrapper, key: string): Promise<void> {
+    await findField(wrapper).trigger('keydown', { key });
+    await settle();
+}
+
+// Opens the search result for the section whose own heading reads 'name'.
+async function selectResult(wrapper: VueWrapper, name: string): Promise<void> {
+    const result = wrapper
+        .findAll('[data-region="LibrarySearchResult"]')
+        .find((candidate) => candidate.find('[data-region="LibrarySearchResultName"] > span:last-child').text() === name);
+    if (result === undefined) throw new Error(`No result reads '${name}'.`);
+    await result.trigger('click');
+    await settle();
+}
+
+function selectedResultTexts(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('[data-region="LibrarySearchResult"][aria-selected="true"]').map((result) => result.text());
+}
+
+// The search results in order: each section's '#' and headings.
+function resultTexts(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('[data-region="LibrarySearchResult"]').map((result) => result.text());
 }
 
 function rowTexts(wrapper: VueWrapper): string[] {

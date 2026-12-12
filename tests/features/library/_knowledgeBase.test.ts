@@ -8,7 +8,8 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { buildKnowledgeBaseSearchIndex } from '~/tests/support/knowledgeBaseSearchIndex';
 import { queryClient } from '@/services/queryClient';
 import { settle } from '~/tests/support/settle';
-import { resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseDocument, useKnowledgeBaseSearch } from '@/features/library/_knowledgeBase';
+import { constructKnowledgeBaseAnchor, renderKnowledgeBaseDocument, resolveKnowledgeBaseSlug, splitKnowledgeBaseMatches } from '@/features/library/_knowledgeBase';
+import { useKnowledgeBaseContents, useKnowledgeBaseDocument, useKnowledgeBaseSearch } from '@/features/library/_knowledgeBase';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -22,6 +23,7 @@ const CONTENTS = [
 
 // The website's search index, which has an entry for each section of each page.
 const SEARCH_INDEX = buildKnowledgeBaseSearchIndex([
+    { id: '/blog/local-first.html#local-first-data', title: 'Local First &amp; Data', titles: [], text: 'Your files stay on your computer.' },
     { id: '/guide/concepts/glossary.html#glossary', title: 'Glossary', titles: [], text: 'Plugin: a module that extends DPUse. Connector: a plugin for one product.' },
     { id: '/guide/concepts/plugins.html#plugins', title: 'Plugins', titles: [], text: 'A plugin extends DPUse. There are four types.' },
     { id: '/guide/concepts/plugins.html#presenter-plugins', title: 'Presenter plugins', titles: ['Plugins'], text: 'A presenter plugin shows data.' },
@@ -80,6 +82,54 @@ describe('_knowledgeBase', () => {
 
         it('finds no slug in an address off the website', () => {
             expect(resolveKnowledgeBaseSlug('https://example.com/guide/concepts/plugins')).toBeUndefined();
+        });
+    });
+
+    describe('constructKnowledgeBaseAnchor', () => {
+        it('gives a heading the anchor the website gives it', () => {
+            expect(constructKnowledgeBaseAnchor('Choose an encoding')).toBe('choose-an-encoding');
+            expect(constructKnowledgeBaseAnchor('What’s new: files & folders?')).toBe('what-s-new-files-folders');
+            expect(constructKnowledgeBaseAnchor('Café')).toBe('cafe');
+            expect(constructKnowledgeBaseAnchor('3 steps')).toBe('_3-steps');
+        });
+    });
+
+    describe('splitKnowledgeBaseMatches', () => {
+        it('cuts a text at each matched word, whatever its case', () => {
+            expect(splitKnowledgeBaseMatches('Encoding a file sets its encoding.', ['encoding'])).toEqual([
+                { text: 'Encoding', isMatch: true },
+                { text: ' a file sets its ', isMatch: false },
+                { text: 'encoding', isMatch: true },
+                { text: '.', isMatch: false }
+            ]);
+        });
+
+        it('marks a word whole where a shorter matched word starts it', () => {
+            expect(splitKnowledgeBaseMatches('plugins', ['plugin', 'plugins'])).toEqual([{ text: 'plugins', isMatch: true }]);
+        });
+
+        it('reads a matched word as text, not as a pattern', () => {
+            expect(splitKnowledgeBaseMatches('a.b and axb', ['a.b'])).toEqual([
+                { text: 'a.b', isMatch: true },
+                { text: ' and axb', isMatch: false }
+            ]);
+        });
+
+        it('leaves a text whole when no word matched', () => {
+            expect(splitKnowledgeBaseMatches('Glossary', [])).toEqual([{ text: 'Glossary', isMatch: false }]);
+            expect(splitKnowledgeBaseMatches('Glossary', ['plugin'])).toEqual([{ text: 'Glossary', isMatch: false }]);
+        });
+    });
+
+    describe('renderKnowledgeBaseDocument', () => {
+        it('names a screenshot as its own double-density source, so it shows at half its width in pixels', () => {
+            expect(renderKnowledgeBaseDocument('<img src="https://www.dpuse.app/guide/images/step.png" alt="A step">')).toContain(
+                '<img src="https://www.dpuse.app/guide/images/step.png" srcset="https://www.dpuse.app/guide/images/step.png 2x"'
+            );
+        });
+
+        it('leaves an icon, which is an SVG, as it is', () => {
+            expect(renderKnowledgeBaseDocument('<img src="https://www.dpuse.app/guide/images/icon.svg" alt="An icon">')).not.toContain('srcset');
         });
     });
 
@@ -143,10 +193,35 @@ describe('_knowledgeBase', () => {
             expect(isPending.value).toBe(false);
         });
 
-        it('returns each page that matches once, with a match in a heading ahead of one in the text', async () => {
+        it('returns each section that matches, as the website lists them, with a match in a heading ahead of one in the text', async () => {
             const { results } = await runInComponent(() => useKnowledgeBaseSearch('plugin', true));
 
-            expect(results.value.map((result) => result.slug)).toEqual(['concepts/plugins', 'concepts/glossary']);
+            expect(results.value.map((result) => result.id)).toEqual([
+                '/guide/concepts/plugins.html#presenter-plugins',
+                '/guide/concepts/plugins.html#plugins',
+                '/guide/concepts/glossary.html#glossary'
+            ]);
+        });
+
+        it('gives a section its page, its anchor, the headings down to its own and the words that matched', async () => {
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch('encodng', true));
+
+            expect(results.value).toEqual([
+                {
+                    id: '/guide/studio/file-encoding.html#choose-an-encoding',
+                    slug: 'studio/file-encoding',
+                    anchor: 'choose-an-encoding',
+                    titles: ['How File Encoding Works', 'Choose an encoding'],
+                    terms: ['encoding'],
+                    score: expect.any(Number) as number
+                }
+            ]);
+        });
+
+        it('reads a heading the index stores as HTML as the text it shows', async () => {
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch('local', true));
+
+            expect(results.value.map((result) => result.titles)).toEqual([['Local First & Data']]);
         });
 
         it('searches again as the query changes, without another request', async () => {
@@ -170,7 +245,7 @@ describe('_knowledgeBase', () => {
             expect(results.value.map((result) => result.slug)).toEqual(['studio/file-encoding']);
         });
 
-        it('returns the pages that match any of the words, as the website does', async () => {
+        it('returns the sections that match any of the words, as the website does', async () => {
             const { results } = await runInComponent(() => useKnowledgeBaseSearch('encoding presenter', true));
 
             expect(results.value.map((result) => result.slug).toSorted((left, right) => left.localeCompare(right))).toEqual(['concepts/plugins', 'studio/file-encoding']);

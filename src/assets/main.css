@@ -29,6 +29,16 @@
         overscroll-behavior: none;
     }
 
+    /* A word that matched a search, marked as the DPUse website's search marks it: the accent colour behind text in the
+       colour of the page. '--accent' is read here, not through a token of its own, so the mark takes the accent of
+       the pane it is in. */
+    mark {
+        border-radius: 0.125rem;
+        background-color: var(--accent);
+        padding: 0 0.125rem;
+        color: var(--surface);
+    }
+
     /* Tailwind omits pointer cursor on buttons by default; restore expected behavior. */
     button:not(:disabled),
     [role='button']:not(:disabled) {

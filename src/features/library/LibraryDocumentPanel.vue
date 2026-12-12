@@ -8,9 +8,9 @@ import { computed, useTemplateRef, watch } from 'vue';
 // ── Local Framework
 import { t } from '@/state/locale';
 import { useDelayedPending } from '@/composables/useDelayedPending';
-import { useKnowledgeBaseDocument } from './_knowledgeBase';
+import { useMarkedTool } from '@/services/useMarkedTool';
 import { useQueryFailure } from '@/services/queryClient';
-import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
+import { constructKnowledgeBaseAnchor, renderKnowledgeBaseDocument, useKnowledgeBaseDocument } from './_knowledgeBase';
 
 // ── Static Components
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
@@ -25,7 +25,11 @@ const TEXT = {
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { slug, title } = defineProps<{ slug: string; title: string }>();
+const { anchor, slug, title } = defineProps<{
+    anchor: string; // The heading to open the page at, by its anchor on the website. Empty for the top of the page.
+    slug: string;
+    title: string;
+}>();
 
 const emit = defineEmits<{ followLink: [url: string] }>();
 
@@ -43,9 +47,7 @@ const documentFailure = useQueryFailure(documentError);
 const documentIsLoading = computed(() => documentIsPending.value || markedTool.value == null);
 const loadingLabelIsShown = useDelayedPending(documentIsLoading); // A page that arrives quickly never flashes the label.
 
-// A screenshot in the guide is a PNG captured at twice its size on screen. Naming it as its own double-density source
-// makes the browser show it at half its width in pixels, the size it has in the app, and so sharp on any display.
-const documentHtml = computed(() => renderMarkdown(documentMarkdown.value ?? '').replaceAll(/<img src="([^"]+\.png)"/g, '<img src="$1" srcset="$1 2x"'));
+const documentHtml = computed(() => renderKnowledgeBaseDocument(documentMarkdown.value ?? ''));
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -84,6 +86,16 @@ watch(
             figure.append(caption);
             paragraph.replaceWith(figure);
         }
+    },
+    { flush: 'post' }
+);
+
+// A search result opens its page at the section that matched. The heading exists only once the document is on the page.
+// The page's own title is not in the document, so its anchor finds no heading and the page stays at the top.
+watch(
+    [documentHtml, documentElement],
+    () => {
+        if (anchor !== '') showHeading(documentElement.value, anchor);
     },
     { flush: 'post' }
 );
@@ -148,24 +160,11 @@ function isDarkIconCopy(node: ChildNode): boolean {
 function showHeading(documentElement: EventTarget | null, anchor: string): void {
     if (!(documentElement instanceof Element)) return;
     const headings = documentElement.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6');
-    const heading = [...headings].find((element) => constructHeadingAnchor(element.textContent) === anchor);
+    const heading = [...headings].find((element) => constructKnowledgeBaseAnchor(element.textContent) === anchor);
     if (heading == null) return;
     heading.setAttribute('tabindex', '-1'); // Lets the heading take focus from code without adding it to the tab order.
     heading.scrollIntoView({ block: 'start' });
     heading.focus({ preventScroll: true });
-}
-
-// The same anchor VitePress gives a heading on the website, worked out from the heading's words alone. VitePress also
-// drops control characters, which a heading's text never holds.
-function constructHeadingAnchor(text: string): string {
-    return text
-        .normalize('NFKD')
-        .replaceAll(/[\u{300}-\u{36F}]/gu, '')
-        .replaceAll(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g, '-')
-        .replaceAll(/-{2,}/g, '-')
-        .replaceAll(/^-+|-+$/g, '')
-        .replace(/^(\d)/, '_$1')
-        .toLowerCase();
 }
 </script>
 

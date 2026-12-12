@@ -9,8 +9,8 @@
 
 // ── External Dependencies & Registrations
 import { onKeyStroke } from '@vueuse/core';
-import { ArrowLeftFromLineIcon, ArrowRightToLineIcon, FileIcon, FolderIcon, SearchIcon } from '@lucide/vue';
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { ArrowLeftFromLineIcon, ArrowRightToLineIcon, ChevronRightIcon, FileIcon, FolderIcon, LayoutListIcon, SearchIcon } from '@lucide/vue';
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
@@ -19,9 +19,10 @@ import { TEXT } from './LibraryPanel_.json';
 import { useDelayedPending } from '@/composables/useDelayedPending';
 import { useQueryFailure } from '@/services/queryClient';
 import { viewportIsWide } from '@/state/device';
-import { type KnowledgeBaseEntry, resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseSearch } from './_knowledgeBase';
-import { type LibraryDocument, useLibrary } from '@/features/library/_library';
+import { type KnowledgeBaseEntry, type KnowledgeBaseSearchResult, type KnowledgeBaseTextPart, resolveKnowledgeBaseSlug } from './_knowledgeBase';
+import { type LibraryDocument, librarySearchPreviewsAreShown, useLibrary } from '@/features/library/_library';
 import { libraryPaneIsWide, libraryPaneWidthCanChange } from '@/state/appPanes';
+import { splitKnowledgeBaseMatches, useKnowledgeBaseContents, useKnowledgeBaseSearch } from './_knowledgeBase';
 import type { TaskTrailContent, TaskTrailItem } from '@/components/ui/taskTrail';
 
 // ── Static Components
@@ -31,10 +32,18 @@ import HomeIcon from '@/components/icons/HomeIcon.vue';
 import IconButton from '@/components/ui/action/IconButton.vue';
 import LibraryDocumentPanel from './LibraryDocumentPanel.vue';
 import LibrarySearchInput from './LibrarySearchInput.vue';
+import LibrarySearchPreview from './LibrarySearchPreview.vue';
 import PendingLabel from '@/components/ui/PendingLabel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
-import Tag from '@/components/ui/Tag.vue';
 import TaskTrail from '@/components/ui/TaskTrail.vue';
+
+// ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A section that matches the search, with the page it is on and its headings cut at the words that matched.
+interface LibrarySearchResult extends KnowledgeBaseSearchResult {
+    document: LibraryDocument;
+    headings: KnowledgeBaseTextPart[][]; // One for each of 'titles'.
+}
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -44,9 +53,11 @@ const ROOT_LABEL = 'Library';
 
 const PATH_LABEL_SEPARATOR = ' › '; // Between the folders a document sits in, where they are shown on one line.
 
+const SEARCH_RESULT_LIMIT = 16; // As many as the website's search lists, best first.
+
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { path, query, searchHasQuery, setPath } = useLibrary();
+const { path, anchor, query, searchHasQuery, setPath } = useLibrary();
 
 // ── Search Field
 const panelElement = useTemplateRef<HTMLDivElement>('panel');
@@ -54,7 +65,8 @@ const searchInput = useTemplateRef<InstanceType<typeof LibrarySearchInput>>('sea
 const searchToggle = useTemplateRef<InstanceType<typeof IconButton>>('searchToggle');
 const searchIsOpen = ref(false); // Whether the search field shows under the trail. Clearing the query leaves it open, so the user can type another.
 
-// ── Knowledge Base ─ The contents, a folder for each section of the DPUse website, and the pages that match the search.
+// ── Knowledge Base ─ The contents, a folder for each section of the DPUse website, and the sections of its pages that
+// match the search.
 const { data: contents, error: contentsError, isPending: contentsArePending, refetch: refetchContents } = useKnowledgeBaseContents();
 const {
     results: searchMatches,
@@ -65,6 +77,12 @@ const {
     () => query.value.trim(),
     () => searchIsOpen.value || searchHasQuery.value
 );
+
+// ── Selected Result ─ The result the arrow keys or the pointer chose, with the query it was chosen for, so the choice
+// ends when the query changes and the best match is selected again.
+const chosenSearchResult = ref<{ id: string; query: string }>();
+const searchResultsId = useId(); // Names the list for the search field, and starts each result's own id.
+const searchResultElements = useTemplateRef<HTMLDivElement[]>('searchResults');
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -147,9 +165,33 @@ const trail = computed((): TaskTrailContent => {
 const contentsLabelIsShown = useDelayedPending(contentsArePending);
 const searchLabelIsShown = useDelayedPending(searchIsPending);
 
-// The search covers every page of the knowledge base, so a match the contents do not list, such as a page left out of
+// The search covers every page of the website, so a match on a page the contents do not list, such as one left out of
 // the website's sidebars, is left out.
-const searchResults = computed((): LibraryDocument[] => searchMatches.value.flatMap((match) => documentsBySlug.value.get(match.slug) ?? []));
+const searchResults = computed((): LibrarySearchResult[] => {
+    const results: LibrarySearchResult[] = [];
+    for (const match of searchMatches.value) {
+        const document = documentsBySlug.value.get(match.slug);
+        if (document === undefined) continue;
+        results.push({ ...match, document, headings: match.titles.map((title) => splitKnowledgeBaseMatches(title, match.terms)) });
+        if (results.length === SEARCH_RESULT_LIMIT) break;
+    }
+    return results;
+});
+
+const searchResultsAreListed = computed((): boolean => searchHasQuery.value && searchFailure.value == null && !searchIsPending.value && searchResults.value.length > 0);
+
+// The result that Enter opens: the one the user chose, or the best match until they choose one, as on the website.
+const selectedSearchResultIndex = computed((): number => {
+    const chosen = chosenSearchResult.value;
+    const index = chosen?.query === query.value ? searchResults.value.findIndex((result) => result.id === chosen.id) : 0;
+    return Math.max(0, index);
+});
+
+// The id the search field names as its current option, so a screen reader reads the selected result while the cursor
+// stays in the field. None while no results are listed.
+const selectedSearchResultElementId = computed((): string | undefined =>
+    searchResultsAreListed.value ? constructSearchResultElementId(selectedSearchResultIndex.value) : undefined
+);
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -189,10 +231,32 @@ function handleOpenEntry(entry: KnowledgeBaseEntry): void {
     setPath([...currentPath.value, entry.id]);
 }
 
-// A result opens in its own place in the index and ends the search, so the trail shows where the page is.
-function handleOpenSearchResult(document: LibraryDocument): void {
-    setPath(document.path);
+// A result opens its page in the page's own place in the index, at the section that matched, and ends the search, so the
+// trail shows where the page is.
+function handleOpenSearchResult(result: LibrarySearchResult): void {
+    setPath(result.document.path, result.anchor);
     query.value = '';
+}
+
+function handleOpenSelectedSearchResult(): void {
+    const result = searchResults.value.at(selectedSearchResultIndex.value); // None when nothing matches.
+    if (result !== undefined) handleOpenSearchResult(result);
+}
+
+function handleSelectSearchResult(result: LibrarySearchResult): void {
+    chosenSearchResult.value = { id: result.id, query: query.value };
+}
+
+// The arrow keys move through the results from the search field and go round at either end, as on the website. The
+// selected result is kept in view, because the cursor stays in the field and the list does not scroll by itself.
+async function handleMoveSearchResult(step: -1 | 1): Promise<void> {
+    const count = searchResults.value.length;
+    const index = (selectedSearchResultIndex.value + step + count) % count;
+    const result = searchResults.value.at(index); // None when nothing matches.
+    if (result === undefined) return;
+    handleSelectSearchResult(result);
+    await nextTick();
+    searchResultElements.value?.[index]?.scrollIntoView({ block: 'nearest' });
 }
 
 // A link to a page the contents list opens that page in place of the one on screen. Any other link leaves the library,
@@ -211,6 +275,10 @@ function handleSelectHome(): void {
 
 function handleToggleWidth(): void {
     libraryPaneIsWide.value = !libraryPaneIsWide.value;
+}
+
+function handleTogglePreviews(): void {
+    librarySearchPreviewsAreShown.value = !librarySearchPreviewsAreShown.value;
 }
 
 function handleToggleSearch(): void {
@@ -234,6 +302,10 @@ async function openSearch(): Promise<void> {
     searchIsOpen.value = true;
     await nextTick();
     searchInput.value?.focus();
+}
+
+function constructSearchResultElementId(index: number): string {
+    return `${searchResultsId}-${String(index)}`;
 }
 
 function isEditable(target: EventTarget | null): boolean {
@@ -286,8 +358,32 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                 </div>
 
                 <!-- Search Row ─ Under the trail, which names the results while a search runs, so the field has the
-                     column's whole width. The 4px above it keeps the field's focus ring clear of the search button. -->
-                <LibrarySearchInput v-if="searchIsOpen" ref="searchInput" class="mt-1" @close="handleCloseSearch" />
+                     column's width but for the preview button. The 4px above it keeps the field's focus ring clear of the
+                     search button. -->
+                <div v-if="searchIsOpen" class="mt-1 flex items-center gap-x-1">
+                    <LibrarySearchInput
+                        ref="searchInput"
+                        class="min-w-0 flex-1"
+                        :results-are-listed="searchResultsAreListed"
+                        :results-element-id="searchResultsId"
+                        :selected-result-element-id="selectedSearchResultElementId"
+                        @close="handleCloseSearch"
+                        @move-result="handleMoveSearchResult"
+                        @open-result="handleOpenSelectedSearchResult"
+                    />
+
+                    <!-- Preview Button ─ Shows the content of each result's section under it, as the detailed list of
+                         the website's search does. The choice is remembered. -->
+                    <IconButton
+                        :accessible-label="t(TEXT, 'previews.aria')"
+                        data-region="LibrarySearchPreviewToggle"
+                        :is-pressed="librarySearchPreviewsAreShown"
+                        size="sm"
+                        @click="handleTogglePreviews"
+                    >
+                        <LayoutListIcon :stroke-width="1.5" />
+                    </IconButton>
+                </div>
             </div>
 
             <!-- Width Button ─ Switches the pane between its narrow and wide widths. Only on a wide display, because a
@@ -328,6 +424,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
         <LibraryDocumentPanel
             v-if="currentDocument && !searchHasQuery"
             :key="currentDocument.id"
+            :anchor
             :slug="currentDocument.id"
             :title="currentDocument.title"
             @follow-link="handleFollowLink"
@@ -343,8 +440,9 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                  rounded fill on hover that reaches 8px past the column on both sides, so the row's icon and text stay in
                  line with the trail. -->
             <div class="mx-auto max-w-prose">
-                <!-- Search ─ A flat list of what matches, whatever folder or page the index was left on. The path is
-                     kept rather than cleared, so clearing the query returns the user to where they were browsing. -->
+                <!-- Search ─ A flat list of the sections that match, as the website's search lists them, whatever
+                     folder or page the index was left on. The path is kept rather than cleared, so clearing the query
+                     returns the user to where they were browsing. -->
                 <div v-if="searchHasQuery">
                     <ErrorNotice v-if="searchFailure" :failures="[searchFailure]" @retry="handleRetrySearch" />
 
@@ -353,22 +451,71 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                         <PendingLabel v-if="searchLabelIsShown" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'searching.text')" />
                     </template>
 
-                    <template v-else>
-                        <ActionWrapper
-                            v-for="document in searchResults"
-                            :key="document.id"
-                            class="-mx-2 flex w-[calc(100%+1rem)] flex-col items-start rounded p-2 text-left first:mt-2 hover:state-hover-row active:state-press"
-                            @click="handleOpenSearchResult(document)"
+                    <!-- Results ─ A listbox the search field controls, as the WAI-ARIA combobox pattern has it: the
+                         cursor stays in the field, the arrow keys there move the selection and Enter opens it. A result
+                         is an option, not a button, because an option may hold nothing that takes focus. -->
+                    <div
+                        v-else-if="searchResults.length > 0"
+                        :id="searchResultsId"
+                        :aria-label="t(TEXT, 'searchResults.label')"
+                        class="mt-2 flex flex-col gap-y-1.5"
+                        role="listbox"
+                    >
+                        <!-- Result ─ A section, in a box of its own as the website's search draws it, so one result
+                             is told from the next. The selected result has the accent colour on its border and its
+                             name, and no fill. The whole box opens the section. Moving the pointer over a box selects
+                             it, so the list never shows a hovered result beside a selected one. A pointer resting over
+                             the list does not, so it cannot take the selection from the arrow keys as the list scrolls
+                             under it. An option takes no focus and no keys of its own, because the search field holds
+                             the cursor and takes the keys for it. -->
+                        <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/interactive-supports-focus -->
+                        <div
+                            v-for="(result, resultIndex) in searchResults"
+                            :id="constructSearchResultElementId(resultIndex)"
+                            :key="result.id"
+                            ref="searchResults"
+                            :aria-labelledby="`${constructSearchResultElementId(resultIndex)}-name`"
+                            :aria-selected="resultIndex === selectedSearchResultIndex"
+                            class="group cursor-pointer rounded border-2 p-3 max-md:p-2"
+                            :class="resultIndex === selectedSearchResultIndex ? 'border-accent' : 'border-separator'"
+                            data-region="LibrarySearchResult"
+                            role="option"
+                            @click="handleOpenSearchResult(result)"
+                            @pointermove="handleSelectSearchResult(result)"
                         >
-                            <div class="flex max-w-full items-center gap-x-2">
-                                <Tag :text="document.section" />
-                                <div class="truncate leading-tight text-content">{{ document.title }}</div>
+                            <!-- Name ─ The page's title and the headings down to the section's own, which is the
+                                 heaviest, so it reads as the result's name. The words that matched are marked. -->
+                            <div
+                                :id="`${constructSearchResultElementId(resultIndex)}-name`"
+                                class="flex flex-wrap items-center gap-1 text-sm leading-tight text-content group-aria-selected:text-accent"
+                                data-region="LibrarySearchResultName"
+                            >
+                                <span aria-hidden="true" class="font-medium text-accent opacity-50">#</span>
+                                <template v-for="(heading, headingIndex) in result.headings" :key="headingIndex">
+                                    <ChevronRightIcon v-if="headingIndex > 0" aria-hidden="true" class="size-3.5 flex-none opacity-50" :stroke-width="2" />
+                                    <span :class="{ 'font-medium': headingIndex === result.headings.length - 1 }">
+                                        <template v-for="(part, partIndex) in heading" :key="partIndex">
+                                            <mark v-if="part.isMatch">{{ part.text }}</mark>
+                                            <template v-else>{{ part.text }}</template>
+                                        </template>
+                                    </span>
+                                </template>
                             </div>
-                            <p class="mt-1 text-xs text-subtle">{{ document.source }}</p>
-                        </ActionWrapper>
 
-                        <div v-if="searchResults.length === 0" class="py-8 text-center text-sm text-muted">{{ t(TEXT, 'noResults.text') }}</div>
-                    </template>
+                            <!-- Preview ─ Dimmed until its result is selected, as on the website, so the selected
+                                 result's content is the one that reads. -->
+                            <LibrarySearchPreview
+                                v-if="librarySearchPreviewsAreShown"
+                                class="opacity-50 group-aria-selected:opacity-100"
+                                :anchor="result.anchor"
+                                :is-opening-section="result.titles.length === 1"
+                                :slug="result.slug"
+                                :terms="result.terms"
+                            />
+                        </div>
+                    </div>
+
+                    <div v-else class="py-8 text-center text-sm text-muted">{{ t(TEXT, 'noResults.text') }}</div>
                 </div>
 
                 <!-- Index ─ Browse by folder. The top level has a folder for each section of the DPUse website, whose
