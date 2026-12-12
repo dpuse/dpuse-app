@@ -5,6 +5,7 @@ import { defineComponent, ref } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
+import { buildKnowledgeBaseSearchIndex } from '~/tests/support/knowledgeBaseSearchIndex';
 import { queryClient } from '@/services/queryClient';
 import { settle } from '~/tests/support/settle';
 import { resolveKnowledgeBaseSlug, useKnowledgeBaseContents, useKnowledgeBaseDocument, useKnowledgeBaseSearch } from '@/features/library/_knowledgeBase';
@@ -19,11 +20,18 @@ const CONTENTS = [
     { id: 'get-started', label: 'Get Started', items: [{ id: 'quick-start', label: 'Quick Start Tutorial', slug: 'getting-started/quick-start', title: 'Quick Start Tutorial' }] }
 ];
 
-const SEARCH_DOCUMENTS = [
-    { slug: 'concepts/glossary', title: 'Glossary', headings: 'Terms', text: 'Plugin: a module that extends DPUse. Connector: a plugin for one product.' },
-    { slug: 'concepts/plugins', title: 'Plugins', headings: 'Connector plugins\nPresenter plugins', text: 'A plugin extends DPUse. There are four types.' },
-    { slug: 'studio/file-encoding', title: 'How File Encoding Works', headings: 'Choose an encoding', text: 'An encoding says how a file’s bytes become characters.' }
-];
+// The website's search index, which has an entry for each section of each page.
+const SEARCH_INDEX = buildKnowledgeBaseSearchIndex([
+    { id: '/guide/concepts/glossary.html#glossary', title: 'Glossary', titles: [], text: 'Plugin: a module that extends DPUse. Connector: a plugin for one product.' },
+    { id: '/guide/concepts/plugins.html#plugins', title: 'Plugins', titles: [], text: 'A plugin extends DPUse. There are four types.' },
+    { id: '/guide/concepts/plugins.html#presenter-plugins', title: 'Presenter plugins', titles: ['Plugins'], text: 'A presenter plugin shows data.' },
+    {
+        id: '/guide/studio/file-encoding.html#choose-an-encoding',
+        title: 'Choose an encoding',
+        titles: ['How File Encoding Works'],
+        text: 'An encoding says how a file’s bytes become characters.'
+    }
+]);
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -55,6 +63,10 @@ describe('_knowledgeBase', () => {
         it('leaves out a heading or a query after the page', () => {
             expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/guide/concepts/plugins#types')).toBe('concepts/plugins');
             expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/guide/concepts/plugins?from=app')).toBe('concepts/plugins');
+        });
+
+        it("leaves out the '.html' that ends a page's address in the website's own links and search index", () => {
+            expect(resolveKnowledgeBaseSlug('https://www.dpuse.app/guide/concepts/plugins.html#types')).toBe('concepts/plugins');
         });
 
         it('reads the address of a folder as its index page', () => {
@@ -115,7 +127,7 @@ describe('_knowledgeBase', () => {
 
     describe('useKnowledgeBaseSearch', () => {
         beforeEach(() => {
-            fetchMock.mockImplementation(() => Promise.resolve(Response.json(SEARCH_DOCUMENTS)));
+            fetchMock.mockImplementation(() => Promise.resolve(new Response(SEARCH_INDEX)));
         });
 
         it('fetches nothing until a search is wanted', async () => {
@@ -131,7 +143,7 @@ describe('_knowledgeBase', () => {
             expect(isPending.value).toBe(false);
         });
 
-        it('returns the pages that match, with a match in the title ahead of one in the text', async () => {
+        it('returns each page that matches once, with a match in a heading ahead of one in the text', async () => {
             const { results } = await runInComponent(() => useKnowledgeBaseSearch('plugin', true));
 
             expect(results.value.map((result) => result.slug)).toEqual(['concepts/plugins', 'concepts/glossary']);
@@ -158,10 +170,10 @@ describe('_knowledgeBase', () => {
             expect(results.value.map((result) => result.slug)).toEqual(['studio/file-encoding']);
         });
 
-        it('returns only the pages that match every word', async () => {
-            const { results } = await runInComponent(() => useKnowledgeBaseSearch('connector product', true));
+        it('returns the pages that match any of the words, as the website does', async () => {
+            const { results } = await runInComponent(() => useKnowledgeBaseSearch('encoding presenter', true));
 
-            expect(results.value.map((result) => result.slug)).toEqual(['concepts/glossary']);
+            expect(results.value.map((result) => result.slug).toSorted((left, right) => left.localeCompare(right))).toEqual(['concepts/plugins', 'studio/file-encoding']);
         });
 
         it('returns nothing for an empty query', async () => {

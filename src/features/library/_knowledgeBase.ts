@@ -4,7 +4,7 @@ import { computed, type ComputedRef, markRaw, type MaybeRefOrGetter, type Ref, t
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 
 // ── DPUse Framework
-import { AppError, KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS, type KnowledgeBaseSearchDocument } from '@dpuse/dpuse-shared';
+import { AppError, KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS } from '@dpuse/dpuse-shared';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -62,9 +62,9 @@ export function useKnowledgeBaseDocument(slug: MaybeRefOrGetter<string>): UseQue
     }));
 }
 
-// The pages that match a query, best first. The search runs in the browser, over an index of every page's words that
-// is fetched once, so results follow each key without a request. The index is fetched only once 'isWanted' is set, so a
-// user who never searches never fetches it.
+// The pages that match a query, best first. The search runs in the browser, over the DPUse website's own search index,
+// which is fetched once, so results follow each key without a request and a search finds the same as on the website.
+// The index is fetched only once 'isWanted' is set, so a user who never searches never fetches it.
 export function useKnowledgeBaseSearch(query: MaybeRefOrGetter<string>, isWanted: MaybeRefOrGetter<boolean>): KnowledgeBaseSearch {
     const {
         data: searchIndex,
@@ -73,17 +73,31 @@ export function useKnowledgeBaseSearch(query: MaybeRefOrGetter<string>, isWanted
         refetch
     } = useQuery(() => ({
         queryKey: ['knowledgeBase', 'searchIndex'],
-        queryFn: async ({ signal }): Promise<MiniSearch<KnowledgeBaseSearchDocument>> => {
+        queryFn: async ({ signal }): Promise<MiniSearch> => {
             const response = await fetchKnowledgeBase('/search-index', 'Failed to search the library.', 'useKnowledgeBaseSearch', { signal });
-            const index = new MiniSearch<KnowledgeBaseSearchDocument>(KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS); // The website builds its index with the same options.
-            index.addAll((await response.json()) as KnowledgeBaseSearchDocument[]);
+            // VitePress built and saved the index for the website, so it is loaded as saved, with the website's
+            // options.
+            const index = MiniSearch.loadJSON(await response.text(), KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS);
             return markRaw(index); // Kept out of Vue's reactivity, which would wrap every part of the index for nothing.
         },
         enabled: toValue(isWanted),
         staleTime: Infinity
     }));
 
-    const results = computed((): KnowledgeBaseSearchResult[] => (searchIndex.value?.search(toValue(query)) ?? []).map((match) => ({ slug: String(match.id), score: match.score })));
+    // The index holds an entry for each section of each page, named by the section's address on the website. The
+    // library lists pages, so a page appears once, where its best section comes.
+    const results = computed((): KnowledgeBaseSearchResult[] => {
+        const matches = searchIndex.value?.search(toValue(query)) ?? [];
+        const pageResults: KnowledgeBaseSearchResult[] = [];
+        const slugs = new Set<string>();
+        for (const match of matches) {
+            const slug = resolveKnowledgeBaseSlug(new URL(String(match.id), SITE_URL).href);
+            if (slug === undefined || slugs.has(slug)) continue;
+            slugs.add(slug);
+            pageResults.push({ slug, score: match.score });
+        }
+        return pageResults;
+    });
 
     return { results, error, isPending, refetch };
 }
@@ -92,11 +106,12 @@ export function useKnowledgeBaseSearch(query: MaybeRefOrGetter<string>, isWanted
 
 // The slug of the page a website address points to, so a link in one document can open another in the library. The
 // guide's pages are published under 'guide/' and every other section's at its own path, so only 'guide/' is dropped. A
-// folder's address stands for its 'index' page. An address off the website has no slug.
+// folder's address stands for its 'index' page, and a page's address may end in '.html', as the website's own links
+// and search index write it. An address off the website has no slug.
 export function resolveKnowledgeBaseSlug(url: string): string | undefined {
     if (!url.startsWith(SITE_URL)) return undefined;
     const [sitePath = ''] = url.slice(SITE_URL.length).split(/[#?]/, 1);
-    const path = sitePath.replace(/^guide\//, '');
+    const path = sitePath.replace(/\.html$/, '').replace(/^guide\//, '');
     return path === '' || path.endsWith('/') ? `${path}index` : path;
 }
 

@@ -5,6 +5,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { type Ref, ref } from 'vue';
 
 // ── Local Framework
+import { buildKnowledgeBaseSearchIndex } from '~/tests/support/knowledgeBaseSearchIndex';
 import { buildMemoryRouter } from '~/tests/support/router';
 import LibraryPanel from '@/features/library/LibraryPanel.vue';
 import { queryClient } from '@/services/queryClient';
@@ -96,13 +97,19 @@ const DOCUMENTS: Record<string, string> = {
     'connectors/index': '<p>Connectors read data from where it is kept.</p>'
 };
 
-// The pages as the library searches them. One is not in the contents, as a page left out of the website's sidebars is.
-const SEARCH_DOCUMENTS = [
-    { slug: 'studio/establish-data-views/index', title: 'Establish Data Views', headings: '', text: 'Establish a data view.' },
-    { slug: 'develop/app-architecture', title: 'App Architecture', headings: 'Data views', text: 'How a data view is stored.' },
-    { slug: 'getting-started/quick-start', title: 'Quick Start Tutorial', headings: '', text: 'This quick start guides you through establishing your first data view.' },
-    { slug: 'connectors/index', title: 'Connectors', headings: '', text: 'Connectors read data from where it is kept.' }
-];
+// The website's search index, which the library searches. One page is not in the contents, as a page left out of the
+// website's sidebars is.
+const SEARCH_INDEX = buildKnowledgeBaseSearchIndex([
+    { id: '/guide/studio/establish-data-views/#establish-data-views', title: 'Establish Data Views', titles: [], text: 'Establish a data view.' },
+    { id: '/develop/app-architecture.html#data-views', title: 'Data views', titles: ['App Architecture'], text: 'How a data view is stored.' },
+    {
+        id: '/guide/getting-started/quick-start.html#quick-start-tutorial',
+        title: 'Quick Start Tutorial',
+        titles: [],
+        text: 'This quick start guides you through establishing your first data view.'
+    },
+    { id: '/connectors/#connectors', title: 'Connectors', titles: [], text: 'Connectors read data from where it is kept.' }
+]);
 
 const LOADING_LABEL_DELAY_MS = 200; // Just longer than a page loads before its loading label appears.
 
@@ -369,7 +376,11 @@ describe('LibraryPanel', () => {
         it('lists the pages that match, each with its section and the folders it is in, and leaves out a match the contents do not list', async () => {
             const wrapper = await mountPanel('?lQuery=data view');
 
-            expect(rowTexts(wrapper)).toEqual(['GuideEstablish Data ViewsUse the Studio › Establish Data Views', 'GuideQuick Start TutorialGet Started']);
+            expect(rowTexts(wrapper)).toEqual([
+                'GuideEstablish Data ViewsUse the Studio › Establish Data Views',
+                'GuideQuick Start TutorialGet Started',
+                'ConnectorsConnectorsIntroduction'
+            ]);
         });
 
         it('names the results in the trail, in place of the folder the index was left on', async () => {
@@ -417,15 +428,15 @@ describe('LibraryPanel', () => {
             expect(wrapper.text()).toContain('No results found.');
         });
 
-        it('narrows the results as the query is typed, without waiting and without another request', async () => {
+        it('puts the best match first as the query is typed, without waiting and without another request', async () => {
             const wrapper = await mountPanel('?lQuery=data');
 
-            expect(rowTexts(wrapper)).toHaveLength(3);
+            expect(rowTexts(wrapper)[0]).toBe('GuideEstablish Data ViewsUse the Studio › Establish Data Views');
 
             await findField(wrapper).setValue('data kept');
             await settle();
 
-            expect(rowTexts(wrapper)).toEqual(['ConnectorsConnectorsIntroduction']);
+            expect(rowTexts(wrapper)[0]).toBe('ConnectorsConnectorsIntroduction');
             expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/kb/search-index'))).toHaveLength(1);
         });
 
@@ -439,7 +450,7 @@ describe('LibraryPanel', () => {
             wrapper.getComponent({ name: 'ErrorNotice' }).vm.$emit('retry');
             await settle();
 
-            expect(rowTexts(wrapper)).toHaveLength(2);
+            expect(rowTexts(wrapper)).toHaveLength(3);
         });
     });
 
@@ -576,7 +587,7 @@ describe('LibraryPanel', () => {
 function answerRequest(url: string): Promise<Response> {
     const path = new URL(url).pathname;
     if (path === '/kb/nav') return Promise.resolve(Response.json(CONTENTS));
-    if (path === '/kb/search-index') return Promise.resolve(Response.json(SEARCH_DOCUMENTS));
+    if (path === '/kb/search-index') return Promise.resolve(new Response(SEARCH_INDEX));
     const slug = path.replace('/kb/doc/', '');
     return Promise.resolve(Object.hasOwn(DOCUMENTS, slug) ? new Response(DOCUMENTS[slug]) : new Response('Not found', { status: 404 }));
 }
