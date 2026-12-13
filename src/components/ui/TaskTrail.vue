@@ -79,9 +79,9 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
     if (!isLast && !isLabelHidden) classes.push('shrink-[1000000]');
     if (isLink(item)) {
         classes.push(
-            'cursor-pointer transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring',
+            'cursor-pointer transition-colors focus-visible:rounded-sm',
             isLabelHidden
-                ? '-m-1.75 rounded-lg p-1.75 hover:state-hover active:state-press'
+                ? '-m-1.75 rounded-lg p-1.75 hover:state-hover focus-visible:-outline-offset-2 active:state-press'
                 : isLast && !lastItemLeadsBack
                   ? 'text-content hover:underline hover:decoration-content/40 hover:underline-offset-2'
                   : 'text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2'
@@ -106,7 +106,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
         <template v-if="back && lastItem">
             <ActionWrapper
                 :aria-label="t(TEXT, 'back.aria', { label: back.label })"
-                class="flex h-10 min-w-0 shrink cursor-pointer items-center gap-x-2 text-muted transition-colors hover:text-content hover:underline hover:decoration-content/40 hover:underline-offset-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                class="flex h-10 min-w-0 shrink cursor-pointer items-center gap-x-2 text-muted transition-colors hover:text-content hover:underline hover:decoration-content/40 hover:underline-offset-2 focus-visible:rounded-sm"
                 @click="back.select()"
             >
                 <ArrowLeftIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
@@ -131,7 +131,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
                         <ActionWrapper
                             v-bind="triggerAttributes"
                             :aria-label="t(TEXT, 'hidden.aria')"
-                            class="-m-1.75 flex flex-none cursor-pointer items-center rounded-lg p-1.75 hover:state-hover active:state-press"
+                            class="-m-1.75 flex flex-none cursor-pointer items-center rounded-lg p-1.75 hover:state-hover focus-visible:-outline-offset-2 active:state-press"
                             data-region="TaskTrailHiddenToggle"
                             :title="middleItemsLabel"
                         >

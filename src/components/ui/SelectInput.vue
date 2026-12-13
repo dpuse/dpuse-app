@@ -90,7 +90,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                     isCompact
                         ? 'peer absolute inset-0 size-full opacity-0'
                         : [
-                              'h-9 w-full max-w-full min-w-0 items-center truncate rounded-md border pr-8 pl-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring disabled:opacity-50',
+                              'h-9 w-full max-w-full min-w-0 items-center truncate rounded-md border pr-8 pl-2.5 text-sm transition-colors disabled:opacity-50',
                               toneClass ?? 'border-boundary bg-surface',
                               isDefault ? 'text-muted italic' : 'text-content'
                           ]

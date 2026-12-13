@@ -53,7 +53,7 @@ export const TOGGLED_CLASSES = 'bg-black/6 hover:bg-black/12 active:bg-black/18 
 // and centred, so it stays clear of the bar, and it is drawn behind the label by 'isolate'. Every tab keeps a
 // transparent top border as thick as its bar, so its label stays centred. A disabled tab shows no hover.
 export const TAB_CLASSES =
-    'relative isolate border-y-2 border-t-transparent px-1.5 before:absolute before:inset-x-0 before:top-1/2 before:-z-1 before:h-7 before:-translate-y-1/2 before:rounded-md not-disabled:hover:before:state-hover not-disabled:active:before:state-press';
+    'relative isolate border-y-2 border-t-transparent px-1.5 before:absolute before:inset-x-0 before:top-1/2 before:-z-1 before:h-7 before:-translate-y-1/2 before:rounded-md focus-visible:-outline-offset-2 not-disabled:hover:before:state-hover not-disabled:active:before:state-press';
 export const TAB_SELECTED_CLASSES = 'border-b-option-mark text-emphasis';
 export const TAB_UNSELECTED_CLASSES = 'border-b-boundary-hover text-muted not-disabled:hover:border-b-subtle not-disabled:hover:text-content';
 

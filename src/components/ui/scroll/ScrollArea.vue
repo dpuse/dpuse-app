@@ -60,7 +60,7 @@ function toLength(value: number | string | undefined): string | undefined {
         <div
             :id="scrollElementId"
             ref="scrollElement"
-            class="min-h-0 w-full flex-1 scrollbar-none overflow-scroll overscroll-none"
+            class="min-h-0 w-full flex-1 scrollbar-none overflow-scroll overscroll-none focus-visible:-outline-offset-2"
             :style="{ paddingBottom, paddingTop }"
         >
             <slot name="header" />

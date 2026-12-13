@@ -123,7 +123,7 @@ function createEntityTabPanelElementId(entityId: string): string {
             <div
                 :id="createEntityTabPanelElementId(entity.id)"
                 :aria-labelledby="createEntityTabElementId(entity.id, expandedEntityTabId)"
-                class="py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                class="py-1"
                 role="tabpanel"
                 tabindex="0"
             >

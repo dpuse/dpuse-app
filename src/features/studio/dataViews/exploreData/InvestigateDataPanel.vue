@@ -1097,7 +1097,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                                 <!-- TODO: Apply stays dimmed until the query is wired up, because there is no change to apply yet. -->
                                 <ActionWrapper class="text-accent enabled:hover:underline" disabled>{{ t(TEXT, 'transform.apply.label') }}</ActionWrapper>
                                 <!-- '-mr-1.75' cancels the button's padding, so its icon lines up with the page edge. -->
-                                <CloseButton :accessible-label="t(TEXT, 'transform.close.aria')" class="-mr-1.75" @click="transformIsOpen = false" />
+                                <CloseButton :accessible-label="t(TEXT, 'transform.close.aria')" class="-mr-1.75 focus-visible:-outline-offset-2" @click="transformIsOpen = false" />
                             </header>
                             <TransformDataPanel class="min-h-0 flex-1" />
                         </section>

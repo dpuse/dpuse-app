@@ -207,15 +207,16 @@ function updateParentCanScroll(): void {
 
         <ErrorNotice v-if="renderFailure" :failures="[renderFailure]" @retry="handleRetry" />
 
-        <!-- 'inert' while the saved text loads, because filling it in replaces anything typed before then. -->
+        <!-- 'inert' while the saved text loads, because filling it in replaces anything typed before then. The focus
+             ring is drawn round the whole editor while its text has the focus, so the text itself takes none. -->
         <div
             v-show="!renderFailure"
             :aria-busy="contentIsPending"
             :inert="contentIsPending"
-            class="flex flex-1 flex-col overflow-hidden rounded-md bg-surface outline-1 -outline-offset-1 outline-separator focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"
+            class="flex flex-1 flex-col overflow-hidden rounded-md bg-surface outline-1 -outline-offset-1 outline-separator has-[[role=textbox]:focus-visible]:outline-2 has-[[role=textbox]:focus-visible]:-outline-offset-2 has-[[role=textbox]:focus-visible]:outline-focus-ring"
         >
-            <!-- Toolbar -->
-            <div class="flex flex-none gap-0.5 border-b border-boundary bg-backdrop">
+            <!-- Toolbar ─ Its buttons sit against the editor's edge, which clips a ring drawn outside them. -->
+            <div class="flex flex-none gap-0.5 border-b border-boundary bg-backdrop *:focus-visible:-outline-offset-2">
                 <IconButton :accessible-label="t(TEXT, 'bold.aria')" :is-pressed="activeFormats.bold" size="sm" @mousedown.prevent @click="handleToggleBold">
                     <BoldIcon class="size-4.5!" />
                 </IconButton>
@@ -239,7 +240,7 @@ function updateParentCanScroll(): void {
                 role="textbox"
                 aria-multiline="true"
                 :aria-labelledby="labelId"
-                class="min-h-10 flex-1 overflow-y-auto px-2.5 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring"
+                class="min-h-10 flex-1 overflow-y-auto px-2.5 focus-visible:outline-hidden"
                 :class="parentCanScroll ? 'overscroll-y-auto' : 'overscroll-y-none'"
             />
         </div>

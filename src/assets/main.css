@@ -39,6 +39,19 @@
         color: var(--surface);
     }
 
+    /* Focus Ring ─ One ring for every focusable thing, shown for keyboard focus only. A browser also shows it on a text
+       field focused by a click, because the user is about to type there. The rule sits in the base layer, so a utility
+       on an element still changes its ring, such as its offset. */
+    :focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+    }
+
+    /* A field's ring sits on its border, so the border reads as thickening. */
+    :where(input:not([type='checkbox'], [type='radio']), select, textarea, [role='textbox']):focus-visible {
+        outline-offset: 0;
+    }
+
     /* Tailwind omits pointer cursor on buttons by default; restore expected behavior. */
     button:not(:disabled),
     [role='button']:not(:disabled) {

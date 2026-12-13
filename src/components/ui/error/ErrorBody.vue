@@ -109,7 +109,7 @@ const needsReload = computed(() => moduleUpdateIsAvailable.value || failures.som
             <details v-if="entry.trace.length > 0" class="group my-3 text-left">
                 <!-- Focus ring for keyboard users only. The dialog takes focus itself on open, so this shows only after Tab. -->
                 <summary
-                    class="flex w-fit cursor-pointer list-none items-center gap-1 rounded-md text-sm font-semibold text-warning-text/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring [&::-webkit-details-marker]:hidden"
+                    class="flex w-fit cursor-pointer list-none items-center gap-1 rounded-md text-sm font-semibold text-warning-text/85 [&::-webkit-details-marker]:hidden"
                 >
                     {{ t(TEXT, 'trace.label') }}:
                     <ChevronDownIcon class="size-4 transition-transform group-open:rotate-180" :stroke-width="1.75" />

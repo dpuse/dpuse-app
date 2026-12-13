@@ -562,7 +562,9 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                     <template v-if="!currentStoredItem">
                         <p class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
                         <div>
-                            <RectangleButton :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">{{ t(TEXT, 'clearAll.label') }}</RectangleButton>
+                            <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">{{
+                                t(TEXT, 'clearAll.label')
+                            }}</RectangleButton>
                         </div>
                     </template>
 
@@ -579,14 +581,16 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                             </li>
                         </ul>
                         <div v-if="currentEntries.length > 0">
-                            <RectangleButton :disabled="removalIsInProgress" variant="destructive" @click="handleClearEntries">
+                            <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearEntries">
                                 {{ t(TEXT, CLEAR_LABEL_KEYS[currentStoredItem.typeId]) }}
                             </RectangleButton>
                         </div>
                     </template>
 
                     <div v-else>
-                        <RectangleButton :disabled="removalIsInProgress" variant="destructive" @click="handleDeleteItem">{{ t(TEXT, 'delete.label') }}</RectangleButton>
+                        <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleDeleteItem">{{
+                            t(TEXT, 'delete.label')
+                        }}</RectangleButton>
                     </div>
                 </div>
             </ScrollArea>

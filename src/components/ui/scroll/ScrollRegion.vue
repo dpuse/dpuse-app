@@ -99,7 +99,7 @@ function handleCloseDialog(): void {
                 <div
                     ref="scroller"
                     :aria-labelledby="labelId"
-                    class="overflow-x-auto overscroll-x-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    class="overflow-x-auto overscroll-x-none"
                     role="region"
                     :tabindex="scrollElementCanScroll ? 0 : undefined"
                 >

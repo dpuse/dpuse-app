@@ -159,7 +159,7 @@ function moveToOption(optionIndex: number): void {
             :aria-expanded="listIsOpen"
             :aria-label="label"
             autocomplete="off"
-            class="h-8 w-full min-w-0 rounded-md border border-boundary bg-surface pr-2 pl-7.5 text-sm text-content placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring"
+            class="h-8 w-full min-w-0 rounded-md border border-boundary bg-surface pr-2 pl-7.5 text-sm text-content placeholder:text-subtle"
             :placeholder="placeholder"
             role="combobox"
             spellcheck="false"

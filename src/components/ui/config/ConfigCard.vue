@@ -122,7 +122,7 @@ defineOptions({ inheritAttrs: false });
             :aria-disabled="isDisabled || undefined"
             :aria-label="overline ? `${overline}: ${config.label}` : config.label"
             class="absolute inset-0 z-10"
-            :class="{ 'cursor-default': isInert }"
+            :class="{ 'cursor-default': isInert, 'focus-visible:-outline-offset-2': isCompact }"
             :title="config.label"
             :to="to"
             v-bind="$attrs"

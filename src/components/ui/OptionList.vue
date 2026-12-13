@@ -12,7 +12,7 @@ import type { SelectOption } from './SelectInput.vue';
 // A list row, as in the rail and the compact lists: inset from both sides, tinted when selected, and a light grey on
 // hover so a hovered row never looks like the selection. Its text is the page's own size, as a compact list row's is.
 const OPTION_CLASSES =
-    'mx-2 cursor-pointer rounded px-2 py-1 text-base select-none hover:state-hover-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent data-[state=checked]:text-emphasis data-[state=checked]:state-selected data-[state=checked]:hover:state-selected-hover';
+    'mx-2 cursor-pointer rounded px-2 py-1 text-base select-none hover:state-hover-row focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent data-[state=checked]:text-emphasis data-[state=checked]:state-selected data-[state=checked]:hover:state-selected-hover';
 
 // An option's tag, at the right end of its label line. Small and pale, and darker on a hovered or selected row, because
 // the paler grey is too faint over a row's fill.
@@ -62,7 +62,7 @@ function handleConfirm(): void {
         @highlight="handleHighlightOption"
         @keydown.enter.capture="handleConfirm"
     >
-        <ListboxContent :aria-label="label" class="min-h-0 flex-1 overflow-y-auto py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring">
+        <ListboxContent :aria-label="label" class="min-h-0 flex-1 overflow-y-auto py-2 focus-visible:-outline-offset-2">
             <template v-for="optionGroup in optionGroups" :key="optionGroup.id">
                 <ListboxGroup v-if="optionGroup.label">
                     <!-- Group Label ─ Darker than the options and underlined, as wide as a row's fill, because the options

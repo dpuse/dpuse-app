@@ -272,7 +272,7 @@ function typeIcon(name: string): Component {
                 <div class="relative">
                     <input
                         v-model="columnSearch"
-                        class="w-full rounded-sm bg-card-hover px-2 py-1.5 pr-7 text-xs text-content placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus-ring [&::-webkit-search-cancel-button]:appearance-none"
+                        class="w-full rounded-sm bg-card-hover px-2 py-1.5 pr-7 text-xs text-content placeholder:text-subtle [&::-webkit-search-cancel-button]:appearance-none"
                         :placeholder="t(TEXT, 'searchColumns.placeholder')"
                         type="search"
                         :aria-label="t(TEXT, 'searchColumns.aria')"

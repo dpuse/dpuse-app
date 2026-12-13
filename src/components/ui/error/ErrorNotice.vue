@@ -94,7 +94,7 @@ function handleShowDetail(): void {
              ancestor's overflow would clip it. -->
         <button
             :aria-label="t(TEXT, 'detail.aria')"
-            class="group flex min-h-40 flex-auto items-start justify-center bg-warning p-4 text-warning-text hover:bg-warning-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-warning-ring active:bg-warning-active @min-[11rem]:hidden"
+            class="group flex min-h-40 flex-auto items-start justify-center bg-warning p-4 text-warning-text hover:bg-warning-hover focus-visible:-outline-offset-2 focus-visible:outline-warning-ring active:bg-warning-active @min-[11rem]:hidden"
             :title="mainSerialisedError.message"
             type="button"
             @click="handleShowDetail"

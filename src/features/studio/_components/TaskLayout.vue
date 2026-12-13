@@ -91,7 +91,7 @@ const viewsAreIcons = computed(() => viewItems.length > 0 && viewItems.every((it
                         :key="item.id"
                         :accessible-label="item.label"
                         :aria-current="item.id === currentViewId ? 'page' : undefined"
-                        class="first:-ml-1.75"
+                        class="first:-ml-1.75 focus-visible:-outline-offset-2"
                         data-scroll-item
                         :is-active="item.id === currentViewId"
                         size="sm"

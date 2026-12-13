@@ -110,7 +110,7 @@ function handleToggleMenu(): void {
 
         <!-- Column options menu -->
         <div v-if="!isMenuHidden" ref="menu" class="relative flex h-full items-center">
-            <button class="flex h-full items-center px-1.5 text-subtle hover:text-emphasis" @click.stop="handleToggleMenu">
+            <button class="flex h-full items-center px-1.5 text-subtle hover:text-emphasis focus-visible:-outline-offset-2" @click.stop="handleToggleMenu">
                 <ChevronDown class="size-3" />
             </button>
 
@@ -124,7 +124,7 @@ function handleToggleMenu(): void {
                 >
                     <button
                         v-if="header.column.getIsPinned() !== 'start'"
-                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover"
+                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover focus-visible:-outline-offset-2"
                         @click="
                             header.column.pin('start');
                             menuOpen = false;
@@ -134,7 +134,7 @@ function handleToggleMenu(): void {
                     </button>
                     <button
                         v-if="header.column.getIsPinned() !== 'end'"
-                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover"
+                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover focus-visible:-outline-offset-2"
                         @click="
                             header.column.pin('end');
                             menuOpen = false;
@@ -144,7 +144,7 @@ function handleToggleMenu(): void {
                     </button>
                     <button
                         v-if="header.column.getIsPinned()"
-                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover"
+                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover focus-visible:-outline-offset-2"
                         @click="
                             header.column.pin(false);
                             menuOpen = false;
@@ -154,7 +154,7 @@ function handleToggleMenu(): void {
                     </button>
                     <button
                         v-if="header.column.getCanHide()"
-                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover"
+                        class="flex w-full items-center px-3 py-1.5 text-left text-xs text-content hover:state-hover focus-visible:-outline-offset-2"
                         @click="
                             header.column.toggleVisibility(false);
                             menuOpen = false;
@@ -178,7 +178,7 @@ function handleToggleMenu(): void {
         <Transition name="dpuse-action-fade">
             <div
                 v-if="!isResizeHidden && header.column.getCanResize()"
-                class="group/resize absolute top-0 z-1 flex h-full w-3 cursor-col-resize touch-none items-center justify-center select-none pointer-coarse:w-6"
+                class="group/resize absolute top-0 z-1 flex h-full w-3 cursor-col-resize touch-none items-center justify-center select-none focus-visible:-outline-offset-2 pointer-coarse:w-6"
                 :class="isTabbed ? '-right-2.75 pointer-coarse:-right-4.25' : '-right-1.5 pointer-coarse:-right-3'"
                 role="button"
                 tabIndex="0"

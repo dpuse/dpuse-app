@@ -427,6 +427,18 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 - **Focus rings** ─ neutral, the darkest text colour (`--focus-ring`), on every focusable thing, so a ring sits beside
   any option's colour without clashing and means only "the keyboard is here". Never a light or mid grey, which reads as
   a border or a hover fill.
+- **One ring, from one rule** ─ `main.css` gives every `:focus-visible` element a 2px ring, so a component adds no ring
+  classes of its own. The ring shows for keyboard focus only, never for plain `:focus`. A browser also shows it on a
+  text field focused by a click, because the user is about to type there.
+- **Where the ring sits** ─ 2px outside the element by default. On the border for a text field, select or text area,
+  which the rule does itself, and never an accent border. Inside the edge (`focus-visible:-outline-offset-2`) for
+  anything flush against a container's edge or inside a scroller, where an outside ring would be clipped: rows, tabs,
+  table cells, segments.
+- **A fill, not a ring, in two places** ─ a menu item and a splitter show a fill for focus, because a ring does not fit
+  a full-width row or a bar a few pixels wide.
+- **A diagram draws its own ring** ─ a node in a diagram (`NetworkDiagram`) is drawn in SVG, where an outline follows
+  the node's box, not its shape. The diagram draws a ring round the node itself, in `--focus-ring`, outside the ring
+  that marks the selected node.
 - **Rail and list rows** ─ selected, the tinted `state-selected hover:state-selected-hover`, as most design systems
   mark a selected nav item. A selected compact list row (`ConfigCard` `is-compact`) also has a `text-emphasis` label, not
   blue, because blue text means a link. Its weight stays the same, so selecting a row never moves its text. Not

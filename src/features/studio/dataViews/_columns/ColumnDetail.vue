@@ -650,7 +650,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                 </ActionWrapper>
                 <!-- '-mr-1.75' cancels the button's padding, so its icon lines up with the page edge as the toolbar's
                      icons do. -->
-                <CloseButton :accessible-label="t(TEXT, 'close.aria')" class="-mr-1.75" @click="emit('close')" />
+                <CloseButton :accessible-label="t(TEXT, 'close.aria')" class="-mr-1.75 focus-visible:-outline-offset-2" @click="emit('close')" />
             </div>
         </header>
 
