@@ -16,12 +16,12 @@ vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTrac
 // A test empties 'markedTool' to stand for a formatter that is still loading, or sets 'failure' for one that failed.
 const formatter = await vi.hoisted(async () => {
     const { shallowRef } = await import('vue');
-    return { failure: shallowRef<Error | undefined>(undefined), markedTool: shallowRef<object | undefined>({}) };
+    return { failure: shallowRef<Error | undefined>(undefined), initialise: vi.fn<() => Promise<undefined>>(), markedTool: shallowRef<object | undefined>({}) };
 });
 
 vi.mock('@/services/useMarkedTool', () => ({
     renderMarkdown: (text: string): string => text,
-    useMarkedTool: (): typeof formatter & { initialise: () => Promise<undefined> } => ({ ...formatter, initialise: (): Promise<undefined> => Promise.resolve(undefined) })
+    useMarkedTool: (): typeof formatter => formatter
 }));
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -47,6 +47,8 @@ describe('LibrarySearchPreview', () => {
         queryClient.clear();
         formatter.failure.value = undefined;
         formatter.markedTool.value = {};
+        formatter.initialise.mockReset();
+        formatter.initialise.mockResolvedValue(undefined);
         fetchMock.mockReset();
         fetchMock.mockImplementation(() => Promise.resolve(new Response(PAGE)));
         vi.stubGlobal('fetch', fetchMock);
@@ -136,6 +138,22 @@ describe('LibrarySearchPreview', () => {
     });
 
     describe('loading and failure', () => {
+        it('starts loading the formatter when nothing has loaded it yet', async () => {
+            formatter.markedTool.value = undefined;
+            await mountPreview({ anchor: 'read-more' });
+
+            expect(formatter.initialise).toHaveBeenCalledTimes(1);
+        });
+
+        it('leaves a loaded formatter, and one that failed to load, as they are', async () => {
+            await mountPreview({ anchor: 'read-more' });
+            formatter.markedTool.value = undefined;
+            formatter.failure.value = new Error('Failed to load the formatter.');
+            await mountPreview({ anchor: 'read-more' });
+
+            expect(formatter.initialise).not.toHaveBeenCalled();
+        });
+
         it('shows nothing while the formatter is loading, then the section once it has loaded', async () => {
             formatter.markedTool.value = undefined;
             const wrapper = await mountPreview({ anchor: 'read-more' });

@@ -25,7 +25,7 @@ const { anchor, isOpeningSection, slug, terms } = defineProps<{
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const { data: documentMarkdown, error: documentError } = useKnowledgeBaseDocument(() => slug);
-const { markedTool, failure: markedToolFailure } = useMarkedTool();
+const { markedTool, failure: markedToolFailure, initialise: initialiseMarkedTool } = useMarkedTool();
 const previewElement = useTemplateRef<HTMLDivElement>('preview');
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -52,6 +52,10 @@ const previewHtml = computed((): string => {
 });
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A search can be the first thing in a session to need the formatter, before a library page or the chat has loaded it,
+// so the preview starts the load. A failed load is left alone, because each preview would report the failure again.
+if (markedTool.value == null && markedToolFailure.value == null) void initialiseMarkedTool();
 
 // The preview is a few lines tall, so it starts at the first matched word, not at the top of a section whose match is
 // further down. Only the preview scrolls, by its own measure, so the list of results stays where it is.
