@@ -1,4 +1,5 @@
 // ── External Dependencies & Registrations
+import { effectScope } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,6 +29,17 @@ describe('useConfigsReady', () => {
         configStatus.value = { typeId: 'ready' };
 
         await expect(ready).resolves.toBeUndefined();
+    });
+
+    it('still resolves after the component that started the wait has gone', async () => {
+        const settled = vi.fn();
+        const scope = effectScope(); // Stands in for the component's own scope.
+        scope.run(() => void useConfigsReady().then(settled));
+        scope.stop();
+        configStatus.value = { typeId: 'ready' };
+        await flushPromises();
+
+        expect(settled).toHaveBeenCalled();
     });
 
     it('resolves rather than rejects when retrieval fails', async () => {

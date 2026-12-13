@@ -9,7 +9,7 @@
 
 // ── External Dependencies & Registrations
 import { onKeyStroke } from '@vueuse/core';
-import { ArrowLeftFromLineIcon, ArrowRightToLineIcon, ChevronRightIcon, FileIcon, FolderIcon, LayoutListIcon, SearchIcon } from '@lucide/vue';
+import { ArrowLeftFromLineIcon, ArrowRightToLineIcon, ChevronRightIcon, FileIcon, FolderIcon, SearchIcon } from '@lucide/vue';
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 
 import { t } from '@/state/locale';
@@ -264,7 +264,8 @@ function handleMovePointer(event: PointerEvent): void {
 }
 
 // The arrow keys move through the results from the search field and go round at either end, as on the website. The
-// selected result is kept in view, because the cursor stays in the field and the list does not scroll by itself.
+// selected result is kept in view, because the cursor stays in the field and the list does not scroll by itself. Its
+// element is found by id, because Vue does not keep the elements of a list in the order of the results.
 async function handleMoveSearchResult(step: -1 | 1): Promise<void> {
     const count = searchResults.value.length;
     const index = (selectedSearchResultIndex.value + step + count) % count;
@@ -273,7 +274,8 @@ async function handleMoveSearchResult(step: -1 | 1): Promise<void> {
     pointerSelectionIsHeld.value = true;
     chosenSearchResult.value = { id: result.id, query: query.value };
     await nextTick();
-    searchResultElements.value?.[index]?.scrollIntoView({ block: 'nearest' });
+    const elementId = constructSearchResultElementId(index);
+    searchResultElements.value?.find((element) => element.id === elementId)?.scrollIntoView({ block: 'nearest' });
 }
 
 // A link to a page the contents list opens that page in place of the one on screen. Any other link leaves the library,
@@ -292,10 +294,6 @@ function handleSelectHome(): void {
 
 function handleToggleWidth(): void {
     libraryPaneIsWide.value = !libraryPaneIsWide.value;
-}
-
-function handleTogglePreviews(): void {
-    librarySearchPreviewsAreShown.value = !librarySearchPreviewsAreShown.value;
 }
 
 function handleToggleSearch(): void {
@@ -375,9 +373,9 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                 </div>
 
                 <!-- Search Row ─ Under the trail, which names the results while a search runs, so the field has the
-                     column's width but for the preview button. The 4px above it keeps the field's focus ring clear of the
-                     search button. -->
-                <div v-if="searchIsOpen" class="mt-1 flex items-center gap-x-1">
+                     column's whole width. The row is 34px, as the trail's row is, and directly under it, so the line
+                     under the toolbar is level with the one under the studio's header. -->
+                <div v-if="searchIsOpen" class="flex h-8.5 items-center">
                     <LibrarySearchInput
                         ref="searchInput"
                         class="min-w-0 flex-1"
@@ -388,18 +386,6 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                         @move-result="handleMoveSearchResult"
                         @open-result="handleOpenSelectedSearchResult"
                     />
-
-                    <!-- Preview Button ─ Shows the content of each result's section under it, as the detailed list of
-                         the website's search does. The choice is remembered. -->
-                    <IconButton
-                        :accessible-label="t(TEXT, 'previews.aria')"
-                        data-region="LibrarySearchPreviewToggle"
-                        :is-pressed="librarySearchPreviewsAreShown"
-                        size="sm"
-                        @click="handleTogglePreviews"
-                    >
-                        <LayoutListIcon :stroke-width="1.5" />
-                    </IconButton>
                 </div>
             </div>
 

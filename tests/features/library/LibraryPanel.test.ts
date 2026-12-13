@@ -624,6 +624,15 @@ describe('LibraryPanel', () => {
             expect(localStorage.getItem('dpuse-librarySearchPreviewsAreShown')).toBe('true');
         });
 
+        it('returns the cursor to the search field when previews are switched on or off', async () => {
+            const wrapper = await mountPanel('?lQuery=plugins');
+
+            await findPreviewToggle(wrapper).trigger('click');
+            await settle();
+
+            expect(document.activeElement).toBe(findField(wrapper).element);
+        });
+
         it('shows previews from the start once they are switched on', async () => {
             librarySearchPreviewsAreShown.value = true;
             const wrapper = await mountPanel('?lQuery=plugins');
@@ -661,6 +670,19 @@ describe('LibraryPanel', () => {
 
             expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
             expect(findField(wrapper).exists()).toBe(true);
+        });
+
+        it('keeps the clear button in the field, disabled until there is a query to clear', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+            const clearButton = wrapper.find('[data-region="LibrarySearchInput"] button[aria-label="Clear the search"]');
+
+            expect(clearButton.attributes('disabled')).toBeUndefined();
+
+            await clearButton.trigger('click');
+            await settle();
+
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+            expect(clearButton.attributes('disabled')).toBeDefined();
         });
 
         it('closes the field, clears the query and returns the cursor to the button on Escape', async () => {

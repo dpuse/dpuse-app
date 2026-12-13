@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import { useTemplateRef } from 'vue';
-import { SearchIcon, XIcon } from '@lucide/vue';
+import { LayoutListIcon, SearchIcon, XIcon } from '@lucide/vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibrarySearchInput_.json';
 
 // ── Local Framework
-import { useLibrary } from '@/features/library/_library';
+import { librarySearchPreviewsAreShown, useLibrary } from '@/features/library/_library';
 
 // ── Static Components
 import IconButton from '@/components/ui/action/IconButton.vue';
@@ -30,7 +30,13 @@ const inputElement = useTemplateRef<HTMLInputElement>('inputElement');
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Focus returns to the field rather than being dropped on the button that has just disappeared.
+// Focus returns to the field, as it does after a clear, so the user can go on typing or move through the results.
+function handleTogglePreviews(): void {
+    librarySearchPreviewsAreShown.value = !librarySearchPreviewsAreShown.value;
+    inputElement.value?.focus();
+}
+
+// Focus returns to the field, because an empty field disables the button, and a disabled button cannot keep focus.
 function handleClear(): void {
     query.value = '';
     inputElement.value?.focus();
@@ -51,9 +57,11 @@ defineExpose({
         <!-- Leading, and decorative: the magnifier says what the field is, which the field's own label already says to
              anyone not reading the screen. An icon at the other end would read as a submit, and there is nothing to
              submit — results follow the query as it is typed. -->
-        <SearchIcon aria-hidden="true" class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" :stroke-width="1.75" />
+        <SearchIcon aria-hidden="true" class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted" :stroke-width="1.75" />
 
-        <!-- 34px tall, as the trail's row above it is, so the rows of the library's toolbar keep one height.
+        <!-- 32px tall with the look of 'ComboboxInput', so the app's search fields match. The right padding keeps the
+             query clear of the two buttons inside the field. The focus ring is drawn 1px in, so it stays inside the
+             34px row and clear of the search button above the field.
              An 'input' rather than a textarea: one line of value, announced as one. The field is the combobox of the
              list of results: the arrow keys move the selected result and Enter opens it, while the cursor stays here.
              'prevent' stops the arrow keys also moving the cursor to the start or end of the query.
@@ -67,7 +75,7 @@ defineExpose({
             :aria-controls="resultsAreListed ? resultsElementId : undefined"
             :aria-expanded="resultsAreListed"
             :aria-label="t(TEXT, 'search.aria')"
-            class="w-full rounded-lg border border-boundary bg-surface py-1.5 pr-8 pl-9 text-sm text-muted placeholder:text-subtle [&::-webkit-search-cancel-button]:appearance-none"
+            class="h-8 w-full min-w-0 rounded-md border border-boundary bg-surface pr-15 pl-7.5 text-sm text-content placeholder:text-subtle focus-visible:-outline-offset-1 [&::-webkit-search-cancel-button]:appearance-none"
             enterkeyhint="search"
             :placeholder="t(TEXT, 'search.placeholder')"
             role="combobox"
@@ -78,15 +86,33 @@ defineExpose({
             @keydown.up.prevent="emit('moveResult', -1)"
         />
 
-        <IconButton
-            v-if="query.length > 0"
-            :accessible-label="t(TEXT, 'clear.aria')"
-            class="absolute top-1/2 right-1.5 -translate-y-1/2"
-            shape="round"
-            size="sm"
-            @click="handleClear"
-        >
-            <XIcon class="size-3.5!" :stroke-width="2" />
-        </IconButton>
+        <!-- Field Buttons ─ Inside the field's right end, in the order the website's search has them. Each is 24px,
+             and its focus ring sits on its edge, so the ring stays inside the field. -->
+        <div class="absolute inset-y-0 right-1 flex items-center gap-x-0.5">
+            <!-- Preview Button ─ Shows the content of each result's section under it, as the detailed list of the
+                 website's search does. The choice is remembered. -->
+            <IconButton
+                :accessible-label="t(TEXT, 'previews.aria')"
+                class="rounded! p-1! focus-visible:outline-offset-0"
+                data-region="LibrarySearchPreviewToggle"
+                :is-pressed="librarySearchPreviewsAreShown"
+                size="sm"
+                @click="handleTogglePreviews"
+            >
+                <LayoutListIcon class="size-4!" :stroke-width="1.75" />
+            </IconButton>
+
+            <!-- Clear Button ─ Disabled while the field is empty rather than hidden, so the buttons never move. -->
+            <IconButton
+                :accessible-label="t(TEXT, 'clear.aria')"
+                class="p-1.25! focus-visible:outline-offset-0"
+                :disabled="query.length === 0"
+                shape="round"
+                size="sm"
+                @click="handleClear"
+            >
+                <XIcon class="size-3.5!" :stroke-width="2" />
+            </IconButton>
+        </div>
     </div>
 </template>

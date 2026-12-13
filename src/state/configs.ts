@@ -1,5 +1,5 @@
 // ── External Dependencies & Registrations
-import { computed, shallowRef } from 'vue';
+import { computed, effectScope, shallowRef } from 'vue';
 import { promiseTimeout, until } from '@vueuse/core';
 
 // ── DPUse Framework
@@ -36,9 +36,13 @@ export type RetrievalStatus = { typeId: 'failed'; failure: AppFailure } | { type
 
 // Resolves once the configuration has arrived or retrieval has failed. Await this before reading 'toolConfigs',
 // 'presenterConfigs' or 'cookbookConfigs'. Resolves rather than rejects on failure, because the failure is already
-// shown and the caller's own load then fails with its own message.
+// shown and the caller's own load then fails with its own message. The wait runs in a scope of its own, because a load
+// started by one component is shared by others, and a wait in that component's scope would end, unanswered, when the
+// component goes.
 export async function useConfigsReady(): Promise<void> {
-    await until(() => configStatus.value.typeId !== 'pending').toBe(true);
+    const scope = effectScope(true);
+    await scope.run(() => until(() => configStatus.value.typeId !== 'pending').toBe(true));
+    scope.stop();
 }
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────

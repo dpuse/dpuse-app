@@ -363,9 +363,11 @@ A document is a page of text the app shows: a library page, a Studio document, a
   says where the user is and leads back. The search button, or `/`, opens the search field in a row under the trail,
   which names the results while a search runs. Escape or the button closes the field and clears the query. One line,
   under the toolbar, runs the full width of the pane. No line is drawn between the title and the trail. The toolbar's
-  rows keep the Studio header's spacing: 34px rows, the first drawn 6px up into the header, and 6px before the line. The
-  search field has 4px above it, so its focus ring keeps clear of the search button. An open page is
-  not a crumb, because its title is directly below the trail.
+  rows keep the Studio header's spacing: 34px rows, the first drawn 6px up into the header, and 6px before the line, so
+  the line under an open search field is level with the one under the Studio's header. The search field is 32px, with
+  the look of the app's other search fields (`ComboboxInput`). Its preview and clear buttons are inside its right end,
+  and its focus ring is drawn 1px in, so the ring keeps clear of the search button. An open page is not a crumb,
+  because its title is directly below the trail.
 
 ### Icons
 
