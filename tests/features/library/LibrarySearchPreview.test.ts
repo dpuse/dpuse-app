@@ -26,7 +26,7 @@ vi.mock('@/services/useMarkedTool', () => ({
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A page as the DPUse API serves it: without its title, so the content under the title comes first.
+// A page as the DPUse website serves it: without its title, so the content under the title comes first.
 const PAGE =
     '<p>File encoding says how text is stored.</p><ul><li>Most files are UTF-8.</li></ul>' +
     '<h2>Choose an encoding</h2><p>Select an <a href="https://www.dpuse.app/encoding">encoding</a> from the list.</p><p>The preview updates.</p>' +
@@ -63,7 +63,7 @@ describe('LibrarySearchPreview', () => {
         it("fetches the section's page by its slug", async () => {
             await mountPreview({ anchor: 'choose-an-encoding' });
 
-            expect(fetchMock.mock.calls.map(([url]) => new URL(url).pathname)).toEqual(['/kb/doc/guide/file-encoding']);
+            expect(fetchMock.mock.calls.map(([url]) => new URL(url).pathname)).toEqual(['/kb/doc/guide/file-encoding.md']);
         });
 
         it('shows the content from the heading to the next heading of any level, without the heading', async () => {

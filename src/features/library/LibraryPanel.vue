@@ -10,7 +10,7 @@
 // ── External Dependencies & Registrations
 import { onKeyStroke } from '@vueuse/core';
 import { ArrowLeftFromLineIcon, ArrowRightToLineIcon, ChevronRightIcon, FileIcon, FolderIcon, LayoutListIcon, SearchIcon } from '@lucide/vue';
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
@@ -77,6 +77,16 @@ const {
     () => query.value.trim(),
     () => searchIsOpen.value || searchHasQuery.value
 );
+
+// ── Selected Result ─ The result the arrow keys or the pointer chose, with the query it was chosen for, so the choice
+// ends when the query changes and the best match is selected again.
+const chosenSearchResult = ref<{ id: string; query: string }>();
+const pointerPosition = shallowRef<{ x: number; y: number }>(); // Where the pointer was last seen over the panel.
+const pointerSelectionIsHeld = ref(false); // Set by an arrow key, until the pointer next changes place.
+const searchResultsId = useId(); // Names the list for the search field, and starts each result's own id.
+// The key is not 'searchResults', because a production build binds a template ref to a variable of the same name, and
+// would add each element to the list of results itself.
+const searchResultElements = useTemplateRef<HTMLDivElement[]>('searchResultElement');
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -172,6 +182,21 @@ const searchResults = computed((): LibrarySearchResult[] => {
     return results;
 });
 
+const searchResultsAreListed = computed((): boolean => searchHasQuery.value && searchFailure.value == null && !searchIsPending.value && searchResults.value.length > 0);
+
+// The result that Enter opens: the one the user chose, or the best match until they choose one, as on the website.
+const selectedSearchResultIndex = computed((): number => {
+    const chosen = chosenSearchResult.value;
+    const index = chosen?.query === query.value ? searchResults.value.findIndex((result) => result.id === chosen.id) : 0;
+    return Math.max(0, index);
+});
+
+// The id the search field names as its current option, so a screen reader reads the selected result while the cursor
+// stays in the field. None while no results are listed.
+const selectedSearchResultElementId = computed((): string | undefined =>
+    searchResultsAreListed.value ? constructSearchResultElementId(selectedSearchResultIndex.value) : undefined
+);
+
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A link or a reload can arrive with a query in the URL, and its field must show, or the results would have no visible
@@ -215,6 +240,40 @@ function handleOpenEntry(entry: KnowledgeBaseEntry): void {
 function handleOpenSearchResult(result: LibrarySearchResult): void {
     setPath(result.document.path, result.anchor);
     query.value = '';
+}
+
+function handleOpenSelectedSearchResult(): void {
+    const result = searchResults.value.at(selectedSearchResultIndex.value); // None when nothing matches.
+    if (result !== undefined) handleOpenSearchResult(result);
+}
+
+// Moving the pointer over a result selects it. A browser also reports a pointer move when the list scrolls under a
+// pointer that is at rest, which would take the selection straight back from an arrow key that scrolled the list. So
+// after an arrow key, the pointer selects again only once it has changed place.
+function handlePointSearchResult(result: LibrarySearchResult, event: PointerEvent): void {
+    const position = pointerPosition.value;
+    const pointerHasMoved = position !== undefined && (event.clientX !== position.x || event.clientY !== position.y);
+    if (!pointerHasMoved && pointerSelectionIsHeld.value) return;
+    pointerSelectionIsHeld.value = false;
+    chosenSearchResult.value = { id: result.id, query: query.value };
+}
+
+// Runs after a result's own handler, which compares the pointer with the place recorded here.
+function handleMovePointer(event: PointerEvent): void {
+    pointerPosition.value = { x: event.clientX, y: event.clientY };
+}
+
+// The arrow keys move through the results from the search field and go round at either end, as on the website. The
+// selected result is kept in view, because the cursor stays in the field and the list does not scroll by itself.
+async function handleMoveSearchResult(step: -1 | 1): Promise<void> {
+    const count = searchResults.value.length;
+    const index = (selectedSearchResultIndex.value + step + count) % count;
+    const result = searchResults.value.at(index); // None when nothing matches.
+    if (result === undefined) return;
+    pointerSelectionIsHeld.value = true;
+    chosenSearchResult.value = { id: result.id, query: query.value };
+    await nextTick();
+    searchResultElements.value?.[index]?.scrollIntoView({ block: 'nearest' });
 }
 
 // A link to a page the contents list opens that page in place of the one on screen. Any other link leaves the library,
@@ -262,6 +321,10 @@ async function openSearch(): Promise<void> {
     searchInput.value?.focus();
 }
 
+function constructSearchResultElementId(index: number): string {
+    return `${searchResultsId}-${String(index)}`;
+}
+
 function isEditable(target: EventTarget | null): boolean {
     return target instanceof HTMLElement && (target.isContentEditable || target.matches('input, select, textarea'));
 }
@@ -291,7 +354,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
 </script>
 
 <template>
-    <div ref="panel" class="flex min-h-0 min-w-0 flex-1 flex-col" data-region="LibraryPanel">
+    <div ref="panel" class="flex min-h-0 min-w-0 flex-1 flex-col" data-region="LibraryPanel" @pointermove="handleMovePointer">
         <!-- 'min-w-0' is load-bearing: this is a flex item of its pane, and a flex item's default 'min-width: auto' is
              its content's minimum, not zero. Without it a long row widens the panel rather than scrolling inside it,
              and the pane overflows the split. -->
@@ -315,7 +378,16 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                      column's width but for the preview button. The 4px above it keeps the field's focus ring clear of the
                      search button. -->
                 <div v-if="searchIsOpen" class="mt-1 flex items-center gap-x-1">
-                    <LibrarySearchInput ref="searchInput" class="min-w-0 flex-1" @close="handleCloseSearch" />
+                    <LibrarySearchInput
+                        ref="searchInput"
+                        class="min-w-0 flex-1"
+                        :results-are-listed="searchResultsAreListed"
+                        :results-element-id="searchResultsId"
+                        :selected-result-element-id="selectedSearchResultElementId"
+                        @close="handleCloseSearch"
+                        @move-result="handleMoveSearchResult"
+                        @open-result="handleOpenSelectedSearchResult"
+                    />
 
                     <!-- Preview Button ─ Shows the content of each result's section under it, as the detailed list of
                          the website's search does. The choice is remembered. -->
@@ -396,24 +468,46 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                         <PendingLabel v-if="searchLabelIsShown" class="py-8 text-center text-sm text-muted" :label="t(TEXT, 'searching.text')" />
                     </template>
 
-                    <div v-else-if="searchResults.length > 0" class="mt-2 flex flex-col gap-y-1.5">
+                    <!-- Results ─ A listbox the search field controls, as the WAI-ARIA combobox pattern has it: the
+                         cursor stays in the field, the arrow keys there move the selection and Enter opens it. A result
+                         is an option, not a button, because an option may hold nothing that takes focus. -->
+                    <div
+                        v-else-if="searchResults.length > 0"
+                        :id="searchResultsId"
+                        :aria-label="t(TEXT, 'searchResults.label')"
+                        class="mt-2 flex flex-col gap-y-1.5"
+                        role="listbox"
+                    >
                         <!-- Result ─ A section, in a box of its own as the website's search draws it, so one result
-                             is told from the next. The box under the pointer or the keyboard's focus has the accent
-                             colour on its border and its name, and no fill. The button's overlay covers the whole
-                             box, so the box opens the section wherever it is pressed, and the preview under it holds
-                             no button. -->
+                             is told from the next. The selected result has the accent colour on its border and its
+                             name, and no fill. The whole box opens the section. Moving the pointer over a box selects
+                             it, so the list never shows a hovered result beside a selected one. The scroll
+                             margin keeps the selected box clear of the edges of the list when the arrow keys bring
+                             it into view. The selection shows only on a device with a mouse or trackpad
+                             ('any-pointer-fine'), because a touch-only device has no arrow keys to move it and no
+                             Enter to open it. An option takes no focus and no keys of its own, because the search field holds
+                             the cursor and takes the keys for it. -->
+                        <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/interactive-supports-focus -->
                         <div
-                            v-for="result in searchResults"
+                            v-for="(result, resultIndex) in searchResults"
+                            :id="constructSearchResultElementId(resultIndex)"
                             :key="result.id"
-                            class="group relative rounded border-2 border-separator p-3 focus-within:border-accent hover:border-accent max-md:p-2"
+                            ref="searchResultElement"
+                            :aria-labelledby="`${constructSearchResultElementId(resultIndex)}-name`"
+                            :aria-selected="resultIndex === selectedSearchResultIndex"
+                            class="group cursor-pointer scroll-my-2 rounded border-2 border-separator p-3 max-md:p-2"
+                            :class="{ 'any-pointer-fine:border-accent': resultIndex === selectedSearchResultIndex }"
                             data-region="LibrarySearchResult"
+                            role="option"
+                            @click="handleOpenSearchResult(result)"
+                            @pointermove="handlePointSearchResult(result, $event)"
                         >
                             <!-- Name ─ The page's title and the headings down to the section's own, which is the
                                  heaviest, so it reads as the result's name. The words that matched are marked. -->
-                            <ActionWrapper
-                                class="flex w-full flex-wrap items-center gap-1 text-left text-sm leading-tight text-content group-focus-within:text-accent group-hover:text-accent after:absolute after:inset-0 after:rounded"
+                            <div
+                                :id="`${constructSearchResultElementId(resultIndex)}-name`"
+                                class="flex flex-wrap items-center gap-1 text-sm leading-tight text-content any-pointer-fine:group-aria-selected:text-accent"
                                 data-region="LibrarySearchResultName"
-                                @click="handleOpenSearchResult(result)"
                             >
                                 <span aria-hidden="true" class="font-medium text-accent opacity-50">#</span>
                                 <template v-for="(heading, headingIndex) in result.headings" :key="headingIndex">
@@ -425,13 +519,14 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                                         </template>
                                     </span>
                                 </template>
-                            </ActionWrapper>
+                            </div>
 
-                            <!-- Preview ─ Dimmed until its result is under the pointer or the keyboard's focus, as
-                                 on the website, so that result's content is the one that reads. -->
+                            <!-- Preview ─ Dimmed until its result is selected, as on the website, so the selected
+                                 result's content is the one that reads. Never dimmed on a touch-only device, which
+                                 shows no selection. -->
                             <LibrarySearchPreview
                                 v-if="librarySearchPreviewsAreShown"
-                                class="opacity-50 group-focus-within:opacity-100 group-hover:opacity-100"
+                                class="any-pointer-fine:opacity-50 any-pointer-fine:group-aria-selected:opacity-100"
                                 :anchor="result.anchor"
                                 :is-opening-section="result.titles.length === 1"
                                 :slug="result.slug"

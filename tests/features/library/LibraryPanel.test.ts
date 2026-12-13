@@ -468,11 +468,11 @@ describe('LibraryPanel', () => {
             await settle();
 
             expect(resultTexts(wrapper)[0]).toBe('#Connectors');
-            expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/kb/search-index'))).toHaveLength(1);
+            expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/kb/search-index.json'))).toHaveLength(1);
         });
 
         it('shows the failure, and searches once a retry loads the search index', async () => {
-            fetchMock.mockImplementation((url) => (url.endsWith('/kb/search-index') ? Promise.resolve(new Response('Unavailable', { status: 503 })) : answerRequest(url)));
+            fetchMock.mockImplementation((url) => (url.endsWith('/kb/search-index.json') ? Promise.resolve(new Response('Unavailable', { status: 503 })) : answerRequest(url)));
             const wrapper = await mountPanel('?lQuery=data view');
 
             expect(wrapper.find('[data-region="ErrorNotice"]').text()).toContain('Failed to search the library.');
@@ -482,6 +482,115 @@ describe('LibraryPanel', () => {
             await settle();
 
             expect(resultTexts(wrapper)).toHaveLength(3);
+        });
+    });
+
+    describe('search keys', () => {
+        it('selects the best match until another is chosen, and names it to the field as its current option', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Establish Data Views']);
+            expect(findField(wrapper).attributes('aria-expanded')).toBe('true');
+            expect(findField(wrapper).attributes('aria-controls')).toBe(wrapper.find('[role="listbox"]').attributes('id'));
+            expect(findField(wrapper).attributes('aria-activedescendant')).toBe(wrapper.find('[aria-selected="true"]').attributes('id'));
+        });
+
+        it('moves the selection with the arrow keys, round either end, and keeps the cursor in the field', async () => {
+            const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+            const wrapper = await mountPanel('?lQuery=data view');
+            (findField(wrapper).element as HTMLInputElement).focus();
+
+            await pressKey(wrapper, 'ArrowDown');
+            expect(selectedResultTexts(wrapper)).toEqual(['#Quick Start Tutorial']);
+            expect(scrollIntoView.mock.contexts).toEqual([wrapper.find('[aria-selected="true"]').element]);
+
+            await pressKey(wrapper, 'ArrowUp');
+            await pressKey(wrapper, 'ArrowUp');
+            expect(selectedResultTexts(wrapper)).toEqual(['#Connectors']);
+
+            await pressKey(wrapper, 'ArrowDown');
+            expect(selectedResultTexts(wrapper)).toEqual(['#Establish Data Views']);
+            expect(document.activeElement).toBe(findField(wrapper).element);
+            expect(findField(wrapper).attributes('aria-activedescendant')).toBe(wrapper.find('[aria-selected="true"]').attributes('id'));
+        });
+
+        it('opens the selected result when Enter is pressed', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await pressKey(wrapper, 'Enter');
+
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/get-started/quick-start');
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
+        });
+
+        it('opens the best match when Enter is pressed before any arrow key', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'Enter');
+
+            expect(wrapper.vm.$route.query.lPath).toBe('guide/use-the-studio/establish-data-views/index');
+        });
+
+        it('selects the best match again when the query changes', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await findField(wrapper).setValue('data views');
+            await settle();
+
+            expect(wrapper.findAll('[data-region="LibrarySearchResult"]')[0]?.attributes('aria-selected')).toBe('true');
+        });
+
+        it('selects the result the pointer moves over', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await movePointer(wrapper, 2, 10);
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Connectors']);
+        });
+
+        it('keeps the selection of an arrow key when the list scrolls a result under a pointer at rest', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+            await movePointer(wrapper, 0, 10);
+
+            await pressKey(wrapper, 'ArrowDown');
+            await pressKey(wrapper, 'ArrowDown');
+            await movePointer(wrapper, 0, 10); // As a browser reports once the list has scrolled.
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Connectors']);
+        });
+
+        it('keeps the selection of an arrow key under a pointer that has not moved since the search began', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await movePointer(wrapper, 2, 10);
+            await movePointer(wrapper, 2, 10);
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Quick Start Tutorial']);
+        });
+
+        it('selects with the pointer again once it changes place after an arrow key', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+            await movePointer(wrapper, 0, 10);
+
+            await pressKey(wrapper, 'ArrowDown');
+            await movePointer(wrapper, 2, 12);
+
+            expect(selectedResultTexts(wrapper)).toEqual(['#Connectors']);
+        });
+
+        it('lists no options, and does nothing on Enter, when nothing matches', async () => {
+            const wrapper = await mountPanel('?lQuery=xyzzy');
+
+            await pressKey(wrapper, 'ArrowDown');
+            await pressKey(wrapper, 'Enter');
+
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+            expect(findField(wrapper).attributes('aria-expanded')).toBe('false');
+            expect(findField(wrapper).attributes('aria-activedescendant')).toBeUndefined();
+            expect(wrapper.vm.$route.query.lQuery).toBe('xyzzy');
         });
     });
 
@@ -652,12 +761,12 @@ describe('LibraryPanel', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Answers as the DPUse API does: the contents, a page by its slug, and the pages matching a search.
+// Answers as the DPUse website does: the contents, a page by its slug, and the search index.
 function answerRequest(url: string): Promise<Response> {
     const path = new URL(url).pathname;
-    if (path === '/kb/nav') return Promise.resolve(Response.json(CONTENTS));
-    if (path === '/kb/search-index') return Promise.resolve(new Response(SEARCH_INDEX));
-    const slug = path.replace('/kb/doc/', '');
+    if (path === '/kb/nav.json') return Promise.resolve(Response.json(CONTENTS));
+    if (path === '/kb/search-index.json') return Promise.resolve(new Response(SEARCH_INDEX));
+    const slug = path.replace('/kb/doc/', '').replace(/\.md$/, '');
     return Promise.resolve(Object.hasOwn(DOCUMENTS, slug) ? new Response(DOCUMENTS[slug]) : new Response('Not found', { status: 404 }));
 }
 
@@ -709,14 +818,28 @@ async function pressSlash(target: HTMLElement): Promise<KeyboardEvent> {
     return event;
 }
 
+// Reports the pointer at a place over the result at 'index', as a browser does: to the result, then up to the panel.
+async function movePointer(wrapper: VueWrapper, index: number, clientY: number): Promise<void> {
+    await wrapper.findAll('[data-region="LibrarySearchResult"]')[index]?.trigger('pointermove', { clientX: 10, clientY });
+}
+
+async function pressKey(wrapper: VueWrapper, key: string): Promise<void> {
+    await findField(wrapper).trigger('keydown', { key });
+    await settle();
+}
+
 // Opens the search result for the section whose own heading reads 'name'.
 async function selectResult(wrapper: VueWrapper, name: string): Promise<void> {
     const result = wrapper
         .findAll('[data-region="LibrarySearchResult"]')
         .find((candidate) => candidate.find('[data-region="LibrarySearchResultName"] > span:last-child').text() === name);
     if (result === undefined) throw new Error(`No result reads '${name}'.`);
-    await result.find('[data-region="LibrarySearchResultName"]').trigger('click');
+    await result.trigger('click');
     await settle();
+}
+
+function selectedResultTexts(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('[data-region="LibrarySearchResult"][aria-selected="true"]').map((result) => result.text());
 }
 
 // The search results in order: each section's '#' and headings.

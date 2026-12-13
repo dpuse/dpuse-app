@@ -56,31 +56,35 @@ interface KnowledgeBaseSearch {
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const SITE_URL = 'https://www.dpuse.app/';
-const KNOWLEDGE_BASE_URL = 'https://api.dpuse.app/kb';
+const KNOWLEDGE_BASE_URL = `${SITE_URL}kb`; // Static files dpuse-kb publishes with the website, which cost nothing per request.
 
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The knowledge base changes only when dpuse-kb is released, so each answer is kept for the rest of the session.
+// The knowledge base changes only when dpuse-kb is released, so each answer is kept for the rest of the session. It never
+// goes stale ('staleTime'), and is not dropped while nothing on screen reads it ('gcTime'), as it would be after five
+// minutes by default.
 
 export function useKnowledgeBaseContents(): UseQueryReturnType<KnowledgeBaseEntry[], Error> {
     return useQuery({
         queryKey: ['knowledgeBase', 'contents'],
         queryFn: async ({ signal }) => {
-            const response = await fetchKnowledgeBase('/nav', 'Failed to load the library’s contents.', 'useKnowledgeBaseContents', { signal });
+            const response = await fetchKnowledgeBase('/nav.json', 'Failed to load the library’s contents.', 'useKnowledgeBaseContents', { signal });
             return (await response.json()) as KnowledgeBaseEntry[];
         },
+        gcTime: Infinity,
         staleTime: Infinity
     });
 }
 
-// A page's markdown, as dpuse-kb's ingest prepared it: every link and image carries its full address on the website.
+// A page's markdown, as dpuse-kb prepared it: every link and image carries its full address on the website.
 export function useKnowledgeBaseDocument(slug: MaybeRefOrGetter<string>): UseQueryReturnType<string, Error> {
     return useQuery(() => ({
         queryKey: ['knowledgeBase', 'document', toValue(slug)],
         queryFn: async ({ signal }): Promise<string> => {
-            const response = await fetchKnowledgeBase(`/doc/${toValue(slug)}`, 'Failed to load the document.', 'useKnowledgeBaseDocument', { signal });
+            const response = await fetchKnowledgeBase(`/doc/${toValue(slug)}.md`, 'Failed to load the document.', 'useKnowledgeBaseDocument', { signal });
             return await response.text();
         },
+        gcTime: Infinity,
         staleTime: Infinity
     }));
 }
@@ -97,13 +101,14 @@ export function useKnowledgeBaseSearch(query: MaybeRefOrGetter<string>, isWanted
     } = useQuery(() => ({
         queryKey: ['knowledgeBase', 'searchIndex'],
         queryFn: async ({ signal }): Promise<MiniSearch> => {
-            const response = await fetchKnowledgeBase('/search-index', 'Failed to search the library.', 'useKnowledgeBaseSearch', { signal });
+            const response = await fetchKnowledgeBase('/search-index.json', 'Failed to search the library.', 'useKnowledgeBaseSearch', { signal });
             // VitePress built and saved the index for the website, so it is loaded as saved, with the website's
             // options.
             const index = MiniSearch.loadJSON(await response.text(), KNOWLEDGE_BASE_SEARCH_INDEX_OPTIONS);
             return markRaw(index); // Kept out of Vue's reactivity, which would wrap every part of the index for nothing.
         },
         enabled: toValue(isWanted),
+        gcTime: Infinity,
         staleTime: Infinity
     }));
 

@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.0.379",
+    "version": "1.0.380",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -120,7 +120,7 @@
         "eslint-plugin-vue": "~10.13.0",
         "eslint-plugin-vuejs-accessibility": "^2.6.3",
         "fake-indexeddb": "^6.2.9",
-        "jsdom": "^31.2.0",
+        "jsdom": "^31.3.0",
         "npm-run-all2": "^9.1.0",
         "prettier": "3.10.2",
         "prettier-plugin-tailwindcss": "^0.8.1",

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.378",
+  "version": "1.0.379",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -4516,8 +4516,8 @@
       "overridden": false
     },
     "jsdom": {
-      "version": "31.2.0",
-      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.2.0.tgz",
+      "version": "31.3.0",
+      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-31.3.0.tgz",
       "overridden": false,
       "dependencies": {
         "@exodus/bytes": {
@@ -4564,6 +4564,11 @@
             }
           }
         },
+        "character-entities": {
+          "version": "2.0.2",
+          "resolved": "https://registry.npmjs.org/character-entities/-/character-entities-2.0.2.tgz",
+          "overridden": false
+        },
         "data-urls": {
           "version": "8.0.0",
           "resolved": "https://registry.npmjs.org/data-urls/-/data-urls-8.0.0.tgz",
@@ -4573,7 +4578,7 @@
               "version": "5.0.0"
             },
             "whatwg-url": {
-              "version": "17.3.1"
+              "version": "17.3.2"
             }
           }
         },
@@ -4628,18 +4633,18 @@
           }
         },
         "tough-cookie": {
-          "version": "6.1.0",
-          "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.0.tgz",
+          "version": "6.1.1",
+          "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.1.tgz",
           "overridden": false,
           "dependencies": {
             "tldts": {
-              "version": "7.6.6",
-              "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.6.tgz",
+              "version": "7.6.8",
+              "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.8.tgz",
               "overridden": false,
               "dependencies": {
                 "tldts-core": {
-                  "version": "7.6.6",
-                  "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.6.tgz",
+                  "version": "7.6.8",
+                  "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.8.tgz",
                   "overridden": false
                 }
               }
@@ -4672,8 +4677,8 @@
           "overridden": false
         },
         "whatwg-url": {
-          "version": "17.3.1",
-          "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.1.tgz",
+          "version": "17.3.2",
+          "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.2.tgz",
           "overridden": false,
           "dependencies": {
             "@exodus/bytes": {
@@ -5240,7 +5245,7 @@
         },
         "happy-dom": {},
         "jsdom": {
-          "version": "31.2.0"
+          "version": "31.3.0"
         },
         "magic-string": {
           "version": "1.4.5",

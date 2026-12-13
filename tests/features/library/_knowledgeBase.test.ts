@@ -139,7 +139,7 @@ describe('_knowledgeBase', () => {
 
             const { data } = await runInComponent(() => useKnowledgeBaseContents());
 
-            expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.dpuse.app/kb/nav');
+            expect(fetchMock.mock.calls[0]?.[0]).toBe('https://www.dpuse.app/kb/nav.json');
             expect(data.value).toEqual(CONTENTS);
         });
 
@@ -167,11 +167,11 @@ describe('_knowledgeBase', () => {
             const slug = ref('concepts/plugins');
 
             const { data } = await runInComponent(() => useKnowledgeBaseDocument(slug));
-            expect(data.value).toBe('Page at https://api.dpuse.app/kb/doc/concepts/plugins');
+            expect(data.value).toBe('Page at https://www.dpuse.app/kb/doc/concepts/plugins.md');
 
             slug.value = 'concepts/glossary';
             await settle();
-            expect(data.value).toBe('Page at https://api.dpuse.app/kb/doc/concepts/glossary');
+            expect(data.value).toBe('Page at https://www.dpuse.app/kb/doc/concepts/glossary.md');
         });
     });
 
@@ -189,7 +189,7 @@ describe('_knowledgeBase', () => {
             isWanted.value = true;
             await settle();
 
-            expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.dpuse.app/kb/search-index');
+            expect(fetchMock.mock.calls[0]?.[0]).toBe('https://www.dpuse.app/kb/search-index.json');
             expect(isPending.value).toBe(false);
         });
 

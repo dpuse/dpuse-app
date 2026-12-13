@@ -269,10 +269,10 @@
         margin: 1rem 0;
     }
     /* A screenshot in a library page sits on a grey mat with its caption, as a picture in a book does, so it never
-       passes for part of the app around it. The mat stays as wide as the text, and a narrow screenshot is centred on
-       it. */
+       passes for part of the app around it. The website sets its screenshots the same way. The mat stays as wide as the
+       text, and a narrow screenshot is centred on it. */
     .dpuse-prose figure.is-screenshot {
-        background-color: var(--color-surface-muted);
+        background-color: var(--document-soft);
         border-radius: 12px;
         display: flex;
         flex-direction: column;
@@ -286,7 +286,7 @@
     }
     .dpuse-prose figure.is-screenshot figcaption {
         align-self: stretch;
-        color: var(--color-muted);
+        color: var(--document-text-muted);
         font-size: 0.8125rem;
         line-height: 1.4;
         margin-top: 0.5rem;
