@@ -20,7 +20,9 @@ const { columnLabel, columnValueCounts } = defineProps<{
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const shownSegments = computed(() => COLUMN_VALUE_SEGMENTS.filter((segment) => columnValueCounts[segment.id] > 0).map((segment) => ({ ...segment, count: columnValueCounts[segment.id] })));
+const shownSegments = computed(() =>
+    COLUMN_VALUE_SEGMENTS.filter((segment) => columnValueCounts[segment.id] > 0).map((segment) => ({ ...segment, count: columnValueCounts[segment.id] }))
+);
 
 // The rows below show only the preview, so the text says how many records the counts cover.
 const countsText = computed(() => {
@@ -44,7 +46,7 @@ const countsText = computed(() => {
          only show on hover, and it opens the column's detail for touch and keyboard. Each segment keeps a minimum width, so
          a few bad values in a large item are still visible. '-inset-x-px' reaches over the tab's 1px side borders, so
          the bar is as wide as the tab and sits on its bottom edge. -->
-    <ActionWrapper :aria-label="countsText" class="absolute -inset-x-px bottom-0 flex pt-1" :title="countsText">
+    <ActionWrapper :aria-label="countsText" class="absolute -inset-x-px bottom-0 flex pt-1 focus-visible:-outline-offset-2" :title="countsText">
         <SegmentBar class="h-0.75 w-full" :segments="shownSegments" />
     </ActionWrapper>
 </template>

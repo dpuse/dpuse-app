@@ -1,10 +1,12 @@
 // ── External Dependencies & Registrations
-import { ChatClient, type ChatClientState, fetchServerSentEvents, type MessagePart, type TextPart, type ThinkingPart, type UIMessage } from '@tanstack/ai-client';
+import { ChatClient, type ChatClientState, fetchServerSentEvents } from '@tanstack/ai-client';
 import { computed, type ComputedRef, onMounted, onUnmounted, ref, type Ref, shallowRef, watch } from 'vue';
+import type { FetchConnectionOptions, MessagePart, TextPart, ThinkingPart, UIMessage } from '@tanstack/ai-client';
 
 // ── Local Framework
 import type { AssistantChatMessage } from '@/features/assistant/chat/assistantChat';
 import type { AssistantModelConfig } from '@/features/assistant/chat/modelConfigs';
+import { getSessionToken } from '@/services/auth';
 import { isConversationMessage } from '@/features/assistant/chat/assistantChat';
 import { t } from '@/state/locale';
 import { tanstackClientTools } from '@/features/assistant/chat/tools/tanstackClientTools';
@@ -40,7 +42,8 @@ export function useChatSession(getModelConfig: () => AssistantModelConfig): Chat
     const rawMessages = shallowRef<UIMessage[]>([]); // The client replaces this array on every chunk, so deep reactivity would proxy the whole transcript per token.
     const runHasFinished = ref(false);
     const runWasStopped = ref(false);
-    const sendRefusal = shallowRef<{ message: string | undefined }>(); // 'message' is missing when the refusal was not an 'Error'.
+    // A send the API would refuse, or did. 'message' is missing when a failure was not an 'Error'.
+    const sendRefusal = shallowRef<{ typeId: 'failed'; message: string | undefined } | { typeId: 'signedOut' }>();
     const status = ref<ChatClientState>('ready');
 
     const state: { client: ChatClient | null } = { client: null };
@@ -58,7 +61,11 @@ export function useChatSession(getModelConfig: () => AssistantModelConfig): Chat
             }))
     );
 
-    const sendFailure = computed(() => sendRefusal.value && (sendRefusal.value.message ?? t(TEXT, 'send.error')));
+    const sendFailure = computed(() => {
+        if (sendRefusal.value == null) return;
+        if (sendRefusal.value.typeId === 'signedOut') return t(TEXT, 'signIn.error');
+        return sendRefusal.value.message ?? t(TEXT, 'send.error');
+    });
 
     // ── Side Effects
 
@@ -86,7 +93,7 @@ export function useChatSession(getModelConfig: () => AssistantModelConfig): Chat
     onMounted(() => {
         const client = new ChatClient({
             threadId: crypto.randomUUID(),
-            connection: fetchServerSentEvents(CHAT_API_URL),
+            connection: fetchServerSentEvents(CHAT_API_URL, buildConnectionOptions),
             tools: tanstackClientTools,
             forwardedProps: buildForwardedProperties(getModelConfig()),
             initialMessages: [],
@@ -99,7 +106,7 @@ export function useChatSession(getModelConfig: () => AssistantModelConfig): Chat
                 if (wasRunning && !isRunningStatus(newStatus)) runHasFinished.value = true;
             },
             onError: (error): void => {
-                appendErrorForLatestUserMessage(extractErrorMessage(error));
+                appendErrorForLatestUserMessage(isSignInRefusal(error) ? t(TEXT, 'signIn.error') : extractErrorMessage(error));
             }
         });
 
@@ -130,6 +137,13 @@ export function useChatSession(getModelConfig: () => AssistantModelConfig): Chat
         runWasStopped.value = false;
         sendRefusal.value = undefined;
 
+        // The API answers only a signed-in user, so a signed-out send is refused here, with the reason, before any
+        // request is made.
+        if (getSessionToken() == null) {
+            sendRefusal.value = { typeId: 'signedOut' };
+            return;
+        }
+
         // A run that fails during a client tool leaves its interrupt standing, and the client then refuses every send.
         // 'stop' clears it, where 'cancelInterrupts' would send a new request to the failed run. On a healthy client
         // 'stop' does nothing, so it is safe to run before every send.
@@ -140,7 +154,8 @@ export function useChatSession(getModelConfig: () => AssistantModelConfig): Chat
         } catch (error) {
             // Held apart from the messages, because a refused send added none, and the previous question is the wrong
             // place for it.
-            sendRefusal.value = { message: error instanceof Error ? extractErrorMessage(error) : undefined };
+            if (error instanceof Error && isSignInRefusal(error)) sendRefusal.value = { typeId: 'signedOut' };
+            else sendRefusal.value = { typeId: 'failed', message: error instanceof Error ? extractErrorMessage(error) : undefined };
         }
     }
 
@@ -175,6 +190,12 @@ export function isRunningStatus(value: ChatClientState): boolean {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Read for every request, so a user who signs in during a conversation is recognised on their next message.
+function buildConnectionOptions(): FetchConnectionOptions {
+    const sessionToken = getSessionToken();
+    return sessionToken == null ? {} : { headers: { Authorization: `Bearer ${sessionToken}` } };
+}
+
 // What the server needs to pick a provider and model for the run. Shared by the first build and every model change.
 function buildForwardedProperties(config: AssistantModelConfig): Record<string, unknown> {
     return { providerId: config.providerId, modelId: config.modelId, options: config.options, rag: true };
@@ -192,6 +213,12 @@ function extractErrorMessage(error: Error): string {
     } catch {
         return error.message;
     }
+}
+
+// The API refuses a session token that has expired or that it cannot check. The chat client reports the refusal only as
+// text, in the form 'HTTP error! status: 401 …'.
+function isSignInRefusal(error: Error): boolean {
+    return error.message.includes('status: 401');
 }
 
 // Tool calls, results and attachments all reach the transcript as parts; only these two carry text the thread renders.

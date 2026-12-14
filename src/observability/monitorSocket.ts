@@ -18,6 +18,7 @@ interface MonitorSocketOptions<TMessage> {
     onMessage: (message: TMessage) => void;
     onMessageFailed: (error: unknown) => void; // Called when a message cannot be parsed or 'onMessage' throws.
     onRestart?: () => void; // Called before the page lifecycle reconnects, to clear any give-up state.
+    protocols?: () => string[]; // The subprotocols to offer, read before each connection, e.g. to carry a session token.
     retries: number | ((retried: number) => boolean); // -1 retries forever.
     url: MaybeRefOrGetter<string>;
 }
@@ -46,6 +47,10 @@ export function useMonitorSocket<TMessage>(options: MonitorSocketOptions<TMessag
     const { canReconnect = (): boolean => true, isLogged, label } = options;
     const online = useOnline();
     const state: { heartbeat: Pausable | undefined; isShutdown: boolean } = { heartbeat: undefined, isShutdown: true }; // Starts shut down, so only 'open' can connect a socket that was never opened.
+
+    // VueUse reads 'protocols' once and gives every WebSocket it opens that same array, so the array is refilled before
+    // each connection started here. A reconnection VueUse starts by itself offers what the last connection offered.
+    const protocols: string[] = [];
 
     const socket = useWebSocket(options.url, {
         autoClose: false, // Its 'beforeunload' listener would keep the page out of the back/forward cache; 'pagehide' is used instead.
@@ -84,7 +89,8 @@ export function useMonitorSocket<TMessage>(options: MonitorSocketOptions<TMessag
             } catch (error) {
                 options.onMessageFailed(error);
             }
-        }
+        },
+        protocols
     });
 
     // Closed by the page being hidden and reopened if it is restored from the back/forward cache.
@@ -116,12 +122,18 @@ export function useMonitorSocket<TMessage>(options: MonitorSocketOptions<TMessag
     function open(): void {
         if (socket.status.value !== 'CLOSED') return;
         state.isShutdown = false;
+        refreshProtocols();
         socket.open();
+    }
+
+    function refreshProtocols(): void {
+        protocols.splice(0, protocols.length, ...(options.protocols?.() ?? []));
     }
 
     function restart(): void {
         state.isShutdown = false;
         options.onRestart?.();
+        refreshProtocols();
         socket.open();
     }
 

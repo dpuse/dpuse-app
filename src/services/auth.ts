@@ -44,6 +44,13 @@ export async function validateAuthSession(): Promise<Claims | undefined> {
     return result?.is_valid === true ? result.claims : undefined;
 }
 
+// The signed-in user's session token, which the DPUse API checks before it answers for an account. Undefined when
+// signed out.
+export function getSessionToken(): string | undefined {
+    const sessionToken = state.hankoInstance?.getSessionToken();
+    return sessionToken == null || sessionToken === '' ? undefined : sessionToken;
+}
+
 export async function constructFlow(name: FlowName, stateHandler: ({ state }: { state: AnyState }) => void): Promise<void> {
     state.hankoFlowCleanupFunction = state.hankoInstance?.onAfterStateChange(stateHandler);
     await state.hankoInstance?.createState(name);

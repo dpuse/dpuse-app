@@ -4,6 +4,7 @@ import { AppError } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import { accountId } from '@/state/session';
 import { DPUSE_API_HOST } from '@/observability/eventTracking';
+import { getSessionToken } from '@/services/auth';
 import { raiseAppFailure } from '@/state/errors';
 import { useMonitorSocket } from '@/observability/monitorSocket';
 import { accountConfigStatus, type ConnectionAccountConfig, connectionAccountConfigs } from '@/state/configs';
@@ -13,6 +14,10 @@ import { accountConfigStatus, type ConnectionAccountConfig, connectionAccountCon
 interface AccountMessage {
     config?: { connections?: ConnectionAccountConfig[] };
 }
+
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const AUTH_PROTOCOL = 'dpuse-auth'; // The subprotocol the API expects ahead of the session token, and names in its answer.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -32,6 +37,12 @@ const socket = useMonitorSocket<AccountMessage>({
     onMessageFailed: (error) => {
         const appError = new AppError('Failed to read an account update from DPUse.', 'dpuse-app.accountMonitor.onMessageFailed', { data: { typeId: 'handled' }, cause: error });
         accountConfigStatus.value = { typeId: 'failed', failure: raiseAppFailure(appError, { capability: 'account' }) };
+    },
+    // The API opens an account's socket only for the account's owner. A browser cannot set headers on a WebSocket, so
+    // the session token is offered as a subprotocol, after the name the API answers with.
+    protocols: () => {
+        const sessionToken = getSessionToken();
+        return sessionToken == null ? [] : [AUTH_PROTOCOL, sessionToken];
     },
     retries: -1,
     url: () => `wss://${DPUSE_API_HOST}/accounts/${String(accountId.value)}/websocket`

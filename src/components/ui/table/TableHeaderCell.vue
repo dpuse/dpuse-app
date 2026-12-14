@@ -30,7 +30,7 @@ defineSlots<{
     'label-start'?(): unknown; // Rendered at the start of the label's line.
 }>();
 
-const emit = defineEmits<{ fitWidth: [] }>();
+const emit = defineEmits<{ fitWidth: []; focusByKeyboard: [] }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -86,6 +86,18 @@ useEventListener(globalThis, 'resize', () => {
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Chromium and Firefox do not scroll a table sideways to a control that takes focus inside its sticky header, so a
+// column out of view would take keyboard focus unseen. The table is told, and brings the column into view. Not for a
+// press, which is already on a column in view and must not move the table under the pointer. Safari scrolls by itself,
+// but only as far as the control's own edge, and after this handler, which would cut the table's scroll short. So the
+// table is told a frame later, once Safari has finished.
+function handleFocusIn(event: FocusEvent): void {
+    if (!(event.target instanceof HTMLElement) || !event.target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+        emit('focusByKeyboard');
+    });
+}
+
 function handleToggleMenu(): void {
     const menuBounds = menuElement.value?.getBoundingClientRect();
     if (menuBounds) menuPosition.value = { right: document.documentElement.clientWidth - menuBounds.right, top: menuBounds.bottom };
@@ -94,7 +106,7 @@ function handleToggleMenu(): void {
 </script>
 
 <template>
-    <div class="relative flex h-full items-center select-none" :class="tabClass" data-region="TableHeaderCell">
+    <div class="relative flex h-full items-center select-none" :class="tabClass" data-region="TableHeaderCell" @focusin="handleFocusIn">
         <!-- Label ─ In a tab, the left padding is 5px less than a cell's, which makes up for the tab's 4px inset and 1px
              border, so the label lines up with the values below. -->
         <div class="flex min-w-0 flex-1 flex-col justify-center" :class="isTabbed ? 'pr-3 pl-1.75' : 'px-3'">

@@ -21,8 +21,10 @@ import StudioDocumentSection from '@/features/studio/_components/StudioDocumentS
 const ACTION_LABEL_KEYS: Record<ConnectorActionName, keyof typeof TEXT> = {
     auditObjectContent: 'action.auditObjectContent.label',
     closeStore: 'action.closeStore.label',
+    createFolder: 'action.createFolder.label',
     createObject: 'action.createObject.label',
     describeConnection: 'action.describeConnection.label',
+    dropFolder: 'action.dropFolder.label',
     dropObject: 'action.dropObject.label',
     findObject: 'action.findObject.label',
     getInfo: 'action.getInfo.label',
@@ -37,8 +39,10 @@ const ACTION_LABEL_KEYS: Record<ConnectorActionName, keyof typeof TEXT> = {
     previewObject: 'action.previewObject.label',
     queryRecords: 'action.queryRecords.label',
     removeRecords: 'action.removeRecords.label',
+    renameNode: 'action.renameNode.label',
     retrieveRecords: 'action.retrieveRecords.label',
-    upsertRecords: 'action.upsertRecords.label'
+    upsertRecords: 'action.upsertRecords.label',
+    writeObjectContent: 'action.writeObjectContent.label'
 };
 
 const SIGN_IN_LABEL_KEYS: Partial<Record<string, keyof typeof TEXT>> = {

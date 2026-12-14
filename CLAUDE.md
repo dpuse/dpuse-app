@@ -366,8 +366,10 @@ A document is a page of text the app shows: a library page, a Studio document, a
   rows keep the Studio header's spacing: 34px rows, the first drawn 6px up into the header, and 6px before the line, so
   the line under an open search field is level with the one under the Studio's header. The search field is 32px, with
   the look of the app's other search fields (`ComboboxInput`). Its preview and clear buttons are inside its right end,
-  and its focus ring is drawn 1px in, so the ring keeps clear of the search button. An open page is not a crumb,
-  because its title is directly below the trail.
+  and its focus ring is drawn 1px in, so the ring keeps clear of the search button. The two buttons are 24px, and on a
+  touch screen each one's press area grows to about 35 by 40px without changing how it looks. The search button is
+  named "Library search", not for what the field does, so it and the field have different names. An open page is not a
+  crumb, because its title is directly below the trail.
 
 ### Icons
 
@@ -439,6 +441,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 - **A scrolling area may take focus** ─ Firefox lets the keyboard focus any scrolling area, so each one needs a ring
   that shows: inside its edge, because its container clips an outside ring. Where its own content covers that edge, as
   a table's header and cells do, the ring is drawn on an overlay above the content (`Table`).
+- **A table brings a focused column into view** ─ Chromium and Firefox do not scroll a table sideways to a control
+  that takes keyboard focus in its sticky header, so `TableHeaderCell` tells the table, which scrolls the column into
+  view. A control that touches the table's edge, such as a column's value bar, takes its ring inside.
 - **A splitter fills, a menu item fills and rings** ─ a splitter is a bar a few pixels wide, where a ring does not
   fit, so keyboard focus fills it with the ring's colour (`focus-visible:bg-focus-ring`) and turns its grip dots to
   the surface colour. Hover and drag keep the light grey. A menu item keeps its hover fill for focus and adds the ring

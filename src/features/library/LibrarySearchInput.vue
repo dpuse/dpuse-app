@@ -88,13 +88,15 @@ defineExpose({
 
         <!-- Field Buttons ─ Inside the field's right end, in the order the website's search has them. Each is 24px,
              and its focus ring sits on its edge, so the ring stays inside the field. Escape closes the search from
-             either button, as it does from the field. -->
+             either button, as it does from the field. On a touch screen each button's press area is widened to about
+             35 by 40px, because 24px is small for a fingertip. The area grows away from the other button, up to the
+             field's top edge, so it never covers the search button above, and down to the line under the toolbar. -->
         <div class="absolute inset-y-0 right-1 flex items-center gap-x-0.5">
             <!-- Preview Button ─ Shows the content of each result's section under it, as the detailed list of the
                  website's search does. The choice is remembered. -->
             <IconButton
                 :accessible-label="t(TEXT, 'previews.aria')"
-                class="rounded! p-1! focus-visible:outline-offset-0"
+                class="relative rounded! p-1! focus-visible:outline-offset-0 pointer-coarse:after:absolute pointer-coarse:after:-top-1 pointer-coarse:after:-right-px pointer-coarse:after:-bottom-3 pointer-coarse:after:-left-2.5"
                 data-region="LibrarySearchPreviewToggle"
                 :is-pressed="librarySearchPreviewsAreShown"
                 size="sm"
@@ -107,7 +109,7 @@ defineExpose({
             <!-- Clear Button ─ Disabled while the field is empty rather than hidden, so the buttons never move. -->
             <IconButton
                 :accessible-label="t(TEXT, 'clear.aria')"
-                class="p-1.25! focus-visible:outline-offset-0"
+                class="relative p-1.25! focus-visible:outline-offset-0 pointer-coarse:after:absolute pointer-coarse:after:-top-1 pointer-coarse:after:-right-2.5 pointer-coarse:after:-bottom-3 pointer-coarse:after:-left-px"
                 :disabled="query.length === 0"
                 shape="round"
                 size="sm"

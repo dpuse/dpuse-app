@@ -391,6 +391,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                         :is-selected="leftLeafHeader.column.id === selectedColumnId"
                                         :is-tabbed="isHeaderTabbed"
                                         @fit-width="handleFitColumn(leftLeafHeader.column.id)"
+                                        @focus-by-keyboard="scrollColumnIntoView(leftLeafHeader.column.id)"
                                     >
                                         <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="leftLeafHeader.column.id" /></template>
                                         <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="leftLeafHeader.column.id" /></template>
@@ -419,6 +420,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                             :is-selected="centerLeafHeader.column.id === selectedColumnId"
                                             :is-tabbed="isHeaderTabbed"
                                             @fit-width="handleFitColumn(centerLeafHeader.column.id)"
+                                            @focus-by-keyboard="scrollColumnIntoView(centerLeafHeader.column.id)"
                                         >
                                             <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="centerLeafHeader.column.id" /></template>
                                             <template v-if="$slots['header-label-end']" #label-end
@@ -448,6 +450,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                             :is-selected="centerLeafHeaders[virtualColumn.index]!.column.id === selectedColumnId"
                                             :is-tabbed="isHeaderTabbed"
                                             @fit-width="handleFitColumn(centerLeafHeaders[virtualColumn.index]!.column.id)"
+                                            @focus-by-keyboard="scrollColumnIntoView(centerLeafHeaders[virtualColumn.index]!.column.id)"
                                         >
                                             <template v-if="$slots['header-detail']" #detail
                                                 ><slot name="header-detail" :column-id="centerLeafHeaders[virtualColumn.index]!.column.id"
@@ -481,6 +484,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                         :is-selected="rightLeafHeader.column.id === selectedColumnId"
                                         :is-tabbed="isHeaderTabbed"
                                         @fit-width="handleFitColumn(rightLeafHeader.column.id)"
+                                        @focus-by-keyboard="scrollColumnIntoView(rightLeafHeader.column.id)"
                                     >
                                         <template v-if="$slots['header-detail']" #detail><slot name="header-detail" :column-id="rightLeafHeader.column.id" /></template>
                                         <template v-if="$slots['header-label-end']" #label-end><slot name="header-label-end" :column-id="rightLeafHeader.column.id" /></template>
