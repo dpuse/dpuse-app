@@ -100,7 +100,7 @@ describe('browser storage', () => {
             expect(estimate).toStrictEqual({ fileSystemUsage: 50, indexedDatabaseUsage: 200, quota: 1000, usage: 300 });
         });
 
-        it('groups OPFS files into the SQLite pool, each DuckDB database, DuckDB temporary files and other entries', async () => {
+        it('groups OPFS files into the SQLite pool, each DuckDB database, DuckDB temporary files, the files added to DPUse and other entries', async () => {
             stubStorageManager(buildOpfsRoot());
 
             const { opfsItems } = await retrieveBrowserStorageSnapshot();
@@ -117,6 +117,7 @@ describe('browser storage', () => {
                 },
                 { id: 'duckdbDatabase:sales', lastModified: 5, name: 'sales', removalPaths: ['duckdb/fs/sales.duckdb'], size: 70, typeId: 'duckdbDatabase' },
                 { id: 'duckdbTemporaryFiles', lastModified: undefined, name: 'duckdb/scratch', removalPaths: ['duckdb/scratch'], size: undefined, typeId: 'duckdbTemporaryFiles' },
+                { id: 'browserFiles', lastModified: 9, name: 'files', removalPaths: ['files'], size: 32, typeId: 'browserFiles' },
                 { id: 'other:duckdb/fs/notes.txt', lastModified: 6, name: 'duckdb/fs/notes.txt', removalPaths: ['duckdb/fs/notes.txt'], size: 8, typeId: 'other' },
                 { id: 'other:exports', lastModified: 7, name: 'exports', removalPaths: ['exports'], size: 9, typeId: 'other' }
             ]);
@@ -201,8 +202,14 @@ describe('browser storage', () => {
             await removeOpfsItem(findOpfsItem(opfsItems, 'sqlitePool'));
 
             const { opfsItems: remainingOpfsItems = [] } = await retrieveBrowserStorageSnapshot();
-            expect(remainingOpfsItems.map((opfsItem) => opfsItem.id)).toStrictEqual(['duckdbDatabase:sales', 'duckdbTemporaryFiles', 'other:duckdb/fs/notes.txt', 'other:exports']);
-            expect(root.listNames()).toStrictEqual(['duckdb', 'exports']);
+            expect(remainingOpfsItems.map((opfsItem) => opfsItem.id)).toStrictEqual([
+                'duckdbDatabase:sales',
+                'duckdbTemporaryFiles',
+                'browserFiles',
+                'other:duckdb/fs/notes.txt',
+                'other:exports'
+            ]);
+            expect(root.listNames()).toStrictEqual(['duckdb', 'files', 'exports']);
         });
 
         it('clears local storage, session storage, every database and every OPFS entry', async () => {
@@ -273,7 +280,8 @@ function buildOpfsRoot(): FakeDirectory {
     const duckdbFiles = [buildFile('default.duckdb', 50, 3), buildFile('default.duckdb.wal', 10, 4), buildFile('sales.duckdb', 70, 5), buildFile('notes.txt', 8, 6)];
     const duckdbFolder = buildDirectory('duckdb', [buildDirectory('fs', duckdbFiles), buildDirectory('scratch', [lockedFile])]);
     const sqlitePoolFolder = buildDirectory('.dpuse-connector-sqlite-wasm', [buildFile('a1b2', 100, 1), buildFile('c3d4', 200, 2)]);
-    return buildDirectory('', [sqlitePoolFolder, duckdbFolder, buildDirectory('exports', [buildFile('data.csv', 9, 7)])]);
+    const browserFilesFolder = buildDirectory('files', [buildFile('people.csv', 12, 8), buildDirectory('sales', [buildFile('2026.csv', 20, 9)])]); // Listed as one item, however deep.
+    return buildDirectory('', [sqlitePoolFolder, duckdbFolder, browserFilesFolder, buildDirectory('exports', [buildFile('data.csv', 9, 7)])]);
 }
 
 function findOpfsItem(opfsItems: OpfsItemSummary[], id: string): OpfsItemSummary {

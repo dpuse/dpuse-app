@@ -1,0 +1,11 @@
+{
+    "TEXT": {
+        "cancel.label": { "en": "Cancel", "es": "Cancelar" },
+        "file.title": { "en": "Rename File", "es": "Cambiar el nombre del archivo" },
+        "folder.title": { "en": "Rename Folder", "es": "Cambiar el nombre de la carpeta" },
+        "name.invalid.error": { "en": "Enter a name without / or \\, other than . or ..", "es": "Escribe un nombre sin / ni \\, distinto de . y .." },
+        "name.label": { "en": "Name", "es": "Nombre" },
+        "name.taken.error": { "en": "Something named “{name}” is already here.", "es": "Ya hay algo llamado «{name}» aquí." },
+        "rename.label": { "en": "Rename", "es": "Cambiar nombre" }
+    }
+}

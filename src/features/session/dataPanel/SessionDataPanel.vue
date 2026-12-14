@@ -218,7 +218,7 @@ const opfsUsageBreakdown = computed(() => {
     const sumTypeSizes = (typeIds: OpfsItemTypeId[]): number | undefined =>
         sumSizes(opfsItems.filter((opfsItem) => typeIds.includes(opfsItem.typeId)).map((opfsItem) => opfsItem.size));
     const duckdb = sumTypeSizes(['duckdbDatabase', 'duckdbTemporaryFiles']);
-    const other = sumTypeSizes(['other']);
+    const other = sumTypeSizes(['browserFiles', 'other']);
     const sqlite = sumTypeSizes(['sqlitePool']);
     return duckdb == null || other == null || sqlite == null ? undefined : { duckdb, other, sqlite };
 });
@@ -435,6 +435,8 @@ function constructOpfsItemLabel(opfsItem: OpfsItemSummary): string {
             return t(TEXT, 'duckdbDatabase.label', { name: opfsItem.name });
         case 'duckdbTemporaryFiles':
             return t(TEXT, 'duckdbTemporaryFiles.label');
+        case 'browserFiles':
+            return t(TEXT, 'browserFiles.label');
         case 'other':
             return opfsItem.name;
     }

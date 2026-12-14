@@ -12,7 +12,7 @@ import { pointerIsCoarse } from '@/state/device';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type ActionTypeId = 'delete' | 'info' | 'open';
+export type ActionTypeId = 'delete' | 'info' | 'open' | 'rename';
 
 export interface Action<T extends BaseConfig = BaseConfig> {
     typeId: ActionTypeId;

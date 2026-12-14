@@ -171,6 +171,38 @@ test.describe('Data views', () => {
         await sheet.getByRole('button', { name: 'Open', exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/dataViews/${dataViewId}/items`));
     });
+
+    // Browser Files keeps the files in this browser, and each test starts in a fresh browser context, so its list starts empty.
+    test('adds a file to Browser Files, then renames and deletes it from the list', async ({ browserName, page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.
+        test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
+
+        await page.goto('/dataViews/list');
+        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.getByRole('button', { name: 'Browser Files', exact: true }).click();
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);
+
+        await page.locator('[data-region="PillButton"]').getByText('Add files', { exact: true }).click();
+        const addFilesDialog = page.getByRole('dialog').filter({ hasText: 'Add Files' }); // 'Dialog' does not name its element after its title.
+        const fileChooserPromise = page.waitForEvent('filechooser');
+        await addFilesDialog.getByRole('button', { name: 'Choose files' }).click();
+        const fileChooser = await fileChooserPromise;
+        await fileChooser.setFiles({ buffer: Buffer.from('name,age\nAda,36\n'), mimeType: 'text/csv', name: 'people.csv' });
+        await expect(addFilesDialog.getByText('Added', { exact: true })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(addFilesDialog).toBeHidden();
+
+        await page.getByRole('button', { name: 'Rename people.csv' }).click();
+        const renameDialog = page.getByRole('dialog').filter({ hasText: 'Rename File' });
+        await renameDialog.getByLabel('Name').fill('staff.csv');
+        await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Rename staff.csv' })).toBeVisible();
+
+        await page.getByRole('button', { name: 'Delete staff.csv' }).click();
+        await page.getByRole('alertdialog', { name: 'Delete File?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Delete staff.csv' })).toBeHidden();
+    });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

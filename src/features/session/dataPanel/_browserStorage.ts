@@ -53,7 +53,7 @@ export interface OpfsItemSummary {
 }
 
 // In the order the list shows them.
-export type OpfsItemTypeId = 'sqlitePool' | 'duckdbDatabase' | 'duckdbTemporaryFiles' | 'other';
+export type OpfsItemTypeId = 'sqlitePool' | 'duckdbDatabase' | 'duckdbTemporaryFiles' | 'browserFiles' | 'other';
 
 interface OpfsFileSummary {
     lastModified: number | undefined; // Undefined when the file cannot be read, as when SQLite or DuckDB holds it open.
@@ -78,11 +78,12 @@ interface ChromiumStorageEstimate extends StorageEstimate {
 
 // ── OPFS Layout ─ The folders the SQLite and DuckDB connectors keep their files in. Only these are looked inside,
 // because the app knows which of their files belong together. Anything else is listed as its top-level entry.
+const BROWSER_FILES_FOLDER = 'files'; // The files the user added through the Browser Files connector, listed as one item.
 const SQLITE_POOL_FOLDER = '.dpuse-connector-sqlite-wasm'; // SQLite names the pool's files at random, so only SQLite can tell its databases apart.
 const DUCKDB_FOLDER = 'duckdb';
 const DUCKDB_SCRATCH_FOLDER = 'duckdb/scratch'; // Temporary files of a running DuckDB, which the connector removes when DuckDB starts and stops.
 const DUCKDB_DATABASE_FILE_PATTERN = /^duckdb\/fs\/([^/]+)\.duckdb(?:\.wal|\.wal\.checkpoint|\.wal\.recovery)?$/u; // A database's file and its write-ahead logs.
-const OPFS_ITEM_TYPE_IDS: OpfsItemTypeId[] = ['sqlitePool', 'duckdbDatabase', 'duckdbTemporaryFiles', 'other'];
+const OPFS_ITEM_TYPE_IDS: OpfsItemTypeId[] = ['sqlitePool', 'duckdbDatabase', 'duckdbTemporaryFiles', 'browserFiles', 'other'];
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -231,6 +232,7 @@ async function listOpfsItems(): Promise<OpfsItemSummary[] | undefined> {
 // Inside the connectors' folders, a file the app does not recognise is listed alone, because removing the whole folder
 // would remove the databases beside it.
 function placeOpfsFile(path: string): OpfsFilePlacement {
+    if (path.startsWith(`${BROWSER_FILES_FOLDER}/`)) return { id: 'browserFiles', name: BROWSER_FILES_FOLDER, removalPath: BROWSER_FILES_FOLDER, typeId: 'browserFiles' };
     if (path.startsWith(`${SQLITE_POOL_FOLDER}/`)) return { id: 'sqlitePool', name: SQLITE_POOL_FOLDER, removalPath: SQLITE_POOL_FOLDER, typeId: 'sqlitePool' };
     if (path.startsWith(`${DUCKDB_SCRATCH_FOLDER}/`))
         return { id: 'duckdbTemporaryFiles', name: DUCKDB_SCRATCH_FOLDER, removalPath: DUCKDB_SCRATCH_FOLDER, typeId: 'duckdbTemporaryFiles' };

@@ -1,5 +1,6 @@
 {
     "TEXT": {
+        "addFiles.label": { "en": "Add files", "es": "Añadir archivos" },
         "apiEndpoint.label": { "en": "API endpoint", "es": "Endpoint de API" },
         "apiEndpoint.select.text": { "en": "Select an API endpoint from the list.", "es": "Selecciona un endpoint de API de la lista." },
         "audit.again.label": { "en": "Audit again", "es": "Auditar de nuevo" },
@@ -88,6 +89,16 @@
             "en": "The {format} format can't be used yet, so this file can't be selected.",
             "es": "El formato {format} todavía no se puede usar, así que este archivo no se puede seleccionar."
         },
+        "node.delete.aria": { "en": "Delete {label}", "es": "Eliminar {label}" },
+        "node.delete.file.text": { "en": "“{label}” will be deleted from {folder}. This can't be undone.", "es": "«{label}» se eliminará de {folder}. No se puede deshacer." },
+        "node.delete.file.title": { "en": "Delete File?", "es": "¿Eliminar el archivo?" },
+        "node.delete.folder.text": {
+            "en": "“{label}” and everything in it will be deleted. This can't be undone.",
+            "es": "«{label}» y todo su contenido se eliminarán. No se puede deshacer."
+        },
+        "node.delete.folder.title": { "en": "Delete Folder?", "es": "¿Eliminar la carpeta?" },
+        "node.delete.label": { "en": "Delete", "es": "Eliminar" },
+        "node.rename.aria": { "en": "Rename {label}", "es": "Cambiar el nombre de {label}" },
         "parser.label": { "en": "Parser", "es": "Analizador" },
         "preview.empty.text": { "en": "No records to show", "es": "No hay registros que mostrar" },
         "preview.part.one.text": { "en": "Showing the first record", "es": "Mostrando el primer registro" },

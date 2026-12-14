@@ -1,0 +1,25 @@
+{
+    "TEXT": {
+        "add.title": { "en": "Add Files", "es": "Añadir archivos" },
+        "cancel.label": { "en": "Cancel", "es": "Cancelar" },
+        "choose.label": { "en": "Choose files", "es": "Elegir archivos" },
+        "create.label": { "en": "Create", "es": "Crear" },
+        "destination.text": { "en": "Files you add go into {folder}.", "es": "Los archivos que añadas se guardan en {folder}." },
+        "drop.text": { "en": "Drop files here, or choose them from this device.", "es": "Suelta los archivos aquí o elígelos en este dispositivo." },
+        "folderName.label": { "en": "Folder name", "es": "Nombre de la carpeta" },
+        "name.invalid.error": { "en": "Enter a name without / or \\, other than . or ..", "es": "Escribe un nombre sin / ni \\, distinto de . y .." },
+        "name.taken.error": { "en": "Something named “{name}” is already here.", "es": "Ya hay algo llamado «{name}» aquí." },
+        "newFolder.label": { "en": "New folder", "es": "Nueva carpeta" },
+        "replace.label": { "en": "Replace", "es": "Reemplazar" },
+        "replace.text": { "en": "“{name}” is already in {folder}. Replacing it can't be undone.", "es": "«{name}» ya está en {folder}. Reemplazarlo no se puede deshacer." },
+        "replace.title": { "en": "Replace File?", "es": "¿Reemplazar el archivo?" },
+        "skip.label": { "en": "Skip", "es": "Omitir" },
+        "upload.added.text": { "en": "Added", "es": "Añadido" },
+        "upload.failed.text": { "en": "Couldn't add", "es": "No se pudo añadir" },
+        "upload.skipped.text": { "en": "Skipped", "es": "Omitido" },
+        "upload.stopped.text": { "en": "Stopped", "es": "Detenido" },
+        "upload.waiting.text": { "en": "Waiting", "es": "En espera" },
+        "upload.writing.text": { "en": "Adding… {percent}", "es": "Añadiendo… {percent}" },
+        "uploads.aria": { "en": "Files added", "es": "Archivos añadidos" }
+    }
+}

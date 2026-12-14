@@ -1,5 +1,5 @@
 {
-  "version": "1.1.104",
+  "version": "1.1.105",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -243,8 +243,8 @@
       "overridden": false
     },
     "@dpuse/dpuse-development": {
-      "version": "1.1.114",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.114.tgz",
+      "version": "1.1.116",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.116.tgz",
       "overridden": false,
       "dependencies": {
         "@cyclonedx/cyclonedx-npm": {
@@ -363,7 +363,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.275"
+          "version": "1.0.276"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -439,8 +439,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.275",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.275.tgz",
+      "version": "1.0.276",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.276.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -526,7 +526,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.275"
+          "version": "1.0.276"
         },
         "@tanstack/charts": {
           "version": "1.5.0",

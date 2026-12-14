@@ -24,6 +24,7 @@ import {
     LanguagesIcon,
     ListTreeIcon,
     MoveRightIcon,
+    PlusIcon,
     RefreshCwIcon,
     ScanTextIcon,
     SeparatorVerticalIcon,
@@ -81,6 +82,7 @@ import type {
 } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import type { Action } from '@/components/ui/config/configCard';
 import { applyPreviewHeaders } from './_previewHeaders';
 import { assertDefined } from '@/utilities/index.ts';
 import type { AuditChoice } from './AuditMenu.vue';
@@ -95,7 +97,8 @@ import { selectShownEncodingCandidates } from '@/features/studio/dataViews/_comp
 import { TEXT } from './SelectItemPanel_.json';
 import { useItemAudit } from './useItemAudit';
 import { useItemStepTrail } from '@/features/studio/dataViews/_state/itemStepTrail';
-import { type AppFailure, raiseFailure } from '@/state/errors';
+import { abortConnectionRequest, connectorHasAction, createConnectionFolder, dropConnectionNode } from './_fileActions';
+import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
 import {
     applyPreviewColumnType,
     applyPreviewColumnTypes,
@@ -149,18 +152,20 @@ import { constructDataFormatLabel, constructValueDelimiterLabel } from '@/featur
 import { constructDataViewConnection, constructItemPath } from '@/features/studio/dataViews/_state/dataViewSummary';
 import { constructFittedColumnWidth, HEADER_TAB_INSET_PX } from '@/components/ui/table/tableColumnWidth';
 import { DATA_FORMAT_ICON_CONFIGS, type DataFormatIconConfig } from '@/features/studio/dataViews/_components/dataFormatIcons';
-import { DATA_VIEW_SCROLL_ACTIONS_ID, DATA_VIEW_STEP_ACTION_ID, useCurrentDataView } from '@/features/studio/dataViews/_state/dataViews';
+import { DATA_VIEW_ADD_ACTION_ID, DATA_VIEW_SCROLL_ACTIONS_ID, DATA_VIEW_STEP_ACTION_ID, useCurrentDataView } from '@/features/studio/dataViews/_state/dataViews';
 import { type DataViewStoreConfig, INVESTIGATE_STORE_CONNECTOR_ID } from '@/features/studio/dataViews/_state/dataViewStore';
 import { findConnectionLocalisedConfig, toolConfigs } from '@/state/configs';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
 import { isDataViewLoaded, listDataViewStoreConfigs, parseDataViewSampleRecords, resolveStoreConnectorId } from '@/features/studio/dataViews/_state/dataViewStore';
 import { localeId, t } from '@/state/locale';
+import { renameConnectionNode, writeConnectionFile } from './_fileActions';
 import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
 import { useItemChange, wasItemRefreshRequested } from '@/features/studio/dataViews/_components/itemChange';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
+import AddFilesDialog from './AddFilesDialog.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ColumnDetail from '@/features/studio/dataViews/_columns/ColumnDetail.vue';
 import ColumnSearch from '@/features/studio/dataViews/_columns/ColumnSearch.vue';
@@ -179,6 +184,7 @@ import HeadersIcon from './HeadersIcon.vue';
 import ItemChangedNotice from '@/features/studio/dataViews/_components/ItemChangedNotice.vue';
 import { Menu } from '@/components/ui/menu';
 import PillSegment from '@/components/ui/action/PillSegment.vue';
+import RenameNodeDialog from './RenameNodeDialog.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import ScrollEndButtons from '@/components/ui/scroll/ScrollEndButtons.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
@@ -379,6 +385,13 @@ const itemAttempt = ref(0); // Bumped on retry, which previews the same item aga
 const storeIsHeldElsewhere = ref(false);
 const { cancel: cancelTakeOver, confirm: confirmTakeOver, isRevealed: takeOverConfirmIsOpen, reveal: revealTakeOverConfirm } = useConfirmDialog();
 
+// ── Files ─ A connection whose connector can write files, such as Browser Files, takes new files and folders, and the
+// files and folders in its list can be renamed and deleted.
+const addFilesDialogIsOpen = ref(false);
+const renamingNodeConfig = shallowRef<ConnectionNodeConfig>();
+const deletingNodeConfig = shallowRef<ConnectionNodeConfig>();
+const { cancel: cancelDeleteNode, confirm: confirmDeleteNode, isRevealed: deleteNodeConfirmIsOpen, reveal: revealDeleteNodeConfirm } = useConfirmDialog();
+
 const currentFolderNodes = shallowRef<ConnectionNodeConfig[]>([]);
 
 const currentFolderPath = ref('');
@@ -467,7 +480,7 @@ const text = ref<string | undefined>();
 const documentScrollElement = shallowRef<HTMLElement>();
 
 // ── Trail
-const gridDetailPanelComponent = useTemplateRef<{ detailPaneIsVisible: boolean; isNarrow: boolean; revealSelectedItem: () => void }>('gridDetailPanel'); // Typed by what it exposes, because 'GridDetailPanel' is generic.
+const gridDetailPanelComponent = useTemplateRef<{ detailPaneIsVisible: boolean; gridPaneIsVisible: boolean; isNarrow: boolean; revealSelectedItem: () => void }>('gridDetailPanel'); // Typed by what it exposes, because 'GridDetailPanel' is generic.
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -475,7 +488,15 @@ const gridDetailPanelComponent = useTemplateRef<{ detailPaneIsVisible: boolean; 
 // language.
 const activeConnectionConfig = computed(() => findConnectionLocalisedConfig(dataViewConfig.value?.connectionId));
 const activeDataViewConnection = computed(() => (activeConnectionConfig.value ? constructDataViewConnection(activeConnectionConfig.value, localeId.value) : undefined));
-const itemSubject = computed(() => activeConnectionConfig.value?.connectorConfig.itemTypeId ?? 'item'); // Wording names the connector's kind of item, e.g. 'File', and falls back to 'item' until a connection is chosen.
+const itemSubject = computed(() => activeConnectionConfig.value?.connectorConfig.itemTypeId ?? 'item');
+
+// ── Files ─ Only a connector that writes files offers the file controls, so a store's tables are never dropped from here.
+// The add pill sits under the list, as on the connection list. When the list fills the pane, that spot is under the data
+// view's pill, so the add action joins that pill instead.
+const filesCanBeAdded = computed(() => connectorHasAction(activeConnectionConfig.value, 'writeObjectContent'));
+const addPillIsInActionRow = computed(() => gridDetailPanelComponent.value?.isNarrow === true);
+const addPillIsShownInActionRow = computed(() => filesCanBeAdded.value && addPillIsInActionRow.value && gridDetailPanelComponent.value?.gridPaneIsVisible === true);
+const currentFolderLabel = computed(() => currentFolderNodes.value.at(-1)?.label ?? activeConnectionConfig.value?.label ?? ''); // Wording names the connector's kind of item, e.g. 'File', and falls back to 'item' until a connection is chosen.
 // Only the data view's own item opens from what was saved, so only it can be out of date. Undefined until its source has
 // been checked, so 'Preview again' does not flash up while the check runs.
 const savedItemChangeId = computed(() => {
@@ -1328,6 +1349,48 @@ function handleSelectConnectionNode(connectionNodeConfig: ConnectionNodeConfig |
     pickItem(connectionNodeConfig);
 }
 
+function handleOpenAddFiles(): void {
+    addFilesDialogIsOpen.value = true;
+}
+
+function handleCloseAddFiles(): void {
+    addFilesDialogIsOpen.value = false;
+}
+
+// A change to the files lists the folder again, so the list shows it.
+function handleChangeFiles(): void {
+    listAttempt.value++;
+}
+
+function handleRenameNode(connectionNodeConfig: ConnectionNodeConfig): void {
+    renamingNodeConfig.value = connectionNodeConfig;
+}
+
+function handleCloseRenameNode(): void {
+    renamingNodeConfig.value = undefined;
+}
+
+function handleRenamedNode(): void {
+    if (renamingNodeConfig.value != null) releaseNode(renamingNodeConfig.value);
+    renamingNodeConfig.value = undefined;
+    listAttempt.value++;
+}
+
+async function handleDeleteNode(connectionNodeConfig: ConnectionNodeConfig): Promise<void> {
+    deletingNodeConfig.value = connectionNodeConfig;
+    const { isCanceled } = await revealDeleteNodeConfirm();
+    if (isCanceled) return;
+
+    try {
+        await dropConnectionNode(assertDefined(activeConnectionConfig.value, 'No connection for this data view.'), connectionNodeConfig);
+        releaseNode(connectionNodeConfig);
+        listAttempt.value++;
+    } catch (error) {
+        const data = { path: connectionNodeConfig.id, typeId: 'handled' };
+        raiseAppFailure(new AppError(`Failed to delete '${connectionNodeConfig.label}'.`, 'dpuse-app.SelectItemPanel.handleDeleteNode', { data, cause: error }));
+    }
+}
+
 // Narrow screens show the preview in place of the list. Going back does what the last breadcrumb does.
 function handleReturnToList(): void {
     handleSelectBreadcrumb(currentFolderNodes.value.length);
@@ -1652,6 +1715,50 @@ function pickItem(connectionNodeConfig?: ConnectionNodeConfig): void {
 
     readingIsChanged.value = true;
     changeDataView(constructItemlessDataViewConfig());
+}
+
+// ── Files ─ Each action acts on the node it was built for, because a node is not one of the configs 'ConfigCard' hands
+// its actions.
+function constructNodeActions(connectionNodeConfig: ConnectionNodeConfig): Action[] {
+    if (!filesCanBeAdded.value) return [];
+    const actions: Action[] = [];
+    const { label } = connectionNodeConfig;
+    if (connectorHasAction(activeConnectionConfig.value, 'renameNode')) {
+        const onClick = (): void => {
+            handleRenameNode(connectionNodeConfig);
+        };
+        actions.push({ label: t(TEXT, 'node.rename.aria', { label }), onClick, typeId: 'rename' });
+    }
+    if (connectorHasAction(activeConnectionConfig.value, connectionNodeConfig.typeId === 'folder' ? 'dropFolder' : 'dropObject')) {
+        const onClick = (): void => {
+            void handleDeleteNode(connectionNodeConfig);
+        };
+        actions.push({ label: t(TEXT, 'node.delete.aria', { label }), onClick, typeId: 'delete' });
+    }
+    return actions;
+}
+
+// A renamed or deleted item is no longer where it was, so it stops being the one on show.
+function releaseNode(connectionNodeConfig: ConnectionNodeConfig): void {
+    if (connectionNodeConfig.id === activeConnectionObjectConfig.value?.id) pickItem();
+}
+
+function writeFileToCurrentFolder(file: File, canReplace: boolean, requestId: string, onProgress: (byteCount: number) => void): Promise<void> {
+    const connection = assertDefined(activeConnectionConfig.value, 'No connection for this data view.');
+    return writeConnectionFile(connection, `${currentFolderPath.value}/${file.name}`, file, canReplace, requestId, onProgress);
+}
+
+function abortFileWrite(requestId: string): Promise<void> {
+    return abortConnectionRequest(assertDefined(activeConnectionConfig.value, 'No connection for this data view.'), requestId);
+}
+
+function createFolderInCurrentFolder(name: string): Promise<void> {
+    return createConnectionFolder(assertDefined(activeConnectionConfig.value, 'No connection for this data view.'), `${currentFolderPath.value}/${name}`);
+}
+
+async function renameNode(name: string): Promise<void> {
+    const connectionNodeConfig = assertDefined(renamingNodeConfig.value, 'No item to rename.');
+    await renameConnectionNode(assertDefined(activeConnectionConfig.value, 'No connection for this data view.'), connectionNodeConfig, name);
 }
 
 // The later steps are cleared, because they were worked out from the item being replaced.
@@ -2399,13 +2506,20 @@ const infoString = ref('');
         v-else
         ref="gridDetailPanel"
         :selected-item="activeConnectionObjectConfig"
+        :add-label="filesCanBeAdded && !addPillIsInActionRow ? t(TEXT, 'addFiles.label') : undefined"
         :data-source="connectionNodeConfigsDataSource"
         :is-compact="true"
         max-grid-width="320px"
+        @add="handleOpenAddFiles"
     >
         <!-- Explore ─ In the header slot because it is always rendered. It stays in the pill, dimmed until an item that
              is data has previewed and its audit has finished, because it is the step's way on. -->
         <template #header>
+            <Teleport defer :to="`#${DATA_VIEW_ADD_ACTION_ID}`">
+                <Transition name="dpuse-pill-segment">
+                    <PillSegment v-if="addPillIsShownInActionRow" :icon="PlusIcon" :label="t(TEXT, 'addFiles.label')" @click="handleOpenAddFiles" />
+                </Transition>
+            </Teleport>
             <Teleport defer :to="`#${DATA_VIEW_STEP_ACTION_ID}`">
                 <PillSegment
                     :disabled="itemFailure != null || !previewIsSelectable || auditIsRunning"
@@ -2416,6 +2530,40 @@ const infoString = ref('');
                     @click="handleMoveToExploreStep"
                 />
             </Teleport>
+
+            <!-- File Dialogs ─ In the header slot because it is always rendered. Each is mounted only while open, so it
+                 starts afresh every time. -->
+            <AddFilesDialog
+                v-if="addFilesDialogIsOpen"
+                :abort-write="abortFileWrite"
+                :can-create-folder="connectorHasAction(activeConnectionConfig, 'createFolder')"
+                :create-folder="createFolderInCurrentFolder"
+                :folder-label="currentFolderLabel"
+                :write-file="writeFileToCurrentFolder"
+                @change="handleChangeFiles"
+                @close="handleCloseAddFiles"
+            />
+            <RenameNodeDialog
+                v-if="renamingNodeConfig"
+                :current-name="renamingNodeConfig.label"
+                :is-folder="renamingNodeConfig.typeId === 'folder'"
+                :rename="renameNode"
+                @close="handleCloseRenameNode"
+                @rename="handleRenamedNode"
+            />
+            <ConfirmDialog
+                :confirm-label="t(TEXT, 'node.delete.label')"
+                :is-open="deleteNodeConfirmIsOpen"
+                :message="
+                    t(TEXT, deletingNodeConfig?.typeId === 'folder' ? 'node.delete.folder.text' : 'node.delete.file.text', {
+                        folder: currentFolderLabel,
+                        label: deletingNodeConfig?.label ?? ''
+                    })
+                "
+                :title="t(TEXT, deletingNodeConfig?.typeId === 'folder' ? 'node.delete.folder.title' : 'node.delete.file.title')"
+                @cancel="cancelDeleteNode"
+                @confirm="confirmDeleteNode"
+            />
         </template>
 
         <template #item="{ item }">
@@ -2424,6 +2572,7 @@ const infoString = ref('');
                  on a compact row, but it is read out before the name, so screen readers hear which one it is too. -->
             <ConfigCard
                 v-if="item"
+                :actions="constructNodeActions(item)"
                 :config="item"
                 :fallback-icon="item.typeId === 'folder' ? FolderIcon : itemTypeIcon"
                 :is-compact="true"

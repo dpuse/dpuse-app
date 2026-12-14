@@ -2,7 +2,7 @@
 // ── External Dependencies & Registrations
 import type { RouteLocationRaw } from 'vue-router';
 import { type Component, computed, useId } from 'vue';
-import { FunnelIcon, InfoIcon, MoveRightIcon, TrashIcon } from '@lucide/vue';
+import { FunnelIcon, InfoIcon, MoveRightIcon, PencilIcon, TrashIcon } from '@lucide/vue';
 
 // ── DPUse Framework
 import type { BaseConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
@@ -210,6 +210,16 @@ defineOptions({ inheritAttrs: false });
                  keeps its own click instead of the card's. -->
             <div v-if="actions.length > 0" class="relative z-20 ml-auto flex flex-none items-center gap-x-1">
                 <template v-for="action in actions" :key="action.typeId">
+                    <ActionWrapper
+                        v-if="action.typeId === 'rename'"
+                        :aria-describedby="action.description ? `${cardId}-${action.typeId}` : undefined"
+                        :aria-label="action.label ?? t(TEXT, 'rename.aria')"
+                        :class="ROUND_ACTION_CLASSES"
+                        @click="action.onClick(config)"
+                    >
+                        <PencilIcon aria-hidden="true" class="size-4 pointer-coarse:size-5" :stroke-width="1.75" />
+                    </ActionWrapper>
+
                     <ActionWrapper
                         v-if="action.typeId === 'delete'"
                         :aria-describedby="action.description ? `${cardId}-${action.typeId}` : undefined"
