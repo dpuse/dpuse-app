@@ -275,18 +275,18 @@ function segmentCharacters(text: string): string[] {
                     </SplitterPanel>
                     <template v-if="viewportIsWide && tableColumnDefinitions.length > 0">
                         <!-- Bar ─ Looks as the app's own pane splitter does, turned on its side: a thin bar that darkens on
-                             hover, focus and drag, with three grip dots. It shows focus by darkening, not by a ring,
-                             because it is only a few pixels tall. 'outline-hidden' keeps an outline in forced-colors
-                             mode, where the darkening is not drawn. -->
+                             hover and drag, with three grip dots. It shows keyboard focus by filling with the focus
+                             ring's colour, not by a ring, because it is only a few pixels tall. 'outline-hidden' keeps
+                             an outline in forced-colors mode, where the fill is not drawn. -->
                         <SplitterResizeHandle
                             :aria-label="t(TEXT, 'splitter.aria')"
-                            class="group relative h-(--pane-splitter-width) flex-none border-y border-boundary transition-colors hover:bg-separator focus-visible:bg-separator focus-visible:outline-hidden data-[state=drag]:bg-separator"
+                            class="group relative h-(--pane-splitter-width) flex-none border-y border-boundary transition-colors hover:bg-separator focus-visible:bg-focus-ring focus-visible:outline-hidden data-[state=drag]:bg-separator"
                         >
                             <div aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 flex -translate-1/2 gap-0.75">
                                 <span
                                     v-for="dot in GRIP_DOT_COUNT"
                                     :key="dot"
-                                    class="size-0.75 rounded-full bg-boundary-hover transition-colors group-hover:bg-subtle group-focus-visible:bg-subtle group-data-[state=drag]:bg-subtle"
+                                    class="size-0.75 rounded-full bg-boundary-hover transition-colors group-hover:bg-subtle group-focus-visible:bg-surface group-data-[state=drag]:bg-subtle"
                                 />
                             </div>
                         </SplitterResizeHandle>

@@ -52,6 +52,11 @@ const previousBodyWebkitUserSelect = ref(''); // Safari, including every iPad br
 const splitterContainerRect = shallowRef<DOMRect>(); // The row holding both panes, measured once as the drag starts.
 const splitterIsDragging = ref(false);
 
+// ── Focus ─ A press or an arrow button focuses the splitter from code, which a browser treats as keyboard focus. The
+// keyboard's own fill is strong, and would be left on the bar after every drag, so focus given by the pointer is told
+// apart here and keeps the light grey.
+const splitterIsPointerFocused = ref(false);
+
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const nextPresetPercent = computed(() => PRESET_PERCENTS.find((percent) => percent > splitterLeftPanePercent.value + PRESET_TOLERANCE_PERCENT));
@@ -84,7 +89,12 @@ function handleDoubleClick(): void {
     splitterLeftPanePercent.value = splitterLeftPanePercent.value === BALANCED_PERCENT ? EXPANDED_PERCENT : BALANCED_PERCENT;
 }
 
+function handleBlur(): void {
+    splitterIsPointerFocused.value = false;
+}
+
 function handleKeyDown(event: KeyboardEvent): void {
+    splitterIsPointerFocused.value = false; // The user has moved to the keyboard, so the bar shows keyboard focus.
     const step = event.shiftKey ? KEYBOARD_STEP_PERCENT_LARGE : KEYBOARD_STEP_PERCENT;
     let nextPercent: number;
     switch (event.key) {
@@ -132,6 +142,7 @@ function handlePointerDown(event: PointerEvent): void {
     document.body.style.setProperty('-webkit-user-select', 'none');
     splitterIsDragging.value = true;
     splitter.setPointerCapture(event.pointerId);
+    splitterIsPointerFocused.value = true;
     splitter.focus({ preventScroll: true }); // Focus reveals the arrows; a tap on a touch screen does not reliably give it.
 }
 
@@ -166,6 +177,7 @@ function moveToPreset(percent: number): void {
     // The bar moves out from under the pointer, losing hover; focus keeps the arrows showing for the next press. Focus
     // already inside means a keyboard user is on an arrow, and it stays there so they can press it again.
     if (paneSplitterElement.value?.contains(document.activeElement) === true) return;
+    splitterIsPointerFocused.value = true;
     separatorElement.value?.focus({ preventScroll: true });
 }
 </script>
@@ -187,16 +199,19 @@ function moveToPreset(percent: number): void {
             :aria-valuenow="Math.round(splitterLeftPanePercent)"
             :class="[
                 'group relative flex-1 cursor-col-resize touch-none border-x border-separator transition-colors select-none',
-                // The handle is a few pixels wide, so it shows focus by lighting up rather than by being ringed.
+                // The handle is a few pixels wide, so it shows keyboard focus by filling with the focus ring's colour
+                // rather than by being ringed. Focus given by the pointer keeps the light grey of hover.
                 // 'outline-hidden' rather than 'outline-none': in Tailwind v4 the former keeps an outline in
                 // forced-colors mode, where this background change is not rendered and would otherwise leave no
                 // indicator at all.
-                'hover:bg-separator focus-visible:bg-separator focus-visible:outline-hidden',
+                'hover:bg-separator focus-visible:outline-hidden',
+                splitterIsPointerFocused ? 'focus-visible:bg-separator' : 'focus-visible:bg-focus-ring',
                 splitterIsDragging && 'bg-separator'
             ]"
             aria-orientation="vertical"
             role="separator"
             tabIndex="0"
+            @blur="handleBlur"
             @dblclick="handleDoubleClick"
             @keydown="handleKeyDown"
             @pointercancel="handlePointerCancel"
@@ -217,7 +232,8 @@ function moveToPreset(percent: number): void {
                     :key="dot"
                     :class="[
                         'size-0.75 rounded-full transition-colors',
-                        splitterIsDragging ? 'bg-subtle' : 'bg-boundary-hover group-hover:bg-subtle group-focus-visible:bg-subtle'
+                        splitterIsDragging ? 'bg-subtle' : 'bg-boundary-hover group-hover:bg-subtle',
+                        !splitterIsDragging && (splitterIsPointerFocused ? 'group-focus-visible:bg-subtle' : 'group-focus-visible:bg-surface')
                     ]"
                 />
             </div>

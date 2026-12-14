@@ -436,8 +436,10 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   which the rule does itself, and never an accent border. Inside the edge (`focus-visible:-outline-offset-2`) for
   anything flush against a container's edge or inside a scroller, where an outside ring would be clipped: rows, tabs,
   table cells, segments.
-- **A fill, not a ring, in two places** ─ a menu item and a splitter show a fill for focus, because a ring does not fit
-  a full-width row or a bar a few pixels wide.
+- **A splitter fills, a menu item fills and rings** ─ a splitter is a bar a few pixels wide, where a ring does not
+  fit, so keyboard focus fills it with the ring's colour (`focus-visible:bg-focus-ring`) and turns its grip dots to
+  the surface colour. Hover and drag keep the light grey. A menu item keeps its hover fill for focus and adds the ring
+  inside the row, which the `menu-item` utility does itself, because the fill alone is under 3:1.
 - **A diagram draws its own ring** ─ a node in a diagram (`NetworkDiagram`) is drawn in SVG, where an outline follows
   the node's box, not its shape. The diagram draws a ring round the node itself, in `--focus-ring`, outside the ring
   that marks the selected node.

@@ -508,7 +508,8 @@
 
 /* Menus ─ One look for every list that opens from a button: the 'Menu' components and the open list of a select. A
    chosen row has a tick and the selected tint. An on/off item has the tick only, because it is not a choice from a
-   set. Keyboard focus shows as hover, because focus moves row by row as it does in a native list. */
+   set. Keyboard focus shows as hover, because focus moves row by row as it does in a native list, with the focus ring
+   inside the row, because the hover fill alone is too faint to find. */
 @utility menu-panel {
     background-color: var(--color-surface);
     border: 1px solid var(--color-separator);
@@ -537,7 +538,9 @@
 
     &:is(:hover, :focus-visible) {
         background-image: linear-gradient(var(--hover), var(--hover));
-        outline: none;
+    }
+    &:focus-visible {
+        outline-offset: -2px;
     }
     &:is([role='menuitemradio'][aria-checked='true'], :checked) {
         background-image: linear-gradient(var(--selected), var(--selected));
