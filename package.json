@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.1.107",
+    "version": "1.1.108",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -88,7 +88,7 @@
         "@axe-core/playwright": "^4.14.1",
         "@cloudflare/vite-plugin": "2.0.3",
         "@cloudflare/workers-types": "^5.20261211.1",
-        "@dpuse/dpuse-development": "^1.1.116",
+        "@dpuse/dpuse-development": "^1.1.117",
         "@dpuse/dpuse-tool-d3-visualiser": "^1.0.148",
         "@dpuse/dpuse-tool-marked-markdown-parser": "^1.0.113",
         "@dpuse/eslint-config-dpuse": "^1.1.111",
