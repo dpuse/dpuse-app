@@ -3,6 +3,7 @@ import { AppError } from '@dpuse/dpuse-shared';
 import type { EngineRuntime, EngineWorker } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import { getSessionToken } from '@/services/auth';
 import { raiseFailure } from '@/state/errors';
 import { assertDefined, shareLoad } from '@/utilities/index.ts';
 import { engineConfig, toolConfigs, useConfigsReady } from '@/state/configs';
@@ -34,7 +35,10 @@ async function loadEngineWorker(): Promise<EngineWorker> {
         const module = await import(/* @vite-ignore */ engineURL);
         const engineRuntime = module.engineRuntime as EngineRuntime;
         engineWorker = engineRuntime.invokeWorker((errorEvent: ErrorEvent) => {
-            const workerError = new AppError('Engine worker failed.', 'dpuse-app.engine.loadEngineWorker', { data: { engineVersion, typeId: 'handled' }, cause: errorEvent.error ?? errorEvent.message });
+            const workerError = new AppError('Engine worker failed.', 'dpuse-app.engine.loadEngineWorker', {
+                data: { engineVersion, typeId: 'handled' },
+                cause: errorEvent.error ?? errorEvent.message
+            });
             raiseFailure(workerError, { capability: 'engine' });
         });
         await engineWorker.initialise({
@@ -52,5 +56,13 @@ async function loadEngineWorker(): Promise<EngineWorker> {
     }
     if (import.meta.env.DEV) console.info(`[dpuse:app] ✅  Engine 'dpuse-engine' v${String(engineVersion)} loaded.`);
 
-    return engineWorker;
+    return {
+        initialise: engineWorker.initialise,
+        // The engine hands a request's options to the connector, which sends the token to the DPUse API's proxy. The
+        // token is read for each request, because the user can sign in or out after the engine has loaded.
+        processRequest: (id, config, options, callback): Promise<unknown> => {
+            const sessionAccessToken = getSessionToken();
+            return engineWorker.processRequest(id, config, sessionAccessToken == null ? options : { ...options, sessionAccessToken }, callback);
+        }
+    };
 }
