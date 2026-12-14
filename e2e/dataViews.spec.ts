@@ -203,6 +203,42 @@ test.describe('Data views', () => {
         await page.getByRole('alertdialog', { name: 'Delete File?' }).getByRole('button', { name: 'Delete', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Delete staff.csv' })).toBeHidden();
     });
+
+    // A test cannot choose a folder in the browser's picker, so the picker is replaced by one that returns a folder in the
+    // browser's private file system. That is a real folder handle, which the connector reads in the engine's worker.
+    test('adds a folder to Local Files, reads its files, and removes it from the list', async ({ browserName, page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- Only Chromium has a folder picker, and the other browsers fail to load the page at random.
+        test.skip(browserName !== 'chromium', 'Only Chromium can open a folder on the computer.');
+
+        await page.addInitScript(() => {
+            Object.assign(globalThis, {
+                showDirectoryPicker: async (): Promise<FileSystemDirectoryHandle> => {
+                    const rootFolder = await navigator.storage.getDirectory();
+                    const folder = await rootFolder.getDirectoryHandle('sales', { create: true });
+                    const fileHandle = await folder.getFileHandle('people.csv', { create: true });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write('name,age\nAda,36\n');
+                    await writable.close();
+                    return folder;
+                }
+            });
+        });
+        await page.goto('/dataViews/list');
+        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.getByRole('button', { name: 'Local Files', exact: true }).click();
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);
+
+        const addFolderPill = page.locator('[data-region="PillButton"]').getByText('Add folder', { exact: true });
+        await addFolderPill.click();
+        await page.getByRole('button', { name: 'Remove sales' }).click();
+        await page.getByRole('alertdialog', { name: 'Remove Folder?' }).getByRole('button', { name: 'Remove', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Remove sales' })).toBeHidden();
+
+        await addFolderPill.click();
+        await page.getByRole('button', { name: 'Folder: sales' }).click();
+        await expect(page.getByText('people.csv', { exact: true })).toBeVisible();
+    });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

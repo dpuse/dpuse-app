@@ -1,6 +1,7 @@
 {
     "TEXT": {
         "addFiles.label": { "en": "Add files", "es": "Añadir archivos" },
+        "addFolder.label": { "en": "Add folder", "es": "Añadir carpeta" },
         "apiEndpoint.label": { "en": "API endpoint", "es": "Endpoint de API" },
         "apiEndpoint.select.text": { "en": "Select an API endpoint from the list.", "es": "Selecciona un endpoint de API de la lista." },
         "audit.again.label": { "en": "Audit again", "es": "Auditar de nuevo" },
@@ -88,6 +89,22 @@
         "item.unsupportedFormat.text": {
             "en": "The {format} format can't be used yet, so this file can't be selected.",
             "es": "El formato {format} todavía no se puede usar, así que este archivo no se puede seleccionar."
+        },
+        "localFolder.accessNeeded.text": {
+            "en": "DPUse needs your permission to read “{folder}” again. Your browser asks each time you open DPUse.",
+            "es": "DPUse necesita tu permiso para leer «{folder}» de nuevo. Tu navegador lo pide cada vez que abres DPUse."
+        },
+        "localFolder.allowAccess.label": { "en": "Allow access", "es": "Permitir acceso" },
+        "localFolder.remove.aria": { "en": "Remove {label}", "es": "Quitar {label}" },
+        "localFolder.remove.label": { "en": "Remove", "es": "Quitar" },
+        "localFolder.remove.text": {
+            "en": "“{label}” will be removed from DPUse. The folder and its files stay on your computer.",
+            "es": "«{label}» se quitará de DPUse. La carpeta y sus archivos se quedan en tu ordenador."
+        },
+        "localFolder.remove.title": { "en": "Remove Folder?", "es": "¿Quitar la carpeta?" },
+        "localFolder.unsupported.text": {
+            "en": "Local Files works in Chrome and Edge. This browser can't open folders on your computer, so add copies of your files to Browser Files instead.",
+            "es": "Archivos locales funciona en Chrome y Edge. Este navegador no puede abrir carpetas de tu ordenador, así que añade copias de tus archivos a Browser Files."
         },
         "node.delete.aria": { "en": "Delete {label}", "es": "Eliminar {label}" },
         "node.delete.file.text": { "en": "“{label}” will be deleted from {folder}. This can't be undone.", "es": "«{label}» se eliminará de {folder}. No se puede deshacer." },

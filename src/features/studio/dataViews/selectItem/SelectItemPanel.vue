@@ -45,8 +45,10 @@ import {
     formatNumberAsDecimalNumber,
     formatNumberAsStorageSize,
     getEncodingTypeConfigs,
+    isLocalFolderAccessSupported,
     listParserToolConfigs,
     localiseConfigs,
+    removeLocalFolder,
     resolveParserToolConfig,
     VALUE_DELIMITER_CONFIGS
 } from '@dpuse/dpuse-shared';
@@ -98,6 +100,7 @@ import { TEXT } from './SelectItemPanel_.json';
 import { useItemAudit } from './useItemAudit';
 import { useItemStepTrail } from '@/features/studio/dataViews/_state/itemStepTrail';
 import { abortConnectionRequest, connectorHasAction, createConnectionFolder, dropConnectionNode } from './_fileActions';
+import { addPickedLocalFolder, findAccessNeededFolderName, LOCAL_FILES_CONNECTOR_ID, requestLocalFolderAccessByName } from './_localFolders';
 import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
 import {
     applyPreviewColumnType,
@@ -345,6 +348,10 @@ const PREVIEW_TOOLBAR_STAGES: PreviewToolbarStage[] = [
 const READ_CHOICES_GAP_PX = 4; // Between the toolbar and the folded read choices below it.
 const VIEWPORT_MARGIN_PX = 8; // Keeps the folded read choices clear of the window's edges.
 
+// Local Files reads folders on the user's computer, which only Chromium browsers can open. A browser can't gain a folder
+// picker while the page is open, so support is checked once.
+const CAN_OPEN_LOCAL_FOLDERS = isLocalFolderAccessSupported();
+
 // ── Value Tints ─ Each a layer inset from the cell's edges, so neighbouring marked values stay apart and nothing in the cell
 // moves. Red is the strongest, because only an invalid value is a problem. Blank, empty and null take the colours of the
 // header's value bar.
@@ -391,6 +398,12 @@ const addFilesDialogIsOpen = ref(false);
 const renamingNodeConfig = shallowRef<ConnectionNodeConfig>();
 const deletingNodeConfig = shallowRef<ConnectionNodeConfig>();
 const { cancel: cancelDeleteNode, confirm: confirmDeleteNode, isRevealed: deleteNodeConfirmIsOpen, reveal: revealDeleteNodeConfirm } = useConfirmDialog();
+
+// ── Local Folders ─ The browser can forget the user's permission to read a folder, e.g. once the tab is closed. Only a
+// click can ask for it again, so the panel shows the folder's name with a button that asks.
+const accessNeededFolderName = ref<string>();
+const removingFolderConfig = shallowRef<ConnectionNodeConfig>();
+const { cancel: cancelRemoveFolder, confirm: confirmRemoveFolder, isRevealed: removeFolderConfirmIsOpen, reveal: revealRemoveFolderConfirm } = useConfirmDialog();
 
 const currentFolderNodes = shallowRef<ConnectionNodeConfig[]>([]);
 
@@ -491,11 +504,18 @@ const activeDataViewConnection = computed(() => (activeConnectionConfig.value ? 
 const itemSubject = computed(() => activeConnectionConfig.value?.connectorConfig.itemTypeId ?? 'item');
 
 // ── Files ─ Only a connector that writes files offers the file controls, so a store's tables are never dropped from here.
+// Local Files writes nothing, so its pill adds folders at the top instead, and a folder there can be removed from the list.
 // The add pill sits under the list, as on the connection list. When the list fills the pane, that spot is under the data
 // view's pill, so the add action joins that pill instead.
 const filesCanBeAdded = computed(() => connectorHasAction(activeConnectionConfig.value, 'writeObjectContent'));
+const connectionReadsLocalFolders = computed(() => activeConnectionConfig.value?.connectorConfig.id === LOCAL_FILES_CONNECTOR_ID);
+const foldersCanBeAdded = computed(() => connectionReadsLocalFolders.value && currentFolderPath.value === ''); // Folders are added at the top, which lists them.
+const addLabel = computed(() => {
+    if (filesCanBeAdded.value) return t(TEXT, 'addFiles.label');
+    return foldersCanBeAdded.value ? t(TEXT, 'addFolder.label') : undefined;
+});
 const addPillIsInActionRow = computed(() => gridDetailPanelComponent.value?.isNarrow === true);
-const addPillIsShownInActionRow = computed(() => filesCanBeAdded.value && addPillIsInActionRow.value && gridDetailPanelComponent.value?.gridPaneIsVisible === true);
+const addPillIsShownInActionRow = computed(() => addLabel.value != null && addPillIsInActionRow.value && gridDetailPanelComponent.value?.gridPaneIsVisible === true);
 const currentFolderLabel = computed(() => currentFolderNodes.value.at(-1)?.label ?? activeConnectionConfig.value?.label ?? ''); // Wording names the connector's kind of item, e.g. 'File', and falls back to 'item' until a connection is chosen.
 // Only the data view's own item opens from what was saved, so only it can be out of date. Undefined until its source has
 // been checked, so 'Preview again' does not flash up while the check runs.
@@ -1018,7 +1038,7 @@ const connectionNodeConfigsDataSource = computed<DataSource<LocalisedConfig<Conn
             } catch (error) {
                 // Settled with an empty page as well as raised: the window is waiting on this promise, and a rejection
                 // would leave it loading behind the failure it is being told about.
-                if (didShowHeldStore(error)) return { rows: [], totalCount: 0 };
+                if (didShowHeldStore(error) || didShowAccessNeeded(error, folderPath)) return { rows: [], totalCount: 0 };
                 const data = { folderPath, typeId: 'handled' };
                 listFailure.value = raiseFailure(new AppError('Failed to list the items in this connection.', 'dpuse-app.SelectItemPanel.getRows', { data, cause: error }));
                 return { rows: [], totalCount: 0 };
@@ -1048,6 +1068,7 @@ watch(
     () => activeConnectionConfig.value?.id,
     () => {
         const savedItemConfig = dataViewConfig.value?.connectionNodeConfig;
+        accessNeededFolderName.value = undefined; // A folder of the last connection.
         currentFolderNodes.value = savedItemConfig ? constructFolderNodeConfigs(savedItemConfig.folderPath) : [];
         activeConnectionObjectConfig.value = savedItemConfig;
         restoreReadChoices(dataViewConfig.value?.readingChoiceConfig);
@@ -1391,6 +1412,54 @@ async function handleDeleteNode(connectionNodeConfig: ConnectionNodeConfig): Pro
     }
 }
 
+// The pill adds files to a connection that writes them, and folders to Local Files.
+function handleAdd(): void {
+    if (filesCanBeAdded.value) handleOpenAddFiles();
+    else void handleAddLocalFolder();
+}
+
+// The picker opens straight from the click, because the browser only opens it for one.
+async function handleAddLocalFolder(): Promise<void> {
+    try {
+        if ((await addPickedLocalFolder()) != null) listAttempt.value++;
+    } catch (error) {
+        raiseFailure(new AppError('Failed to add the folder.', 'dpuse-app.SelectItemPanel.handleAddLocalFolder', { data: { typeId: 'handled' }, cause: error }));
+    }
+}
+
+// Reads the list and the open item again once the user allows access. Otherwise the notice stays, to ask again.
+async function handleAllowLocalFolderAccess(): Promise<void> {
+    const name = accessNeededFolderName.value;
+    if (name == null) return;
+
+    try {
+        if ((await requestLocalFolderAccessByName(name)) !== 'granted') return;
+        accessNeededFolderName.value = undefined;
+        handleRetryList();
+        handleRetryItem();
+    } catch (error) {
+        raiseFailure(
+            new AppError(`Failed to ask for access to '${name}'.`, 'dpuse-app.SelectItemPanel.handleAllowLocalFolderAccess', { data: { typeId: 'handled' }, cause: error })
+        );
+    }
+}
+
+// Removes the folder from DPUse's list only, so the user is told the folder and its files stay on their computer.
+async function handleRemoveLocalFolder(connectionNodeConfig: ConnectionNodeConfig): Promise<void> {
+    removingFolderConfig.value = connectionNodeConfig;
+    const { isCanceled } = await revealRemoveFolderConfirm();
+    if (isCanceled) return;
+
+    try {
+        await removeLocalFolder(connectionNodeConfig.name);
+        if (activeConnectionObjectConfig.value?.folderPath.split('/', 2)[1] === connectionNodeConfig.name) pickItem(); // The open item is in the folder removed.
+        listAttempt.value++;
+    } catch (error) {
+        const data = { path: connectionNodeConfig.id, typeId: 'handled' };
+        raiseAppFailure(new AppError(`Failed to remove '${connectionNodeConfig.label}'.`, 'dpuse-app.SelectItemPanel.handleRemoveLocalFolder', { data, cause: error }));
+    }
+}
+
 // Narrow screens show the preview in place of the list. Going back does what the last breadcrumb does.
 function handleReturnToList(): void {
     handleSelectBreadcrumb(currentFolderNodes.value.length);
@@ -1720,6 +1789,12 @@ function pickItem(connectionNodeConfig?: ConnectionNodeConfig): void {
 // ── Files ─ Each action acts on the node it was built for, because a node is not one of the configs 'ConfigCard' hands
 // its actions.
 function constructNodeActions(connectionNodeConfig: ConnectionNodeConfig): Action[] {
+    if (foldersCanBeAdded.value && connectionNodeConfig.typeId === 'folder') {
+        const onClick = (): void => {
+            void handleRemoveLocalFolder(connectionNodeConfig);
+        };
+        return [{ label: t(TEXT, 'localFolder.remove.aria', { label: connectionNodeConfig.label }), onClick, typeId: 'delete' }];
+    }
     if (!filesCanBeAdded.value) return [];
     const actions: Action[] = [];
     const { label } = connectionNodeConfig;
@@ -2239,9 +2314,20 @@ function didShowHeldStore(error: unknown): boolean {
     return true;
 }
 
-// An item's failure, or none when the item is in a store another tab has, which the panel shows instead.
+// A folder the browser must ask about again is shown as such, with a button that asks, rather than as a failure.
+// Returns whether it was.
+function didShowAccessNeeded(error: unknown, path: string): boolean {
+    const folderName = findAccessNeededFolderName(error, path);
+    if (folderName == null) return false;
+    accessNeededFolderName.value = folderName;
+    return true;
+}
+
+// An item's failure, or none when the item is in a store another tab has, or in a folder the browser must ask about
+// again, which the panel shows instead.
 function raiseItemFailure(message: string, locator: string, error: unknown): AppFailure | undefined {
-    return didShowHeldStore(error) ? undefined : raiseFailure(new AppError(message, locator, { data: { typeId: 'handled' }, cause: error }));
+    const isShown = didShowHeldStore(error) || didShowAccessNeeded(error, activeConnectionObjectConfig.value?.folderPath ?? currentFolderPath.value);
+    return isShown ? undefined : raiseFailure(new AppError(message, locator, { data: { typeId: 'handled' }, cause: error }));
 }
 
 // A saved audit of this item, read this way, replaces what opening it found, so returning to the step does not lose it.
@@ -2500,24 +2586,35 @@ const infoString = ref('');
         />
     </div>
 
+    <!-- Local Files ─ Only Chrome and Edge can open a folder on the user's computer, so another browser has nothing to list
+         and is told where it works. -->
+    <div v-else-if="connectionReadsLocalFolders && !CAN_OPEN_LOCAL_FOLDERS" class="flex flex-1 flex-col items-center justify-center gap-y-2 px-4 text-center text-sm text-muted">
+        <p>{{ t(TEXT, 'localFolder.unsupported.text') }}</p>
+    </div>
+
+    <div v-else-if="accessNeededFolderName != null" class="flex flex-1 flex-col items-center justify-center gap-y-2 px-4 text-center text-sm text-muted">
+        <p>{{ t(TEXT, 'localFolder.accessNeeded.text', { folder: accessNeededFolderName }) }}</p>
+        <ActionWrapper class="text-accent hover:underline" @click="handleAllowLocalFolderAccess">{{ t(TEXT, 'localFolder.allowAccess.label') }}</ActionWrapper>
+    </div>
+
     <ErrorNotice v-else-if="listFailure" :failures="[listFailure]" @retry="handleRetryList" />
 
     <GridDetailPanel
         v-else
         ref="gridDetailPanel"
         :selected-item="activeConnectionObjectConfig"
-        :add-label="filesCanBeAdded && !addPillIsInActionRow ? t(TEXT, 'addFiles.label') : undefined"
+        :add-label="addPillIsInActionRow ? undefined : addLabel"
         :data-source="connectionNodeConfigsDataSource"
         :is-compact="true"
         max-grid-width="320px"
-        @add="handleOpenAddFiles"
+        @add="handleAdd"
     >
         <!-- Explore ─ In the header slot because it is always rendered. It stays in the pill, dimmed until an item that
              is data has previewed and its audit has finished, because it is the step's way on. -->
         <template #header>
             <Teleport defer :to="`#${DATA_VIEW_ADD_ACTION_ID}`">
                 <Transition name="dpuse-pill-segment">
-                    <PillSegment v-if="addPillIsShownInActionRow" :icon="PlusIcon" :label="t(TEXT, 'addFiles.label')" @click="handleOpenAddFiles" />
+                    <PillSegment v-if="addPillIsShownInActionRow" :icon="PlusIcon" :label="addLabel ?? ''" @click="handleAdd" />
                 </Transition>
             </Teleport>
             <Teleport defer :to="`#${DATA_VIEW_STEP_ACTION_ID}`">
@@ -2563,6 +2660,14 @@ const infoString = ref('');
                 :title="t(TEXT, deletingNodeConfig?.typeId === 'folder' ? 'node.delete.folder.title' : 'node.delete.file.title')"
                 @cancel="cancelDeleteNode"
                 @confirm="confirmDeleteNode"
+            />
+            <ConfirmDialog
+                :confirm-label="t(TEXT, 'localFolder.remove.label')"
+                :is-open="removeFolderConfirmIsOpen"
+                :message="t(TEXT, 'localFolder.remove.text', { label: removingFolderConfig?.label ?? '' })"
+                :title="t(TEXT, 'localFolder.remove.title')"
+                @cancel="cancelRemoveFolder"
+                @confirm="confirmRemoveFolder"
             />
         </template>
 
