@@ -26,6 +26,17 @@ describe('Dialog', () => {
         expect(wrapper.find('dialog').element.hasAttribute('open')).toBe(false);
     });
 
+    // A screen reader announces a dialog by its name as it opens.
+    it('is named after its title, and has no name of its own without one', () => {
+        const titled = mount(Dialog, { attachTo: document.body, props: { isOpen: true, title: 'Add Files' }, slots: { default: '<p>Body.</p>' } });
+        const untitled = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<p>Body.</p>' } });
+
+        const titleId = titled.find('dialog').attributes('aria-labelledby');
+        expect(titleId).toBeDefined();
+        expect(titled.find(`[id="${titleId ?? ''}"]`).text()).toBe('Add Files');
+        expect(untitled.find('dialog').attributes('aria-labelledby')).toBeUndefined();
+    });
+
     // What dismissal means is the caller's; the frame only reports it. 'tests/state/dialogs.test.ts' covers the URL
     // side.
     it('emits "close" however the dialog was dismissed', () => {

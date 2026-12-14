@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { type Component, ref, useTemplateRef, watch } from 'vue';
+import { type Component, ref, useId, useTemplateRef, watch } from 'vue';
 
 // ── Static Components
 import CloseButton from '@/components/ui/action/CloseButton.vue';
@@ -35,6 +35,7 @@ defineSlots<{ default: () => unknown }>();
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const dialogBase = useTemplateRef<InstanceType<typeof DialogBase>>('dialogBaseReference');
+const titleId = useId(); // Names the dialog after its title, so a screen reader announces the title as the dialog opens.
 const contentIsScrolled = ref(false); // The body is scrolled down from its top, so with no header row it passes under the ✕.
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,13 +88,14 @@ function handleScrollContent(event: Event): void {
             isCentred ? 'md:my-auto' : 'md:mt-6 md:mb-auto',
             sizing === 'full' ? '' : 'md:h-fit'
         ]"
+        :aria-labelledby="title ? titleId : undefined"
         data-region="Dialog"
         :is-open="isOpen"
         :style="{ 'container-type': 'inline-size', '--dialog-modal-max-width': maxWidth, '--dialog-modal-min-height': minHeight ?? '0px' }"
         @close="handleClose"
         @scroll.capture.passive="handleScrollContent"
     >
-        <DialogHeader v-if="title" class="flex-none" :icon="icon" :title="title" />
+        <DialogHeader v-if="title" :id="titleId" class="flex-none" :icon="icon" :title="title" />
 
         <slot />
 

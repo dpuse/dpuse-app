@@ -184,7 +184,7 @@ test.describe('Data views', () => {
         await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);
 
         await page.locator('[data-region="PillButton"]').getByText('Add files', { exact: true }).click();
-        const addFilesDialog = page.getByRole('dialog').filter({ hasText: 'Add Files' }); // 'Dialog' does not name its element after its title.
+        const addFilesDialog = page.getByRole('dialog', { name: 'Add Files' });
         const fileChooserPromise = page.waitForEvent('filechooser');
         await addFilesDialog.getByRole('button', { name: 'Choose files' }).click();
         const fileChooser = await fileChooserPromise;
@@ -194,7 +194,7 @@ test.describe('Data views', () => {
         await expect(addFilesDialog).toBeHidden();
 
         await page.getByRole('button', { name: 'Rename people.csv' }).click();
-        const renameDialog = page.getByRole('dialog').filter({ hasText: 'Rename File' });
+        const renameDialog = page.getByRole('dialog', { name: 'Rename File' });
         await renameDialog.getByLabel('Name').fill('staff.csv');
         await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Rename staff.csv' })).toBeVisible();
