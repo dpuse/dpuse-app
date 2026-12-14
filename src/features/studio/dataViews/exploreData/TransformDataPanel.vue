@@ -293,7 +293,7 @@ function typeIcon(name: string): Component {
                  Open: scrollable fixed-height list of all columns, click to toggle.
                  Closed: auto-height, drag-to-reorder selected columns only.
                  Same key (col.name, no prefix) in both states so Vue can FLIP tiles when toggling. -->
-            <div class="p-3" :class="clauseOpen.select ? 'max-h-56 overflow-y-auto overscroll-y-none' : ''">
+            <div class="p-3" :class="clauseOpen.select ? 'max-h-56 overflow-y-auto overscroll-y-none focus-visible:-outline-offset-2' : ''">
                 <TransitionGroup
                     :ref="bindSelectGridElement"
                     enter-active-class="transition-[opacity,scale] duration-180 ease-[ease]"
@@ -621,7 +621,7 @@ function typeIcon(name: string): Component {
                 <ChevronRightIcon v-else class="size-4 flex-none text-subtle" :stroke-width="1.75" />
                 <span class="text-muted text-[11px] font-semibold tracking-wider uppercase">SQL Preview</span>
             </button>
-            <pre v-if="sqlOpen" class="overflow-x-auto overscroll-x-none px-4 py-3 text-xs text-subtle">{{ sql }}</pre>
+            <pre v-if="sqlOpen" class="overflow-x-auto overscroll-x-none px-4 py-3 text-xs text-subtle focus-visible:-outline-offset-2">{{ sql }}</pre>
         </div> -->
     <!-- </div> -->
 </template>

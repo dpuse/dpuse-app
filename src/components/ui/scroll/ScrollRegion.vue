@@ -96,13 +96,7 @@ function handleCloseDialog(): void {
             <div class="relative w-fit max-w-full border border-separator">
                 <!-- 'overscroll-x-none' stops a swipe that reaches either end from moving the page, for example going back a
                  page. -->
-                <div
-                    ref="scroller"
-                    :aria-labelledby="labelId"
-                    class="overflow-x-auto overscroll-x-none"
-                    role="region"
-                    :tabindex="scrollElementCanScroll ? 0 : undefined"
-                >
+                <div ref="scroller" :aria-labelledby="labelId" class="overflow-x-auto overscroll-x-none" role="region" :tabindex="scrollElementCanScroll ? 0 : undefined">
                     <!-- A table keeps separate borders, and each cell draws only its right and bottom lines. Collapsed borders
                      are split between the two cells that share them, and WebKit rounds each half up, so on a high-density
                      screen such as an iPhone the inner lines come out thicker than the frame. The last column and last row
@@ -126,7 +120,7 @@ function handleCloseDialog(): void {
              stays mounted, so closing it returns focus to the expand button. Its body is there only while it is open, so
              the content is on the page once the rest of the time. -->
         <Dialog v-if="isExpandable" is-centred :is-open="dialogIsOpen" max-width="calc(100vw - 3rem)" sizing="reserved" :title="label" @close="handleCloseDialog">
-            <div v-if="dialogIsOpen" class="min-h-0 flex-1 overflow-y-auto p-4">
+            <div v-if="dialogIsOpen" class="min-h-0 flex-1 overflow-y-auto p-4 focus-visible:-outline-offset-2">
                 <ScrollRegion v-slot="{ labelId: dialogLabelId }" :label="label">
                     <slot :label-id="dialogLabelId" />
                 </ScrollRegion>

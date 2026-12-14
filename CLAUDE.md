@@ -436,6 +436,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   which the rule does itself, and never an accent border. Inside the edge (`focus-visible:-outline-offset-2`) for
   anything flush against a container's edge or inside a scroller, where an outside ring would be clipped: rows, tabs,
   table cells, segments.
+- **A scrolling area may take focus** ─ Firefox lets the keyboard focus any scrolling area, so each one needs a ring
+  that shows: inside its edge, because its container clips an outside ring. Where its own content covers that edge, as
+  a table's header and cells do, the ring is drawn on an overlay above the content (`Table`).
 - **A splitter fills, a menu item fills and rings** ─ a splitter is a bar a few pixels wide, where a ring does not
   fit, so keyboard focus fills it with the ring's colour (`focus-visible:bg-focus-ring`) and turns its grip dots to
   the surface colour. Hover and drag keep the light grey. A menu item keeps its hover fill for focus and adds the ring

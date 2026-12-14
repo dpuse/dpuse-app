@@ -2857,7 +2857,7 @@ const infoString = ref('');
                  long list scrolls rather than pushing the preview out of view. -->
             <div
                 v-if="itemFailure == null && sampleIssueItems.length > 0"
-                class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm"
+                class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm focus-visible:-outline-offset-2"
                 :class="sampleIssueBandClass"
                 role="status"
             >

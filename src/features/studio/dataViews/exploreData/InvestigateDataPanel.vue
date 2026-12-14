@@ -865,7 +865,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                  records for all of the item. A long list scrolls rather than pushing the records out of view. -->
             <div
                 v-if="investigateState.typeId === 'ready' && mismatchesAreShown"
-                class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm"
+                class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm focus-visible:-outline-offset-2"
                 role="status"
             >
                 <ul class="flex flex-col gap-y-1">
@@ -874,8 +874,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                         {{ t(TEXT, loadErrorCount === 1 ? 'loadError.one.text' : 'loadError.other.text', { count: new Intl.NumberFormat(localeId).format(loadErrorCount) }) }}
                     </li>
                     <li v-for="item in loadErrorItems" :key="item.key" class="pl-4">
-                        <span v-if="item.lineText" class="mr-2 text-muted">{{ item.lineText }}</span
-                        ><span v-if="item.fieldText" class="mr-2 text-muted">{{ item.fieldText }}</span
+                        <span v-if="item.lineText" class="mr-2 text-muted">{{ item.lineText }}</span><span v-if="item.fieldText" class="mr-2 text-muted">{{ item.fieldText }}</span
                         ><span :class="{ 'font-mono': item.textIsParserMessage }">{{ item.text }}</span>
                         <span v-if="item.valueLabel" class="ml-1 text-muted">{{ item.valueLabel }}</span>
                         <span v-if="item.valueName" class="ml-1 italic">{{ item.valueName }}</span>
@@ -1097,7 +1096,11 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                                 <!-- TODO: Apply stays dimmed until the query is wired up, because there is no change to apply yet. -->
                                 <ActionWrapper class="text-accent enabled:hover:underline" disabled>{{ t(TEXT, 'transform.apply.label') }}</ActionWrapper>
                                 <!-- '-mr-1.75' cancels the button's padding, so its icon lines up with the page edge. -->
-                                <CloseButton :accessible-label="t(TEXT, 'transform.close.aria')" class="-mr-1.75 focus-visible:-outline-offset-2" @click="transformIsOpen = false" />
+                                <CloseButton
+                                    :accessible-label="t(TEXT, 'transform.close.aria')"
+                                    class="-mr-1.75 focus-visible:-outline-offset-2"
+                                    @click="transformIsOpen = false"
+                                />
                             </header>
                             <TransformDataPanel class="min-h-0 flex-1" />
                         </section>

@@ -99,7 +99,7 @@ function createEntityTabPanelElementId(entityId: string): string {
             <!-- Entity Tabs -->
             <div
                 :aria-label="t(TEXT, 'entityTabs.aria', { label: entity.label })"
-                class="-ml-1.5 flex flex-none items-center gap-x-px overflow-x-auto overscroll-x-none border-b border-separator"
+                class="-ml-1.5 flex flex-none items-center gap-x-px overflow-x-auto overscroll-x-none border-b border-separator focus-visible:-outline-offset-2"
                 role="tablist"
             >
                 <template v-for="(entityTab, entityTabIndex) in ENTITY_TABS" :key="entityTab.id">

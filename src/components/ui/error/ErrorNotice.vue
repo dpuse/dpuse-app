@@ -108,7 +108,7 @@ function handleShowDetail(): void {
 
         <!-- Card ─ Room for the whole body, which starts at the top so it is in view however tall the panel is. The
              region scrolls, not the body, so a scrollbar does not read as part of the error text. -->
-        <div class="hidden min-h-40 flex-auto items-start justify-center overflow-y-auto overscroll-y-none bg-warning p-4 @min-[11rem]:flex">
+        <div class="hidden min-h-40 flex-auto items-start justify-center overflow-y-auto overscroll-y-none bg-warning p-4 focus-visible:-outline-offset-2 @min-[11rem]:flex">
             <ErrorBody class="w-full max-w-prose" :can-retry="canRetry" :failures="failures" is-embedded @reload="handleReload" @retry="handleRetry" />
         </div>
 

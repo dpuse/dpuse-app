@@ -621,7 +621,12 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
         <!-- Header ─ Stays in place, so only the tab's content scrolls. One row, with the tabs on the left and the
              column controls on the right, so the panel's chrome takes as little height as it can. -->
         <header class="flex h-10 flex-none items-stretch gap-x-4 border-b border-separator px-4">
-            <div ref="tabList" :aria-label="t(TEXT, 'tabs.aria')" class="-mb-px -ml-1.5 flex min-w-0 flex-1 gap-x-px overflow-x-auto overscroll-none" role="tablist">
+            <div
+                ref="tabList"
+                :aria-label="t(TEXT, 'tabs.aria')"
+                class="-mb-px -ml-1.5 flex min-w-0 flex-1 gap-x-px overflow-x-auto overscroll-none focus-visible:-outline-offset-2"
+                role="tablist"
+            >
                 <ActionWrapper
                     v-for="(tab, tabIndex) in detailTabs"
                     :key="tab.id"
@@ -655,7 +660,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
         </header>
 
         <div
-            class="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pt-3 pb-[calc(var(--vertical-scroll-bottom-screen-inset)-var(--status-bar-height))] text-sm"
+            class="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pt-3 pb-[calc(var(--vertical-scroll-bottom-screen-inset)-var(--status-bar-height))] text-sm focus-visible:-outline-offset-2"
             role="tabpanel"
         >
             <!-- Overview ─ The value bar first, as what people most often want, with the facts about the values under it,

@@ -164,7 +164,7 @@ async function loadPresenters(): Promise<void> {
                     v-show="!renderFailure"
                     ref="container"
                     :aria-busy="renderIsPending"
-                    class="dpuse-prose relative min-h-0 flex-1 overflow-y-scroll overscroll-y-none px-page pt-4 [&_math_*]:[font-size:inherit]"
+                    class="dpuse-prose relative min-h-0 flex-1 overflow-y-scroll overscroll-y-none px-page pt-4 focus-visible:-outline-offset-2 [&_math_*]:[font-size:inherit]"
                     data-markdown
                 />
             </template>

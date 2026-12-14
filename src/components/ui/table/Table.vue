@@ -344,7 +344,12 @@ function constructHeaderClass(columnId: string): string | undefined {
         <div class="relative flex min-h-0 flex-1 flex-col" v-bind="bodyAttributes">
             <div :aria-label="label" class="relative flex min-h-0 flex-1 flex-col" role="table">
                 <!-- Room at the end, as a grid's scroll area has, so the last rows can scroll up clear of a floating button. -->
-                <div :id="scrollElementId" ref="scroller" class="min-h-0 flex-1 scrollbar-none overflow-auto overscroll-none" :style="{ paddingBottom: scrollAreaPaddingBottom }">
+                <div
+                    :id="scrollElementId"
+                    ref="scroller"
+                    class="peer min-h-0 flex-1 scrollbar-none overflow-auto overscroll-none focus-visible:outline-hidden"
+                    :style="{ paddingBottom: scrollAreaPaddingBottom }"
+                >
                     <div :style="{ minWidth: contentMinWidth }">
                         <!-- Header ─ Sticky inside the one scroller, so the browser moves it sideways with the columns in the same frame
                      and keeps it at the top as the rows scroll. Above the rows, whose pinned cells are sticky too. -->
@@ -614,6 +619,13 @@ function constructHeaderClass(columnId: string): string | undefined {
                         </div>
                     </div>
                 </div>
+
+                <!-- Focus Ring ─ Firefox lets the keyboard focus any scrolling area. The scroller's own ring would be hidden
+                     under the header and cells it holds, so the ring is drawn here, over them and inside the table's edge. -->
+                <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 z-10 hidden -outline-offset-2 outline-focus-ring peer-focus-visible:block peer-focus-visible:outline-2"
+                />
 
                 <!-- Vertical Scroll Thumb ─ Starts below the header, because the header never scrolls out of view. -->
                 <ScrollThumb
