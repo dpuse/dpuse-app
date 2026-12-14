@@ -1,5 +1,5 @@
 {
-  "version": "1.1.107",
+  "version": "1.1.108",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -363,7 +363,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.276"
+          "version": "1.0.278"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -439,8 +439,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.276",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.276.tgz",
+      "version": "1.0.278",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.278.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -526,7 +526,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.276"
+          "version": "1.0.278"
         },
         "@tanstack/charts": {
           "version": "1.5.0",
@@ -3814,8 +3814,8 @@
       }
     },
     "eslint-plugin-playwright": {
-      "version": "2.12.2",
-      "resolved": "https://registry.npmjs.org/eslint-plugin-playwright/-/eslint-plugin-playwright-2.12.2.tgz",
+      "version": "2.12.3",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-playwright/-/eslint-plugin-playwright-2.12.3.tgz",
       "overridden": false,
       "dependencies": {
         "eslint": {
