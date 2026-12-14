@@ -87,7 +87,8 @@ defineExpose({
         />
 
         <!-- Field Buttons ─ Inside the field's right end, in the order the website's search has them. Each is 24px,
-             and its focus ring sits on its edge, so the ring stays inside the field. -->
+             and its focus ring sits on its edge, so the ring stays inside the field. Escape closes the search from
+             either button, as it does from the field. -->
         <div class="absolute inset-y-0 right-1 flex items-center gap-x-0.5">
             <!-- Preview Button ─ Shows the content of each result's section under it, as the detailed list of the
                  website's search does. The choice is remembered. -->
@@ -98,6 +99,7 @@ defineExpose({
                 :is-pressed="librarySearchPreviewsAreShown"
                 size="sm"
                 @click="handleTogglePreviews"
+                @keydown.escape="emit('close')"
             >
                 <LayoutListIcon class="size-4!" :stroke-width="1.75" />
             </IconButton>
@@ -110,6 +112,7 @@ defineExpose({
                 shape="round"
                 size="sm"
                 @click="handleClear"
+                @keydown.escape="emit('close')"
             >
                 <XIcon class="size-3.5!" :stroke-width="2" />
             </IconButton>

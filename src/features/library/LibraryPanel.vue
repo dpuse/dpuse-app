@@ -16,6 +16,7 @@ import { t } from '@/state/locale';
 import { TEXT } from './LibraryPanel_.json';
 
 // ── Local Framework
+import { TOGGLED_CLASSES } from '@/components/ui/action/action';
 import { useDelayedPending } from '@/composables/useDelayedPending';
 import { useQueryFailure } from '@/services/queryClient';
 import { viewportIsWide } from '@/state/device';
@@ -64,6 +65,7 @@ const panelElement = useTemplateRef<HTMLDivElement>('panel');
 const searchInput = useTemplateRef<InstanceType<typeof LibrarySearchInput>>('searchInput');
 const searchToggle = useTemplateRef<InstanceType<typeof IconButton>>('searchToggle');
 const searchIsOpen = ref(false); // Whether the search field shows under the trail. Clearing the query leaves it open, so the user can type another.
+const searchRowId = useId(); // Names the search row for the search button, which opens and closes it.
 
 // ── Knowledge Base ─ The contents, a folder for each section of the DPUse website, and the sections of its pages that
 // match the search.
@@ -371,22 +373,6 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                 <div class="flex h-8.5 items-center text-sm contain-inline-size" :class="viewportIsWide ? 'pr-20' : 'pr-9'">
                     <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
                 </div>
-
-                <!-- Search Row ─ Under the trail, which names the results while a search runs, so the field has the
-                     column's whole width. The row is 34px, as the trail's row is, and directly under it, so the line
-                     under the toolbar is level with the one under the studio's header. -->
-                <div v-if="searchIsOpen" class="flex h-8.5 items-center">
-                    <LibrarySearchInput
-                        ref="searchInput"
-                        class="min-w-0 flex-1"
-                        :results-are-listed="searchResultsAreListed"
-                        :results-element-id="searchResultsId"
-                        :selected-result-element-id="selectedSearchResultElementId"
-                        @close="handleCloseSearch"
-                        @move-result="handleMoveSearchResult"
-                        @open-result="handleOpenSelectedSearchResult"
-                    />
-                </div>
             </div>
 
             <!-- Width Button ─ Switches the pane between its narrow and wide widths. Only on a wide display, because a
@@ -408,18 +394,39 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
             <!-- Search Button ─ Level with the trail and centred under the app's library toggle, so the two line up
                  as one column of controls. Placed from the pane's right edge by the toggle's own offset, not from the
                  text column, which is narrower than the pane when the pane is wide. The 3px is half the difference
-                 between the toggle's 40px and this button's 34px. NOTE: If the toggles move, this needs adjusting. -->
+                 between the toggle's 40px and this button's 34px. NOTE: If the toggles move, this needs adjusting.
+                 It opens and closes the search row, so it says whether the row is expanded, not whether it is
+                 pressed, and takes the look of a pressed toggle from its class. -->
             <IconButton
                 ref="searchToggle"
                 :accessible-label="t(TEXT, 'search.aria')"
+                :aria-controls="searchIsOpen ? searchRowId : undefined"
+                :aria-expanded="searchIsOpen"
                 class="absolute top-0 right-[calc(var(--safe-right-offset)+3px)]"
+                :class="searchIsOpen && TOGGLED_CLASSES"
                 data-region="LibrarySearchToggle"
-                :is-pressed="searchIsOpen"
                 size="sm"
                 @click="handleToggleSearch"
             >
                 <SearchIcon :stroke-width="1.5" />
             </IconButton>
+
+            <!-- Search Row ─ Under the trail, which names the results while a search runs, so the field has the
+                 column's whole width. The row is 34px, as the trail's row is, and directly under it, so the line
+                 under the toolbar is level with the one under the studio's header. It comes after the buttons of
+                 the trail's row, so Tab reaches them in the order they are on screen. -->
+            <div v-if="searchIsOpen" :id="searchRowId" class="mx-auto flex h-8.5 max-w-prose items-center">
+                <LibrarySearchInput
+                    ref="searchInput"
+                    class="min-w-0 flex-1"
+                    :results-are-listed="searchResultsAreListed"
+                    :results-element-id="searchResultsId"
+                    :selected-result-element-id="selectedSearchResultElementId"
+                    @close="handleCloseSearch"
+                    @move-result="handleMoveSearchResult"
+                    @open-result="handleOpenSelectedSearchResult"
+                />
+            </div>
         </div>
 
         <!-- Page ─ Hidden by a search rather than closed, so clearing the query returns the user to the page. Keyed by

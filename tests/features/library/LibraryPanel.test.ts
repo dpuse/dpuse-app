@@ -646,13 +646,38 @@ describe('LibraryPanel', () => {
             const wrapper = await mountPanel();
 
             expect(findField(wrapper).exists()).toBe(false);
-            expect(findToggle(wrapper).attributes('aria-pressed')).toBe('false');
+            expect(findToggle(wrapper).attributes('aria-expanded')).toBe('false');
+            expect(findToggle(wrapper).attributes('aria-controls')).toBeUndefined();
 
             await findToggle(wrapper).trigger('click');
             await settle();
 
             expect(document.activeElement).toBe(findField(wrapper).element);
-            expect(findToggle(wrapper).attributes('aria-pressed')).toBe('true');
+            expect(findToggle(wrapper).attributes('aria-expanded')).toBe('true');
+            expect(findToggle(wrapper).attributes('aria-pressed')).toBeUndefined();
+            expect(
+                wrapper
+                    .find(`[id="${findToggle(wrapper).attributes('aria-controls') ?? ''}"]`)
+                    .find('input')
+                    .exists()
+            ).toBe(true);
+        });
+
+        it("puts the buttons of the trail's row before the search field, so Tab reaches them in the order on screen", async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            const position = findToggle(wrapper).element.compareDocumentPosition(findField(wrapper).element);
+            expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
+        it('closes the search on Escape from a button inside the field', async () => {
+            const wrapper = await mountPanel('?lQuery=data view');
+
+            await findPreviewToggle(wrapper).trigger('keydown', { key: 'Escape' });
+            await settle();
+
+            expect(findField(wrapper).exists()).toBe(false);
+            expect(wrapper.vm.$route.query.lQuery).toBeUndefined();
         });
 
         it('opens with the field showing when the URL holds a query, without taking the cursor', async () => {
