@@ -9,10 +9,12 @@ import type { ConnectionConfig, EngineAuthActionOptions, LocalisedConfig } from 
 
 // ── Local Framework
 import { accountId } from '@/state/session';
+import { assertDefined } from '@/utilities/index.ts';
 import { constructDataViewConnection } from '@/features/studio/dataViews/_state/dataViewSummary';
 import { establishEngineWorker } from '@/services/engine';
 import { ignoreReportedNavigationFailure } from '@/router';
 import { raiseAppFailure } from '@/state/errors';
+import { startConnectorSignIn } from '@/services/accounts';
 import { TEXT } from './SelectConnectionPanel_.json';
 import { constructDataViewsViewRoute, DATA_VIEW_SCROLL_ACTIONS_ID, lastDataViewsViewId, useDataViews } from '@/features/studio/dataViews/_state/dataViews';
 import { localeId, t } from '@/state/locale';
@@ -108,9 +110,10 @@ function constructUsingDataViewRoute(dataViewId: string): RouteLocationRaw {
 }
 
 async function testAuth(): Promise<void> {
+    const state = await startConnectorSignIn(assertDefined(accountId.value, 'No signed-in account.'), connectionLocalisedConfig.connectorConfig.id);
     const { processRequest } = await establishEngineWorker();
     (await processRequest('authenticateConnection', connectionLocalisedConfig, {
-        accountId: accountId.value,
+        state,
         windowCenterX: screen.width / 2,
         windowCenterY: screen.height / 2
     })) as EngineAuthActionOptions;
