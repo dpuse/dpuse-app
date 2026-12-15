@@ -25,6 +25,7 @@ import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/com
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
+import Checkbox from '@/components/ui/action/Checkbox.vue';
 import CloseButton from '@/components/ui/action/CloseButton.vue';
 import CountBarList from './CountBarList.vue';
 import type { CountBarRow } from './CountBarList.vue';
@@ -745,35 +746,17 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                     <!-- Null Words ─ Off by default, because in a text column 'NA' can be data, such as Namibia's country
                          code. -->
                     <label v-if="nullWordReading != null" class="mt-2 flex items-start gap-x-1.5">
-                        <input
-                            class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none rounded accent-accent"
-                            :checked="nullWordReading === 'empty'"
-                            :disabled="isTypeDisabled"
-                            type="checkbox"
-                            @change="emit('update:nullWordsAreEmpty', ($event.target as HTMLInputElement).checked)"
-                        />
+                        <Checkbox :disabled="isTypeDisabled" :model-value="nullWordReading === 'empty'" @update:model-value="emit('update:nullWordsAreEmpty', $event)" />
                         {{ t(TEXT, 'nullWords.label', { count: new Intl.NumberFormat(localeId).format(columnConfig?.nullWordValueCount ?? 0) }) }}
                     </label>
                     <!-- Blank Values ─ Off by default, because a blank value can be data, and databases keep it as written. -->
                     <label v-if="blankValueReading != null" class="mt-2 flex items-start gap-x-1.5">
-                        <input
-                            class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none rounded accent-accent"
-                            :checked="blankValueReading === 'empty'"
-                            :disabled="isTypeDisabled"
-                            type="checkbox"
-                            @change="emit('update:blankValuesAreEmpty', ($event.target as HTMLInputElement).checked)"
-                        />
+                        <Checkbox :disabled="isTypeDisabled" :model-value="blankValueReading === 'empty'" @update:model-value="emit('update:blankValuesAreEmpty', $event)" />
                         {{ t(TEXT, 'blankValues.label', { count: new Intl.NumberFormat(localeId).format(columnConfig?.blankValueCount ?? 0) }) }}
                     </label>
                     <!-- Ignore ─ The column stays in the preview, so it can still be checked, but a load leaves it out. -->
                     <label class="mt-2 flex items-start gap-x-1.5">
-                        <input
-                            class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none rounded accent-accent"
-                            :checked="isIgnored"
-                            :disabled="isTypeDisabled"
-                            type="checkbox"
-                            @change="emit('update:isIgnored', ($event.target as HTMLInputElement).checked)"
-                        />
+                        <Checkbox :disabled="isTypeDisabled" :model-value="isIgnored" @update:model-value="emit('update:isIgnored', $event)" />
                         {{ t(TEXT, 'ignore.label') }}
                     </label>
                     <slot name="choices-end" />

@@ -24,6 +24,7 @@ import { TEXT } from './TransformDataPanel_.json';
 import { useSelectColumnSort } from './transformData/useSelectColumnSort.ts';
 
 // ── Static Components
+import Checkbox from '@/components/ui/action/Checkbox.vue';
 import Pill from '@/components/ui/Pill.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
@@ -434,18 +435,16 @@ function typeIcon(name: string): Component {
                         <label
                             v-for="col in COLUMNS"
                             :key="col.name"
-                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:state-hover"
+                            class="flex cursor-pointer items-start gap-2 rounded-md px-2 py-2.5 text-xs hover:state-hover"
                             :class="query.groupBy.includes(col.name) ? chipClass(col.name) : ''"
                         >
-                            <input
-                                type="checkbox"
-                                :checked="query.groupBy.includes(col.name)"
-                                :aria-label="t(TEXT, 'groupByColumn.aria')"
-                                class="size-4 flex-none cursor-pointer rounded accent-blue-500"
-                                @change="toggleGroupBy(col.name)"
+                            <Checkbox
+                                class="cursor-pointer"
+                                :model-value="query.groupBy.includes(col.name)"
+                                @update:model-value="toggleGroupBy(col.name)"
                             />
-                            <component :is="TYPE_ICON[col.type]" class="size-3 flex-none opacity-50" />
-                            <span class="text-xs">{{ col.name }}</span>
+                            <component :is="TYPE_ICON[col.type]" class="mt-[calc((1lh-0.75rem)/2)] size-3 flex-none opacity-50" />
+                            <span>{{ col.name }}</span>
                         </label>
                     </div>
                     <div class="mt-3 flex justify-end">

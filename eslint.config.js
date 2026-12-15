@@ -101,12 +101,12 @@ const config = defineConfigWithVueTs(
             'unicorn/no-non-function-verb-prefix': 'off',
             'unicorn/prefer-top-level-await': 'warn',
 
-            'vue/multi-word-component-names': ['warn', { ignores: ['Breadcrumbs', 'Button', 'Dialog', 'Grid', 'Input', 'Pill', 'Separator', 'Table', 'Tag', 'Tooltip'] }],
+            'vue/multi-word-component-names': ['warn', { ignores: ['Breadcrumbs', 'Button', 'Checkbox', 'Dialog', 'Grid', 'Input', 'Pill', 'Separator', 'Table', 'Tag', 'Tooltip'] }],
             'vue/no-bare-strings-in-template': 'error',
             'vue/no-v-html': ['error', { ignorePattern: String.raw`^(?:icon|.*\.icon|purified|purify|renderMarkdown\()` }],
             'vue/require-default-prop': 'off', // Too much noise for properties with undefined values.
 
-            'vuejs-accessibility/label-has-for': ['error', { required: { some: ['id', 'nesting'] } }]
+            'vuejs-accessibility/label-has-for': ['error', { controlComponents: ['Checkbox'], required: { some: ['id', 'nesting'] } }]
         }
     }),
 

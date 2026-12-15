@@ -9,6 +9,7 @@ import { t } from '@/state/locale';
 import { TEXT } from './TableColumnPicker_.json';
 
 // ── Static Components
+import Checkbox from '@/components/ui/action/Checkbox.vue';
 import type { TableFeatureSet } from './tableFeatures';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -89,7 +90,7 @@ function handlePlaceList(event: ToggleEvent): void {
             @beforetoggle="handlePlaceList"
         >
             <label v-for="col in table.getAllColumns().filter((c) => c.getCanHide())" :key="col.id" class="menu-item">
-                <input type="checkbox" class="size-3.5 flex-none rounded accent-accent" :checked="col.getIsVisible()" @change="col.toggleVisibility(!col.getIsVisible())" />
+                <Checkbox :model-value="col.getIsVisible()" @update:model-value="col.toggleVisibility($event)" />
                 <span class="min-w-0 flex-1">{{ String(col.columnDef.header) }}</span>
             </label>
         </div>
