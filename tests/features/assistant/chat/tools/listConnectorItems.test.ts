@@ -5,7 +5,7 @@ import { convertMessagesToModelMessages, EventType, uiMessagesToWire } from '@ta
 import type { ModelMessage, StreamChunk, UIMessage } from '@tanstack/ai/client';
 
 // ── DPUse Framework
-import type { ConnectionNodeConfig, ListNodesOptions, ListNodesResult } from '@dpuse/dpuse-shared';
+import { type ConnectionNodeConfig, constructNodeError, type ListNodesOptions, type ListNodesResult } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
@@ -52,6 +52,17 @@ describe('executeListConnectorItems', () => {
         const result = await executeListConnectorItems({ connectionId: CONNECTION_ID, folderPath: '/' });
 
         expect(result).toEqual({ items: [] });
+    });
+
+    // The chat cannot give the click the browser needs before it asks the user, so the model is told where the user can.
+    it('tells the model the user must allow access in Data Views when the browser must ask about a folder again', async () => {
+        processRequestSpy.mockRejectedValueOnce(constructNodeError('accessNeeded', "Allow DPUse to read 'sales' again.", 'test'));
+
+        const result = await executeListConnectorItems({ connectionId: CONNECTION_ID, folderPath: '/sales/2026' });
+
+        expect(result).toEqual({
+            error: "The browser needs the user's permission to read the folder 'sales' again. The user can allow it in Data Views: open the folder in a data view on this connection, then select Allow access."
+        });
     });
 
     it('returns the failure message when the engine fails', async () => {
@@ -144,4 +155,3 @@ async function* yieldFinishedRun(threadId: string, runId: string): AsyncGenerato
     yield { type: EventType.RUN_STARTED, threadId, runId, timestamp };
     yield { type: EventType.RUN_FINISHED, threadId, runId, finishReason: 'stop', timestamp };
 }
-

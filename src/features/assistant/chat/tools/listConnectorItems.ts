@@ -3,6 +3,7 @@ import { AppError, findStoreErrorId, serialiseError } from '@dpuse/dpuse-shared'
 
 // ── Local Framework
 import { establishEngineWorker } from '@/services/engine';
+import { findAccessNeededError } from './_accessNeeded';
 import { findConnectionLocalisedConfig } from '@/state/configs';
 import { raiseFailure } from '@/state/errors';
 import { holdStore, isStoreConnection } from '@/services/storeUse';
@@ -44,6 +45,8 @@ export async function executeListConnectorItems(
         };
     } catch (error) {
         if (findStoreErrorId(error) === 'heldElsewhere') return { error: STORE_HELD_ELSEWHERE_ERROR };
+        const accessNeededError = findAccessNeededError(error, folderPath);
+        if (accessNeededError != null) return { error: accessNeededError };
         const failure = raiseFailure(
             new AppError(`Failed to list items for connection '${connectionId}'.`, 'dpuse-app.listConnectorItems.executeListConnectorItems', {
                 data: { typeId: 'handled' },
