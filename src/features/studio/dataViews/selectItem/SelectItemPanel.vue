@@ -100,7 +100,7 @@ import { TEXT } from './SelectItemPanel_.json';
 import { useItemAudit } from './useItemAudit';
 import { useItemStepTrail } from '@/features/studio/dataViews/_state/itemStepTrail';
 import { abortConnectionRequest, connectorHasAction, createConnectionFolder, dropConnectionNode } from './_fileActions';
-import { addPickedLocalFolder, findAccessNeededFolderName, LOCAL_FILES_CONNECTOR_ID, requestLocalFolderAccessByName } from './_localFolders';
+import { addPickedLocalFolder, findAccessNeededFolderName, LOCAL_FILES_CONNECTOR_ID, requestLocalFolderAccessByName } from '@/features/studio/dataViews/_localFolders';
 import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
 import {
     applyPreviewColumnType,
@@ -400,8 +400,8 @@ const deletingNodeConfig = shallowRef<ConnectionNodeConfig>();
 const { cancel: cancelDeleteNode, confirm: confirmDeleteNode, isRevealed: deleteNodeConfirmIsOpen, reveal: revealDeleteNodeConfirm } = useConfirmDialog();
 
 // ── Local Folders ─ The browser can forget the user's permission to read a folder, e.g. once the tab is closed. Only a
-// click can ask for it again, so the panel shows the folder's name with a button that asks.
-const accessNeededFolderName = ref<string>();
+// click can ask for it again, so the panel shows the folder's name with a button that asks, then retries what failed.
+const accessNeeded = shallowRef<{ folderName: string; retry: (() => void) | undefined }>();
 const removingFolderConfig = shallowRef<ConnectionNodeConfig>();
 const { cancel: cancelRemoveFolder, confirm: confirmRemoveFolder, isRevealed: removeFolderConfirmIsOpen, reveal: revealRemoveFolderConfirm } = useConfirmDialog();
 
@@ -480,7 +480,8 @@ const { abortAudit, auditedByteCount, auditedRecordCount, auditElapsedDuration, 
     constructEditedDataViewConfig,
     handleItemAudited,
     areHeadersChosen,
-    handleStoreHeldElsewhere
+    handleStoreHeldElsewhere,
+    handleAccessNeeded
 );
 
 // ── Item Change ─ Whether the data view's item has changed in its source since the data view last read it.
@@ -1068,7 +1069,7 @@ watch(
     () => activeConnectionConfig.value?.id,
     () => {
         const savedItemConfig = dataViewConfig.value?.connectionNodeConfig;
-        accessNeededFolderName.value = undefined; // A folder of the last connection.
+        accessNeeded.value = undefined; // A folder of the last connection.
         currentFolderNodes.value = savedItemConfig ? constructFolderNodeConfigs(savedItemConfig.folderPath) : [];
         activeConnectionObjectConfig.value = savedItemConfig;
         restoreReadChoices(dataViewConfig.value?.readingChoiceConfig);
@@ -1269,6 +1270,15 @@ function handleStoreHeldElsewhere(): void {
     storeIsHeldElsewhere.value = true;
 }
 
+function handleAccessNeeded(folderName: string, retry?: () => void): void {
+    accessNeeded.value = { folderName, retry };
+}
+
+// The tree is shown again once access is allowed, and reads its parts afresh, so there is nothing more to retry.
+function handleStructureAccessNeeded(folderName: string): void {
+    handleAccessNeeded(folderName);
+}
+
 // Clearing the failure alone would show the panel again with the same empty window behind it, so the attempt count is
 // bumped too: that rebuilds the data source, which is what makes the window ask for its rows a second time.
 function handleRetryList(): void {
@@ -1427,16 +1437,16 @@ async function handleAddLocalFolder(): Promise<void> {
     }
 }
 
-// Reads the list and the open item again once the user allows access. Otherwise the notice stays, to ask again.
+// Retries what failed once the user allows access. Otherwise the notice stays, to ask again.
 async function handleAllowLocalFolderAccess(): Promise<void> {
-    const name = accessNeededFolderName.value;
-    if (name == null) return;
+    const currentAccessNeeded = accessNeeded.value;
+    if (currentAccessNeeded == null) return;
+    const name = currentAccessNeeded.folderName;
 
     try {
         if ((await requestLocalFolderAccessByName(name)) !== 'granted') return;
-        accessNeededFolderName.value = undefined;
-        handleRetryList();
-        handleRetryItem();
+        accessNeeded.value = undefined;
+        currentAccessNeeded.retry?.();
     } catch (error) {
         raiseFailure(
             new AppError(`Failed to ask for access to '${name}'.`, 'dpuse-app.SelectItemPanel.handleAllowLocalFolderAccess', { data: { typeId: 'handled' }, cause: error })
@@ -2319,8 +2329,13 @@ function didShowHeldStore(error: unknown): boolean {
 function didShowAccessNeeded(error: unknown, path: string): boolean {
     const folderName = findAccessNeededFolderName(error, path);
     if (folderName == null) return false;
-    accessNeededFolderName.value = folderName;
+    handleAccessNeeded(folderName, retryListAndItem);
     return true;
+}
+
+function retryListAndItem(): void {
+    handleRetryList();
+    handleRetryItem();
 }
 
 // An item's failure, or none when the item is in a store another tab has, or in a folder the browser must ask about
@@ -2592,8 +2607,8 @@ const infoString = ref('');
         <p>{{ t(TEXT, 'localFolder.unsupported.text') }}</p>
     </div>
 
-    <div v-else-if="accessNeededFolderName != null" class="flex flex-1 flex-col items-center justify-center gap-y-2 px-4 text-center text-sm text-muted">
-        <p>{{ t(TEXT, 'localFolder.accessNeeded.text', { folder: accessNeededFolderName }) }}</p>
+    <div v-else-if="accessNeeded != null" class="flex flex-1 flex-col items-center justify-center gap-y-2 px-4 text-center text-sm text-muted">
+        <p>{{ t(TEXT, 'localFolder.accessNeeded.text', { folder: accessNeeded.folderName }) }}</p>
         <ActionWrapper class="text-accent hover:underline" @click="handleAllowLocalFolderAccess">{{ t(TEXT, 'localFolder.allowAccess.label') }}</ActionWrapper>
     </div>
 
@@ -3301,6 +3316,7 @@ const infoString = ref('');
                     :item-path="constructItemPath(activeConnectionObjectConfig)"
                     :parser-id="activeItemReading.parserId"
                     :structure-index="detectedStructureIndex"
+                    @access-needed="handleStructureAccessNeeded"
                     @select="handleSelectStructurePath"
                 />
                 <TextViewer

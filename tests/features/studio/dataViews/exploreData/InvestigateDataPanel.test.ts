@@ -4,7 +4,7 @@ import { defineComponent, h, type VNode } from 'vue';
 import { type DOMWrapper, mount, RouterLinkStub } from '@vue/test-utils';
 
 // ── DPUse Framework
-import { constructStoreError } from '@dpuse/dpuse-shared';
+import { constructNodeError, constructStoreError } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { changeDataView } from '@/features/studio/dataViews/_state/dataViewDraft';
@@ -15,6 +15,7 @@ import { constructFittedColumnWidth } from '@/components/ui/table/tableColumnWid
 import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDocument.vue';
 import type { DataViewStoreConfig } from '@/features/studio/dataViews/_state/dataViewStore';
 import InvestigateDataPanel from '@/features/studio/dataViews/exploreData/InvestigateDataPanel.vue';
+import { requestLocalFolderAccessByName } from '@/features/studio/dataViews/_localFolders';
 import { settle } from '~/tests/support/settle';
 import { storeTakeover } from '@/services/storeUse';
 import { TEXT } from '@/features/studio/dataViews/exploreData/InvestigateDataPanel_.json';
@@ -86,6 +87,10 @@ vi.mock('@/features/studio/dataViews/_state/dataViewStore', () => ({
 }));
 // The panel holds its store while it shows it. The release stands for letting go, which closes the store for other tabs.
 const storeUse = vi.hoisted(() => ({ releaseStore: vi.fn(() => Promise.resolve()) }));
+vi.mock('@/features/studio/dataViews/_localFolders', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    requestLocalFolderAccessByName: vi.fn()
+}));
 vi.mock('@/services/storeUse', async () => {
     const { shallowRef } = await import('vue');
     return { holdStore: vi.fn(() => storeUse.releaseStore), isStoreConnection: vi.fn(() => false), openStore: vi.fn(), storeTakeover: shallowRef() };
@@ -898,6 +903,33 @@ describe('InvestigateDataPanel', () => {
         await settle();
 
         expect(openDataViewStore).toHaveBeenCalledTimes(2);
+        expect(wrapper.findComponent(TableStub).exists()).toBe(true);
+    });
+
+    it('asks for access to a Local Files folder the browser must ask about again, then loads once it is allowed', async () => {
+        dataView.config = { ...AUDITED_DATA_VIEW, connectionNodeConfig: { folderPath: '/sales/2026' } };
+        vi.mocked(isDataViewLoaded).mockReturnValue(false);
+        history.replaceState({ loadIsRequested: true }, '');
+        vi.mocked(loadDataViewRecords).mockRejectedValueOnce(constructNodeError('accessNeeded', "Allow DPUse to read 'sales' again.", 'test'));
+        vi.mocked(requestLocalFolderAccessByName).mockResolvedValueOnce('denied').mockResolvedValueOnce('granted');
+        const wrapper = mountPanel();
+        await settle();
+
+        expect(wrapper.text()).toContain(t(TEXT, 'localFolder.accessNeeded.text', { folder: 'sales' }));
+        const allowAccess = async (): Promise<void> => {
+            await wrapper
+                .findAll('button')
+                .find((button) => button.text() === t(TEXT, 'localFolder.allowAccess.label'))
+                ?.trigger('click');
+            await settle();
+        };
+        await allowAccess();
+        expect(loadDataViewRecords).toHaveBeenCalledOnce(); // Refused, so the message stays to ask again.
+        expect(wrapper.text()).toContain(t(TEXT, 'localFolder.accessNeeded.text', { folder: 'sales' }));
+        await allowAccess();
+
+        expect(requestLocalFolderAccessByName).toHaveBeenCalledWith('sales');
+        expect(loadDataViewRecords).toHaveBeenCalledTimes(2);
         expect(wrapper.findComponent(TableStub).exists()).toBe(true);
     });
 

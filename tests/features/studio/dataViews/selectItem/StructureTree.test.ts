@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── DPUse Framework
-import type { StructurePath } from '@dpuse/dpuse-shared';
+import { constructNodeError, type StructurePath } from '@dpuse/dpuse-shared';
 import type { ListObjectStructureEntriesOptions, ListStructureEntriesResult, SampleIssue, StructureEntry, StructureIndex } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -187,6 +187,14 @@ describe('StructureTree', () => {
         expect(findRowTexts(wrapper)).toEqual(['Whole file3 keys', 'orders2 items', 'title"Sales"', 'notenull']);
     });
 
+    it('hands a folder the browser must ask about again to the panel, rather than reporting a failure', async () => {
+        vi.mocked(listItemStructureEntries).mockRejectedValueOnce(constructNodeError('accessNeeded', "Allow DPUse to read 'sales' again.", 'test'));
+        const wrapper = await mountTree({ itemPath: '/sales/orders.json' });
+
+        expect(wrapper.emitted('access-needed')).toEqual([['sales']]);
+        expect(raiseFailure).not.toHaveBeenCalled();
+    });
+
     it('says where a syntax error stopped the reading of a part', async () => {
         const issue: SampleIssue = {
             columnNumber: 7,
@@ -207,7 +215,7 @@ describe('StructureTree', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-async function mountTree(overrides: { currentStructurePath?: StructurePath; structureIndex?: StructureIndex } = {}): Promise<VueWrapper> {
+async function mountTree(overrides: { currentStructurePath?: StructurePath; itemPath?: string; structureIndex?: StructureIndex } = {}): Promise<VueWrapper> {
     const wrapper = mount(StructureTree, {
         attachTo: document.body, // So the arrow keys can move focus between lines.
         props: {
@@ -215,7 +223,7 @@ async function mountTree(overrides: { currentStructurePath?: StructurePath; stru
             currentStructurePath: overrides.currentStructurePath,
             dataFormatId: 'json',
             itemLabel: 'orders.json',
-            itemPath: '/orders.json',
+            itemPath: overrides.itemPath ?? '/orders.json',
             parserId: 'dpuse-tool-streamparser-json-parser',
             structureIndex: 'structureIndex' in overrides ? overrides.structureIndex : STRUCTURE_INDEX
         }

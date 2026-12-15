@@ -7,6 +7,7 @@ import { AppError, findStoreErrorId } from '@dpuse/dpuse-shared';
 import type { AuditObjectContentResult, DataViewConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import { findAccessNeededFolderName } from '@/features/studio/dataViews/_localFolders';
 import { raiseAppFailure } from '@/state/errors';
 import { abortDataViewContentAudit, auditDataViewContent, stopDataViewContentAudit } from '@/features/studio/dataViews/_state/dataViews';
 
@@ -29,12 +30,15 @@ interface ItemAudit {
 // has it, so an item not yet saved can be audited, and decides where the result goes. Stopping keeps what was read so far.
 // Leaving aborts the audit and drops its result, rather than letting it run on unseen. 'areHeadersChosen' says whether the
 // user chose if there is a header, so the audit only checks again for one that was detected as absent. An item in a store
-// another tab has is not a failure, so the caller shows it with 'handleStoreHeldElsewhere'.
+// another tab has is not a failure, so the caller shows it with 'handleStoreHeldElsewhere'. Nor is an item in a folder the
+// browser must ask about again, which the caller shows with 'handleAccessNeeded', and which runs the audit again once the
+// user allows access.
 export function useItemAudit(
     constructDataViewConfig: () => DataViewConfig | undefined,
     handleAudited: (auditResult: AuditObjectContentResult) => void,
     areHeadersChosen: () => boolean,
-    handleStoreHeldElsewhere: () => void
+    handleStoreHeldElsewhere: () => void,
+    handleAccessNeeded: (folderName: string, retry: () => void) => void
 ): ItemAudit {
     const auditIsRunning = ref(false);
     const auditIsAborted = ref(false);
@@ -77,6 +81,11 @@ export function useItemAudit(
             if (wasAuditAborted()) return;
             if (findStoreErrorId(error) === 'heldElsewhere') {
                 handleStoreHeldElsewhere();
+                return;
+            }
+            const folderName = findAccessNeededFolderName(error, dataViewConfig.connectionNodeConfig?.folderPath ?? '');
+            if (folderName != null) {
+                handleAccessNeeded(folderName, () => void startAudit(byteLimit));
                 return;
             }
             raiseAppFailure(new AppError('Failed to audit this item.', 'dpuse-app.useItemAudit.startAudit', { data: { typeId: 'handled' }, cause: error }));

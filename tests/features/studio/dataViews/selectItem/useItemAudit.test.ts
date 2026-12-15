@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
 // ── DPUse Framework
-import { constructStoreError } from '@dpuse/dpuse-shared';
+import { constructNodeError, constructStoreError } from '@dpuse/dpuse-shared';
 import type { ContentAuditConfig, DataViewConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -102,6 +102,25 @@ describe('useItemAudit', () => {
         expect(raiseAppFailure).not.toHaveBeenCalled();
     });
 
+    it('hands an item in a folder the browser must ask about again to the caller, with a retry that audits again', async () => {
+        const dataViewConfig = { ...DATA_VIEW, connectionNodeConfig: { folderPath: '/sales/2026' } } as DataViewConfig;
+        vi.mocked(auditDataViewContent).mockRejectedValueOnce(constructNodeError('accessNeeded', "Allow DPUse to read 'sales' again.", 'test'));
+        vi.mocked(auditDataViewContent).mockResolvedValueOnce(AUDIT);
+        const handleAccessNeeded = vi.fn<(folderName: string, retry: () => void) => void>();
+        const handleAudited = vi.fn();
+        const { audit } = mountAudit(handleAudited, dataViewConfig, true, vi.fn(), handleAccessNeeded);
+
+        await audit.startAudit(2048);
+        expect(handleAccessNeeded).toHaveBeenCalledWith('sales', expect.any(Function));
+        expect(raiseAppFailure).not.toHaveBeenCalled();
+        handleAccessNeeded.mock.calls[0]?.[1]();
+        await vi.waitFor(() => {
+            expect(handleAudited).toHaveBeenCalledWith(AUDIT);
+        });
+
+        expect(vi.mocked(auditDataViewContent).mock.calls[1]?.[1]).toBe(2048); // Again to the same limit.
+    });
+
     it('keeps what a stopped audit read', async () => {
         vi.mocked(stopDataViewContentAudit).mockResolvedValue();
         vi.mocked(auditDataViewContent).mockResolvedValueOnce(AUDIT);
@@ -154,7 +173,8 @@ function mountAudit(
     handleAudited = vi.fn().mockResolvedValue(null),
     dataViewConfig: DataViewConfig | null = DATA_VIEW,
     headersAreChosen = true,
-    handleStoreHeldElsewhere = vi.fn()
+    handleStoreHeldElsewhere = vi.fn(),
+    handleAccessNeeded = vi.fn()
 ): {
     audit: ReturnType<typeof useItemAudit>;
     unmount: () => void;
@@ -167,7 +187,8 @@ function mountAudit(
                     () => dataViewConfig ?? undefined,
                     handleAudited,
                     () => headersAreChosen,
-                    handleStoreHeldElsewhere
+                    handleStoreHeldElsewhere,
+                    handleAccessNeeded
                 );
                 return renderNothing;
             }

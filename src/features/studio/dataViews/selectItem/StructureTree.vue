@@ -8,6 +8,7 @@ import { AppError, formatNumberAsDecimalNumber } from '@dpuse/dpuse-shared';
 import type { DataFormatId, SampleIssue, StructureEntry, StructureIndex, StructureKindId, StructureLocator, StructurePath } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import { findAccessNeededFolderName } from '@/features/studio/dataViews/_localFolders';
 import { listItemStructureEntries } from '@/features/studio/dataViews/_state/dataViews';
 import { raiseFailure } from '@/state/errors';
 import { TEXT } from './StructureTree_.json';
@@ -79,7 +80,8 @@ const { connectionId, currentStructurePath, dataFormatId, itemLabel, itemPath, p
     structureIndex: StructureIndex | undefined; // What the preview mapped. Undefined for a saved item, which opens without a preview.
 }>();
 
-const emit = defineEmits<{ select: [structurePath: StructurePath] }>();
+// 'access-needed' names a folder the browser must ask about again before the item can be read, which the panel shows.
+const emit = defineEmits<{ 'access-needed': [folderName: string]; select: [structurePath: StructurePath] }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -259,6 +261,11 @@ async function readPartPage(partKey: string, isNextPage: boolean): Promise<void>
         });
     } catch (error) {
         updatePart(partKey, { hasFailed: true, isPending: false });
+        const folderName = findAccessNeededFolderName(error, itemPath);
+        if (folderName != null) {
+            emit('access-needed', folderName);
+            return;
+        }
         raiseFailure(new AppError('Failed to read this part of the item.', 'dpuse-app.StructureTree.readPartPage', { data: { typeId: 'handled' }, cause: error }));
     }
 }

@@ -48,6 +48,11 @@
         "loadError.other.text": { "en": "{count} records could not be read, so they were not loaded.", "es": "No se pudieron leer {count} registros, así que no se cargaron." },
         "loadError.unlisted.one.text": { "en": "{count} more error is not listed.", "es": "No se muestra {count} error más." },
         "loadError.unlisted.other.text": { "en": "{count} more errors are not listed.", "es": "No se muestran {count} errores más." },
+        "localFolder.accessNeeded.text": {
+            "en": "DPUse needs your permission to read “{folder}” again. Your browser asks each time you open DPUse.",
+            "es": "DPUse necesita tu permiso para leer «{folder}» de nuevo. Tu navegador lo pide cada vez que abres DPUse."
+        },
+        "localFolder.allowAccess.label": { "en": "Allow access", "es": "Permitir acceso" },
         "record.one.text": { "en": "{count} record", "es": "{count} registro" },
         "record.other.text": { "en": "{count} records", "es": "{count} registros" },
         "retry.label": { "en": "Try again", "es": "Reintentar" },

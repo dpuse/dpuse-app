@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addLocalFolder, constructNodeError, findLocalFolder, type LocalFolder, pickLocalFolder, requestLocalFolderAccess } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
-import { addPickedLocalFolder, findAccessNeededFolderName, requestLocalFolderAccessByName } from '@/features/studio/dataViews/selectItem/_localFolders';
+import { addPickedLocalFolder, findAccessNeededFolderName, requestLocalFolderAccessByName } from '@/features/studio/dataViews/_localFolders';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

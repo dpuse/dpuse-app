@@ -62,6 +62,7 @@ import {
 } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX } from '@/components/ui/table/tableColumnWidth';
 import { dateLocaleId, localeId, t } from '@/state/locale';
+import { findAccessNeededFolderName, requestLocalFolderAccessByName } from '@/features/studio/dataViews/_localFolders';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
 import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES, TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
@@ -92,6 +93,7 @@ import TransformDataPanel from './TransformDataPanel.vue';
 
 // Where investigating the data view has got to. 'heldElsewhere' and 'unavailable' come from the store as it opens.
 type InvestigateState =
+    | { typeId: 'accessNeeded'; folderName: string; isReloaded: boolean } // The browser must ask the user again before the item's folder can be read.
     | { typeId: 'columnsChanged' }
     | { typeId: 'columnsRequired' }
     | { typeId: 'failed'; failure: AppFailure }
@@ -515,6 +517,19 @@ function handleRetry(): void {
     void openAndLoad(false);
 }
 
+// Loads again once the user allows access. Otherwise the message stays, to ask again.
+async function handleAllowLocalFolderAccess(): Promise<void> {
+    const state = investigateState.value;
+    if (state.typeId !== 'accessNeeded') return;
+
+    try {
+        if ((await requestLocalFolderAccessByName(state.folderName)) === 'granted') await openAndLoad(state.isReloaded);
+    } catch (error) {
+        const data = { typeId: 'handled' };
+        raiseFailure(new AppError(`Failed to ask for access to '${state.folderName}'.`, 'dpuse-app.InvestigateDataPanel.handleAllowLocalFolderAccess', { data, cause: error }));
+    }
+}
+
 // For a store another tab or window holds, including one the user cannot find. That tab closes its store.
 async function handleTakeOverStore(): Promise<void> {
     const { isCanceled } = await revealTakeOverConfirm();
@@ -658,6 +673,11 @@ async function openAndLoad(isReloaded: boolean, shouldTakeOver = false): Promise
             return;
         }
         if (didShowStoreError(error)) return;
+        const folderName = findAccessNeededFolderName(error, openedDataViewConfig.connectionNodeConfig?.folderPath ?? '');
+        if (folderName != null) {
+            investigateState.value = { typeId: 'accessNeeded', folderName, isReloaded };
+            return;
+        }
         const failure = raiseFailure(
             new AppError("Failed to load the data view's records.", 'dpuse-app.InvestigateDataPanel.openAndLoad', { data: { typeId: 'handled' }, cause: error })
         );
@@ -1180,6 +1200,10 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
             <ActionWrapper v-else-if="investigateState.typeId === 'loading'" class="m-auto text-sm text-accent hover:underline" @click="handleStopLoad">{{
                 t(TEXT, 'load.stop.label')
             }}</ActionWrapper>
+            <div v-else-if="investigateState.typeId === 'accessNeeded'" class="m-auto flex flex-col items-center gap-y-2 px-4 text-center text-sm text-muted">
+                <p>{{ t(TEXT, 'localFolder.accessNeeded.text', { folder: investigateState.folderName }) }}</p>
+                <ActionWrapper class="text-accent hover:underline" @click="handleAllowLocalFolderAccess">{{ t(TEXT, 'localFolder.allowAccess.label') }}</ActionWrapper>
+            </div>
             <div v-else-if="messageKey" class="m-auto flex flex-col items-center gap-y-2 px-4 text-center text-sm text-muted">
                 <p>{{ t(TEXT, messageKey) }}</p>
                 <ActionWrapper v-if="investigateState.typeId !== 'columnsRequired'" class="text-accent hover:underline" @click="handleRetry">{{
