@@ -45,8 +45,8 @@ const DIALOG_CONFIGS = {
     // collapsing around the loading spinner without being taller than the first step.
     auth: { component: SessionAuthPanel, maxWidth: '24rem', minHeight: '250px', sizing: 'reserved' },
     connection: { component: ConnectionPanel, sizing: 'full' },
-    data: { component: SessionDataPanel, sizing: 'full' },
-    // Wider than the others, because a plugin's detail sits beside its list.
+    // Wider than the others, because the selected item's detail sits beside its list.
+    data: { component: SessionDataPanel, maxWidth: '72rem', sizing: 'full' },
     plugins: { component: SessionPluginsPanel, maxWidth: '72rem', sizing: 'full' }
 } satisfies Record<string, DialogConfig>;
 

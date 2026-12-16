@@ -103,7 +103,9 @@ function initialiseActiveOptionConfig(): OptionLocalisedConfig | undefined {
     <div class="flex min-h-0 flex-1">
         <div v-if="viewportIsWide || !activeOptionConfig" class="flex flex-1 flex-col gap-y-1 pl-4">
             <ScrollArea>
-                <div class="flex flex-1 flex-col gap-y-1 pb-6">
+                <!-- 'contain-inline-size' stops a long label widening the scroll area, which grows to fit its content's width
+                     and would then scroll the list sideways. -->
+                <div class="flex flex-1 flex-col gap-y-1 pb-6 contain-inline-size">
                     <template v-for="optionConfig in OPTION_CONFIGS" :key="optionConfig.id">
                         <div v-if="optionConfig.type === 'label'" class="mt-3 text-xs font-medium text-muted">{{ optionConfig.label }}</div>
                         <ItemButton

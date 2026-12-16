@@ -477,7 +477,9 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
         <!-- List ─ Beside the details on a wide screen. On a narrow one it shows until an item is chosen. -->
         <div v-if="viewportIsWide || !currentItemId" class="flex min-w-0 flex-1 flex-col pl-4">
             <ScrollArea>
-                <div class="flex flex-col gap-y-1 pt-3 pb-6">
+                <!-- 'contain-inline-size' stops the full length of a truncated label widening the scroll area, which grows
+                     to fit its content's width and would then scroll the list sideways. -->
+                <div class="flex flex-col gap-y-1 pt-3 pb-6 contain-inline-size">
                     <ItemButton
                         :aria-current="currentItemId === OVERVIEW_ID ? 'true' : undefined"
                         :is-active="currentItemId === OVERVIEW_ID && viewportIsWide"
