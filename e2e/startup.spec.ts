@@ -45,7 +45,7 @@ test.describe('Startup', () => {
     // a test cannot control.
     test('reports a failed chunk preload without showing anything', async ({ page }) => {
         const reportBodies: string[] = [];
-        await page.route('**/events', async (route) => {
+        await page.route('**/telemetry', async (route) => {
             reportBodies.push(route.request().postData() ?? '');
             await route.fulfill({ status: 200 }); // Keeps the test's error out of the real error log.
         });

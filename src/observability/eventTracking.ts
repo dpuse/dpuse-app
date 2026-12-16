@@ -66,7 +66,7 @@ export function trackEvent(typeId: EventTypeId, data: Record<string, unknown>): 
 // eslint-disable-next-line unicorn/consistent-boolean-name -- primarily performs the send; the boolean is a secondary delivery-confirmation result.
 export async function trackEventImmediately(typeId: EventTypeId, data: Record<string, unknown>): Promise<boolean> {
     try {
-        const response = await fetch(`https://${DPUSE_API_HOST}/events`, {
+        const response = await fetch(`https://${DPUSE_API_HOST}/telemetry`, {
             method: 'POST',
             keepalive: true,
             headers: { 'Content-Type': 'application/json' },
@@ -99,6 +99,6 @@ function flushEvents(): void {
     if (pendingEvents.length === 0) return;
     const events = [...pendingEvents];
     pendingEvents.length = 0;
-    const isQueued = navigator.sendBeacon(`https://${DPUSE_API_HOST}/events`, JSON.stringify({ events, userAgentString: navigator.userAgent }));
+    const isQueued = navigator.sendBeacon(`https://${DPUSE_API_HOST}/telemetry`, JSON.stringify({ events, userAgentString: navigator.userAgent }));
     if (!isQueued) pendingEvents.unshift(...events); // The browser refused the beacon, so the events wait for the next flush.
 }
