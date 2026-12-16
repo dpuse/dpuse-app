@@ -1,15 +1,17 @@
 {
     "TEXT": {
+        "average.text": { "en": "Average {value}", "es": "Media {value}" },
         "cls.label": { "en": "Cumulative Layout Shift (CLS)", "es": "Cumulative Layout Shift (CLS)" },
         "fcp.label": { "en": "First Contentful Paint (FCP)", "es": "First Contentful Paint (FCP)" },
         "inp.label": { "en": "Interaction to Next Paint (INP)", "es": "Interaction to Next Paint (INP)" },
         "intro.text": {
-            "en": "The average of each web vital measured as you used the app over the last 30 days. Web vitals measure how quickly pages load, respond and settle.",
-            "es": "La media de cada web vital medida mientras usabas la aplicación durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan."
+            "en": "The average and 75th percentile of each web vital measured as you used the app over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google judges each one at its 75th percentile.",
+            "es": "La media y el percentil 75 de cada web vital medida mientras usabas la aplicación durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google evalúa cada una por su percentil 75."
         },
         "lcp.label": { "en": "Largest Contentful Paint (LCP)", "es": "Largest Contentful Paint (LCP)" },
         "measurement.one.text": { "en": "{count} measurement", "es": "{count} medición" },
         "measurement.other.text": { "en": "{count} measurements", "es": "{count} mediciones" },
+        "percentile75.text": { "en": "75th percentile {value}", "es": "Percentil 75 {value}" },
         "ttfb.label": { "en": "Time to First Byte (TTFB)", "es": "Time to First Byte (TTFB)" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" }
     }

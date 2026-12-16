@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Shows the average of each web vital measured while the user used the app. Every vital is listed, and one with no
-// measurements says so, rather than dropping out of the list.
+// Shows the average and 75th percentile of each web vital measured while the user used the app. Google judges a vital
+// at its 75th percentile, which a few slow measurements move more than they move the average. Every vital is listed,
+// and one with no measurements says so, rather than dropping out of the list.
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';
@@ -13,7 +14,7 @@ import { AppError } from '@dpuse/dpuse-shared';
 import { TEXT } from './WebVitalSummary_.json';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { localeId, t } from '@/state/locale';
-import { retrieveWebVitalAverages, type WebVitalAverage } from '../_telemetryQuery';
+import { retrieveWebVitalStatisticss, type WebVitalStatistics } from '../_telemetryQuery';
 
 // ── Static Components
 import BusyBar from '@/components/ui/BusyBar.vue';
@@ -28,10 +29,11 @@ interface WebVitalConfig {
 }
 
 interface WebVitalRow {
+    averageText: string;
     countText: string;
     id: WebVitalConfig['id'];
     label: string;
-    valueText: string;
+    percentile75Text: string;
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -49,12 +51,12 @@ const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
 
 const retrievalFailure = shallowRef<AppFailure>();
 const {
-    executeImmediate: loadAverages,
-    isLoading: averagesAreLoading,
-    state: averages
-} = useAsyncState(retrieveWebVitalAverages, undefined, {
+    executeImmediate: loadStatistics,
+    isLoading: statisticsAreLoading,
+    state: allStatistics
+} = useAsyncState(retrieveWebVitalStatisticss, undefined, {
     onError: (error) => {
-        retrievalFailure.value = raiseFailure(new AppError('Failed to retrieve your web vitals.', 'dpuse-app.WebVitalSummary.loadAverages', { cause: error }));
+        retrievalFailure.value = raiseFailure(new AppError('Failed to retrieve your web vitals.', 'dpuse-app.WebVitalSummary.loadStatistics', { cause: error }));
     },
     onSuccess: () => {
         retrievalFailure.value = undefined;
@@ -63,15 +65,16 @@ const {
 
 const webVitalRows = computed<WebVitalRow[]>(() =>
     WEB_VITAL_CONFIGS.map((config) => {
-        const average: WebVitalAverage | undefined = averages.value?.find((item) => item.name === config.id);
-        const measurementCount = average?.measurementCount ?? 0;
+        const statistics: WebVitalStatistics | undefined = allStatistics.value?.find((item) => item.name === config.id);
+        const measurementCount = statistics?.measurementCount ?? 0;
         return {
             countText: t(TEXT, measurementCount === 1 ? 'measurement.one.text' : 'measurement.other.text', {
                 count: new Intl.NumberFormat(localeId.value).format(measurementCount)
             }),
             id: config.id,
             label: t(TEXT, config.labelKey),
-            valueText: average == null ? t(TEXT, 'unknown.text') : formatAverage(average.average, config.isUnitless)
+            averageText: t(TEXT, 'average.text', { value: formatValue(statistics?.average, config.isUnitless) }),
+            percentile75Text: t(TEXT, 'percentile75.text', { value: formatValue(statistics?.percentile75, config.isUnitless) })
         };
     })
 );
@@ -79,14 +82,15 @@ const webVitalRows = computed<WebVitalRow[]>(() =>
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 function handleRetry(): void {
-    void loadAverages();
+    void loadStatistics();
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function formatAverage(average: number, isUnitless: boolean): string {
+function formatValue(value: number | undefined, isUnitless: boolean): string {
+    if (value == null) return t(TEXT, 'unknown.text');
     const options: Intl.NumberFormatOptions = isUnitless ? { maximumFractionDigits: 3 } : { maximumFractionDigits: 0, style: 'unit', unit: 'millisecond' };
-    return new Intl.NumberFormat(localeId.value, options).format(average);
+    return new Intl.NumberFormat(localeId.value, options).format(value);
 }
 </script>
 
@@ -94,7 +98,7 @@ function formatAverage(average: number, isUnitless: boolean): string {
     <div class="flex flex-col gap-y-5" data-region="WebVitalSummary">
         <p class="text-sm text-muted">{{ t(TEXT, 'intro.text') }}</p>
 
-        <BusyBar v-if="averagesAreLoading && !averages" />
+        <BusyBar v-if="statisticsAreLoading && !allStatistics" />
         <ErrorNotice v-else-if="retrievalFailure" :failures="[retrievalFailure]" @retry="handleRetry" />
 
         <ul v-else class="flex flex-col gap-y-1">
@@ -103,7 +107,10 @@ function formatAverage(average: number, isUnitless: boolean): string {
                     <span class="block font-medium">{{ row.label }}</span>
                     <span class="block text-muted">{{ row.countText }}</span>
                 </span>
-                <span class="flex-none">{{ row.valueText }}</span>
+                <span class="flex-none text-right">
+                    <span class="block">{{ row.averageText }}</span>
+                    <span class="block">{{ row.percentile75Text }}</span>
+                </span>
             </li>
         </ul>
     </div>

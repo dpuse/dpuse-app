@@ -19,11 +19,12 @@ export interface TelemetryEvent {
     [field: string]: unknown;
 }
 
-// The average of one web vital, by its short name, such as 'LCP'.
-export interface WebVitalAverage {
+// The average and 75th percentile of one web vital, by its short name, such as 'LCP'.
+export interface WebVitalStatistics {
     average: number;
     measurementCount: number;
     name: string;
+    percentile75: number;
 }
 
 export interface TelemetryPage {
@@ -42,12 +43,13 @@ export async function retrieveTelemetryPage(before?: string): Promise<TelemetryP
     return (await response.json()) as TelemetryPage;
 }
 
-// The average of each web vital measured while this user used the app, over every event the API still keeps.
-export async function retrieveWebVitalAverages(): Promise<WebVitalAverage[]> {
+// The average and 75th percentile of each web vital measured while this user used the app, over every event the API
+// still keeps.
+export async function retrieveWebVitalStatisticss(): Promise<WebVitalStatistics[]> {
     const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/web-vitals`, constructQueryInit({}));
-    if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your web vitals.', 'dpuse-app._telemetryQuery.retrieveWebVitalAverages');
+    if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your web vitals.', 'dpuse-app._telemetryQuery.retrieveWebVitalStatisticss');
 
-    const { webVitals } = (await response.json()) as { webVitals: WebVitalAverage[] };
+    const { webVitals } = (await response.json()) as { webVitals: WebVitalStatistics[] };
     return webVitals;
 }
 
