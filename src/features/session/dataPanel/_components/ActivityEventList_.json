@@ -1,0 +1,20 @@
+{
+    "TEXT": {
+        "error.label": { "en": "Error", "es": "Error" },
+        "interaction.label": { "en": "Action", "es": "Acción" },
+        "intro.guest.text": {
+            "en": "What DPUse has recorded about your use of the app on this browser while you weren't signed in, over the last 30 days. Select an event to see everything recorded for it.",
+            "es": "Lo que DPUse ha registrado sobre tu uso de la aplicación en este navegador sin iniciar sesión, durante los últimos 30 días. Selecciona un evento para ver todo lo registrado."
+        },
+        "intro.signedIn.text": {
+            "en": "What DPUse has recorded about your use of the app over the last 30 days, including as a guest on browsers you've signed in on. Select an event to see everything recorded for it.",
+            "es": "Lo que DPUse ha registrado sobre tu uso de la aplicación durante los últimos 30 días, incluido como invitado en los navegadores en los que has iniciado sesión. Selecciona un evento para ver todo lo registrado."
+        },
+        "moreFailed.text": { "en": "The next events couldn't be retrieved.", "es": "No se pudieron obtener los siguientes eventos." },
+        "none.text": { "en": "Nothing has been recorded in the last 30 days.", "es": "No se ha registrado nada en los últimos 30 días." },
+        "page.label": { "en": "Page view", "es": "Vista de página" },
+        "performance.label": { "en": "Performance", "es": "Rendimiento" },
+        "performance.text": { "en": "{name}: {value}", "es": "{name}: {value}" },
+        "showMore.label": { "en": "Show more", "es": "Mostrar más" }
+    }
+}

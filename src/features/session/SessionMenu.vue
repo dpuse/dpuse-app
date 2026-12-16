@@ -40,9 +40,9 @@ const TEXT = {
     'fullScreen.label': { en: 'Screen', es: 'Pantalla' },
     'language.label': { en: 'Language', es: 'Idioma' },
     'light.label': { en: 'Light', es: 'Clara' },
-    'manageAccount.label': { en: 'Manage account', es: 'Administrar cuenta' },
-    'manageData.label': { en: 'Manage data', es: 'Administrar datos' },
-    'managePlugins.label': { en: 'Manage plugins', es: 'Gestionar complementos' },
+    'manageAccount.label': { en: 'Manage your account', es: 'Administrar tu cuenta' },
+    'manageData.label': { en: 'Manage your data', es: 'Administrar tus datos' },
+    'managePlugins.label': { en: 'Manage your plugins', es: 'Gestionar tus complementos' },
     'reload.label': { en: 'Reload', es: 'Recargar' },
     'signedIn.label': { en: 'Signed in', es: 'Sesión iniciada' },
     'signedOut.label': { en: 'Not signed in', es: 'Sin iniciar sesión' },
@@ -58,7 +58,7 @@ const TEXT = {
     'signOutAndRemove.confirm.title': { en: 'Remove Your Data?', es: '¿Eliminar tus datos?' },
     'signOutAndRemove.label': { en: 'Sign out and remove my data', es: 'Desconectar y eliminar mis datos' },
     'system.label': { en: 'System', es: 'Sistema' },
-    'workspace.label': { en: 'Your workspace', es: 'Tu espacio de trabajo' }
+    'workspace.label': { en: 'Workspace', es: 'Espacio de trabajo' }
 };
 
 // Each flag is imported by name, so the build ships only these from 'flag-icons' and not all of its flags.
@@ -311,7 +311,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </template> -->
 
-                <!-- Your Workspace -->
+                <!-- Workspace -->
                 <div class="mt-4 text-sm font-semibold text-muted">{{ t(TEXT, 'workspace.label') }}</div>
                 <Separator class="mt-1 mb-1.25" />
 

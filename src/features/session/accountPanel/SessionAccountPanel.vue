@@ -36,7 +36,6 @@ const OPTION_CONFIGS: OptionLocalisedConfig[] = [
     { id: 'security', type: 'label', label: 'Security' },
     { id: 'manageAccess', icon: '', label: 'Access' },
     { id: 'manageSessions', icon: '', label: 'Active sessions' },
-    { id: 'reviewActivity', icon: '', label: 'Recent activity' },
     { id: 'integrations', type: 'label', label: 'Integrations' },
     { id: 'manageDataServiceTokens', icon: '', label: 'Data service tokens' },
     { id: 'development', type: 'label', label: 'Development' },
@@ -52,7 +51,6 @@ const OPTION_COMPONENT_MAP: Record<string, Component> = {
     managePreferences: defineLazyComponent(() => import('./ManagePreferencesPanel.vue'), 'ManagePreferencesPanel'),
     manageAccess: defineLazyComponent(() => import('./ManageAccessPanel.vue'), 'ManageAccessPanel'),
     manageSessions: defineLazyComponent(() => import('./ManageSessionsPanel.vue'), 'ManageSessionsPanel'),
-    reviewActivity: defineLazyComponent(() => import('./ReviewActivityPanel.vue'), 'ReviewActivityPanel'),
     manageDataServiceTokens: defineLazyComponent(() => import('./ManageDataServiceTokensPanel.vue'), 'ManageDataServiceTokensPanel'),
     generateToken: defineLazyComponent(() => import('./GenerateTokenPanel.vue'), 'GenerateTokenPanel'),
     deleteAccount: defineLazyComponent(() => import('./DeleteAccountPanel.vue'), 'DeleteAccountPanel')

@@ -1,6 +1,9 @@
 {
     "TEXT": {
+        "account.label": { "en": "Account", "es": "Cuenta" },
+        "activity.label": { "en": "Activity", "es": "Actividad" },
         "back.aria": { "en": "Back to the list", "es": "Volver a la lista" },
+        "browser.label": { "en": "In this browser", "es": "En este navegador" },
         "browserFiles.label": { "en": "Files added to DPUse", "es": "Archivos añadidos a DPUse" },
         "clearAll.confirm.label": { "en": "Clear and reload", "es": "Borrar y recargar" },
         "clearAll.confirm.text": {
@@ -30,6 +33,7 @@
         },
         "clearSessionStorage.confirm.title": { "en": "Clear Session Storage?", "es": "¿Borrar el almacenamiento de sesión?" },
         "clearSessionStorage.label": { "en": "Clear session storage", "es": "Borrar el almacenamiento de sesión" },
+        "connections.label": { "en": "Connections", "es": "Conexiones" },
         "cookies.label": { "en": "Cookies", "es": "Cookies" },
         "cookies.text": {
             "en": "Only cookies the app can read are shown. Others, such as some sign-in cookies, are hidden from it. Cookies are not counted in the space used.",
@@ -41,6 +45,7 @@
         },
         "delete.confirm.title": { "en": "Delete Item?", "es": "¿Eliminar el elemento?" },
         "delete.label": { "en": "Delete", "es": "Eliminar" },
+        "dpuse.label": { "en": "Sent to DPUse", "es": "Enviado a DPUse" },
         "duckdb.label": { "en": "DuckDB", "es": "DuckDB" },
         "duckdbDatabase.label": { "en": "{name} (DuckDB)", "es": "{name} (DuckDB)" },
         "duckdbTemporaryFiles.label": { "en": "DuckDB temporary files", "es": "Archivos temporales de DuckDB" },
@@ -55,11 +60,12 @@
         "keyValueStorage.label": { "en": "Key-value storage", "es": "Almacenamiento clave-valor" },
         "lastModified.label": { "en": "Last modified", "es": "Última modificación" },
         "localStorage.label": { "en": "Local storage", "es": "Almacenamiento local" },
-        "manageData.title": { "en": "Manage Data", "es": "Administrar Datos" },
+        "manageData.title": { "en": "Manage Your Data", "es": "Administrar Tus Datos" },
         "name.label": { "en": "Name", "es": "Nombre" },
         "none.text": { "en": "None", "es": "Ninguno" },
         "opfsOther.label": { "en": "Other files (OPFS)", "es": "Otros archivos (OPFS)" },
         "other.label": { "en": "Other", "es": "Otros" },
+        "otherServices.label": { "en": "Shared with other services", "es": "Compartido con otros servicios" },
         "overview.label": { "en": "Overview", "es": "Resumen" },
         "path.label": { "en": "Path", "es": "Ruta" },
         "sessionStorage.label": { "en": "Session storage", "es": "Almacenamiento de sesión" },

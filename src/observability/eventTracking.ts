@@ -47,6 +47,11 @@ useEventListener(document, 'visibilitychange', () => {
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// This browser's id, which lets a guest read back the events sent from it.
+export function getBrowserId(): string {
+    return browserId.value;
+}
+
 export function forgetUser(): void {
     state.currentUserId = undefined;
     state.currentSessionId = undefined;

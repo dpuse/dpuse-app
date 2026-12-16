@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Lists what the app keeps in this browser, beside the details of the item chosen, and removes items one at a time or
-// all together. Open whether or not the user is signed in, because use without an account keeps data here too.
+// Lists the user's data by where it is kept: in this browser, on DPUse's servers, and with the other services DPUse
+// uses. Beside the list are the details of the item chosen. Browser items can be removed one at a time or all together.
+// Open whether or not the user is signed in, because use without an account keeps data too.
 
 // ── External Dependencies & Registrations
 import { ArrowBigLeftIcon, HardDriveIcon } from '@lucide/vue';
@@ -13,6 +14,7 @@ import { AppError, formatNumberAsStorageSize, formatNumberAsWholeNumber } from '
 // ── Local Framework
 import { closeStoreForRemoval } from '@/services/storeUse';
 import { resetWorkspaceStoreQueries } from '@/services/workspaceStore';
+import { sessionIsAuthenticated } from '@/state/session';
 import { TEXT } from './SessionDataPanel_.json';
 import { viewportIsWide } from '@/state/device';
 import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
@@ -20,17 +22,22 @@ import { clearBrowserStorage, clearCookies, clearLocalStorage, clearSessionStora
 import { dateLocaleId, localeId, t } from '@/state/locale';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 import type { IndexedDatabaseSummary, OpfsItemSummary, OpfsItemTypeId } from './_browserStorage';
+import { OTHER_SERVICE_CONFIGS, type OtherServiceId } from './_otherServices';
 import { removeIndexedDatabase, removeOpfsItem, retrieveBrowserStorageSnapshot } from './_browserStorage';
 
 // ── Static Components
+import AccountDetail from './_components/AccountDetail.vue';
+import ActivityDetail from './_components/ActivityDetail.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
+import ConnectionsDetail from './_components/ConnectionsDetail.vue';
 import DialogHeader from '@/components/ui/dialog/DialogHeader.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import IconButton from '@/components/ui/action/IconButton.vue';
 import ItemButton from '@/components/ui/action/ItemButton.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
+import ServiceDetail from './_components/ServiceDetail.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -50,6 +57,11 @@ type StoredItem =
     | { id: string; label: string; opfsItem: OpfsItemSummary; size: number | undefined; typeId: 'opfs' };
 
 type EntryStoreId = 'cookies' | 'localStorage' | 'sessionStorage';
+
+// What DPUse keeps on its servers, and each other service that handles the user's data.
+type HeldItem =
+    | { id: 'account' | 'activity' | 'connections'; isDisabled: boolean; label: string; typeId: 'account' | 'activity' | 'connections' }
+    | { id: string; isDisabled: boolean; label: string; serviceId: OtherServiceId; typeId: 'service' };
 
 // A cookie or an entry of local or session storage, shown in the details.
 interface StoredEntry {
@@ -146,15 +158,35 @@ const storedItemGroups = computed<StoredItemGroup[]>(() => {
 
 const storedItems = computed(() => storedItemGroups.value.flatMap((group) => group.items));
 
+// ── Held Elsewhere ─ The account and its connections exist only while signed in, so a guest sees them disabled.
+const dpuseItems = computed<HeldItem[]>(() => {
+    const isGuest = sessionIsAuthenticated.value !== true;
+    return [
+        { id: 'activity', isDisabled: false, label: t(TEXT, 'activity.label'), typeId: 'activity' },
+        { id: 'account', isDisabled: isGuest, label: t(TEXT, 'account.label'), typeId: 'account' },
+        { id: 'connections', isDisabled: isGuest, label: t(TEXT, 'connections.label'), typeId: 'connections' }
+    ];
+});
+const serviceItems = computed<HeldItem[]>(() =>
+    OTHER_SERVICE_CONFIGS.map(({ id, label }) => ({ id: `service:${id}`, isDisabled: false, label, serviceId: id, typeId: 'service' }))
+);
+const heldItems = computed(() => [...dpuseItems.value, ...serviceItems.value]);
+const heldItemSections = computed(() => [
+    { id: 'dpuse', items: dpuseItems.value, label: t(TEXT, 'dpuse.label') },
+    { id: 'otherServices', items: serviceItems.value, label: t(TEXT, 'otherServices.label') }
+]);
+
 // ── Selection ─ Until the user chooses, the overview shows where the screen has room for it beside the list. An item
-// that has since been removed falls back the same way.
+// that has since been removed, or disabled by signing out, falls back the same way.
 const selectedItemId = ref<string>();
 const currentItemId = computed(() => {
     const itemId = selectedItemId.value;
-    if (itemId === OVERVIEW_ID || storedItems.value.some((item) => item.id === itemId)) return itemId;
+    const isSelectable = itemId === OVERVIEW_ID || storedItems.value.some((item) => item.id === itemId) || heldItems.value.some((item) => item.id === itemId && !item.isDisabled);
+    if (isSelectable) return itemId;
     return viewportIsWide.value ? OVERVIEW_ID : undefined;
 });
 const currentStoredItem = computed(() => storedItems.value.find((item) => item.id === currentItemId.value));
+const currentHeldItem = computed(() => heldItems.value.find((item) => item.id === currentItemId.value));
 const currentEntries = computed<StoredEntry[]>(() => {
     switch (currentStoredItem.value?.typeId) {
         case 'cookies':
@@ -167,7 +199,7 @@ const currentEntries = computed<StoredEntry[]>(() => {
             return [];
     }
 });
-const currentItemLabel = computed(() => currentStoredItem.value?.label ?? t(TEXT, 'overview.label'));
+const currentItemLabel = computed(() => currentStoredItem.value?.label ?? currentHeldItem.value?.label ?? t(TEXT, 'overview.label'));
 
 const currentFacts = computed<Fact[]>(() => {
     const item = currentStoredItem.value;
@@ -480,6 +512,8 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                 <!-- 'contain-inline-size' stops the full length of a truncated label widening the scroll area, which grows
                      to fit its content's width and would then scroll the list sideways. -->
                 <div class="flex flex-col gap-y-1 pt-3 pb-6 contain-inline-size">
+                    <!-- In This Browser -->
+                    <h3 class="text-sm font-semibold text-muted">{{ t(TEXT, 'browser.label') }}</h3>
                     <ItemButton
                         :aria-current="currentItemId === OVERVIEW_ID ? 'true' : undefined"
                         :is-active="currentItemId === OVERVIEW_ID && viewportIsWide"
@@ -506,6 +540,21 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                             <span v-if="item.size != null" class="flex-none text-sm text-muted">{{ formatSize(item.size) }}</span>
                         </ItemButton>
                     </template>
+
+                    <!-- Sent to DPUse and Shared With Other Services -->
+                    <template v-for="section in heldItemSections" :key="section.id">
+                        <h3 class="mt-6 text-sm font-semibold text-muted">{{ section.label }}</h3>
+                        <ItemButton
+                            v-for="item in section.items"
+                            :key="item.id"
+                            :aria-current="currentItemId === item.id ? 'true' : undefined"
+                            :disabled="item.isDisabled"
+                            :is-active="currentItemId === item.id && viewportIsWide"
+                            @click="handleSelectItem(item.id)"
+                        >
+                            {{ item.label }}
+                        </ItemButton>
+                    </template>
                 </div>
             </ScrollArea>
         </div>
@@ -521,81 +570,89 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
 
             <ScrollArea>
                 <div class="flex flex-col gap-y-5 pt-4 pb-6">
-                    <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the space used
+                    <ActivityDetail v-if="currentHeldItem?.typeId === 'activity'" />
+                    <AccountDetail v-else-if="currentHeldItem?.typeId === 'account'" />
+                    <ConnectionsDetail v-else-if="currentHeldItem?.typeId === 'connections'" />
+                    <ServiceDetail v-else-if="currentHeldItem?.typeId === 'service'" :service-id="currentHeldItem.serviceId" />
+
+                    <!-- Browser Items -->
+                    <template v-else>
+                        <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the space used
                          across the full width, so its parts can be told apart even when the space used is a small
                          share. -->
-                    <div v-if="!currentStoredItem && usageMeter" class="flex flex-col gap-y-4">
-                        <div class="flex flex-col gap-y-1.5">
-                            <p class="text-sm">{{ usageMeter.text }}</p>
-                            <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-series-1-track">
-                                <div class="h-full rounded-full bg-series-1" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
+                        <div v-if="!currentStoredItem && usageMeter" class="flex flex-col gap-y-4">
+                            <div class="flex flex-col gap-y-1.5">
+                                <p class="text-sm">{{ usageMeter.text }}</p>
+                                <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-series-1-track">
+                                    <div class="h-full rounded-full bg-series-1" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
+                                </div>
+                            </div>
+
+                            <div v-if="usageParts.length > 0" class="flex flex-col gap-y-1.5">
+                                <p class="text-sm">{{ t(TEXT, 'usageParts.label') }}</p>
+                                <!-- Each part grows in proportion to its size, so the gaps between parts take nothing from
+                                 the shares. -->
+                                <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
+                                    <div
+                                        v-for="part in visibleUsageParts"
+                                        :key="part.id"
+                                        class="h-full basis-0"
+                                        :class="part.colorClass"
+                                        :style="{ flexGrow: part.size }"
+                                        :title="part.summaryText"
+                                    />
+                                </div>
+                                <ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+                                    <li v-for="part in usageParts" :key="part.id" class="flex items-center gap-x-1.5">
+                                        <span class="size-2.5 flex-none rounded-full" :class="part.colorClass" />
+                                        {{ part.summaryText }}
+                                    </li>
+                                </ul>
                             </div>
                         </div>
 
-                        <div v-if="usageParts.length > 0" class="flex flex-col gap-y-1.5">
-                            <p class="text-sm">{{ t(TEXT, 'usageParts.label') }}</p>
-                            <!-- Each part grows in proportion to its size, so the gaps between parts take nothing from
-                                 the shares. -->
-                            <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
-                                <div
-                                    v-for="part in visibleUsageParts"
-                                    :key="part.id"
-                                    class="h-full basis-0"
-                                    :class="part.colorClass"
-                                    :style="{ flexGrow: part.size }"
-                                    :title="part.summaryText"
-                                />
+                        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+                            <template v-for="fact in currentFacts" :key="fact.id">
+                                <dt class="text-muted">{{ fact.label }}</dt>
+                                <dd class="break-all">{{ fact.value }}</dd>
+                            </template>
+                        </dl>
+
+                        <!-- Overview -->
+                        <template v-if="!currentStoredItem">
+                            <p class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
+                            <div>
+                                <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">{{
+                                    t(TEXT, 'clearAll.label')
+                                }}</RectangleButton>
                             </div>
-                            <ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-                                <li v-for="part in usageParts" :key="part.id" class="flex items-center gap-x-1.5">
-                                    <span class="size-2.5 flex-none rounded-full" :class="part.colorClass" />
-                                    {{ part.summaryText }}
+                        </template>
+
+                        <!-- Cookies, Local Storage and Session Storage ─ Their entries are listed here rather than in the list,
+                         and cleared together. Each value is kept as written, so long text wraps rather than being
+                         reformatted. -->
+                        <template v-else-if="currentStoredItem.typeId !== 'indexedDatabase' && currentStoredItem.typeId !== 'opfs'">
+                            <p v-if="currentStoredItem.typeId === 'cookies'" class="text-sm text-muted">{{ t(TEXT, 'cookies.text') }}</p>
+                            <p v-else-if="currentStoredItem.typeId === 'sessionStorage'" class="text-sm text-muted">{{ t(TEXT, 'sessionStorage.text') }}</p>
+                            <ul v-if="currentEntries.length > 0" class="flex flex-col gap-y-3">
+                                <li v-for="entry in currentEntries" :key="entry.name" class="flex flex-col gap-y-1">
+                                    <span class="text-sm font-medium break-all">{{ entry.name }}</span>
+                                    <pre class="rounded-md bg-card p-2 font-mono text-xs break-all whitespace-pre-wrap">{{ entry.value }}</pre>
                                 </li>
                             </ul>
-                        </div>
-                    </div>
-
-                    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-                        <template v-for="fact in currentFacts" :key="fact.id">
-                            <dt class="text-muted">{{ fact.label }}</dt>
-                            <dd class="break-all">{{ fact.value }}</dd>
+                            <div v-if="currentEntries.length > 0">
+                                <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearEntries">
+                                    {{ t(TEXT, CLEAR_LABEL_KEYS[currentStoredItem.typeId]) }}
+                                </RectangleButton>
+                            </div>
                         </template>
-                    </dl>
 
-                    <!-- Overview -->
-                    <template v-if="!currentStoredItem">
-                        <p class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
-                        <div>
-                            <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">{{
-                                t(TEXT, 'clearAll.label')
+                        <div v-else>
+                            <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleDeleteItem">{{
+                                t(TEXT, 'delete.label')
                             }}</RectangleButton>
                         </div>
                     </template>
-
-                    <!-- Cookies, Local Storage and Session Storage ─ Their entries are listed here rather than in the list,
-                         and cleared together. Each value is kept as written, so long text wraps rather than being
-                         reformatted. -->
-                    <template v-else-if="currentStoredItem.typeId !== 'indexedDatabase' && currentStoredItem.typeId !== 'opfs'">
-                        <p v-if="currentStoredItem.typeId === 'cookies'" class="text-sm text-muted">{{ t(TEXT, 'cookies.text') }}</p>
-                        <p v-else-if="currentStoredItem.typeId === 'sessionStorage'" class="text-sm text-muted">{{ t(TEXT, 'sessionStorage.text') }}</p>
-                        <ul v-if="currentEntries.length > 0" class="flex flex-col gap-y-3">
-                            <li v-for="entry in currentEntries" :key="entry.name" class="flex flex-col gap-y-1">
-                                <span class="text-sm font-medium break-all">{{ entry.name }}</span>
-                                <pre class="rounded-md bg-card p-2 font-mono text-xs break-all whitespace-pre-wrap">{{ entry.value }}</pre>
-                            </li>
-                        </ul>
-                        <div v-if="currentEntries.length > 0">
-                            <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearEntries">
-                                {{ t(TEXT, CLEAR_LABEL_KEYS[currentStoredItem.typeId]) }}
-                            </RectangleButton>
-                        </div>
-                    </template>
-
-                    <div v-else>
-                        <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleDeleteItem">{{
-                            t(TEXT, 'delete.label')
-                        }}</RectangleButton>
-                    </div>
                 </div>
             </ScrollArea>
         </div>
