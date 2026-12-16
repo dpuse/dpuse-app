@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Shows the average and 75th percentile of each web vital measured while the user used the app. Google judges a vital
-// at its 75th percentile, which a few slow measurements move more than they move the average. Every vital is listed,
-// and one with no measurements says so, rather than dropping out of the list.
+// Shows the median, 75th percentile and maximum of each web vital measured while the user used the app, beside the
+// range Google counts as good. Timings are skewed by a few slow visits, so the median describes a typical visit better
+// than an average would. Every vital is listed, and one with no measurements says so, rather than dropping out.
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';
@@ -14,7 +14,7 @@ import { AppError } from '@dpuse/dpuse-shared';
 import { TEXT } from './WebVitalSummary_.json';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { localeId, t } from '@/state/locale';
-import { retrieveWebVitalStatisticss, type WebVitalStatistics } from '../_telemetryQuery';
+import { retrieveWebVitalStatistics, type WebVitalStatistics } from '../_telemetryQuery';
 
 // ── Static Components
 import BusyBar from '@/components/ui/BusyBar.vue';
@@ -23,28 +23,29 @@ import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 interface WebVitalConfig {
+    goodLimit: number; // The highest value Google counts as good, from web.dev's thresholds.
     id: 'CLS' | 'FCP' | 'INP' | 'LCP' | 'TTFB'; // The short name 'web-vitals' reports, which the events carry.
     isUnitless: boolean; // Layout shift is a score. Every other vital is a time in milliseconds.
     labelKey: keyof typeof TEXT;
 }
 
 interface WebVitalRow {
-    averageText: string;
     countText: string;
+    goodRangeText: string;
     id: WebVitalConfig['id'];
     label: string;
-    percentile75Text: string;
+    statisticTexts: { id: 'maximum' | 'median' | 'percentile75'; text: string }[];
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // The three Core Web Vitals first, then the two that help explain them.
 const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
-    { id: 'LCP', isUnitless: false, labelKey: 'lcp.label' },
-    { id: 'INP', isUnitless: false, labelKey: 'inp.label' },
-    { id: 'CLS', isUnitless: true, labelKey: 'cls.label' },
-    { id: 'FCP', isUnitless: false, labelKey: 'fcp.label' },
-    { id: 'TTFB', isUnitless: false, labelKey: 'ttfb.label' }
+    { goodLimit: 2500, id: 'LCP', isUnitless: false, labelKey: 'lcp.label' },
+    { goodLimit: 200, id: 'INP', isUnitless: false, labelKey: 'inp.label' },
+    { goodLimit: 0.1, id: 'CLS', isUnitless: true, labelKey: 'cls.label' },
+    { goodLimit: 1800, id: 'FCP', isUnitless: false, labelKey: 'fcp.label' },
+    { goodLimit: 800, id: 'TTFB', isUnitless: false, labelKey: 'ttfb.label' }
 ];
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -54,7 +55,7 @@ const {
     executeImmediate: loadStatistics,
     isLoading: statisticsAreLoading,
     state: allStatistics
-} = useAsyncState(retrieveWebVitalStatisticss, undefined, {
+} = useAsyncState(retrieveWebVitalStatistics, undefined, {
     onError: (error) => {
         retrievalFailure.value = raiseFailure(new AppError('Failed to retrieve your web vitals.', 'dpuse-app.WebVitalSummary.loadStatistics', { cause: error }));
     },
@@ -71,10 +72,14 @@ const webVitalRows = computed<WebVitalRow[]>(() =>
             countText: t(TEXT, measurementCount === 1 ? 'measurement.one.text' : 'measurement.other.text', {
                 count: new Intl.NumberFormat(localeId.value).format(measurementCount)
             }),
+            goodRangeText: t(TEXT, 'goodRange.text', { value: formatValue(config.goodLimit, config.isUnitless) }),
             id: config.id,
             label: t(TEXT, config.labelKey),
-            averageText: t(TEXT, 'average.text', { value: formatValue(statistics?.average, config.isUnitless) }),
-            percentile75Text: t(TEXT, 'percentile75.text', { value: formatValue(statistics?.percentile75, config.isUnitless) })
+            statisticTexts: [
+                { id: 'median', text: t(TEXT, 'median.text', { value: formatValue(statistics?.median, config.isUnitless) }) },
+                { id: 'percentile75', text: t(TEXT, 'percentile75.text', { value: formatValue(statistics?.percentile75, config.isUnitless) }) },
+                { id: 'maximum', text: t(TEXT, 'maximum.text', { value: formatValue(statistics?.maximum, config.isUnitless) }) }
+            ]
         };
     })
 );
@@ -106,10 +111,10 @@ function formatValue(value: number | undefined, isUnitless: boolean): string {
                 <span class="min-w-0 flex-1">
                     <span class="block font-medium">{{ row.label }}</span>
                     <span class="block text-muted">{{ row.countText }}</span>
+                    <span class="block text-muted">{{ row.goodRangeText }}</span>
                 </span>
                 <span class="flex-none text-right">
-                    <span class="block">{{ row.averageText }}</span>
-                    <span class="block">{{ row.percentile75Text }}</span>
+                    <span v-for="statistic in row.statisticTexts" :key="statistic.id" class="block">{{ statistic.text }}</span>
                 </span>
             </li>
         </ul>

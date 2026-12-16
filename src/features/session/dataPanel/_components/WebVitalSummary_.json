@@ -1,16 +1,18 @@
 {
     "TEXT": {
-        "average.text": { "en": "Average {value}", "es": "Media {value}" },
         "cls.label": { "en": "Cumulative Layout Shift (CLS)", "es": "Cumulative Layout Shift (CLS)" },
         "fcp.label": { "en": "First Contentful Paint (FCP)", "es": "First Contentful Paint (FCP)" },
+        "goodRange.text": { "en": "Good: up to {value}", "es": "Bueno: hasta {value}" },
         "inp.label": { "en": "Interaction to Next Paint (INP)", "es": "Interaction to Next Paint (INP)" },
         "intro.text": {
-            "en": "The average and 75th percentile of each web vital measured as you used the app over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google judges each one at its 75th percentile.",
-            "es": "La media y el percentil 75 de cada web vital medida mientras usabas la aplicación durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google evalúa cada una por su percentil 75."
+            "en": "The median, 75th percentile and maximum of each web vital measured as you used the app over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google counts a vital as good when its 75th percentile is within the good range.",
+            "es": "La mediana, el percentil 75 y el máximo de cada web vital medida mientras usabas la aplicación durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google considera buena una web vital cuando su percentil 75 está dentro del rango bueno."
         },
         "lcp.label": { "en": "Largest Contentful Paint (LCP)", "es": "Largest Contentful Paint (LCP)" },
+        "maximum.text": { "en": "Max {value}", "es": "Máx. {value}" },
         "measurement.one.text": { "en": "{count} measurement", "es": "{count} medición" },
         "measurement.other.text": { "en": "{count} measurements", "es": "{count} mediciones" },
+        "median.text": { "en": "Median {value}", "es": "Mediana {value}" },
         "percentile75.text": { "en": "75th percentile {value}", "es": "Percentil 75 {value}" },
         "ttfb.label": { "en": "Time to First Byte (TTFB)", "es": "Time to First Byte (TTFB)" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" }
