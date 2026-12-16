@@ -373,10 +373,11 @@ A document is a page of text the app shows: a library page, a Studio document, a
 
 ### Icons
 
-Line icons (Lucide) come in three sizes, each with the stroke that draws a line of about 1.2px, so every icon has the
+Line icons (Lucide) come in four sizes, each with the stroke that draws a line of about 1.2px, so every icon has the
 same visual weight. The stroke setting scales with the icon, so a smaller icon needs a higher setting.
 
 - **Control icons** ─ 20px, `size-5` with `:stroke-width="1.5"`: toolbars, breadcrumbs, the step row's view icons.
+- **Menu and button icons** ─ 18px, `size-4.5` with `:stroke-width="1.6"`: the session menu's buttons and choices.
 - **Icons beside 14px text** ─ 16px, `size-4` with `:stroke-width="1.75"`: column type icons.
 - **Small marks** ─ 14px, `size-3.5` with `:stroke-width="2"`: key, unique and mandatory marks, menu chevrons.
 

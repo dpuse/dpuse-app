@@ -16,7 +16,7 @@ import { removeAccountWorkspaceStoreRecords } from '@/services/workspaceStore';
 import { signOut } from '@/services/auth';
 import { unsavedWorkIsPresent } from '@/state/unsavedWork';
 import { useDialogs } from '@/state/dialogs';
-import { expiresIn, lifetime, sessionIsAuthenticated, setSessionExpiryTimer } from '@/state/session';
+import { emailAddress, expiresIn, lifetime, sessionIsAuthenticated, setSessionExpiryTimer } from '@/state/session';
 import { isPWA, viewportIsWide } from '@/state/device';
 import { localeId, t } from '@/state/locale';
 
@@ -44,7 +44,8 @@ const TEXT = {
     'manageData.label': { en: 'Manage data', es: 'Administrar datos' },
     'managePlugins.label': { en: 'Manage plugins', es: 'Gestionar complementos' },
     'reload.label': { en: 'Reload', es: 'Recargar' },
-    'settings.title': { en: 'Settings', es: 'Configuración' },
+    'signedIn.label': { en: 'Signed in', es: 'Sesión iniciada' },
+    'signedOut.label': { en: 'Not signed in', es: 'Sin iniciar sesión' },
     'signInRegister.label': { en: 'Sign in / Register', es: 'Iniciar sesión / Registrarse' },
     'signOut.confirm.text': { en: 'Your unsaved changes will be lost.', es: 'Tus cambios sin guardar se perderán.' },
     'signOut.confirm.title': { en: 'Sign Out?', es: '¿Desconectar?' },
@@ -56,7 +57,8 @@ const TEXT = {
     },
     'signOutAndRemove.confirm.title': { en: 'Remove Your Data?', es: '¿Eliminar tus datos?' },
     'signOutAndRemove.label': { en: 'Sign out and remove my data', es: 'Desconectar y eliminar mis datos' },
-    'system.label': { en: 'System', es: 'Sistema' }
+    'system.label': { en: 'System', es: 'Sistema' },
+    'workspace.label': { en: 'Your workspace', es: 'Tu espacio de trabajo' }
 };
 
 // Each flag is imported by name, so the build ships only these from 'flag-icons' and not all of its flags.
@@ -73,6 +75,9 @@ const isFullScreenSupported = document.fullscreenEnabled; // Stricter than 'useF
 const { openDialog } = useDialogs();
 const { store: currentAppearance } = appearance;
 const { isFullscreen: screenIsFullscreen, toggle: toggleFullscreen } = useFullscreen();
+
+// ── Heading ─ Whose account the menu is for. A session's claims need not carry an email address.
+const headingText = computed(() => (sessionIsAuthenticated.value === true ? (emailAddress.value ?? t(TEXT, 'signedIn.label')) : t(TEXT, 'signedOut.label')));
 
 // ── Sign Out Confirmation ─ Signing out moves to another store, so unsaved work cannot come along.
 const { cancel: cancelSignOut, confirm: confirmSignOut, isRevealed: signOutConfirmIsOpen, reveal: revealSignOutConfirm } = useConfirmDialog();
@@ -191,11 +196,11 @@ async function handleToggleWindowExpansion(): Promise<void> {
 <template>
     <dialog
         ref="dialogReference"
-        class="hidden size-auto max-w-sm min-w-xs flex-col overflow-hidden border-separator bg-surface p-0 text-content shadow-md backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
+        class="hidden size-auto flex-col overflow-hidden border-separator bg-surface p-0 text-content shadow-md backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
         :class="
             viewportIsWide
-                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] rounded-md border border-boundary backdrop:bg-transparent'
-                : 'fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[80dvh] rounded-t-2xl border-x border-t border-b-0 backdrop:bg-overlay'
+                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-boundary backdrop:bg-transparent'
+                : 'fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[80dvh] max-w-sm rounded-t-2xl border-x border-t border-b-0 backdrop:bg-overlay'
         "
         @cancel="handleCancel"
     >
@@ -215,12 +220,12 @@ async function handleToggleWindowExpansion(): Promise<void> {
              screen, so it dims. 'starting:' fades it in, because the backdrop has no state before the dialog is shown.
              The comments stay inside the root: above it they would be sibling root nodes, making this multi-root and
              costing the transition classes the parent applies here. -->
-        <div class="flex items-center justify-between border-b border-b-boundary bg-card px-4 pt-3 pb-2">
-            <span class="text-lg">{{ t(TEXT, 'settings.title') }}</span>
+        <div class="flex items-center justify-between border-b border-b-boundary bg-card pt-3 pr-3 pb-2 pl-4">
+            <span class="min-w-0 truncate text-lg">{{ headingText }}</span>
             <CloseButton @click="emit('continue')" />
         </div>
 
-        <ScrollAreaFit class="flex-1">
+        <ScrollAreaFit class="flex-1" :scroll-area-padding-right="0">
             <div class="flex flex-col px-4 pt-2 pb-6">
                 <!-- Display -->
                 <div class="mt-1 flex gap-x-6">
@@ -240,7 +245,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                                 size="sm"
                                 @click="handleSetAppearance('auto')"
                             >
-                                <MonitorIcon class="size-4.5!" />
+                                <MonitorIcon class="size-4.5!" :stroke-width="1.6" />
                             </IconButton>
 
                             <IconButton
@@ -251,7 +256,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                                 size="sm"
                                 @click="handleSetAppearance('light')"
                             >
-                                <SunIcon class="size-4.5!" />
+                                <SunIcon class="size-4.5!" :stroke-width="1.6" />
                             </IconButton>
 
                             <IconButton
@@ -262,7 +267,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                                 size="sm"
                                 @click="handleSetAppearance('dark')"
                             >
-                                <MoonIcon class="size-4.5!" />
+                                <MoonIcon class="size-4.5!" :stroke-width="1.6" />
                             </IconButton>
                         </div>
                     </div>
@@ -276,8 +281,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
                             size="sm"
                             @click="handleToggleWindowExpansion"
                         >
-                            <ShrinkIcon v-if="screenIsFullscreen" class="size-4.5!" />
-                            <ExpandIcon v-else class="size-4.5!" />
+                            <ShrinkIcon v-if="screenIsFullscreen" class="size-4.5!" :stroke-width="1.6" />
+                            <ExpandIcon v-else class="size-4.5!" :stroke-width="1.6" />
                         </IconButton>
                     </div>
                 </div>
@@ -297,8 +302,6 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     <div>{{ lang.label }}</div>
                 </ItemButton>
 
-                <Separator class="mt-4 mb-2" />
-
                 <!-- Expiry Timer -->
                 <!-- <template v-if="sessionIsAuthenticated">
                     <div class="text-muted text-xs">Expires in {{ formattedExpiresIn }}</div>
@@ -308,24 +311,30 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </template> -->
 
+                <!-- Your Workspace -->
+                <div class="mt-4 text-sm font-semibold text-muted">{{ t(TEXT, 'workspace.label') }}</div>
+                <Separator class="mt-1 mb-1.25" />
+
                 <!-- Manage Account -->
-                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 flex min-w-50 items-center justify-center gap-x-2" @click="handleManageAccount">
-                    <UserCogIcon aria-hidden="true" class="size-4 flex-none text-muted" :stroke-width="1.75" />
+                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManageAccount">
+                    <UserCogIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'manageAccount.label') }}
                 </RectangleButton>
 
                 <!-- Manage Data ─ Shown signed out too, because use without an account keeps data in this browser as well. -->
-                <RectangleButton class="mt-2 flex min-w-50 items-center justify-center gap-x-2" @click="handleManageData">
-                    <HardDriveIcon aria-hidden="true" class="size-4 flex-none text-muted" :stroke-width="1.75" />
+                <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManageData">
+                    <HardDriveIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'manageData.label') }}
                 </RectangleButton>
 
                 <!-- Manage Plugins ─ Shown signed out too, because plugins need no account. Its icon is the one the dialog's
                      header shows, so the two read as the same thing. -->
-                <RectangleButton class="mt-2 flex min-w-50 items-center justify-center gap-x-2" @click="handleManagePlugins">
-                    <CableIcon aria-hidden="true" class="size-4 flex-none text-muted" :stroke-width="1.75" />
+                <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManagePlugins">
+                    <CableIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'managePlugins.label') }}
                 </RectangleButton>
+
+                <Separator class="mt-4 mb-2" />
 
                 <!-- Reload -->
                 <RectangleButton v-if="isPWA" class="mt-2 min-w-50 justify-start" variant="guarded" @click="handleReloadApp">{{ t(TEXT, 'reload.label') }}</RectangleButton>
