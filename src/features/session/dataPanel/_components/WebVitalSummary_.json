@@ -1,20 +1,43 @@
 {
     "TEXT": {
+        "browser.current.label": { "en": "{label} (this browser)", "es": "{label} (este navegador)" },
+        "browser.current.unmeasured.label": { "en": "This browser", "es": "Este navegador" },
+        "browser.label": { "en": "{browser} on {os}", "es": "{browser} en {os}" },
+        "browser.select.label": { "en": "Browser", "es": "Navegador" },
+        "browser.unknown.label": { "en": "Unknown browser", "es": "Navegador desconocido" },
+        "cacheDuration.label": { "en": "Cache lookup", "es": "Consulta de caché" },
         "cls.label": { "en": "Cumulative Layout Shift (CLS)", "es": "Cumulative Layout Shift (CLS)" },
+        "connectionDuration.label": { "en": "Connection", "es": "Conexión" },
+        "dnsDuration.label": { "en": "DNS lookup", "es": "Consulta DNS" },
+        "element.label": { "en": "Element", "es": "Elemento" },
+        "elementRenderDelay.label": { "en": "Element render delay", "es": "Retraso de renderizado del elemento" },
         "fcp.label": { "en": "First Contentful Paint (FCP)", "es": "First Contentful Paint (FCP)" },
+        "firstByteToFCP.label": { "en": "First byte to first paint", "es": "Del primer byte a la primera pintura" },
         "goodRange.text": { "en": "Good: up to {value}", "es": "Bueno: hasta {value}" },
         "inp.label": { "en": "Interaction to Next Paint (INP)", "es": "Interaction to Next Paint (INP)" },
+        "inputDelay.label": { "en": "Input delay", "es": "Retraso de entrada" },
         "intro.text": {
-            "en": "The median, 75th percentile and maximum of each web vital measured as you used the app over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google counts a vital as good when its 75th percentile is within the good range.",
-            "es": "La mediana, el percentil 75 y el máximo de cada web vital medida mientras usabas la aplicación durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google considera buena una web vital cuando su percentil 75 está dentro del rango bueno."
+            "en": "The median, 75th percentile and maximum of each web vital measured as you used the app in the chosen browser over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google counts a vital as good when its 75th percentile is within the good range. Under each vital are the parts its time went on and what caused its worst measurement.",
+            "es": "La mediana, el percentil 75 y el máximo de cada web vital medida mientras usabas la aplicación en el navegador elegido durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google considera buena una web vital cuando su percentil 75 está dentro del rango bueno. Debajo de cada web vital se muestran las partes en las que se fue su tiempo y qué causó su peor medición."
         },
         "lcp.label": { "en": "Largest Contentful Paint (LCP)", "es": "Largest Contentful Paint (LCP)" },
         "maximum.text": { "en": "Max {value}", "es": "Máx. {value}" },
         "measurement.one.text": { "en": "{count} measurement", "es": "{count} medición" },
         "measurement.other.text": { "en": "{count} measurements", "es": "{count} mediciones" },
         "median.text": { "en": "Median {value}", "es": "Mediana {value}" },
+        "parts.label": { "en": "Parts at the 75th percentile", "es": "Partes en el percentil 75" },
         "percentile75.text": { "en": "75th percentile {value}", "es": "Percentil 75 {value}" },
+        "presentationDelay.label": { "en": "Presentation delay", "es": "Retraso de presentación" },
+        "processingDuration.label": { "en": "Processing duration", "es": "Duración del procesamiento" },
+        "requestDuration.label": { "en": "Request", "es": "Solicitud" },
+        "resourceLoadDelay.label": { "en": "Resource load delay", "es": "Retraso de carga del recurso" },
+        "resourceLoadDuration.label": { "en": "Resource load duration", "es": "Duración de carga del recurso" },
+        "script.label": { "en": "Longest script", "es": "Script más largo" },
+        "shiftedElement.label": { "en": "Element that moved most", "es": "Elemento que más se movió" },
+        "timeToFirstByte.label": { "en": "Time to first byte", "es": "Tiempo hasta el primer byte" },
         "ttfb.label": { "en": "Time to First Byte (TTFB)", "es": "Time to First Byte (TTFB)" },
-        "unknown.text": { "en": "Unknown", "es": "Desconocido" }
+        "unknown.text": { "en": "Unknown", "es": "Desconocido" },
+        "waitingDuration.label": { "en": "Waiting", "es": "Espera" },
+        "worst.label": { "en": "Worst measurement", "es": "Peor medición" }
     }
 }

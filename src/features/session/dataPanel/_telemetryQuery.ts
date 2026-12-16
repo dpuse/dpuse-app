@@ -19,14 +19,39 @@ export interface TelemetryEvent {
     [field: string]: unknown;
 }
 
-// The median, 75th percentile and maximum of one web vital, by its short name, such as 'LCP'.
-export interface WebVitalStatistics {
+// The median, 75th percentile and maximum of one web vital in one browser, by its short name, such as 'LCP'. Each part
+// takes its 75th percentile and is null for a vital it does not belong to. The worst fields describe the worst
+// measurement and are empty when the browser could not tell. The browser's names come from its latest measurement.
+export interface WebVitalStatistics extends Record<WebVitalPartId, number | null> {
+    browserId: string | null; // Empty for events recorded before browsers had an id.
+    browserName: string | null;
+    lastMeasuredAt: string;
     maximum: number;
     measurementCount: number;
     median: number;
     name: string;
+    osName: string | null;
     percentile75: number;
+    worstScriptURL: string | null;
+    worstTarget: string | null;
 }
+
+// The fields 'performanceTracking' sends to say where a vital's time went.
+export type WebVitalPartId =
+    | 'fcpFirstByteToFCP'
+    | 'fcpTimeToFirstByte'
+    | 'inpInputDelay'
+    | 'inpPresentationDelay'
+    | 'inpProcessingDuration'
+    | 'lcpElementRenderDelay'
+    | 'lcpResourceLoadDelay'
+    | 'lcpResourceLoadDuration'
+    | 'lcpTimeToFirstByte'
+    | 'ttfbCacheDuration'
+    | 'ttfbConnectionDuration'
+    | 'ttfbDnsDuration'
+    | 'ttfbRequestDuration'
+    | 'ttfbWaitingDuration';
 
 export interface TelemetryPage {
     events: TelemetryEvent[];
@@ -44,8 +69,8 @@ export async function retrieveTelemetryPage(before?: string): Promise<TelemetryP
     return (await response.json()) as TelemetryPage;
 }
 
-// The median, 75th percentile and maximum of each web vital measured while this user used the app, over every event
-// the API still keeps.
+// The median, 75th percentile and maximum of each web vital measured while this user used the app, with where its
+// time went, over every event the API still keeps.
 export async function retrieveWebVitalStatistics(): Promise<WebVitalStatistics[]> {
     const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/web-vitals`, constructQueryInit({}));
     if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your web vitals.', 'dpuse-app._telemetryQuery.retrieveWebVitalStatistics');
