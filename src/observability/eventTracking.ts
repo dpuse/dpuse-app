@@ -1,8 +1,9 @@
 // ── External Dependencies & Registrations
 import { ref } from 'vue';
-import { useEventListener, useIntervalFn } from '@vueuse/core';
+import { useEventListener, useIntervalFn, useLocalStorage } from '@vueuse/core';
 
 // ── Local Framework
+import { getSessionToken } from '@/services/auth';
 import { version } from '~/package.json';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -12,11 +13,15 @@ export type EventTypeId = 'error' | 'interaction' | 'page' | 'performance';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const DPUSE_API_HOST = 'api.dpuse.app';
+const BROWSER_ID_KEY = 'dpuse-browserId';
 const FLUSH_INTERVAL_INITIAL_MS = 5000;
 const FLUSH_INTERVAL_SUBSEQUENT_MS = 30_000;
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// A random id kept by this browser, so the events it sends signed out can be shown back to it, and to the account it
+// signs in to later. It is created on the first visit and lasts until the site's data is cleared.
+const browserId = useLocalStorage(BROWSER_ID_KEY, crypto.randomUUID());
 const flushInterval = ref(FLUSH_INTERVAL_INITIAL_MS);
 const state: { currentSessionId: string | undefined; currentUserId: string | undefined } = {
     currentSessionId: undefined,
@@ -70,7 +75,7 @@ export async function trackEventImmediately(typeId: EventTypeId, data: Record<st
             method: 'POST',
             keepalive: true,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ events: [buildEvent(typeId, data)], userAgentString: navigator.userAgent })
+            body: JSON.stringify({ events: [buildEvent(typeId, data)], sessionToken: getSessionToken(), userAgentString: navigator.userAgent })
         });
         return response.ok;
     } catch {
@@ -85,6 +90,7 @@ function buildEvent(typeId: EventTypeId, data: Record<string, unknown>): Record<
         typeId,
         asAt: Date.now(),
         appVersion: version,
+        browserId: browserId.value,
         environment: import.meta.env.MODE, // Dev and prod share one Axiom dataset, so this keeps local runs out of real-user figures.
         sessionId: state.currentSessionId,
         userId: state.currentUserId,
@@ -99,6 +105,9 @@ function flushEvents(): void {
     if (pendingEvents.length === 0) return;
     const events = [...pendingEvents];
     pendingEvents.length = 0;
-    const isQueued = navigator.sendBeacon(`https://${DPUSE_API_HOST}/telemetry`, JSON.stringify({ events, userAgentString: navigator.userAgent }));
+    // The session token goes in the body because a beacon cannot carry an 'Authorization' header. The API reads the
+    // user id from it, so an event is filed under an account only when that account's user sent it.
+    const body = JSON.stringify({ events, sessionToken: getSessionToken(), userAgentString: navigator.userAgent });
+    const isQueued = navigator.sendBeacon(`https://${DPUSE_API_HOST}/telemetry`, body);
     if (!isQueued) pendingEvents.unshift(...events); // The browser refused the beacon, so the events wait for the next flush.
 }

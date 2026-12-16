@@ -58,7 +58,7 @@ function handleConfirm(): void {
     <DialogBase
         :aria-describedby="`${idPrefix}-message`"
         :aria-labelledby="`${idPrefix}-title`"
-        class="fixed inset-x-2 top-auto bottom-0 m-0 hidden max-h-[80dvh] w-[calc(100%-1rem)] max-w-none flex-col rounded-t-3xl border-x border-t border-b-0 border-separator bg-surface p-0 text-content dialog-backdrop open:flex max-md:dialog-sheet max-md:shadow-sheet md:inset-0 md:m-auto md:h-fit md:w-md md:max-w-[calc(100vw-2rem)] md:dialog-fade md:rounded-lg md:border md:shadow-dialog"
+        class="fixed inset-x-2 top-auto bottom-0 m-0 hidden max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] w-[calc(100%-1rem)] max-w-none flex-col rounded-t-3xl border-x border-t border-b-0 border-separator bg-surface p-0 text-content dialog-backdrop open:flex max-md:dialog-sheet max-md:shadow-sheet md:inset-0 md:m-auto md:h-fit md:w-md md:max-w-[calc(100vw-2rem)] md:dialog-fade md:rounded-lg md:border md:shadow-dialog"
         data-region="ConfirmDialog"
         :is-open="isOpen"
         role="alertdialog"

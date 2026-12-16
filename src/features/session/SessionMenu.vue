@@ -200,7 +200,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
         :class="
             viewportIsWide
                 ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-boundary backdrop:bg-transparent'
-                : 'fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[80dvh] max-w-sm rounded-t-2xl border-x border-t border-b-0 backdrop:bg-overlay'
+                : 'fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-w-sm rounded-t-2xl border-x border-t border-b-0 backdrop:bg-overlay'
         "
         @cancel="handleCancel"
     >
@@ -226,7 +226,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
         </div>
 
         <ScrollAreaFit class="flex-1" :scroll-area-padding-right="0">
-            <div class="flex flex-col px-4 pt-2 pb-6">
+            <div class="flex flex-col px-4 pt-2 pb-12">
                 <!-- Display -->
                 <div class="mt-1 flex gap-x-6">
                     <div class="flex flex-1 flex-col">

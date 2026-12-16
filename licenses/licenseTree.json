@@ -1,5 +1,5 @@
 {
-  "version": "1.1.115",
+  "version": "1.1.116",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -2621,13 +2621,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.14.1",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.1.tgz",
+      "version": "3.14.2",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.2.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.21.1",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.21.1.tgz",
+          "version": "3.22.0",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.0.tgz",
           "overridden": false
         },
         "vue": {
@@ -4862,7 +4862,7 @@
           }
         },
         "@tanstack/vue-virtual": {
-          "version": "3.14.1"
+          "version": "3.14.2"
         },
         "@vueuse/core": {
           "version": "14.4.0",
@@ -5294,8 +5294,8 @@
       }
     },
     "vue-router": {
-      "version": "5.7.1",
-      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.1.tgz",
+      "version": "5.7.2",
+      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.2.tgz",
       "overridden": false,
       "dependencies": {
         "@pinia/colada": {},
