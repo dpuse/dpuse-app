@@ -11,18 +11,14 @@ const { serviceId } = defineProps<{ serviceId: OtherServiceId }>();
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const PURPOSE_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
-    anthropic: 'anthropic.purpose.text',
     axiom: 'axiom.purpose.text',
     cloudflare: 'cloudflare.purpose.text',
-    hanko: 'hanko.purpose.text',
-    openAI: 'openAI.purpose.text'
+    hanko: 'hanko.purpose.text'
 };
 const RECEIVED_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
-    anthropic: 'assistant.received.text',
     axiom: 'axiom.received.text',
     cloudflare: 'cloudflare.received.text',
-    hanko: 'hanko.received.text',
-    openAI: 'assistant.received.text'
+    hanko: 'hanko.received.text'
 };
 </script>
 

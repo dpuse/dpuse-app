@@ -3,7 +3,9 @@
 // beside the range Google counts as good. Each browser performs differently, so the user chooses one, starting with
 // this one. Timings are skewed by a few slow visits, so the median describes a typical visit better
 // than an average would. Under each vital are the parts its time went on and what caused its worst measurement, so a
-// slow vital shows what to fix. Every vital is listed, and one with no measurements says so, rather than dropping out.
+// slow vital shows what to fix. Every user's median and 75th percentile are shown with the user's own, so a slow vital
+// shows whether the problem is this browser or the app. Every vital is listed, and one with no measurements says so,
+// rather than dropping out.
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';
@@ -47,6 +49,7 @@ interface WebVitalPartConfig {
 }
 
 interface WebVitalRow {
+    baselineTexts: { id: 'median' | 'percentile75'; label: string; text: string }[];
     causeTexts: { id: WebVitalCauseConfig['id']; label: string; text: string }[];
     countText: string;
     goodRangeText: string;
@@ -125,7 +128,7 @@ const retrievalFailure = shallowRef<AppFailure>();
 const {
     executeImmediate: loadStatistics,
     isLoading: statisticsAreLoading,
-    state: allStatistics
+    state: webVitalReport
 } = useAsyncState(retrieveWebVitalStatistics, undefined, {
     onError: (error) => {
         retrievalFailure.value = raiseFailure(new AppError('Failed to retrieve your web vitals.', 'dpuse-app.WebVitalSummary.loadStatistics', { cause: error }));
@@ -134,6 +137,7 @@ const {
         retrievalFailure.value = undefined;
     }
 });
+const allStatistics = computed(() => webVitalReport.value?.webVitals);
 
 // ── Browser ─ This browser comes first, and is listed even before it has measurements, then the rest by their latest
 // measurement.
@@ -157,8 +161,13 @@ const browserOptions = computed<SelectOption[]>(() => {
 const webVitalRows = computed<WebVitalRow[]>(() =>
     WEB_VITAL_CONFIGS.map((config) => {
         const statistics = allStatistics.value?.find((item) => item.name === config.id && establishBrowserId(item) === selectedBrowserId.value);
+        const baselineStatistics = webVitalReport.value?.baseline?.webVitals.find((item) => item.name === config.id);
         const measurementCount = statistics?.measurementCount ?? 0;
         return {
+            baselineTexts: [
+                { id: 'median', label: t(TEXT, 'median.label'), text: formatValue(baselineStatistics?.median, config.isUnitless) },
+                { id: 'percentile75', label: t(TEXT, 'percentile75.label'), text: formatValue(baselineStatistics?.percentile75, config.isUnitless) }
+            ],
             causeTexts: config.causes.map((cause) => {
                 const value = statistics?.[cause.id];
                 return { id: cause.id, label: t(TEXT, cause.labelKey), text: value == null || value === '' ? t(TEXT, 'unknown.text') : value }; // Empty when the browser could not tell.
@@ -239,6 +248,17 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                         <span class="flex-none text-right">
                             <span v-for="statistic in row.statisticTexts" :key="statistic.id" class="block">{{ statistic.text }}</span>
                         </span>
+                    </div>
+
+                    <!-- All Users ─ Every user's production figures, which read 'Unknown' until the API's nightly job has run. -->
+                    <div>
+                        <span class="block text-muted">{{ t(TEXT, 'allUsers.label') }}</span>
+                        <dl>
+                            <div v-for="baseline in row.baselineTexts" :key="baseline.id" class="flex gap-x-3">
+                                <dt class="min-w-0 flex-1">{{ baseline.label }}</dt>
+                                <dd class="flex-none text-right">{{ baseline.text }}</dd>
+                            </div>
+                        </dl>
                     </div>
 
                     <!-- Parts ─ Each at its own 75th percentile, so they need not add up to the vital's. -->

@@ -33,6 +33,7 @@ export interface LocalStorageItemSummary {
 // Only cookies that scripts may read. A cookie marked 'HttpOnly' is hidden from the app, so it is never listed.
 export interface CookieSummary {
     name: string;
+    size: number;
     value: string;
 }
 
@@ -193,7 +194,9 @@ async function listCookies(): Promise<CookieSummary[] | undefined> {
     if (!cookieStore) return;
 
     const cookieItems = await cookieStore.getAll();
-    return cookieItems.map(({ name = '', value = '' }) => ({ name, value })).toSorted((left, right) => left.name.localeCompare(right.name));
+    return cookieItems
+        .map(({ name = '', value = '' }) => ({ name, size: (name.length + value.length) * 2, value })) // An estimate, counted as local storage is.
+        .toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
 // Firefox before 126 cannot list its databases, so there is nothing to show there.

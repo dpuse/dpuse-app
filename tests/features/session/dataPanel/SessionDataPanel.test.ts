@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
 // ── DPUse Framework
-import { formatNumberAsStorageSize } from '@dpuse/dpuse-shared';
+import { formatNumberAsStorageSize, formatNumberAsStorageSizeParts } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import type { BrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
@@ -32,48 +32,130 @@ describe('SessionDataPanel usage bars', () => {
     it('shows the space used against the space allowed', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: 60 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
-        expect(wrapper.text()).toContain(`${formatSize(100 * MEBIBYTE)} used of ${formatSize(1000 * MEBIBYTE)} (10%)`);
+        expect(wrapper.text()).toContain(`${formatSize(100 * MEBIBYTE)} used of ${formatSize(1000 * MEBIBYTE)} (10.0%)`);
     });
 
-    it('splits the space used into IndexedDB, SQLite, DuckDB and other where the browser breaks usage down', async () => {
-        const wrapper = await mountPanel({ indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+    it('splits the space used into every kind of storage in the list, in its order and even when empty, with OPFS split by what keeps it', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
         expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe(
-            `IndexedDB ${formatSize(50 * MEBIBYTE)} (50%), SQLite ${formatSize(30 * MEBIBYTE)} (30%), DuckDB ${formatSize(10 * MEBIBYTE)} (10%), and Other ${formatSize(10 * MEBIBYTE)} (10%)`
+            `Cookies ${formatSize(0)} (0.0%), Local storage ${formatSize(0)} (0.0%), Session storage ${formatSize(0)} (0.0%), IndexedDB ${formatSize(50 * MEBIBYTE)} (50.0%), SQLite databases ${formatSize(30 * MEBIBYTE)} (30.0%), DuckDB ${formatSize(10 * MEBIBYTE)} (10.0%), Files added to DPUse ${formatSize(0)} (0.0%), and Other (OPFS) ${formatSize(10 * MEBIBYTE)} (10.0%)`
         );
+    });
+
+    it('lists the space allowed first, then every part of the chart in its order, with the OPFS total before its parts', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        expect(wrapper.findAll('dt').map((term) => term.text())).toStrictEqual([
+            'Space allowed',
+            'Space used',
+            'Free space',
+            'Cookies',
+            'Local storage',
+            'Session storage',
+            'IndexedDB',
+            'File system (OPFS)',
+            'SQLite databases',
+            'DuckDB',
+            'Files added to DPUse',
+            'Other (OPFS)'
+        ]);
+    });
+
+    it('shows each size and share in the list, which is also the legend of both bars', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        expect(wrapper.findAll('dd').map((value) => value.text())).toStrictEqual([
+            formatSizeCell(1000 * MEBIBYTE),
+            formatSizeCell(100 * MEBIBYTE),
+            '10.0%',
+            formatSizeCell(900 * MEBIBYTE),
+            '90.0%',
+            ...[0, 0, 0, 50, 50, 30, 10, 0, 10].flatMap((size) => [formatSizeCell(size * MEBIBYTE), `${String(size)}.0%`])
+        ]);
+        expect(wrapper.findAll('dt span.size-2\\.5').filter((swatch) => !swatch.classes('invisible'))).toHaveLength(10); // Space used, free space, and each part of the second bar.
+    });
+
+    it('pads a size in bytes with a hidden decimal, so its digits line up with the others', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        expect(wrapper.find('dd span.invisible').text()).toBe('.0');
+    });
+
+    it('shows a share too small for one decimal place as below 0.1%, not as empty', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE }, [
+            { key: 'dpuse-appearance', size: 40, value: 'dark' }
+        ]);
+
+        expect(wrapper.find('[role="img"]').attributes('aria-label')).toContain(`Local storage ${formatSize(40)} (<0.1%)`);
     });
 
     it('shows IndexedDB and other as one part where the browser gives only a total', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: undefined, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
         expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe(
-            `IndexedDB and other ${formatSize(60 * MEBIBYTE)} (60%), SQLite ${formatSize(30 * MEBIBYTE)} (30%), and DuckDB ${formatSize(10 * MEBIBYTE)} (10%)`
+            `Cookies ${formatSize(0)} (0.0%), Local storage ${formatSize(0)} (0.0%), Session storage ${formatSize(0)} (0.0%), IndexedDB and other ${formatSize(60 * MEBIBYTE)} (60.0%), SQLite databases ${formatSize(30 * MEBIBYTE)} (30.0%), DuckDB ${formatSize(10 * MEBIBYTE)} (10.0%), Files added to DPUse ${formatSize(0)} (0.0%), and Other (OPFS) ${formatSize(0)} (0.0%)`
         );
     });
 
-    it('shows the totals for IndexedDB and OPFS beside their group labels', async () => {
+    it('adds local and session storage, which the browser leaves out of the space used', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE }, [
+            { key: 'dpuse-appearance', size: 25 * MEBIBYTE, value: 'dark' }
+        ]);
+
+        expect(wrapper.find('[role="img"]').attributes('aria-label')).toContain(`Local storage ${formatSize(25 * MEBIBYTE)} (20.0%)`);
+    });
+
+    it('shows the totals for IndexedDB and OPFS beside their names in the list', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
         expect(wrapper.text()).toContain(`IndexedDB${formatSize(50 * MEBIBYTE)}`);
         expect(wrapper.text()).toContain(`File system (OPFS)${formatSize(40 * MEBIBYTE)}`);
     });
 
-    it('leaves a part too thin to see out of the bar, but keeps it in the legend', async () => {
-        const wrapper = await mountPanel({ indexedDatabaseUsage: 59 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 99.1 * MEBIBYTE });
+    it('leaves a part too thin to see out of the bar, but keeps it in the list', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 40.1 * MEBIBYTE, indexedDatabaseUsage: 59 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 99.1 * MEBIBYTE });
 
         expect(wrapper.findAll('[role="img"] > div').map((part) => part.attributes('title')?.split(' ', 1)[0])).toStrictEqual(['IndexedDB', 'SQLite', 'DuckDB']);
-        expect(wrapper.text()).toContain(`Other ${formatSize(0.1 * MEBIBYTE)}`);
+        expect(wrapper.text()).toContain(`Other (OPFS)${formatSizeCell(0.1 * MEBIBYTE)}0.1%`);
     });
 
-    it('lists cookies, local storage and session storage first, without sizes', async () => {
-        const wrapper = await mountPanel(undefined, [{ key: 'dpuse-appearance', size: 40, value: 'dark' }]);
+    it('lists cookies, local storage and session storage without sizes, then IndexedDB and OPFS as one item each', async () => {
+        const wrapper = await mountPanel(undefined, [{ key: 'dpuse-appearance', size: 40, value: 'dark' }], [], [{ name: 'dpuseWorkspaceStore', version: 3 }]);
 
         expect(
             wrapper
                 .findAll('[data-region="ItemButton"]')
                 .map((button) => button.text())
-                .slice(0, 4)
-        ).toStrictEqual(['Overview', 'Cookies', 'Local storage', 'Session storage']);
+                .slice(0, 6)
+        ).toStrictEqual(['Overview', 'Cookies', 'Local storage', 'Session storage', 'IndexedDB', `File system (OPFS)${formatSize(40 * MEBIBYTE)}`]);
+    });
+
+    it('lists the IndexedDB databases with their versions in the details', async () => {
+        const wrapper = await mountPanel(
+            { indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE },
+            [],
+            [],
+            [
+                { name: 'dpuse-local-folders', version: 1 },
+                { name: 'dpuseWorkspaceStore', version: 3 }
+            ]
+        );
+
+        await findItemButton(wrapper, 'IndexedDB', true)?.trigger('click');
+
+        expect(wrapper.findAll('li dl').map((facts) => facts.text())).toStrictEqual(['Version1', 'Version3']);
+        expect(wrapper.findAll('li button').map((button) => button.attributes('aria-label'))).toStrictEqual(['Delete dpuse-local-folders', 'Delete dpuseWorkspaceStore']);
+        expect(wrapper.text()).toContain(`Size${formatSize(50 * MEBIBYTE)}`);
+    });
+
+    it('lists the OPFS items with their paths and sizes in the details', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        await findItemButton(wrapper, 'File system (OPFS)', true)?.trigger('click');
+
+        expect(wrapper.findAll('li > div > span').map((label) => label.text())).toStrictEqual(['SQLite databases', 'default (DuckDB)']);
+        expect(wrapper.findAll('li dl')[1]?.text()).toContain(`Pathduckdb/fs/default.duckdbSize${formatSize(10 * MEBIBYTE)}`);
     });
 
     it('lists session storage entries with a note that they belong to this tab', async () => {
@@ -108,11 +190,8 @@ describe('SessionDataPanel and loaded records', () => {
     it("closes this tab's SQLite store before deleting its databases, then forgets the records loaded into it", async () => {
         const wrapper = await mountPanel(undefined);
 
-        await wrapper
-            .findAll('[data-region="ItemButton"]')
-            .find((button) => button.text().startsWith('SQLite databases')) // Its size shows beside its name.
-            ?.trigger('click');
-        await wrapper.findAll('button').find((button) => button.text() === 'Delete')?.trigger('click');
+        await findItemButton(wrapper, 'File system (OPFS)', true)?.trigger('click');
+        await wrapper.find('button[aria-label="Delete SQLite databases"]').trigger('click');
         await confirmDialog(wrapper, 'Delete Item?');
 
         expect(closeStoreForRemoval).toHaveBeenCalledWith('dpuse-connector-sqlite-wasm');
@@ -124,7 +203,10 @@ describe('SessionDataPanel and loaded records', () => {
         const wrapper = await mountPanel(undefined, [{ key: 'dpuse-appearance', size: 40, value: 'dark' }]);
 
         await findItemButton(wrapper, 'Local storage')?.trigger('click');
-        await wrapper.findAll('button').find((button) => button.text() === 'Clear local storage')?.trigger('click');
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'Clear local storage')
+            ?.trigger('click');
         await confirmDialog(wrapper, 'Clear Local Storage?');
 
         expect(clearLocalStorage).toHaveBeenCalledOnce();
@@ -135,15 +217,17 @@ describe('SessionDataPanel and loaded records', () => {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Mounts the panel over a snapshot with 30 MiB of SQLite and 10 MiB of DuckDB files in OPFS, and the given estimate.
+// Chromium's OPFS figure is left out unless given, as in browsers that have none.
 async function mountPanel(
-    estimate: { indexedDatabaseUsage: number | undefined; quota: number; usage: number } | undefined,
+    estimate: { fileSystemUsage?: number; indexedDatabaseUsage: number | undefined; quota: number; usage: number } | undefined,
     localStorageItems: BrowserStorageSnapshot['localStorageItems'] = [],
-    sessionStorageItems: BrowserStorageSnapshot['sessionStorageItems'] = []
+    sessionStorageItems: BrowserStorageSnapshot['sessionStorageItems'] = [],
+    indexedDatabases: BrowserStorageSnapshot['indexedDatabases'] = []
 ): Promise<ReturnType<typeof mount>> {
     const snapshot: BrowserStorageSnapshot = {
         cookies: [],
-        estimate: estimate && { ...estimate, fileSystemUsage: undefined },
-        indexedDatabases: [],
+        estimate: estimate && { fileSystemUsage: undefined, ...estimate },
+        indexedDatabases,
         localStorageItems,
         opfsItems: [
             { id: 'sqlitePool', lastModified: 1, name: '.dpuse-connector-sqlite-wasm', removalPaths: ['.dpuse-connector-sqlite-wasm'], size: 30 * MEBIBYTE, typeId: 'sqlitePool' },
@@ -157,8 +241,9 @@ async function mountPanel(
     return wrapper;
 }
 
-function findItemButton(wrapper: ReturnType<typeof mount>, label: string): ReturnType<ReturnType<typeof mount>['find']> | undefined {
-    return wrapper.findAll('[data-region="ItemButton"]').find((button) => button.text() === label);
+// An item with a size shows it after its name, so 'isSizeShown' matches the name alone.
+function findItemButton(wrapper: ReturnType<typeof mount>, label: string, isSizeShown = false): ReturnType<ReturnType<typeof mount>['find']> | undefined {
+    return wrapper.findAll('[data-region="ItemButton"]').find((button) => (isSizeShown ? button.text().startsWith(label) : button.text() === label));
 }
 
 // Answers the open question with its main button.
@@ -171,4 +256,10 @@ async function confirmDialog(wrapper: ReturnType<typeof mount>, title: string): 
 
 function formatSize(size: number): string {
     return formatNumberAsStorageSize(size, 1, 'en');
+}
+
+// A size as the overview list shows it: its number, padded with a hidden decimal when in bytes, then its unit.
+function formatSizeCell(size: number): string {
+    const sizeParts = formatNumberAsStorageSizeParts(size, 1, 'en');
+    return sizeParts ? `${sizeParts.number}${sizeParts.number.includes('.') ? '' : '.0'}${sizeParts.unit}` : '';
 }

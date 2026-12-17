@@ -4,12 +4,12 @@
 // Open whether or not the user is signed in, because use without an account keeps data too.
 
 // ── External Dependencies & Registrations
-import { ArrowBigLeftIcon, HardDriveIcon } from '@lucide/vue';
+import { ArrowBigLeftIcon, HardDriveIcon, TrashIcon } from '@lucide/vue';
 import { computed, ref, shallowRef } from 'vue';
 import { useAsyncState, useConfirmDialog } from '@vueuse/core';
 
 // ── DPUse Framework
-import { AppError, formatNumberAsStorageSize, formatNumberAsWholeNumber } from '@dpuse/dpuse-shared';
+import { AppError, formatNumberAsStorageSize, formatNumberAsStorageSizeParts, formatNumberAsWholeNumber, type StorageSizeParts } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { closeStoreForRemoval } from '@/services/storeUse';
@@ -41,22 +41,20 @@ import ServiceDetail from './_components/ServiceDetail.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-interface StoredItemGroup {
-    emptyText: string; // Shown when the group has no items, saying whether the browser has none or cannot have any.
-    id: 'indexedDatabase' | 'keyValueStorage' | 'opfs';
-    items: StoredItem[];
+// Each kind of browser storage is one item. Cookies, local storage and session storage list their entries in the
+// details, and IndexedDB and OPFS list their databases and files there.
+interface StoredItem {
+    id: EntryStoreId | 'indexedDatabase' | 'opfs';
     label: string;
-    sizeText: string | undefined; // The group's total, where the browser gives one.
+    sizeText: string | undefined; // Its total, where the browser gives one.
 }
 
-// Cookies, local storage and session storage are one item each, with their entries listed in the details. Databases
-// and OPFS items are one item each, because each can be deleted on its own.
-type StoredItem =
-    | { id: EntryStoreId; label: string; size: undefined; typeId: EntryStoreId }
-    | { database: IndexedDatabaseSummary; id: string; label: string; size: undefined; typeId: 'indexedDatabase' }
-    | { id: string; label: string; opfsItem: OpfsItemSummary; size: number | undefined; typeId: 'opfs' };
-
 type EntryStoreId = 'cookies' | 'localStorage' | 'sessionStorage';
+
+// A database or OPFS item listed in the details, which can be deleted on its own.
+type RemovableItem =
+    | { database: IndexedDatabaseSummary; facts: Fact[]; id: string; label: string; typeId: 'indexedDatabase' }
+    | { facts: Fact[]; id: string; label: string; opfsItem: OpfsItemSummary; typeId: 'opfs' };
 
 // What DPUse keeps on its servers, and each other service that handles the user's data.
 type HeldItem =
@@ -70,8 +68,12 @@ interface StoredEntry {
 }
 
 interface Fact {
+    colorClass?: string; // The colour of its part of the usage bar, where it has one.
     id: string;
+    isIndented?: boolean; // A part of the fact before it, such as the SQLite share of OPFS.
     label: string;
+    shareText?: string; // Its share of the space used, where it is a share of it.
+    sizeParts?: StorageSizeParts; // Its size's number and unit apart, so they line up in columns.
     value: string;
 }
 
@@ -81,12 +83,18 @@ interface UsageMeter {
     text: string;
 }
 
-// A share of the space used, by kind of storage.
-interface UsagePart {
+// The space one kind of storage uses.
+interface StoragePart {
     colorClass: string;
-    id: 'duckdb' | 'indexedDatabase' | 'indexedDatabaseAndOther' | 'opfs' | 'opfsOther' | 'other' | 'sqlite';
+    id: EntryStoreId | 'browserFiles' | 'duckdb' | 'indexedDatabase' | 'indexedDatabaseAndOther' | 'opfsOther' | 'sqlite';
+    isOpfsPart: boolean;
+    isUnavailable: boolean; // The browser has no way to read it, as opposed to failing to.
     label: string;
-    size: number;
+    size: number | undefined; // Undefined when the browser cannot measure it.
+}
+
+// A share of the space used.
+interface UsagePart extends StoragePart {
     summaryText: string; // Its name, size and share, for hover and screen readers.
 }
 
@@ -101,6 +109,7 @@ const CLEAR_LABEL_KEYS: Record<EntryStoreId, keyof typeof TEXT> = {
 // connectors give them.
 const DEXIE_STORE_DATABASE_NAME = 'dpuse-store';
 const DUCKDB_STORE_DATABASE_NAME = 'default';
+const MINIMUM_SHOWN_SHARE = 0.001; // The smallest share one decimal place shows: 0.1%.
 const MINIMUM_VISIBLE_USAGE_SHARE = 0.005; // Half of one percent, about 2px of a full-width bar.
 const OVERVIEW_ID = 'overview';
 
@@ -123,47 +132,23 @@ const {
     resetOnExecute: false
 });
 
-const storedItemGroups = computed<StoredItemGroup[]>(() => {
-    if (!snapshot.value) return [];
-
-    const { estimate, indexedDatabases, opfsItems } = snapshot.value;
+const storedItems = computed<StoredItem[]>(() => {
+    const indexedDatabaseUsage = snapshot.value?.estimate?.indexedDatabaseUsage;
     return [
-        {
-            emptyText: t(TEXT, 'none.text'),
-            id: 'keyValueStorage',
-            items: [
-                { id: 'cookies', label: t(TEXT, 'cookies.label'), size: undefined, typeId: 'cookies' },
-                { id: 'localStorage', label: t(TEXT, 'localStorage.label'), size: undefined, typeId: 'localStorage' },
-                { id: 'sessionStorage', label: t(TEXT, 'sessionStorage.label'), size: undefined, typeId: 'sessionStorage' }
-            ],
-            label: t(TEXT, 'keyValueStorage.label'),
-            sizeText: undefined
-        },
-        {
-            emptyText: t(TEXT, 'none.text'),
-            id: 'indexedDatabase',
-            items: indexedDatabases.map((database) => ({ database, id: `indexedDatabase:${database.name}`, label: database.name, size: undefined, typeId: 'indexedDatabase' })),
-            label: t(TEXT, 'indexedDatabase.label'),
-            sizeText: estimate?.indexedDatabaseUsage == null ? undefined : formatSize(estimate.indexedDatabaseUsage)
-        },
-        {
-            emptyText: t(TEXT, opfsItems ? 'none.text' : 'unavailable.text'),
-            id: 'opfs',
-            items: (opfsItems ?? []).map((opfsItem) => ({ id: `opfs:${opfsItem.id}`, label: constructOpfsItemLabel(opfsItem), opfsItem, size: opfsItem.size, typeId: 'opfs' })),
-            label: t(TEXT, 'fileSystem.label'),
-            sizeText: opfsUsage.value == null ? undefined : formatSize(opfsUsage.value)
-        }
+        { id: 'cookies', label: t(TEXT, 'cookies.label'), sizeText: undefined },
+        { id: 'localStorage', label: t(TEXT, 'localStorage.label'), sizeText: undefined },
+        { id: 'sessionStorage', label: t(TEXT, 'sessionStorage.label'), sizeText: undefined },
+        { id: 'indexedDatabase', label: t(TEXT, 'indexedDatabase.label'), sizeText: indexedDatabaseUsage == null ? undefined : formatSize(indexedDatabaseUsage) },
+        { id: 'opfs', label: t(TEXT, 'fileSystem.label'), sizeText: opfsUsage.value == null ? undefined : formatSize(opfsUsage.value) }
     ];
 });
-
-const storedItems = computed(() => storedItemGroups.value.flatMap((group) => group.items));
 
 // ── Held Elsewhere ─ The account and its connections exist only while signed in, so a guest sees them disabled.
 const dpuseItems = computed<HeldItem[]>(() => {
     const isGuest = sessionIsAuthenticated.value !== true;
     return [
-        { id: 'activity', isDisabled: false, label: t(TEXT, 'activity.label'), typeId: 'activity' },
         { id: 'account', isDisabled: isGuest, label: t(TEXT, 'account.label'), typeId: 'account' },
+        { id: 'activity', isDisabled: false, label: t(TEXT, 'activity.label'), typeId: 'activity' },
         { id: 'connections', isDisabled: isGuest, label: t(TEXT, 'connections.label'), typeId: 'connections' }
     ];
 });
@@ -188,7 +173,7 @@ const currentItemId = computed(() => {
 const currentStoredItem = computed(() => storedItems.value.find((item) => item.id === currentItemId.value));
 const currentHeldItem = computed(() => heldItems.value.find((item) => item.id === currentItemId.value));
 const currentEntries = computed<StoredEntry[]>(() => {
-    switch (currentStoredItem.value?.typeId) {
+    switch (currentStoredItem.value?.id) {
         case 'cookies':
             return snapshot.value?.cookies ?? [];
         case 'localStorage':
@@ -199,13 +184,40 @@ const currentEntries = computed<StoredEntry[]>(() => {
             return [];
     }
 });
+// No browser reports the size of a single database, so a database shows only its version.
+const currentRemovableItems = computed<RemovableItem[]>(() => {
+    switch (currentStoredItem.value?.id) {
+        case 'indexedDatabase':
+            return (snapshot.value?.indexedDatabases ?? []).map((database) => ({
+                database,
+                facts: [{ id: 'version', label: t(TEXT, 'version.label'), value: formatNumberAsWholeNumber(database.version, localeId.value) }],
+                id: `indexedDatabase:${database.name}`,
+                label: database.name,
+                typeId: 'indexedDatabase'
+            }));
+        case 'opfs':
+            return (snapshot.value?.opfsItems ?? []).map((opfsItem) => ({
+                facts: [
+                    { id: 'path', label: t(TEXT, 'path.label'), value: opfsItem.removalPaths.join(', ') },
+                    { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(opfsItem.size) },
+                    { id: 'lastModified', label: t(TEXT, 'lastModified.label'), value: formatDate(opfsItem.lastModified) }
+                ],
+                id: `opfs:${opfsItem.id}`,
+                label: constructOpfsItemLabel(opfsItem),
+                opfsItem,
+                typeId: 'opfs'
+            }));
+        default:
+            return [];
+    }
+});
 const currentItemLabel = computed(() => currentStoredItem.value?.label ?? currentHeldItem.value?.label ?? t(TEXT, 'overview.label'));
 
 const currentFacts = computed<Fact[]>(() => {
     const item = currentStoredItem.value;
     if (!item) return constructOverviewFacts();
 
-    switch (item.typeId) {
+    switch (item.id) {
         case 'cookies': {
             const cookies = snapshot.value?.cookies;
             return [
@@ -214,46 +226,41 @@ const currentFacts = computed<Fact[]>(() => {
         }
         case 'localStorage':
         case 'sessionStorage': {
-            const storageItems = (item.typeId === 'localStorage' ? snapshot.value?.localStorageItems : snapshot.value?.sessionStorageItems) ?? [];
+            const storageItems = (item.id === 'localStorage' ? snapshot.value?.localStorageItems : snapshot.value?.sessionStorageItems) ?? [];
             return [
                 { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: formatNumberAsWholeNumber(storageItems.length, localeId.value) },
-                { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(sumLocalStorageSizes(storageItems)) }
+                { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(sumEntrySizes(storageItems)) }
             ];
         }
         case 'indexedDatabase':
             return [
-                { id: 'name', label: t(TEXT, 'name.label'), value: item.database.name },
-                { id: 'version', label: t(TEXT, 'version.label'), value: formatNumberAsWholeNumber(item.database.version, localeId.value) },
-                { id: 'size', label: t(TEXT, 'size.label'), value: t(TEXT, 'unknown.text') } // No browser reports the size of a single database.
+                { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(snapshot.value?.estimate?.indexedDatabaseUsage) },
+                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: formatNumberAsWholeNumber(snapshot.value?.indexedDatabases.length ?? 0, localeId.value) }
             ];
-        case 'opfs':
+        case 'opfs': {
+            const opfsItems = snapshot.value?.opfsItems;
             return [
-                { id: 'path', label: t(TEXT, 'path.label'), value: item.opfsItem.removalPaths.join(', ') },
-                { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(item.opfsItem.size) },
-                { id: 'lastModified', label: t(TEXT, 'lastModified.label'), value: formatDate(item.opfsItem.lastModified) }
+                { id: 'size', label: t(TEXT, 'size.label'), value: opfsItems ? formatSize(opfsUsage.value) : t(TEXT, 'unavailable.text') },
+                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: opfsItems ? formatNumberAsWholeNumber(opfsItems.length, localeId.value) : t(TEXT, 'unavailable.text') }
             ];
+        }
     }
 });
 
-// ── Usage ─ The space used is the browser's figure, which leaves out local storage and cookies. OPFS is measured here,
-// from its files, so it is known in every browser. Only Chromium splits the rest, so elsewhere IndexedDB and anything
-// else share one part.
+// ── Usage ─ The space used is the browser's figure, which leaves out cookies, local storage and session storage. OPFS
+// takes Chromium's figure, which matches its developer tools and counts more than the files themselves. Other browsers
+// give none, so there OPFS is measured from its files. Only Chromium splits the rest, so elsewhere IndexedDB and
+// anything else share one part.
 const opfsUsage = computed(() => {
     const opfsItems = snapshot.value?.opfsItems;
     if (!opfsItems) return;
-    return sumSizes(opfsItems.map((opfsItem) => opfsItem.size)) ?? snapshot.value?.estimate?.fileSystemUsage;
+    return snapshot.value?.estimate?.fileSystemUsage ?? sumSizes(opfsItems.map((opfsItem) => opfsItem.size));
 });
 
-// OPFS split by what keeps it. Undefined when a file in any part cannot be read, because that part's size is unknown.
-const opfsUsageBreakdown = computed(() => {
-    const opfsItems = snapshot.value?.opfsItems ?? [];
-    const sumTypeSizes = (typeIds: OpfsItemTypeId[]): number | undefined =>
-        sumSizes(opfsItems.filter((opfsItem) => typeIds.includes(opfsItem.typeId)).map((opfsItem) => opfsItem.size));
-    const duckdb = sumTypeSizes(['duckdbDatabase', 'duckdbTemporaryFiles']);
-    const other = sumTypeSizes(['browserFiles', 'other']);
-    const sqlite = sumTypeSizes(['sqlitePool']);
-    return duckdb == null || other == null || sqlite == null ? undefined : { duckdb, other, sqlite };
-});
+// A size in bytes is a whole number, so it is padded with a hidden decimal, in the locale's own form, to line its digits
+// up with the others.
+const decimalSeparator = computed(() => new Intl.NumberFormat(localeId.value).formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.');
+const sizePaddingText = computed(() => `${decimalSeparator.value}0`);
 
 const usageMeter = computed<UsageMeter | undefined>(() => {
     const { quota, usage } = snapshot.value?.estimate ?? {};
@@ -263,45 +270,94 @@ const usageMeter = computed<UsageMeter | undefined>(() => {
     return { share, text: t(TEXT, 'usage.text', { quota: formatSize(quota), share: formatShare(share), used: formatSize(usage) }) };
 });
 
-const usageParts = computed<UsagePart[]>(() => {
+// Each kind of storage the list shows, in its order, with OPFS split into what keeps it. The last OPFS part is the rest
+// of its total: the space the browser counts beyond the files themselves, and any file DPUse does not recognise.
+const storageParts = computed<StoragePart[]>(() => {
+    const { cookies, estimate, localStorageItems = [], opfsItems, sessionStorageItems = [] } = snapshot.value ?? {};
+    const usage = estimate?.usage;
+    const indexedDatabaseUsage = estimate?.indexedDatabaseUsage;
+    const sumOpfsSizes = (typeIds: OpfsItemTypeId[]): number | undefined =>
+        opfsItems && sumSizes(opfsItems.filter((opfsItem) => typeIds.includes(opfsItem.typeId)).map((opfsItem) => opfsItem.size));
+    const keyValueParts: StoragePart[] = [
+        { colorClass: 'bg-series-1', id: 'cookies', isOpfsPart: false, isUnavailable: !cookies, label: t(TEXT, 'cookies.label'), size: cookies && sumEntrySizes(cookies) },
+        { colorClass: 'bg-series-2', id: 'localStorage', isOpfsPart: false, isUnavailable: false, label: t(TEXT, 'localStorage.label'), size: sumEntrySizes(localStorageItems) },
+        {
+            colorClass: 'bg-series-3',
+            id: 'sessionStorage',
+            isOpfsPart: false,
+            isUnavailable: false,
+            label: t(TEXT, 'sessionStorage.label'),
+            size: sumEntrySizes(sessionStorageItems)
+        }
+    ];
+    const knownOpfsParts: StoragePart[] = [
+        { colorClass: 'bg-series-5', id: 'sqlite', isOpfsPart: true, isUnavailable: !opfsItems, label: t(TEXT, 'sqlitePool.label'), size: sumOpfsSizes(['sqlitePool']) },
+        {
+            colorClass: 'bg-series-7',
+            id: 'duckdb',
+            isOpfsPart: true,
+            isUnavailable: !opfsItems,
+            label: t(TEXT, 'duckdb.label'),
+            size: sumOpfsSizes(['duckdbDatabase', 'duckdbTemporaryFiles'])
+        },
+        { colorClass: 'bg-series-8', id: 'browserFiles', isOpfsPart: true, isUnavailable: !opfsItems, label: t(TEXT, 'browserFiles.label'), size: sumOpfsSizes(['browserFiles']) }
+    ];
+    const knownOpfsSize = sumSizes(knownOpfsParts.map((part) => part.size));
+    const opfsParts: StoragePart[] = [
+        ...knownOpfsParts,
+        {
+            colorClass: 'bg-series-6',
+            id: 'opfsOther',
+            isOpfsPart: true,
+            isUnavailable: !opfsItems,
+            label: t(TEXT, 'opfsOther.label'),
+            size: knownOpfsSize == null || opfsUsage.value == null ? undefined : Math.max(opfsUsage.value - knownOpfsSize, 0)
+        }
+    ];
+    const indexedDatabasePart: StoragePart =
+        usage != null && indexedDatabaseUsage == null
+            ? {
+                  colorClass: 'bg-series-4',
+                  id: 'indexedDatabaseAndOther',
+                  isOpfsPart: false,
+                  isUnavailable: false,
+                  label: t(TEXT, 'indexedDatabaseAndOther.label'),
+                  size: opfsUsage.value == null ? undefined : Math.max(usage - opfsUsage.value, 0)
+              }
+            : { colorClass: 'bg-series-4', id: 'indexedDatabase', isOpfsPart: false, isUnavailable: false, label: t(TEXT, 'indexedDatabase.label'), size: indexedDatabaseUsage };
+    return [...keyValueParts, indexedDatabasePart, ...opfsParts];
+});
+
+// The total the shares are taken of. Zero where the browser cannot estimate its storage, so there are no shares.
+const usageTotal = computed(() => {
     const usage = snapshot.value?.estimate?.usage;
-    if (usage == null || usage <= 0 || opfsUsage.value == null) return [];
-
-    const indexedDatabaseUsage = snapshot.value?.estimate?.indexedDatabaseUsage;
-    const opfsSize = Math.min(opfsUsage.value, usage);
-    const breakdown = opfsUsageBreakdown.value;
-    const opfsParts: Omit<UsagePart, 'summaryText'>[] = breakdown
-        ? [
-              { colorClass: 'bg-series-2', id: 'sqlite', label: t(TEXT, 'sqlite.label'), size: breakdown.sqlite },
-              { colorClass: 'bg-series-3', id: 'duckdb', label: t(TEXT, 'duckdb.label'), size: breakdown.duckdb },
-              { colorClass: 'bg-series-4', id: 'opfsOther', label: t(TEXT, 'opfsOther.label'), size: breakdown.other }
-          ]
-        : [{ colorClass: 'bg-series-2', id: 'opfs', label: t(TEXT, 'fileSystem.label'), size: opfsSize }];
-    const parts: Omit<UsagePart, 'summaryText'>[] =
-        indexedDatabaseUsage == null
-            ? [{ colorClass: 'bg-series-1', id: 'indexedDatabaseAndOther', label: t(TEXT, 'indexedDatabaseAndOther.label'), size: Math.max(usage - opfsSize, 0) }, ...opfsParts]
-            : [
-                  { colorClass: 'bg-series-1', id: 'indexedDatabase', label: t(TEXT, 'indexedDatabase.label'), size: indexedDatabaseUsage },
-                  ...opfsParts,
-                  { colorClass: 'bg-series-5', id: 'other', label: t(TEXT, 'other.label'), size: Math.max(usage - indexedDatabaseUsage - opfsSize, 0) }
-              ];
-    const total = parts.reduce((sum, part) => sum + part.size, 0);
-    return parts
-        .filter((part) => part.size > 0) // A part with nothing in it draws nothing.
-        .map((part) => ({ ...part, summaryText: t(TEXT, 'usagePart.text', { label: part.label, share: formatShare(part.size / total), size: formatSize(part.size) }) }));
+    return usage == null || usage <= 0 ? 0 : storageParts.value.reduce((sum, part) => sum + (part.size ?? 0), 0);
 });
 
-// A part too thin to see is left out of the bar, but stays in the legend. Drawn, it would take the bar's rounded end.
-const visibleUsageParts = computed(() => {
-    const total = usageParts.value.reduce((sum, part) => sum + part.size, 0);
-    return usageParts.value.filter((part) => part.size / total >= MINIMUM_VISIBLE_USAGE_SHARE);
+const usageParts = computed<UsagePart[]>(() => {
+    if (usageTotal.value <= 0) return [];
+    return storageParts.value.map((part) => {
+        const shareText = formatUsageShare(part.size);
+        return {
+            ...part,
+            summaryText:
+                shareText == null || part.size == null
+                    ? t(TEXT, 'usagePart.unknown.text', { label: part.label })
+                    : t(TEXT, 'usagePart.text', { label: part.label, share: shareText, size: formatSize(part.size) })
+        };
+    });
 });
+
+// A part too thin to see, or with no size, is left out of the bar, but stays in the list. Drawn, a thin part would take
+// the bar's rounded end.
+const visibleUsageParts = computed(() => usageParts.value.filter((part) => part.size != null && part.size / usageTotal.value >= MINIMUM_VISIBLE_USAGE_SHARE));
 
 const usagePartsSummaryText = computed(() => new Intl.ListFormat(localeId.value, { type: 'conjunction' }).format(usageParts.value.map((part) => part.summaryText)));
 
 // ── Removal ─ One at a time, so a second click cannot start a removal while the list still shows what the first is
 // removing.
 const removalIsInProgress = ref(false);
+const deletingItem = shallowRef<RemovableItem>(); // The database or OPFS item the delete question is about.
 const { cancel: cancelDelete, confirm: confirmDelete, isRevealed: deleteConfirmIsOpen, reveal: revealDeleteConfirm } = useConfirmDialog();
 const {
     cancel: cancelClearLocalStorage,
@@ -332,9 +388,8 @@ function handleBack(): void {
     selectedItemId.value = undefined;
 }
 
-async function handleDeleteItem(): Promise<void> {
-    const item = currentStoredItem.value;
-    if (!item) return;
+async function handleDeleteItem(item: RemovableItem): Promise<void> {
+    deletingItem.value = item;
     const { isCanceled } = await revealDeleteConfirm();
     if (isCanceled) return;
 
@@ -342,10 +397,6 @@ async function handleDeleteItem(): Promise<void> {
         const storeConnectorId = findInvestigateStoreConnectorId(item);
         if (storeConnectorId != null) await closeStoreForRemoval(storeConnectorId); // This tab's store holds the database's files open.
         switch (item.typeId) {
-            case 'cookies':
-            case 'localStorage':
-            case 'sessionStorage':
-                break; // Cleared with their own buttons, never deleted as an item.
             case 'indexedDatabase':
                 await removeIndexedDatabase(item.database.name);
                 await resetWorkspaceStoreQueries(); // The database may have been a workspace store, whose work would otherwise still show.
@@ -360,7 +411,7 @@ async function handleDeleteItem(): Promise<void> {
 
 // Cookies, local storage and session storage each clear through their own question.
 async function handleClearEntries(): Promise<void> {
-    switch (currentStoredItem.value?.typeId) {
+    switch (currentStoredItem.value?.id) {
         case 'cookies':
             await handleClearCookies();
             break;
@@ -416,25 +467,54 @@ async function handleClearAll(): Promise<void> {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// The space facts, then every part of the usage bar in its order, with its colour and share. The OPFS total comes
+// before its parts, which have the colours.
 function constructOverviewFacts(): Fact[] {
-    const { estimate, localStorageItems, opfsItems } = snapshot.value ?? { estimate: undefined, localStorageItems: [], opfsItems: undefined };
+    const { estimate, opfsItems } = snapshot.value ?? { estimate: undefined, opfsItems: undefined };
     const freeSpace = estimate?.quota == null || estimate.usage == null ? undefined : Math.max(estimate.quota - estimate.usage, 0);
+    const opfsFact: Fact = {
+        id: 'fileSystem',
+        label: t(TEXT, 'fileSystem.label'),
+        shareText: formatUsageShare(opfsUsage.value),
+        sizeParts: opfsItems && formatSizeParts(opfsUsage.value),
+        value: opfsItems ? formatSize(opfsUsage.value) : t(TEXT, 'unavailable.text')
+    };
+    const partFacts = storageParts.value.flatMap((part): Fact[] => {
+        const fact = {
+            colorClass: part.colorClass,
+            id: part.id,
+            isIndented: part.isOpfsPart,
+            label: part.label,
+            shareText: formatUsageShare(part.size),
+            sizeParts: part.isUnavailable ? undefined : formatSizeParts(part.size),
+            value: part.isUnavailable ? t(TEXT, 'unavailable.text') : formatSize(part.size)
+        };
+        return part.id === 'sqlite' ? [opfsFact, fact] : [fact];
+    });
     return [
-        { id: 'spaceUsed', label: t(TEXT, 'spaceUsed.label'), value: formatSize(estimate?.usage) },
-        { id: 'spaceFree', label: t(TEXT, 'spaceFree.label'), value: formatSize(freeSpace) },
-        { id: 'spaceAllowed', label: t(TEXT, 'spaceAllowed.label'), value: formatSize(estimate?.quota) },
-        { id: 'localStorage', label: t(TEXT, 'localStorage.label'), value: formatSize(sumLocalStorageSizes(localStorageItems)) },
-        { id: 'indexedDatabase', label: t(TEXT, 'indexedDatabase.label'), value: formatSize(estimate?.indexedDatabaseUsage) },
+        { id: 'spaceAllowed', label: t(TEXT, 'spaceAllowed.label'), sizeParts: formatSizeParts(estimate?.quota), value: formatSize(estimate?.quota) },
         {
-            id: 'fileSystem',
-            label: t(TEXT, 'fileSystem.label'),
-            value: opfsItems ? formatSize(opfsUsage.value) : t(TEXT, 'unavailable.text')
-        }
+            colorClass: 'bg-meter-used',
+            id: 'spaceUsed',
+            label: t(TEXT, 'spaceUsed.label'),
+            shareText: formatQuotaShare(estimate?.usage),
+            sizeParts: formatSizeParts(estimate?.usage),
+            value: formatSize(estimate?.usage)
+        },
+        {
+            colorClass: 'bg-meter-free',
+            id: 'spaceFree',
+            label: t(TEXT, 'spaceFree.label'),
+            shareText: formatQuotaShare(freeSpace),
+            sizeParts: formatSizeParts(freeSpace),
+            value: formatSize(freeSpace)
+        },
+        ...partFacts
     ];
 }
 
-function sumLocalStorageSizes(localStorageItems: { size: number }[]): number {
-    return localStorageItems.reduce((total, item) => total + item.size, 0);
+function sumEntrySizes(entries: { size: number }[]): number {
+    return entries.reduce((total, entry) => total + entry.size, 0);
 }
 
 // An item that could not be read has no size, so a total including it would be too small.
@@ -447,8 +527,24 @@ function sumSizes(sizes: (number | undefined)[]): number | undefined {
     return total;
 }
 
+function formatUsageShare(size: number | undefined): string | undefined {
+    return size == null || usageTotal.value <= 0 ? undefined : formatShare(size / usageTotal.value);
+}
+
+function formatQuotaShare(size: number | undefined): string | undefined {
+    const quota = snapshot.value?.estimate?.quota;
+    return size == null || quota == null || quota <= 0 ? undefined : formatShare(size / quota);
+}
+
+// Always one decimal place, so the shares line up in the list's right-aligned column. A share too small to show says
+// so, because '0.0%' would read as empty.
 function formatShare(share: number): string {
-    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 1, style: 'percent' }).format(share);
+    const formatter = new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 1, minimumFractionDigits: 1, style: 'percent' });
+    return share > 0 && share < MINIMUM_SHOWN_SHARE ? t(TEXT, 'share.small.text', { share: formatter.format(MINIMUM_SHOWN_SHARE) }) : formatter.format(share);
+}
+
+function formatSizeParts(size: number | undefined): StorageSizeParts | undefined {
+    return formatNumberAsStorageSizeParts(size, 1, localeId.value);
 }
 
 function formatSize(size: number | undefined): string {
@@ -475,9 +571,8 @@ function constructOpfsItemLabel(opfsItem: OpfsItemSummary): string {
 }
 
 // The store whose records an item holds, when it is the database of an investigate store. Undefined for anything else.
-function findInvestigateStoreConnectorId(item: StoredItem): string | undefined {
+function findInvestigateStoreConnectorId(item: RemovableItem): string | undefined {
     if (item.typeId === 'indexedDatabase') return item.database.name === DEXIE_STORE_DATABASE_NAME ? 'dpuse-connector-dexie-js' : undefined;
-    if (item.typeId !== 'opfs') return undefined;
     if (item.opfsItem.typeId === 'sqlitePool') return 'dpuse-connector-sqlite-wasm';
     return item.opfsItem.typeId === 'duckdbDatabase' && item.opfsItem.name === DUCKDB_STORE_DATABASE_NAME ? 'dpuse-connector-duckdb-wasm' : undefined;
 }
@@ -522,24 +617,17 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                         {{ t(TEXT, 'overview.label') }}
                     </ItemButton>
 
-                    <template v-for="group in storedItemGroups" :key="group.id">
-                        <div class="mt-3 flex gap-x-3 pr-2 text-xs font-medium text-muted">
-                            <span class="min-w-0 flex-1 truncate">{{ group.label }}</span>
-                            <span v-if="group.sizeText" class="flex-none">{{ group.sizeText }}</span>
-                        </div>
-                        <p v-if="group.items.length === 0" class="px-2 text-sm text-muted">{{ group.emptyText }}</p>
-                        <ItemButton
-                            v-for="item in group.items"
-                            :key="item.id"
-                            :aria-current="currentItemId === item.id ? 'true' : undefined"
-                            class="flex items-center gap-x-3"
-                            :is-active="currentItemId === item.id && viewportIsWide"
-                            @click="handleSelectItem(item.id)"
-                        >
-                            <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-                            <span v-if="item.size != null" class="flex-none text-sm text-muted">{{ formatSize(item.size) }}</span>
-                        </ItemButton>
-                    </template>
+                    <ItemButton
+                        v-for="item in storedItems"
+                        :key="item.id"
+                        :aria-current="currentItemId === item.id ? 'true' : undefined"
+                        class="flex items-center gap-x-3"
+                        :is-active="currentItemId === item.id && viewportIsWide"
+                        @click="handleSelectItem(item.id)"
+                    >
+                        <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+                        <span v-if="item.sizeText" class="flex-none text-sm text-muted">{{ item.sizeText }}</span>
+                    </ItemButton>
 
                     <!-- Sent to DPUse and Shared With Other Services -->
                     <template v-for="section in heldItemSections" :key="section.id">
@@ -579,12 +667,12 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                     <template v-else>
                         <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the space used
                          across the full width, so its parts can be told apart even when the space used is a small
-                         share. -->
+                         share. The list under them names each part's colour. -->
                         <div v-if="!currentStoredItem && usageMeter" class="flex flex-col gap-y-4">
                             <div class="flex flex-col gap-y-1.5">
                                 <p class="text-sm">{{ usageMeter.text }}</p>
-                                <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-series-1-track">
-                                    <div class="h-full rounded-full bg-series-1" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
+                                <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-meter-free">
+                                    <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
                                 </div>
                             </div>
 
@@ -598,23 +686,41 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                         :key="part.id"
                                         class="h-full basis-0"
                                         :class="part.colorClass"
-                                        :style="{ flexGrow: part.size }"
+                                        :style="{ flexGrow: part.size ?? 0 }"
                                         :title="part.summaryText"
                                     />
                                 </div>
-                                <ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-                                    <li v-for="part in usageParts" :key="part.id" class="flex items-center gap-x-1.5">
-                                        <span class="size-2.5 flex-none rounded-full" :class="part.colorClass" />
-                                        {{ part.summaryText }}
-                                    </li>
-                                </ul>
                             </div>
                         </div>
 
-                        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+                        <dl v-if="currentStoredItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                             <template v-for="fact in currentFacts" :key="fact.id">
                                 <dt class="text-muted">{{ fact.label }}</dt>
                                 <dd class="break-all">{{ fact.value }}</dd>
+                            </template>
+                        </dl>
+
+                        <!-- Overview Sizes ─ Also the legend of both bars. A size's number and unit are separate columns, and
+                             a size in bytes is padded with a hidden decimal, so the decimal points line up. Numbers and
+                             shares are right-aligned, with digits of one width. The swatches stay in one column, so a row
+                             with no colour keeps the swatch's space, and only the names of OPFS's parts are indented. -->
+                        <dl v-else class="grid max-w-md grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-6 gap-y-2 text-sm">
+                            <template v-for="fact in currentFacts" :key="fact.id">
+                                <dt class="col-start-1 flex items-start gap-x-2 text-muted">
+                                    <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
+                                    <span :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
+                                </dt>
+                                <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
+                                    <template v-if="fact.sizeParts">
+                                        <span class="text-right tabular-nums"
+                                            >{{ fact.sizeParts.number
+                                            }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{ sizePaddingText }}</span></span
+                                        >
+                                        <span>{{ fact.sizeParts.unit }}</span>
+                                    </template>
+                                    <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
+                                </dd>
+                                <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
                             </template>
                         </dl>
 
@@ -631,9 +737,9 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                         <!-- Cookies, Local Storage and Session Storage ─ Their entries are listed here rather than in the list,
                          and cleared together. Each value is kept as written, so long text wraps rather than being
                          reformatted. -->
-                        <template v-else-if="currentStoredItem.typeId !== 'indexedDatabase' && currentStoredItem.typeId !== 'opfs'">
-                            <p v-if="currentStoredItem.typeId === 'cookies'" class="text-sm text-muted">{{ t(TEXT, 'cookies.text') }}</p>
-                            <p v-else-if="currentStoredItem.typeId === 'sessionStorage'" class="text-sm text-muted">{{ t(TEXT, 'sessionStorage.text') }}</p>
+                        <template v-else-if="currentStoredItem.id !== 'indexedDatabase' && currentStoredItem.id !== 'opfs'">
+                            <p v-if="currentStoredItem.id === 'cookies'" class="text-sm text-muted">{{ t(TEXT, 'cookies.text') }}</p>
+                            <p v-else-if="currentStoredItem.id === 'sessionStorage'" class="text-sm text-muted">{{ t(TEXT, 'sessionStorage.text') }}</p>
                             <ul v-if="currentEntries.length > 0" class="flex flex-col gap-y-3">
                                 <li v-for="entry in currentEntries" :key="entry.name" class="flex flex-col gap-y-1">
                                     <span class="text-sm font-medium break-all">{{ entry.name }}</span>
@@ -642,16 +748,33 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                             </ul>
                             <div v-if="currentEntries.length > 0">
                                 <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearEntries">
-                                    {{ t(TEXT, CLEAR_LABEL_KEYS[currentStoredItem.typeId]) }}
+                                    {{ t(TEXT, CLEAR_LABEL_KEYS[currentStoredItem.id]) }}
                                 </RectangleButton>
                             </div>
                         </template>
 
-                        <div v-else>
-                            <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleDeleteItem">{{
-                                t(TEXT, 'delete.label')
-                            }}</RectangleButton>
-                        </div>
+                        <!-- IndexedDB and File System ─ Each database or OPFS item is deleted on its own. -->
+                        <ul v-else-if="currentRemovableItems.length > 0" class="flex flex-col gap-y-3">
+                            <li v-for="item in currentRemovableItems" :key="item.id" class="flex items-start gap-x-3">
+                                <div class="flex min-w-0 flex-1 flex-col gap-y-1">
+                                    <span class="text-sm font-medium break-all">{{ item.label }}</span>
+                                    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
+                                        <template v-for="fact in item.facts" :key="fact.id">
+                                            <dt class="text-muted">{{ fact.label }}</dt>
+                                            <dd class="break-all">{{ fact.value }}</dd>
+                                        </template>
+                                    </dl>
+                                </div>
+                                <IconButton
+                                    :accessible-label="t(TEXT, 'delete.aria', { label: item.label })"
+                                    :disabled="removalIsInProgress"
+                                    size="sm"
+                                    @click="handleDeleteItem(item)"
+                                >
+                                    <TrashIcon :stroke-width="1.5" />
+                                </IconButton>
+                            </li>
+                        </ul>
                     </template>
                 </div>
             </ScrollArea>
@@ -661,7 +784,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
     <ConfirmDialog
         :confirm-label="t(TEXT, 'delete.label')"
         :is-open="deleteConfirmIsOpen"
-        :message="t(TEXT, 'delete.confirm.text', { label: currentItemLabel })"
+        :message="t(TEXT, 'delete.confirm.text', { label: deletingItem?.label ?? '' })"
         :title="t(TEXT, 'delete.confirm.title')"
         @cancel="cancelDelete"
         @confirm="confirmDelete"

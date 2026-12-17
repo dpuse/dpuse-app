@@ -125,7 +125,7 @@ describe('browser storage', () => {
     });
 
     describe('cookies', () => {
-        it('lists the cookies the app can read, by name', async () => {
+        it('lists the cookies the app can read, by name, with two bytes for each character', async () => {
             stubCookieStore([
                 { name: 'theme', path: '/', value: 'dark' },
                 { name: 'hanko', path: '/', value: 'token' }
@@ -134,8 +134,8 @@ describe('browser storage', () => {
             const { cookies } = await retrieveBrowserStorageSnapshot();
 
             expect(cookies).toStrictEqual([
-                { name: 'hanko', value: 'token' },
-                { name: 'theme', value: 'dark' }
+                { name: 'hanko', size: 20, value: 'token' },
+                { name: 'theme', size: 18, value: 'dark' }
             ]);
         });
 

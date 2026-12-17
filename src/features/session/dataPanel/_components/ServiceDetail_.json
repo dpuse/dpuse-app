@@ -1,10 +1,5 @@
 {
     "TEXT": {
-        "anthropic.purpose.text": {
-            "en": "Answers your questions in the Assistant when you choose one of Anthropic's models.",
-            "es": "Responde a tus preguntas en el Asistente cuando eliges uno de los modelos de Anthropic."
-        },
-        "assistant.received.text": { "en": "Your conversations in the Assistant.", "es": "Tus conversaciones en el Asistente." },
         "axiom.purpose.text": { "en": "Keeps your activity for 30 days.", "es": "Guarda tu actividad durante 30 días." },
         "axiom.received.text": {
             "en": "Your activity, the browser you use, and your approximate location and network provider.",
@@ -19,10 +14,6 @@
         "hanko.received.text": {
             "en": "Your email address and how you sign in, such as a passkey.",
             "es": "Tu correo electrónico y cómo inicias sesión, como una llave de acceso."
-        },
-        "openAI.purpose.text": {
-            "en": "Answers your questions in the Assistant when you choose one of OpenAI's models.",
-            "es": "Responde a tus preguntas en el Asistente cuando eliges uno de los modelos de OpenAI."
         },
         "purpose.label": { "en": "Used for", "es": "Se usa para" },
         "received.label": { "en": "Receives", "es": "Recibe" }

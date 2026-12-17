@@ -36,6 +36,16 @@ export interface WebVitalStatistics extends Record<WebVitalPartId, number | null
     worstTarget: string | null;
 }
 
+// Every user's figures for one web vital in production over the last 30 days, worked out by the API each night.
+export type WebVitalBaselineStatistics = Omit<WebVitalStatistics, 'browserId' | 'browserName' | 'lastMeasuredAt' | 'osName'>;
+
+// The user's own figures for each browser, and every user's for comparison. The baseline is null until the API's
+// nightly job has first run.
+export interface WebVitalReport {
+    baseline: { measuredAt: string; webVitals: WebVitalBaselineStatistics[] } | null;
+    webVitals: WebVitalStatistics[];
+}
+
 // The fields 'performanceTracking' sends to say where a vital's time went.
 export type WebVitalPartId =
     | 'fcpFirstByteToFCP'
@@ -70,13 +80,12 @@ export async function retrieveTelemetryPage(before?: string): Promise<TelemetryP
 }
 
 // The median, 75th percentile and maximum of each web vital measured while this user used the app, with where its
-// time went, over every event the API still keeps.
-export async function retrieveWebVitalStatistics(): Promise<WebVitalStatistics[]> {
+// time went, over every event the API still keeps, with every user's figures beside them.
+export async function retrieveWebVitalStatistics(): Promise<WebVitalReport> {
     const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/web-vitals`, constructQueryInit({}));
     if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your web vitals.', 'dpuse-app._telemetryQuery.retrieveWebVitalStatistics');
 
-    const { webVitals } = (await response.json()) as { webVitals: WebVitalStatistics[] };
-    return webVitals;
+    return (await response.json()) as WebVitalReport;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

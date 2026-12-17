@@ -1,5 +1,5 @@
 {
-  "version": "1.1.120",
+  "version": "1.1.121",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -20,8 +20,8 @@
       }
     },
     "@cloudflare/vite-plugin": {
-      "version": "2.1.0",
-      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.1.0.tgz",
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.1.1.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {
@@ -47,12 +47,12 @@
           }
         },
         "@cloudflare/runtime-types": {
-          "version": "1.0.4",
-          "resolved": "https://registry.npmjs.org/@cloudflare/runtime-types/-/runtime-types-1.0.4.tgz",
+          "version": "1.0.5",
+          "resolved": "https://registry.npmjs.org/@cloudflare/runtime-types/-/runtime-types-1.0.5.tgz",
           "overridden": false,
           "dependencies": {
             "miniflare": {
-              "version": "5.20261210.0"
+              "version": "5.20261210.1"
             },
             "workerd": {
               "version": "1.20261210.1",
@@ -86,8 +86,8 @@
           }
         },
         "miniflare": {
-          "version": "5.20261210.0",
-          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261210.0.tgz",
+          "version": "5.20261210.1",
+          "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261210.1.tgz",
           "overridden": false,
           "dependencies": {
             "@cloudflare/workers-types": {
@@ -238,13 +238,13 @@
       }
     },
     "@cloudflare/workers-types": {
-      "version": "5.20261214.1",
-      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261214.1.tgz",
+      "version": "5.20261216.1",
+      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261216.1.tgz",
       "overridden": false
     },
     "@dpuse/dpuse-development": {
-      "version": "1.1.117",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.117.tgz",
+      "version": "1.1.121",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.121.tgz",
       "overridden": false,
       "dependencies": {
         "@cyclonedx/cyclonedx-npm": {
@@ -363,7 +363,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.278"
+          "version": "1.0.280"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -439,8 +439,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.278",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.278.tgz",
+      "version": "1.0.280",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.280.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -526,7 +526,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.278"
+          "version": "1.0.280"
         },
         "@tanstack/charts": {
           "version": "1.5.0",
@@ -2318,8 +2318,8 @@
       }
     },
     "@lucide/vue": {
-      "version": "1.93.0",
-      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.93.0.tgz",
+      "version": "1.94.0",
+      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.94.0.tgz",
       "overridden": false,
       "dependencies": {
         "vue": {
@@ -2621,13 +2621,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.14.2",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.2.tgz",
+      "version": "3.14.3",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.3.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.22.0",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.0.tgz",
+          "version": "3.22.1",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.1.tgz",
           "overridden": false
         },
         "vue": {
@@ -3713,10 +3713,10 @@
           "version": "1.2.0"
         },
         "@cloudflare/runtime-types": {
-          "version": "1.0.4"
+          "version": "1.0.5"
         },
         "miniflare": {
-          "version": "5.20261210.0"
+          "version": "5.20261210.1"
         }
       }
     },
@@ -4511,8 +4511,8 @@
       "overridden": false
     },
     "flag-icons": {
-      "version": "7.8.0",
-      "resolved": "https://registry.npmjs.org/flag-icons/-/flag-icons-7.8.0.tgz",
+      "version": "7.9.0",
+      "resolved": "https://registry.npmjs.org/flag-icons/-/flag-icons-7.9.0.tgz",
       "overridden": false
     },
     "jsdom": {
@@ -4862,7 +4862,7 @@
           }
         },
         "@tanstack/vue-virtual": {
-          "version": "3.14.2"
+          "version": "3.14.3"
         },
         "@vueuse/core": {
           "version": "14.4.0",
@@ -4985,7 +4985,7 @@
         "@automerge/automerge-repo": {},
         "@capacitor-community/sqlite": {},
         "@cloudflare/workers-types": {
-          "version": "5.20261214.1"
+          "version": "5.20261216.1"
         },
         "@electric-sql/pglite": {},
         "@libsql/client": {},
@@ -5663,34 +5663,34 @@
       }
     },
     "vue-tsc": {
-      "version": "3.4.2",
-      "resolved": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.4.2.tgz",
+      "version": "3.4.3",
+      "resolved": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.4.3.tgz",
       "overridden": false,
       "dependencies": {
         "@volar/typescript": {
-          "version": "2.4.33",
-          "resolved": "https://registry.npmjs.org/@volar/typescript/-/typescript-2.4.33.tgz",
+          "version": "2.4.34",
+          "resolved": "https://registry.npmjs.org/@volar/typescript/-/typescript-2.4.34.tgz",
           "overridden": false,
           "dependencies": {
             "@volar/language-core": {
-              "version": "2.4.33",
-              "resolved": "https://registry.npmjs.org/@volar/language-core/-/language-core-2.4.33.tgz",
+              "version": "2.4.34",
+              "resolved": "https://registry.npmjs.org/@volar/language-core/-/language-core-2.4.34.tgz",
               "overridden": false,
               "dependencies": {
                 "@volar/source-map": {
-                  "version": "2.4.33",
-                  "resolved": "https://registry.npmjs.org/@volar/source-map/-/source-map-2.4.33.tgz",
+                  "version": "2.4.34",
+                  "resolved": "https://registry.npmjs.org/@volar/source-map/-/source-map-2.4.34.tgz",
                   "overridden": false
                 }
               }
             },
             "@volar/language-service": {
-              "version": "2.4.33",
-              "resolved": "https://registry.npmjs.org/@volar/language-service/-/language-service-2.4.33.tgz",
+              "version": "2.4.34",
+              "resolved": "https://registry.npmjs.org/@volar/language-service/-/language-service-2.4.34.tgz",
               "overridden": false,
               "dependencies": {
                 "@volar/language-core": {
-                  "version": "2.4.33"
+                  "version": "2.4.34"
                 },
                 "typescript": {
                   "version": "6.0.3"
@@ -5738,12 +5738,12 @@
           }
         },
         "@vue/language-core": {
-          "version": "3.4.2",
-          "resolved": "https://registry.npmjs.org/@vue/language-core/-/language-core-3.4.2.tgz",
+          "version": "3.4.3",
+          "resolved": "https://registry.npmjs.org/@vue/language-core/-/language-core-3.4.3.tgz",
           "overridden": false,
           "dependencies": {
             "@volar/language-core": {
-              "version": "2.4.33"
+              "version": "2.4.34"
             },
             "@vue/compiler-dom": {
               "version": "3.5.47"
