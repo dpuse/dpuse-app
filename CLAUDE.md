@@ -356,7 +356,8 @@ A document is a page of text the app shows: a library page, a Studio document, a
   and gaps differ from the website on purpose.
 - **Rendered text is marked `data-markdown`.** Its links are always underlined, because they sit in running text, and
   its lists keep their dots inside a Studio document, whose own lists are rows of facts and take none.
-- **A dialog's title stays at 22px** (`document-title`). It is the header of a bar, not the heading of a page.
+- **A dialog's title matches a pane's title** on a wide display: 18px, medium weight, in the text colour (`DialogHeader`).
+  It is the header of a bar, not the heading of a page.
 - **The library's header** holds the title alone, as the other panes' headers do. Under it, on every page, is a
   toolbar: the trail, with the search button on its row, centred under the Library toggle, and on a wide display the
   width button beside it, centred under the Assistant toggle. The trail never scrolls away, so it always

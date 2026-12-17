@@ -86,7 +86,7 @@
         color: var(--document-text); /* The same colour as the text, as on the website. Size and weight mark a heading. */
         font-weight: 600;
     }
-    /* Larger than a dialog's title ('document-title'), because a document's title heads a page of text. */
+    /* Larger than a dialog's title, because a document's title heads a page of text. */
     .dpuse-prose h1 {
         font-size: 1.625rem;
         letter-spacing: -0.02em;
