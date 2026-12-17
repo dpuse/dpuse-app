@@ -669,34 +669,6 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
 
                     <!-- Browser Items -->
                     <template v-else>
-                        <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the space used
-                         across the full width, so its parts can be told apart even when the space used is a small
-                         share. The list under them names each part's colour. -->
-                        <div v-if="!currentStoredItem && usageMeter" class="flex flex-col gap-y-4">
-                            <div class="flex flex-col gap-y-1.5">
-                                <p class="text-sm">{{ usageMeter.text }}</p>
-                                <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-meter-free">
-                                    <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
-                                </div>
-                            </div>
-
-                            <div v-if="usageParts.length > 0" class="flex flex-col gap-y-1.5">
-                                <p class="text-sm">{{ t(TEXT, 'usageParts.label') }}</p>
-                                <!-- Each part grows in proportion to its size, so the gaps between parts take nothing from
-                                 the shares. -->
-                                <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
-                                    <div
-                                        v-for="part in visibleUsageParts"
-                                        :key="part.id"
-                                        class="h-full basis-0"
-                                        :class="part.colorClass"
-                                        :style="{ flexGrow: part.size ?? 0 }"
-                                        :title="part.summaryText"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
                         <dl v-if="currentStoredItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                             <template v-for="fact in currentFacts" :key="fact.id">
                                 <dt class="text-muted">{{ fact.label }}</dt>
@@ -704,29 +676,65 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                             </template>
                         </dl>
 
-                        <!-- Overview Sizes ─ Also the legend of both bars. A size's number and unit are separate columns, and
-                             a size in bytes is padded with a hidden decimal, so the decimal points line up. Numbers and
-                             shares are right-aligned, with digits of one width. The swatches stay in one column, so a row
-                             with no colour keeps the swatch's space, and only the names of OPFS's parts are indented. -->
-                        <dl v-else class="grid max-w-md grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-6 gap-y-2 text-sm">
-                            <template v-for="fact in currentFacts" :key="fact.id">
-                                <dt class="col-start-1 flex items-start gap-x-2 text-muted">
-                                    <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
-                                    <span :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
-                                </dt>
-                                <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
-                                    <template v-if="fact.sizeParts">
-                                        <span class="text-right tabular-nums"
-                                            >{{ fact.sizeParts.number
-                                            }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{ sizePaddingText }}</span></span
-                                        >
-                                        <span>{{ fact.sizeParts.unit }}</span>
-                                    </template>
-                                    <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
-                                </dd>
-                                <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
-                            </template>
-                        </dl>
+                        <!-- Overview Bars and Sizes ─ Grouped, so the sizes, which are the bars' legend, sit as close to
+                             the bars as their rows sit to each other. -->
+                        <div v-else class="flex flex-col gap-y-2">
+                            <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the
+                                 space used across the full width, so its parts can be told apart even when the space
+                                 used is a small share. The list under them names each part's colour. -->
+                            <div v-if="usageMeter" class="flex flex-col gap-y-4">
+                                <div class="flex flex-col gap-y-1.5">
+                                    <p class="text-sm">{{ usageMeter.text }}</p>
+                                    <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-meter-free">
+                                        <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
+                                    </div>
+                                </div>
+
+                                <div v-if="usageParts.length > 0" class="flex flex-col gap-y-1.5">
+                                    <p class="text-sm">{{ t(TEXT, 'usageParts.label') }}</p>
+                                    <!-- Each part grows in proportion to its size, so the gaps between parts take
+                                         nothing from the shares. -->
+                                    <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
+                                        <div
+                                            v-for="part in visibleUsageParts"
+                                            :key="part.id"
+                                            class="h-full basis-0"
+                                            :class="part.colorClass"
+                                            :style="{ flexGrow: part.size ?? 0 }"
+                                            :title="part.summaryText"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Overview Sizes ─ Also the legend of both bars. A size's number and unit are separate
+                                 columns, and a size in bytes is padded with a hidden decimal, so the decimal points
+                                 line up. Numbers and shares are right-aligned, with digits of one width. The swatches
+                                 stay in one column, so a row with no colour keeps the swatch's space, and only the
+                                 names of OPFS's parts are indented. Every column fits its content, so the sizes sit
+                                 just after the longest name. -->
+                            <dl class="grid grid-cols-[repeat(4,auto)] justify-start gap-x-4 gap-y-2 text-sm">
+                                <template v-for="fact in currentFacts" :key="fact.id">
+                                    <dt class="col-start-1 flex items-start gap-x-2 text-muted">
+                                        <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
+                                        <span :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
+                                    </dt>
+                                    <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
+                                        <template v-if="fact.sizeParts">
+                                            <span class="text-right tabular-nums"
+                                                >{{ fact.sizeParts.number
+                                                }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{
+                                                    sizePaddingText
+                                                }}</span></span
+                                            >
+                                            <span>{{ fact.sizeParts.unit }}</span>
+                                        </template>
+                                        <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
+                                    </dd>
+                                    <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
+                                </template>
+                            </dl>
+                        </div>
 
                         <!-- Overview -->
                         <template v-if="!currentStoredItem">
