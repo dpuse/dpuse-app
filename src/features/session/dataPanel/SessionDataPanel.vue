@@ -133,11 +133,12 @@ const {
 });
 
 const storedItems = computed<StoredItem[]>(() => {
-    const indexedDatabaseUsage = snapshot.value?.estimate?.indexedDatabaseUsage;
+    const { cookies, estimate, localStorageItems = [], sessionStorageItems = [] } = snapshot.value ?? {};
+    const indexedDatabaseUsage = estimate?.indexedDatabaseUsage;
     return [
-        { id: 'cookies', label: t(TEXT, 'cookies.label'), sizeText: undefined },
-        { id: 'localStorage', label: t(TEXT, 'localStorage.label'), sizeText: undefined },
-        { id: 'sessionStorage', label: t(TEXT, 'sessionStorage.label'), sizeText: undefined },
+        { id: 'cookies', label: t(TEXT, 'cookies.label'), sizeText: cookies && formatSize(sumEntrySizes(cookies)) },
+        { id: 'localStorage', label: t(TEXT, 'localStorage.label'), sizeText: formatSize(sumEntrySizes(localStorageItems)) },
+        { id: 'sessionStorage', label: t(TEXT, 'sessionStorage.label'), sizeText: formatSize(sumEntrySizes(sessionStorageItems)) },
         { id: 'indexedDatabase', label: t(TEXT, 'indexedDatabase.label'), sizeText: indexedDatabaseUsage == null ? undefined : formatSize(indexedDatabaseUsage) },
         { id: 'opfs', label: t(TEXT, 'fileSystem.label'), sizeText: opfsUsage.value == null ? undefined : formatSize(opfsUsage.value) }
     ];
@@ -609,12 +610,15 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                 <div class="flex flex-col gap-y-1 pt-3 pb-6 contain-inline-size">
                     <!-- In This Browser -->
                     <h3 class="text-sm font-semibold text-muted">{{ t(TEXT, 'browser.label') }}</h3>
+                    <!-- Overview ─ Its size is the space used. -->
                     <ItemButton
                         :aria-current="currentItemId === OVERVIEW_ID ? 'true' : undefined"
+                        class="flex items-center gap-x-3"
                         :is-active="currentItemId === OVERVIEW_ID && viewportIsWide"
                         @click="handleSelectItem(OVERVIEW_ID)"
                     >
-                        {{ t(TEXT, 'overview.label') }}
+                        <span class="min-w-0 flex-1 truncate">{{ t(TEXT, 'overview.label') }}</span>
+                        <span v-if="snapshot.estimate?.usage != null" class="flex-none text-sm text-muted">{{ formatSize(snapshot.estimate.usage) }}</span>
                     </ItemButton>
 
                     <ItemButton

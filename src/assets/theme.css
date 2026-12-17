@@ -109,7 +109,6 @@
     --color-series-6: var(--series-6);
     --color-series-7: var(--series-7);
     --color-series-8: var(--series-8);
-    --color-series-1-track: var(--series-1-track); /* The unfilled part of a meter filled with series 1 */
     --color-meter-free: var(--meter-free); /* The unfilled part of a grey meter, such as the free share of a space */
     --color-meter-used: var(--meter-used); /* The filled part of a grey meter, kept grey so the chart colours mark only their series */
 
@@ -220,7 +219,6 @@
     --series-6: #557092;
     --series-7: #008a17;
     --series-8: #6a4ce2;
-    --series-1-track: color-mix(in srgb, var(--series-1) 20%, var(--surface));
     --meter-free: var(--color-zinc-200);
     --meter-used: var(--color-zinc-500); /* 4.8:1 on the surface. */
     --warning-ring: var(--color-amber-500);
@@ -374,7 +372,6 @@
     --series-6: #7b93b5;
     --series-7: #0aac23;
     --series-8: #9887ef;
-    --series-1-track: color-mix(in srgb, var(--series-1) 30%, var(--surface));
     --meter-free: var(--color-zinc-700);
     --meter-used: var(--color-zinc-400);
     --warning-ring: color-mix(in srgb, var(--color-amber-400) 20%, transparent);

@@ -39,7 +39,7 @@ describe('SessionDataPanel usage bars', () => {
         const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
         expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe(
-            `Cookies ${formatSize(0)} (0.0%), Local storage ${formatSize(0)} (0.0%), Session storage ${formatSize(0)} (0.0%), IndexedDB ${formatSize(50 * MEBIBYTE)} (50.0%), SQLite databases ${formatSize(30 * MEBIBYTE)} (30.0%), DuckDB ${formatSize(10 * MEBIBYTE)} (10.0%), Files added to DPUse ${formatSize(0)} (0.0%), and Other (OPFS) ${formatSize(10 * MEBIBYTE)} (10.0%)`
+            `Cookies ${formatSize(0)} (0.0%), Local storage ${formatSize(0)} (0.0%), Session storage ${formatSize(0)} (0.0%), IndexedDB ${formatSize(50 * MEBIBYTE)} (50.0%), SQLite databases ${formatSize(30 * MEBIBYTE)} (30.0%), DuckDB databases ${formatSize(10 * MEBIBYTE)} (10.0%), Files added to DPUse ${formatSize(0)} (0.0%), and Other (OPFS) ${formatSize(10 * MEBIBYTE)} (10.0%)`
         );
     });
 
@@ -56,7 +56,7 @@ describe('SessionDataPanel usage bars', () => {
             'IndexedDB',
             'File system (OPFS)',
             'SQLite databases',
-            'DuckDB',
+            'DuckDB databases',
             'Files added to DPUse',
             'Other (OPFS)'
         ]);
@@ -94,7 +94,7 @@ describe('SessionDataPanel usage bars', () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: undefined, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
         expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe(
-            `Cookies ${formatSize(0)} (0.0%), Local storage ${formatSize(0)} (0.0%), Session storage ${formatSize(0)} (0.0%), IndexedDB and other ${formatSize(60 * MEBIBYTE)} (60.0%), SQLite databases ${formatSize(30 * MEBIBYTE)} (30.0%), DuckDB ${formatSize(10 * MEBIBYTE)} (10.0%), Files added to DPUse ${formatSize(0)} (0.0%), and Other (OPFS) ${formatSize(0)} (0.0%)`
+            `Cookies ${formatSize(0)} (0.0%), Local storage ${formatSize(0)} (0.0%), Session storage ${formatSize(0)} (0.0%), IndexedDB and other ${formatSize(60 * MEBIBYTE)} (60.0%), SQLite databases ${formatSize(30 * MEBIBYTE)} (30.0%), DuckDB databases ${formatSize(10 * MEBIBYTE)} (10.0%), Files added to DPUse ${formatSize(0)} (0.0%), and Other (OPFS) ${formatSize(0)} (0.0%)`
         );
     });
 
@@ -120,7 +120,7 @@ describe('SessionDataPanel usage bars', () => {
         expect(wrapper.text()).toContain(`Other (OPFS)${formatSizeCell(0.1 * MEBIBYTE)}0.1%`);
     });
 
-    it('lists cookies, local storage and session storage without sizes, then IndexedDB and OPFS as one item each', async () => {
+    it('lists each kind of browser storage as one item, with its total size where the browser gives one', async () => {
         const wrapper = await mountPanel(undefined, [{ key: 'dpuse-appearance', size: 40, value: 'dark' }], [], [{ name: 'dpuseWorkspaceStore', version: 3 }]);
 
         expect(
@@ -128,7 +128,20 @@ describe('SessionDataPanel usage bars', () => {
                 .findAll('[data-region="ItemButton"]')
                 .map((button) => button.text())
                 .slice(0, 6)
-        ).toStrictEqual(['Overview', 'Cookies', 'Local storage', 'Session storage', 'IndexedDB', `File system (OPFS)${formatSize(40 * MEBIBYTE)}`]);
+        ).toStrictEqual([
+            'Overview',
+            `Cookies${formatSize(0)}`,
+            `Local storage${formatSize(40)}`,
+            `Session storage${formatSize(0)}`,
+            'IndexedDB',
+            `File system (OPFS)${formatSize(40 * MEBIBYTE)}`
+        ]);
+    });
+
+    it('shows the space used beside the overview in the list', async () => {
+        const wrapper = await mountPanel({ indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        expect(findItemButton(wrapper, 'Overview')?.text()).toBe(`Overview${formatSize(100 * MEBIBYTE)}`);
     });
 
     it('lists the IndexedDB databases with their versions in the details', async () => {
@@ -142,7 +155,7 @@ describe('SessionDataPanel usage bars', () => {
             ]
         );
 
-        await findItemButton(wrapper, 'IndexedDB', true)?.trigger('click');
+        await findItemButton(wrapper, 'IndexedDB')?.trigger('click');
 
         expect(wrapper.findAll('li dl').map((facts) => facts.text())).toStrictEqual(['Version1', 'Version3']);
         expect(wrapper.findAll('li button').map((button) => button.attributes('aria-label'))).toStrictEqual(['Delete dpuse-local-folders', 'Delete dpuseWorkspaceStore']);
@@ -152,7 +165,7 @@ describe('SessionDataPanel usage bars', () => {
     it('lists the OPFS items with their paths and sizes in the details', async () => {
         const wrapper = await mountPanel(undefined);
 
-        await findItemButton(wrapper, 'File system (OPFS)', true)?.trigger('click');
+        await findItemButton(wrapper, 'File system (OPFS)')?.trigger('click');
 
         expect(wrapper.findAll('li > div > span').map((label) => label.text())).toStrictEqual(['SQLite databases', 'default (DuckDB)']);
         expect(wrapper.findAll('li dl')[1]?.text()).toContain(`Pathduckdb/fs/default.duckdbSize${formatSize(10 * MEBIBYTE)}`);
@@ -190,7 +203,7 @@ describe('SessionDataPanel and loaded records', () => {
     it("closes this tab's SQLite store before deleting its databases, then forgets the records loaded into it", async () => {
         const wrapper = await mountPanel(undefined);
 
-        await findItemButton(wrapper, 'File system (OPFS)', true)?.trigger('click');
+        await findItemButton(wrapper, 'File system (OPFS)')?.trigger('click');
         await wrapper.find('button[aria-label="Delete SQLite databases"]').trigger('click');
         await confirmDialog(wrapper, 'Delete Item?');
 
@@ -241,9 +254,9 @@ async function mountPanel(
     return wrapper;
 }
 
-// An item with a size shows it after its name, so 'isSizeShown' matches the name alone.
-function findItemButton(wrapper: ReturnType<typeof mount>, label: string, isSizeShown = false): ReturnType<ReturnType<typeof mount>['find']> | undefined {
-    return wrapper.findAll('[data-region="ItemButton"]').find((button) => (isSizeShown ? button.text().startsWith(label) : button.text() === label));
+// A browser item shows its size after its name, in a span of its own, so only the name is matched.
+function findItemButton(wrapper: ReturnType<typeof mount>, label: string): ReturnType<ReturnType<typeof mount>['find']> | undefined {
+    return wrapper.findAll('[data-region="ItemButton"]').find((button) => (button.find('span').exists() ? button.find('span').text() : button.text()) === label);
 }
 
 // Answers the open question with its main button.
