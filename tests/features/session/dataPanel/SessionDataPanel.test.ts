@@ -62,6 +62,18 @@ describe('SessionDataPanel usage bars', () => {
         ]);
     });
 
+    it('links only the names that have an item in the list, and opens that item from its name', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        expect(wrapper.findAll('dt button').map((button) => button.text())).toStrictEqual(['Cookies', 'Local storage', 'Session storage', 'IndexedDB', 'File system (OPFS)']);
+        await wrapper
+            .findAll('dt button')
+            .find((button) => button.text() === 'File system (OPFS)')
+            ?.trigger('click');
+
+        expect(findItemButton(wrapper, 'File system (OPFS)')?.attributes('aria-current')).toBe('true');
+    });
+
     it('shows each size and share in the list, which is also the legend of both bars', async () => {
         const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
@@ -171,24 +183,37 @@ describe('SessionDataPanel usage bars', () => {
         expect(wrapper.findAll('li dl')[1]?.text()).toContain(`Pathduckdb/fs/default.duckdbSize${formatSize(10 * MEBIBYTE)}`);
     });
 
-    it('lists session storage entries with a note that they belong to this tab', async () => {
+    it('lists session storage entries with a note that they belong to this tab, and shows a value once its entry is chosen', async () => {
         const wrapper = await mountPanel(undefined, [], [{ key: 'dpuse-reloadedForVersion', size: 60, value: '1.0.287' }]);
 
         await findItemButton(wrapper, 'Session storage')?.trigger('click');
 
         expect(wrapper.text()).toContain('belongs to this tab only');
-        expect(wrapper.find('pre').text()).toBe('1.0.287');
-        expect(wrapper.text()).toContain('Clear session storage');
+        expect(findEntryButton(wrapper, 'dpuse-reloadedForVersion')?.text()).toBe(`dpuse-reloadedForVersion${formatSize(60)}1.0.287`);
+        expect(wrapper.text()).toContain('Select an entry to see its value.');
+
+        await findEntryButton(wrapper, 'dpuse-reloadedForVersion')?.trigger('click');
+
+        expect(wrapper.find('[data-region="TextViewer"]').text()).toContain('1.0.287');
     });
 
-    it('lists local storage as one item, with its entries and the clear button in the details', async () => {
+    it('lays out a value that is JSON over indented lines', async () => {
+        const wrapper = await mountPanel(undefined, [{ key: 'dpuse-investigate-loads', size: 40, value: '{"store":1}' }]);
+
+        await findItemButton(wrapper, 'Local storage')?.trigger('click');
+        await findEntryButton(wrapper, 'dpuse-investigate-loads')?.trigger('click');
+
+        expect(wrapper.findAll('[data-region="TextViewer"] [data-line-number]').map((line) => line.text())).toStrictEqual(['1{', '2  "store": 1', '3}']);
+    });
+
+    it('keeps the clear button in the footer, disabled when there is nothing to clear', async () => {
         const wrapper = await mountPanel(undefined, [{ key: 'dpuse-appearance', size: 40, value: 'dark' }]);
 
         await findItemButton(wrapper, 'Local storage')?.trigger('click');
+        expect(findButton(wrapper, 'Clear local storage')?.attributes('disabled')).toBeUndefined();
 
-        expect(wrapper.text()).toContain('dpuse-appearance');
-        expect(wrapper.find('pre').text()).toBe('dark');
-        expect(wrapper.text()).toContain('Clear local storage');
+        await findItemButton(wrapper, 'Session storage')?.trigger('click');
+        expect(findButton(wrapper, 'Clear session storage')?.attributes('disabled')).toBeDefined();
     });
 
     it('draws neither bar where the browser cannot estimate its storage', async () => {
@@ -252,6 +277,15 @@ async function mountPanel(
     const wrapper = mount(SessionDataPanel, { global: { stubs: { ScrollArea: { template: '<div><slot /></div>' } } } });
     await flushPromises();
     return wrapper;
+}
+
+function findButton(wrapper: ReturnType<typeof mount>, label: string): ReturnType<ReturnType<typeof mount>['find']> | undefined {
+    return wrapper.findAll('button').find((button) => button.text() === label);
+}
+
+// An entry shows its name first, then its size and the start of its value.
+function findEntryButton(wrapper: ReturnType<typeof mount>, name: string): ReturnType<ReturnType<typeof mount>['find']> | undefined {
+    return wrapper.findAll('[data-region="ItemButton"]').find((button) => button.find('span span').exists() && button.find('span span').text() === name);
 }
 
 // A browser item shows its size after its name, in a span of its own, so only the name is matched.

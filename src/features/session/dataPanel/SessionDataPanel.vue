@@ -6,6 +6,7 @@
 // ── External Dependencies & Registrations
 import { ArrowBigLeftIcon, HardDriveIcon, TrashIcon } from '@lucide/vue';
 import { computed, ref, shallowRef } from 'vue';
+import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import { useAsyncState, useConfirmDialog } from '@vueuse/core';
 
 // ── DPUse Framework
@@ -38,6 +39,7 @@ import ItemButton from '@/components/ui/action/ItemButton.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import ServiceDetail from './_components/ServiceDetail.vue';
+import TextViewer from '@/components/ui/text/TextViewer.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -64,6 +66,7 @@ type HeldItem =
 // A cookie or an entry of local or session storage, shown in the details.
 interface StoredEntry {
     name: string;
+    size: number;
     value: string;
 }
 
@@ -74,6 +77,7 @@ interface Fact {
     label: string;
     shareText?: string; // Its share of the space used, where it is a share of it.
     sizeParts?: StorageSizeParts; // Its size's number and unit apart, so they line up in columns.
+    targetItemId?: StoredItem['id']; // The browser item whose details its label opens.
     value: string;
 }
 
@@ -109,6 +113,7 @@ const CLEAR_LABEL_KEYS: Record<EntryStoreId, keyof typeof TEXT> = {
 // connectors give them.
 const DEXIE_STORE_DATABASE_NAME = 'dpuse-store';
 const DUCKDB_STORE_DATABASE_NAME = 'default';
+const GRIP_DOT_COUNT = 3; // As on the app's pane splitter.
 const MINIMUM_SHOWN_SHARE = 0.001; // The smallest share one decimal place shows: 0.1%.
 const MINIMUM_VISIBLE_USAGE_SHARE = 0.005; // Half of one percent, about 2px of a full-width bar.
 const OVERVIEW_ID = 'overview';
@@ -178,11 +183,33 @@ const currentEntries = computed<StoredEntry[]>(() => {
         case 'cookies':
             return snapshot.value?.cookies ?? [];
         case 'localStorage':
-            return (snapshot.value?.localStorageItems ?? []).map(({ key, value }) => ({ name: key, value }));
+            return (snapshot.value?.localStorageItems ?? []).map(({ key, size, value }) => ({ name: key, size, value }));
         case 'sessionStorage':
-            return (snapshot.value?.sessionStorageItems ?? []).map(({ key, value }) => ({ name: key, value }));
+            return (snapshot.value?.sessionStorageItems ?? []).map(({ key, size, value }) => ({ name: key, size, value }));
         default:
             return [];
+    }
+});
+const currentEntryStoreId = computed<EntryStoreId | undefined>(() => {
+    const itemId = currentStoredItem.value?.id;
+    return itemId === 'cookies' || itemId === 'localStorage' || itemId === 'sessionStorage' ? itemId : undefined;
+});
+const currentItemIsOverview = computed(() => currentItemId.value === OVERVIEW_ID);
+
+// ── Entry Selection ─ The entry whose value shows under the entries. Cleared whenever another item is chosen.
+const selectedEntryName = ref<string>();
+const currentEntry = computed(() => currentEntries.value.find((entry) => entry.name === selectedEntryName.value));
+
+// A value that is a JSON object or array is laid out over indented lines, so it can be read. Anything else shows as it
+// was written.
+const currentEntryValueText = computed(() => {
+    const value = currentEntry.value?.value;
+    if (value == null) return;
+    try {
+        const parsedValue: unknown = JSON.parse(value);
+        return typeof parsedValue === 'object' && parsedValue !== null ? JSON.stringify(parsedValue, undefined, 2) : value;
+    } catch {
+        return value;
     }
 });
 // No browser reports the size of a single database, so a database shows only its version.
@@ -383,6 +410,11 @@ function handleRetrySnapshot(): void {
 
 function handleSelectItem(itemId: string): void {
     selectedItemId.value = itemId;
+    selectedEntryName.value = undefined;
+}
+
+function handleSelectEntry(entryName: string): void {
+    selectedEntryName.value = entryName;
 }
 
 function handleBack(): void {
@@ -478,6 +510,7 @@ function constructOverviewFacts(): Fact[] {
         label: t(TEXT, 'fileSystem.label'),
         shareText: formatUsageShare(opfsUsage.value),
         sizeParts: opfsItems && formatSizeParts(opfsUsage.value),
+        targetItemId: 'opfs',
         value: opfsItems ? formatSize(opfsUsage.value) : t(TEXT, 'unavailable.text')
     };
     const partFacts = storageParts.value.flatMap((part): Fact[] => {
@@ -488,6 +521,7 @@ function constructOverviewFacts(): Fact[] {
             label: part.label,
             shareText: formatUsageShare(part.size),
             sizeParts: part.isUnavailable ? undefined : formatSizeParts(part.size),
+            targetItemId: findPartItemId(part),
             value: part.isUnavailable ? t(TEXT, 'unavailable.text') : formatSize(part.size)
         };
         return part.id === 'sqlite' ? [opfsFact, fact] : [fact];
@@ -512,6 +546,24 @@ function constructOverviewFacts(): Fact[] {
         },
         ...partFacts
     ];
+}
+
+// The browser item each part of the usage bar opens. OPFS's parts open nothing, because the OPFS total above them does.
+function findPartItemId(part: StoragePart): StoredItem['id'] | undefined {
+    switch (part.id) {
+        case 'cookies':
+        case 'indexedDatabase':
+        case 'localStorage':
+        case 'sessionStorage':
+            return part.id;
+        case 'indexedDatabaseAndOther':
+            return 'indexedDatabase';
+        case 'browserFiles':
+        case 'duckdb':
+        case 'opfsOther':
+        case 'sqlite':
+            return undefined;
+    }
 }
 
 function sumEntrySizes(entries: { size: number }[]): number {
@@ -660,7 +712,70 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                 <span class="min-w-0 truncate">{{ currentItemLabel }}</span>
             </div>
 
-            <ScrollArea>
+            <!-- Entries ─ Cookies, local storage and session storage, laid out as the encoding dialog lays out text over
+                 records: the entries over the chosen entry's value, half the height each to start with. The bar between
+                 them is dragged, or moved with the arrow keys, to give either more room, and each keeps at least a
+                 fifth of the height. -->
+            <template v-if="currentEntryStoreId">
+                <div class="flex flex-none flex-col gap-y-3 py-4">
+                    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+                        <template v-for="fact in currentFacts" :key="fact.id">
+                            <dt class="text-muted">{{ fact.label }}</dt>
+                            <dd class="break-all">{{ fact.value }}</dd>
+                        </template>
+                    </dl>
+                    <p v-if="currentEntryStoreId === 'cookies'" class="text-sm text-muted">{{ t(TEXT, 'cookies.text') }}</p>
+                    <p v-else-if="currentEntryStoreId === 'sessionStorage'" class="text-sm text-muted">{{ t(TEXT, 'sessionStorage.text') }}</p>
+                </div>
+
+                <SplitterGroup class="min-h-0 flex-1 border-t border-separator" direction="vertical">
+                    <SplitterPanel id="entries" class="flex min-h-0 flex-col" :default-size="50" :min-size="20" :order="1">
+                        <ScrollArea>
+                            <p v-if="currentEntries.length === 0" class="py-3 text-sm text-muted">{{ t(TEXT, 'entries.none.text') }}</p>
+                            <!-- Each entry shows its name and size, and the start of its value, so an entry can be found
+                                 without opening each one. -->
+                            <div v-else class="flex flex-col gap-y-1 py-2 contain-inline-size">
+                                <ItemButton
+                                    v-for="entry in currentEntries"
+                                    :key="entry.name"
+                                    :aria-current="selectedEntryName === entry.name ? 'true' : undefined"
+                                    class="flex flex-col gap-y-0.5"
+                                    :is-active="selectedEntryName === entry.name"
+                                    @click="handleSelectEntry(entry.name)"
+                                >
+                                    <span class="flex gap-x-3">
+                                        <span class="min-w-0 flex-1 truncate">{{ entry.name }}</span>
+                                        <span class="flex-none text-sm text-muted">{{ formatSize(entry.size) }}</span>
+                                    </span>
+                                    <span class="truncate font-mono text-xs text-muted">{{ entry.value }}</span>
+                                </ItemButton>
+                            </div>
+                        </ScrollArea>
+                    </SplitterPanel>
+                    <!-- Bar ─ Looks as the app's own pane splitter does, turned on its side: a thin bar that darkens on hover
+                         and drag, with three grip dots. It shows keyboard focus by filling with the focus ring's colour,
+                         not by a ring, because it is only a few pixels tall. 'outline-hidden' keeps an outline in
+                         forced-colors mode, where the fill is not drawn. -->
+                    <SplitterResizeHandle
+                        :aria-label="t(TEXT, 'splitter.aria')"
+                        class="group relative h-(--pane-splitter-width) flex-none border-y border-boundary transition-colors hover:bg-separator focus-visible:bg-focus-ring focus-visible:outline-hidden data-[state=drag]:bg-separator"
+                    >
+                        <div aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 flex -translate-1/2 gap-0.75">
+                            <span
+                                v-for="dot in GRIP_DOT_COUNT"
+                                :key="dot"
+                                class="size-0.75 rounded-full bg-boundary-hover transition-colors group-hover:bg-subtle group-focus-visible:bg-surface group-data-[state=drag]:bg-subtle"
+                            />
+                        </div>
+                    </SplitterResizeHandle>
+                    <SplitterPanel id="value" class="flex min-h-0 flex-col" :default-size="50" :min-size="20" :order="2">
+                        <TextViewer v-if="currentEntryValueText != null" class="min-h-0 flex-1" :text="currentEntryValueText" />
+                        <p v-else class="py-3 text-sm text-muted">{{ t(TEXT, 'entry.none.text') }}</p>
+                    </SplitterPanel>
+                </SplitterGroup>
+            </template>
+
+            <ScrollArea v-else>
                 <div class="flex flex-col gap-y-5 pt-4 pb-6">
                     <ActivityDetail v-if="currentHeldItem?.typeId === 'activity'" />
                     <AccountDetail v-else-if="currentHeldItem?.typeId === 'account'" />
@@ -712,12 +827,22 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                  line up. Numbers and shares are right-aligned, with digits of one width. The swatches
                                  stay in one column, so a row with no colour keeps the swatch's space, and only the
                                  names of OPFS's parts are indented. Every column fits its content, so the sizes sit
-                                 just after the longest name. -->
+                                 just after the longest name. A name whose storage has an item in the list opens that
+                                 item's details. OPFS's parts open nothing, because its total does. -->
                             <dl class="grid grid-cols-[repeat(4,auto)] justify-start gap-x-4 gap-y-2 text-sm">
                                 <template v-for="fact in currentFacts" :key="fact.id">
                                     <dt class="col-start-1 flex items-start gap-x-2 text-muted">
                                         <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
-                                        <span :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
+                                        <button
+                                            v-if="fact.targetItemId"
+                                            class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
+                                            :class="{ 'ml-4': fact.isIndented }"
+                                            type="button"
+                                            @click="handleSelectItem(fact.targetItemId)"
+                                        >
+                                            {{ fact.label }}
+                                        </button>
+                                        <span v-else :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
                                     </dt>
                                     <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
                                         <template v-if="fact.sizeParts">
@@ -737,33 +862,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                         </div>
 
                         <!-- Overview -->
-                        <template v-if="!currentStoredItem">
-                            <p class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
-                            <div>
-                                <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">{{
-                                    t(TEXT, 'clearAll.label')
-                                }}</RectangleButton>
-                            </div>
-                        </template>
-
-                        <!-- Cookies, Local Storage and Session Storage ─ Their entries are listed here rather than in the list,
-                         and cleared together. Each value is kept as written, so long text wraps rather than being
-                         reformatted. -->
-                        <template v-else-if="currentStoredItem.id !== 'indexedDatabase' && currentStoredItem.id !== 'opfs'">
-                            <p v-if="currentStoredItem.id === 'cookies'" class="text-sm text-muted">{{ t(TEXT, 'cookies.text') }}</p>
-                            <p v-else-if="currentStoredItem.id === 'sessionStorage'" class="text-sm text-muted">{{ t(TEXT, 'sessionStorage.text') }}</p>
-                            <ul v-if="currentEntries.length > 0" class="flex flex-col gap-y-3">
-                                <li v-for="entry in currentEntries" :key="entry.name" class="flex flex-col gap-y-1">
-                                    <span class="text-sm font-medium break-all">{{ entry.name }}</span>
-                                    <pre class="rounded-md bg-card p-2 font-mono text-xs break-all whitespace-pre-wrap">{{ entry.value }}</pre>
-                                </li>
-                            </ul>
-                            <div v-if="currentEntries.length > 0">
-                                <RectangleButton class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearEntries">
-                                    {{ t(TEXT, CLEAR_LABEL_KEYS[currentStoredItem.id]) }}
-                                </RectangleButton>
-                            </div>
-                        </template>
+                        <p v-if="!currentStoredItem" class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
 
                         <!-- IndexedDB and File System ─ Each database or OPFS item is deleted on its own. -->
                         <ul v-else-if="currentRemovableItems.length > 0" class="flex flex-col gap-y-3">
@@ -790,6 +889,23 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                     </template>
                 </div>
             </ScrollArea>
+
+            <!-- Footer ─ The panel's clear button, fixed at the bottom so it stays in view however far the panel scrolls.
+                 A store with nothing in it keeps its button, disabled. -->
+            <div v-if="currentEntryStoreId || currentItemIsOverview" class="flex flex-none justify-end border-t border-separator py-4">
+                <RectangleButton
+                    v-if="currentEntryStoreId"
+                    class="focus-visible:-outline-offset-2"
+                    :disabled="removalIsInProgress || currentEntries.length === 0"
+                    variant="destructive"
+                    @click="handleClearEntries"
+                >
+                    {{ t(TEXT, CLEAR_LABEL_KEYS[currentEntryStoreId]) }}
+                </RectangleButton>
+                <RectangleButton v-else class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">
+                    {{ t(TEXT, 'clearAll.label') }}
+                </RectangleButton>
+            </div>
         </div>
     </div>
 

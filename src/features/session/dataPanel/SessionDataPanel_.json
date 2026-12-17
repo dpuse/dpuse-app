@@ -50,6 +50,8 @@
         "duckdb.label": { "en": "DuckDB databases", "es": "Bases de datos DuckDB" },
         "duckdbDatabase.label": { "en": "{name} (DuckDB)", "es": "{name} (DuckDB)" },
         "duckdbTemporaryFiles.label": { "en": "DuckDB temporary files", "es": "Archivos temporales de DuckDB" },
+        "entries.none.text": { "en": "No entries", "es": "No hay entradas" },
+        "entry.none.text": { "en": "Select an entry to see its value.", "es": "Selecciona una entrada para ver su valor." },
         "estimate.text": {
             "en": "Sizes are the browser's estimates. The browser sets the space allowed from your disk, and it may be different next time.",
             "es": "Los tamaños son estimaciones del navegador. El navegador fija el espacio permitido según tu disco, y puede ser distinto la próxima vez."
@@ -75,6 +77,7 @@
         "spaceAllowed.label": { "en": "Space allowed", "es": "Espacio permitido" },
         "spaceFree.label": { "en": "Free space", "es": "Espacio libre" },
         "spaceUsed.label": { "en": "Space used", "es": "Espacio usado" },
+        "splitter.aria": { "en": "Resize the entries and the value", "es": "Redimensionar las entradas y el valor" },
         "sqlitePool.label": { "en": "SQLite databases", "es": "Bases de datos SQLite" },
         "unavailable.text": { "en": "Not available in this browser", "es": "No disponible en este navegador" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" },
