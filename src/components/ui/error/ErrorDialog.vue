@@ -83,7 +83,7 @@ async function handleClose(): Promise<void> {
          change shape with whatever the failure says. 'min()' lets it give way on a narrow screen. -->
     <dialog
         ref="dialogReference"
-        class="m-auto max-h-[calc(100dvh-4rem)] w-[min(65ch,calc(100vw-2rem))] dialog-fade rounded-lg bg-surface dialog-backdrop shadow-dialog outline-none"
+        class="m-auto max-h-[calc(100dvh-4rem)] w-[min(65ch,calc(100vw-2rem))] dialog-fade rounded-lg border border-separator bg-surface dialog-backdrop shadow-dialog outline-none"
         data-region="ErrorDialog"
         tabindex="-1"
         @close="handleClose"

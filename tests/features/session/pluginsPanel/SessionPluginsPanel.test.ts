@@ -27,7 +27,8 @@ describe('SessionPluginsPanel', () => {
     it('opens on the tab the URL names, and shows that tab’s panel', async () => {
         const { wrapper } = await mountPanel('?dlg=plugins&plg=contexts/default');
 
-        expect(wrapper.find('[data-region="TabBar"] [aria-current="page"]').text()).toBe('Contexts');
+        expect(wrapper.find('[data-region="ManageListItem"][aria-current="true"]').text()).toBe('Contexts');
+        expect(wrapper.find('h2').text()).toBe('Contexts');
         expect(wrapper.find('context-list-stub').exists()).toBe(true);
         expect(wrapper.find('plugin-list-stub').exists()).toBe(false);
     });
@@ -35,7 +36,7 @@ describe('SessionPluginsPanel', () => {
     it('opens on the home tab when the URL names no tab', async () => {
         const { wrapper } = await mountPanel('?dlg=plugins');
 
-        expect(wrapper.find('[data-region="TabBar"] [aria-current="page"]').attributes('aria-label')).toBe('Plugins home');
+        expect(wrapper.find('[data-region="ManageListItem"][aria-current="true"]').text()).toBe('Overview');
         expect(wrapper.find('plugins-home-stub').exists()).toBe(true);
     });
 
@@ -75,13 +76,13 @@ describe('SessionPluginsPanel', () => {
 // The tab panels are stubbed, because each has its own data to load and this panel only chooses between them.
 async function mountPanel(query: string): Promise<{ router: Router; wrapper: VueWrapper }> {
     const router = await buildMemoryRouter(query);
-    const wrapper = mount(PanelHost, { global: { plugins: [router], stubs: { ContextList: true, PluginList: true, PluginsHome: true } } });
+    const wrapper = mount(PanelHost, { global: { plugins: [router], stubs: { ContextList: true, PluginList: true, PluginsHome: true, teleport: true } } });
     await flushPromises();
     return { router, wrapper };
 }
 
 function findTab(wrapper: VueWrapper, label: string): ReturnType<VueWrapper['find']> {
-    const tab = wrapper.findAll('[data-region="TabBar"] [data-region="ActionWrapper"]').find((candidate) => candidate.text() === label);
+    const tab = wrapper.findAll('[data-region="ManageListItem"]').find((candidate) => candidate.text() === label);
     if (tab === undefined) throw new Error(`No tab reads '${label}'.`);
     return tab;
 }

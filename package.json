@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.1.122",
+    "version": "1.1.123",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -69,7 +69,7 @@
         "@lucide/vue": "^1.94.0",
         "@tanstack/ai": "^1.15.0",
         "@tanstack/ai-client": "^1.6.0",
-        "@tanstack/vue-query": "^5.108.7",
+        "@tanstack/vue-query": "^5.108.8",
         "@tanstack/vue-table": "^9.3.1",
         "@tanstack/vue-virtual": "^3.14.3",
         "@teamhanko/hanko-frontend-sdk": "^3.2.1",
@@ -81,7 +81,7 @@
         "squire-rte": "^2.4.11",
         "tinybase": "10.1.0",
         "vue": "^3.5.47",
-        "vue-router": "^5.7.2",
+        "vue-router": "^5.7.3",
         "web-vitals": "^6.2.3"
     },
     "devDependencies": {

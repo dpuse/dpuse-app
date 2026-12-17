@@ -1,0 +1,89 @@
+// ── External Dependencies & Registrations
+import type { Router } from 'vue-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+
+// ── Local Framework
+import { buildMemoryRouter } from '~/tests/support/router';
+import { sessionIsAuthenticated } from '@/state/session';
+import SessionManageLayout from '@/features/session/SessionManageLayout.vue';
+
+// ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Each section is a text field, so a test can see whether what the user typed is still there.
+vi.mock('@/features/session/accountPanel/SessionAccountPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="account" />' } }));
+vi.mock('@/features/session/dataPanel/SessionDataPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="data" />' } }));
+vi.mock('@/features/session/pluginsPanel/SessionPluginsPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="plugins" />' } }));
+
+// ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+describe('SessionManageLayout', () => {
+    afterEach(() => {
+        sessionIsAuthenticated.value = undefined;
+    });
+
+    it('shows the section the URL names, and opens it in the sidebar', async () => {
+        const { wrapper } = await mountLayout('?dlg=data');
+
+        expect(findSectionButton(wrapper, 'Manage Your Data').attributes('aria-expanded')).toBe('true');
+        expect(findSectionButton(wrapper, 'Manage Your Plugins').attributes('aria-expanded')).toBe('false');
+        await vi.waitFor(() => {
+            expect(wrapper.find('[data-section="data"]').exists()).toBe(true);
+        });
+    });
+
+    it('changes only the section when another is opened, and keeps the rest of the URL', async () => {
+        const { router, wrapper } = await mountLayout('?dlg=data&studio=1');
+        const sidebar = wrapper.find('nav').element;
+
+        await openSection(wrapper, 'Manage Your Plugins', 'plugins');
+
+        expect(router.currentRoute.value.query).toEqual({ dlg: 'plugins', studio: '1' });
+        expect(wrapper.find('nav').element).toBe(sidebar);
+        expect(wrapper.find('[data-section="data"]').exists()).toBe(false);
+    });
+
+    it('keeps the user’s place in a section they leave and come back to', async () => {
+        const { wrapper } = await mountLayout('?dlg=data');
+        await vi.waitFor(() => {
+            expect(wrapper.find('[data-section="data"]').exists()).toBe(true);
+        });
+        await wrapper.find('[data-section="data"]').setValue('kept');
+
+        await openSection(wrapper, 'Manage Your Plugins', 'plugins');
+        await openSection(wrapper, 'Manage Your Data', 'data');
+
+        expect(wrapper.find<HTMLInputElement>('[data-section="data"]').element.value).toBe('kept');
+    });
+
+    it('disables the account section for a guest, who has no account', async () => {
+        sessionIsAuthenticated.value = false;
+        const { wrapper } = await mountLayout('?dlg=data');
+
+        expect(findSectionButton(wrapper, 'Manage Your Account').attributes('disabled')).toBeDefined();
+        expect(findSectionButton(wrapper, 'Manage Your Plugins').attributes('disabled')).toBeUndefined();
+    });
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+async function mountLayout(query: string): Promise<{ router: Router; wrapper: VueWrapper }> {
+    const router = await buildMemoryRouter(query);
+    const wrapper = mount(SessionManageLayout, { global: { plugins: [router] } });
+    await flushPromises();
+    return { router, wrapper };
+}
+
+// Waits for the section, because each is loaded the first time it is opened.
+async function openSection(wrapper: VueWrapper, label: string, sectionId: string): Promise<void> {
+    await findSectionButton(wrapper, label).trigger('click');
+    await vi.waitFor(() => {
+        expect(wrapper.find(`[data-section="${sectionId}"]`).exists()).toBe(true);
+    });
+}
+
+function findSectionButton(wrapper: VueWrapper, label: string): ReturnType<VueWrapper['find']> {
+    const sectionButton = wrapper.findAll('nav h3 button').find((button) => button.text() === label);
+    if (!sectionButton) throw new Error(`No '${label}' section.`);
+    return sectionButton;
+}

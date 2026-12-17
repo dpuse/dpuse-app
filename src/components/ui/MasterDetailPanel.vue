@@ -88,9 +88,16 @@ const masterPaneStyle = computed(() => ({ maxWidth: isSplit.value ? maxMasterWid
 // Both take at most half the panel, so they are the same until the panel is twice the narrow width.
 const detailIsSized = computed(() => isDetailResizable && isSplit.value);
 provide(gridDetailWidthKey, { canChange: computed(() => bodyWidth.value > GRID_DETAIL_NARROW_WIDTH_PX * 2), isOffered: detailIsSized });
-// For a caller whose header or actions sit outside the panel, where the slots cannot reach. Narrow only once measured,
-// because the width reads 0 until then.
-defineExpose({ detailPaneIsVisible, masterPaneIsVisible, isNarrow: computed(() => bodyIsMeasured.value && !isSplit.value), isSplit });
+// For a caller whose header or actions sit outside the panel, or in components inside it, where the slots cannot reach.
+// Narrow only once measured, because the width reads 0 until then.
+defineExpose({
+    closeDetail: handleCloseDetail,
+    detailPaneIsVisible,
+    masterPaneIsVisible,
+    isNarrow: computed(() => bodyIsMeasured.value && !isSplit.value),
+    isSplit,
+    openDetail: handleOpenDetail
+});
 
 // ── Sheet ─ At its lowest the sheet shows the top of the detail, which names the selection, above the bottom row of
 // controls, where the detail's action sits. The detail is always there, so raising the sheet only shows more of it.

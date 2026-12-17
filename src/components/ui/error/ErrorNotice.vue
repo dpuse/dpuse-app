@@ -118,7 +118,7 @@ function handleShowDetail(): void {
              'autofocus' on a dialog. -->
         <dialog
             ref="detailDialogReference"
-            class="m-auto w-[min(24rem,calc(100vw-2rem))] dialog-fade rounded-lg bg-surface dialog-backdrop shadow-dialog outline-none"
+            class="m-auto w-[min(24rem,calc(100vw-2rem))] dialog-fade rounded-lg border border-separator bg-surface dialog-backdrop shadow-dialog outline-none"
             tabindex="-1"
             @close="handleCloseDetail"
         >

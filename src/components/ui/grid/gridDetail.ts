@@ -24,6 +24,10 @@ export const GRID_DETAIL_SPLIT_THRESHOLD_PX = 768;
 export const GRID_DETAIL_NARROW_WIDTH_PX = 400;
 export const GRID_DETAIL_WIDE_WIDTH_PX = 640;
 
+// The widest a master pane that is a list grows beside its detail, from the 'master-list' theme token, which a dialog
+// that lays out its own list uses too.
+export const GRID_DETAIL_MASTER_LIST_WIDTH = 'var(--container-master-list)';
+
 // Which of its two widths a detail takes. One choice for every panel, so a detail is the same width on every screen.
 export const gridDetailIsWide: Ref<boolean> = useLocalStorage('dpuse-detailIsWide', true);
 

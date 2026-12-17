@@ -16,7 +16,7 @@ import pluginTabConfigsData from './_data/pluginTabConfigs.json';
 export interface PluginTabConfig<TIcon = string> extends Omit<BaseConfig, 'icon' | 'iconDark'> {
     icon: TIcon | null;
     iconDark: TIcon | null;
-    groupId?: PluginTabGroupId; // Every option but the home tab. The plugins home lists each group under its own heading, and the tab bar divides them.
+    groupId?: PluginTabGroupId; // Every option but the home tab. The plugins home lists each group under its own heading.
     to?: string;
     rightAligned?: boolean;
 }

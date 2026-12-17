@@ -7,6 +7,7 @@ import { localiseReference } from '@dpuse/dpuse-shared';
 import type { ComponentBaseConfig, ContextConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import { GRID_DETAIL_MASTER_LIST_WIDTH } from '@/components/ui/grid/gridDetail';
 import type { GridListItem } from './_context';
 import type { TaskTrailContent } from '@/components/ui/taskTrail';
 import { TEXT } from './ContextModelList_.json';
@@ -82,7 +83,13 @@ function handleSelectModel(modelReference: GridListItem<LocalisedConfig<Componen
             <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
         </div>
 
-        <GridDetailPanel :selected-item="activeModelReference" class="min-h-0 flex-1" :data-source="modelReferencesByAreaDataSource" :is-compact="true" max-grid-width="350px">
+        <GridDetailPanel
+            :selected-item="activeModelReference"
+            class="min-h-0 flex-1"
+            :data-source="modelReferencesByAreaDataSource"
+            :is-compact="true"
+            :max-grid-width="GRID_DETAIL_MASTER_LIST_WIDTH"
+        >
             <template #item="{ item }">
                 <div v-if="item.isHeader" class="flex h-full items-end pl-2 text-left text-xs font-bold text-muted uppercase">{{ item.label }}</div>
                 <ConfigCard v-else :is-compact="true" :config="item" :selected="item.id === activeModelReference?.id" @click="handleSelectModel(item)" />

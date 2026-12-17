@@ -1,0 +1,144 @@
+<script setup lang="ts">
+// The dialog where the user manages their account, data and plugins. Its sidebar names the three sections, with the items
+// of the open one listed under its name, and the chosen item's details show beside it. Each section has its own 'dlg'
+// value in the URL, so a link can open any of them.
+
+// ── External Dependencies & Registrations
+import { useRoute } from 'vue-router';
+import { CableIcon, ChevronRightIcon, HardDriveIcon, UserCogIcon } from '@lucide/vue';
+import { type Component, computed, provide, useTemplateRef } from 'vue';
+
+// ── Local Framework
+import { defineLazyComponent } from '@/utilities/index.ts';
+import { GRID_DETAIL_MASTER_LIST_WIDTH } from '@/components/ui/grid/gridDetail';
+import { sessionIsAuthenticated } from '@/state/session';
+import { t } from '@/state/locale';
+import { TEXT } from './SessionManageLayout_.json';
+import { useDialogs } from '@/state/dialogs';
+import { constructSectionListId, manageContextKey, type ManageSectionId } from './_manage/manageSection';
+
+// ── Static Components
+import MasterDetailPanel from '@/components/ui/MasterDetailPanel.vue';
+import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
+
+// ── Dynamic Components
+const SessionAccountPanel = defineLazyComponent(() => import('./accountPanel/SessionAccountPanel.vue'), 'SessionAccountPanel');
+const SessionDataPanel = defineLazyComponent(() => import('./dataPanel/SessionDataPanel.vue'), 'SessionDataPanel');
+const SessionPluginsPanel = defineLazyComponent(() => import('./pluginsPanel/SessionPluginsPanel.vue'), 'SessionPluginsPanel');
+
+// ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+interface Section {
+    component: Component;
+    icon: Component;
+    id: ManageSectionId;
+    isDisabled: boolean;
+    label: string;
+}
+
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const DETAIL_ITEM = { id: 'section' }; // One for every section, because a new id would remount the detail pane and lose the user's place in the section they left.
+
+// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const route = useRoute();
+const { currentDialogId, openDialog } = useDialogs();
+
+// A guest has no account to manage, so that section is disabled.
+const sections = computed<Section[]>(() => [
+    { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.title') },
+    { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.title') },
+    { component: SessionPluginsPanel, icon: CableIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.title') }
+]);
+const currentSection = computed(() => sections.value.find((section) => section.id === currentDialogId.value));
+
+// ── Panes
+const masterDetailPanelComponent = useTemplateRef<{ closeDetail: () => void; isNarrow: boolean; openDetail: () => void }>('masterDetailPanel'); // Typed by what it exposes, because 'MasterDetailPanel' is generic.
+const hasPluginInUrl = route.query.dlg === 'plugins' && route.query.plg != null; // A link to a plugin opens on it, not on the sidebar, on a narrow dialog.
+provide(manageContextKey, {
+    isNarrow: computed(() => masterDetailPanelComponent.value?.isNarrow ?? false),
+    closeDetail: () => masterDetailPanelComponent.value?.closeDetail(),
+    openDetail: () => masterDetailPanelComponent.value?.openDetail()
+});
+
+// ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+function handleOpenSection(sectionId: ManageSectionId): void {
+    if (sectionId !== currentDialogId.value) void openDialog(sectionId);
+}
+</script>
+
+<template>
+    <MasterDetailPanel
+        ref="masterDetailPanel"
+        class="min-h-0 flex-1"
+        data-region="SessionManageLayout"
+        :is-detail-initially-closed="!hasPluginInUrl"
+        :max-master-width="GRID_DETAIL_MASTER_LIST_WIDTH"
+        :selected-item="DETAIL_ITEM"
+    >
+        <!-- Sidebar -->
+        <template #master>
+            <div class="flex min-h-0 flex-1 flex-col bg-backdrop">
+                <!-- Title ─ The name the session menu gives these three. As tall as the header beside it, so the two titles
+                     share a line. -->
+                <h2 class="flex h-15 flex-none items-center pr-14 pl-page text-lg font-medium">{{ t(TEXT, 'workspace.title') }}</h2>
+
+                <!-- Sections ─ 'contain-inline-size' stops a long label widening the scroll area, which grows to fit its
+                     content's width and would then scroll sideways. -->
+                <ScrollArea class="flex-1" :scroll-area-padding-right="0">
+                    <nav :aria-label="t(TEXT, 'workspace.title')" class="flex flex-col gap-y-1 pb-6 contain-inline-size">
+                        <div v-for="section in sections" :key="section.id" class="flex flex-col">
+                            <!-- Name ─ One section is always open, so the open one's name does nothing when selected. -->
+                            <h3 class="flex px-2">
+                                <button
+                                    :aria-controls="constructSectionListId(section.id)"
+                                    :aria-disabled="section.id === currentSection?.id"
+                                    :aria-expanded="section.id === currentSection?.id"
+                                    class="flex min-w-0 flex-1 items-center gap-x-2 rounded p-2 text-left font-medium focus-visible:-outline-offset-2 disabled:opacity-50"
+                                    :class="section.id === currentSection?.id ? 'cursor-default text-emphasis' : 'not-disabled:hover:state-hover-row'"
+                                    :disabled="section.isDisabled"
+                                    type="button"
+                                    @click="handleOpenSection(section.id)"
+                                >
+                                    <component
+                                        :is="section.icon"
+                                        aria-hidden="true"
+                                        class="size-5 flex-none"
+                                        :class="section.id === currentSection?.id ? 'text-accent' : 'text-muted'"
+                                        :stroke-width="1.5"
+                                    />
+                                    <span class="min-w-0 flex-1 truncate">{{ section.label }}</span>
+                                    <ChevronRightIcon
+                                        aria-hidden="true"
+                                        class="size-3.5 flex-none text-muted transition-transform duration-200 motion-reduce:transition-none"
+                                        :class="{ 'rotate-90': section.id === currentSection?.id }"
+                                        :stroke-width="2"
+                                    />
+                                </button>
+                            </h3>
+
+                            <!-- Items ─ Filled by the section, through 'ManageList'. It folds by its row's height. Folded, its
+                                 items stay on the page, so 'inert' keeps them from the keyboard and screen readers. -->
+                            <div
+                                class="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
+                                :class="section.id === currentSection?.id ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+                                :inert="section.id !== currentSection?.id"
+                            >
+                                <div :id="constructSectionListId(section.id)" class="flex min-h-0 flex-col overflow-hidden" />
+                            </div>
+                        </div>
+                    </nav>
+                </ScrollArea>
+            </div>
+        </template>
+
+        <!-- Section ─ Kept alive while the dialog is open, so going to another section and back keeps the user's place. -->
+        <template #detail>
+            <KeepAlive>
+                <component :is="currentSection.component" v-if="currentSection" :key="currentSection.id" />
+            </KeepAlive>
+        </template>
+    </MasterDetailPanel>
+</template>

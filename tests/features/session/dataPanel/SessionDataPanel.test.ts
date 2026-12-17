@@ -1,5 +1,4 @@
 // ── External Dependencies & Registrations
-import { ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -17,7 +16,6 @@ import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 vi.mock('@/services/workspaceStore', () => ({ resetWorkspaceStoreQueries: vi.fn() }));
-vi.mock('@/state/device', () => ({ viewportIsWide: ref(true) })); // Wide, so the overview shows beside the list.
 vi.mock('@/features/session/dataPanel/_browserStorage', () => ({ clearLocalStorage: vi.fn(), removeOpfsItem: vi.fn(), retrieveBrowserStorageSnapshot: vi.fn() }));
 vi.mock('@/services/storeUse', () => ({ closeStoreForRemoval: vi.fn() }));
 vi.mock('@/state/dataViewLoads', () => ({ forgetAllLoads: vi.fn(), forgetStoreLoads: vi.fn() }));
@@ -137,7 +135,7 @@ describe('SessionDataPanel usage bars', () => {
 
         expect(
             wrapper
-                .findAll('[data-region="ItemButton"]')
+                .findAll('[data-region="ManageListItem"]')
                 .map((button) => button.text())
                 .slice(0, 6)
         ).toStrictEqual([
@@ -274,7 +272,7 @@ async function mountPanel(
         sessionStorageItems
     };
     vi.mocked(retrieveBrowserStorageSnapshot).mockResolvedValue(snapshot);
-    const wrapper = mount(SessionDataPanel, { global: { stubs: { ScrollArea: { template: '<div><slot /></div>' } } } });
+    const wrapper = mount(SessionDataPanel, { global: { stubs: { ScrollArea: { template: '<div><slot /></div>' }, teleport: true } } });
     await flushPromises();
     return wrapper;
 }
@@ -285,12 +283,12 @@ function findButton(wrapper: ReturnType<typeof mount>, label: string): ReturnTyp
 
 // An entry shows its name first, then its size and the start of its value.
 function findEntryButton(wrapper: ReturnType<typeof mount>, name: string): ReturnType<ReturnType<typeof mount>['find']> | undefined {
-    return wrapper.findAll('[data-region="ItemButton"]').find((button) => button.find('span span').exists() && button.find('span span').text() === name);
+    return wrapper.findAll('button').find((button) => button.find('span span').exists() && button.find('span span').text() === name);
 }
 
 // A browser item shows its size after its name, in a span of its own, so only the name is matched.
 function findItemButton(wrapper: ReturnType<typeof mount>, label: string): ReturnType<ReturnType<typeof mount>['find']> | undefined {
-    return wrapper.findAll('[data-region="ItemButton"]').find((button) => (button.find('span').exists() ? button.find('span').text() : button.text()) === label);
+    return wrapper.findAll('[data-region="ManageListItem"]').find((button) => (button.find('span').exists() ? button.find('span').text() : button.text()) === label);
 }
 
 // Answers the open question with its main button.

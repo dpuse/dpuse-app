@@ -328,7 +328,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 </RectangleButton>
 
                 <!-- Manage Plugins ─ Shown signed out too, because plugins need no account. Its icon is the one the dialog's
-                     header shows, so the two read as the same thing. -->
+                     sidebar shows, so the two read as the same thing. -->
                 <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManagePlugins">
                     <CableIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'managePlugins.label') }}

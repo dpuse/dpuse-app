@@ -10,6 +10,7 @@ import type { ComponentReferenceConfig, LocalisedReference, PresenterInterface }
 // ── Local Framework
 import { appearanceIsDark } from '@/state/appearance';
 import type { DataSource } from '@/composables/useDataWindow';
+import { GRID_DETAIL_MASTER_LIST_WIDTH } from '@/components/ui/grid/gridDetail';
 import { hasReportedAppError } from '@/observability/errorTracking';
 import { t } from '@/state/locale';
 import { TEXT } from './PresentationsPanel_.json';
@@ -147,7 +148,7 @@ async function loadPresenters(): Promise<void> {
             class="min-h-0 flex-1"
             :data-source="presentationReferencesDataSource"
             :is-compact="true"
-            max-grid-width="350px"
+            :max-grid-width="GRID_DETAIL_MASTER_LIST_WIDTH"
             scroll-area-padding-top="8px"
         >
             <template #item="{ item }">

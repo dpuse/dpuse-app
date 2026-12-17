@@ -10,10 +10,8 @@ import { replaceRouteQuery } from '@/router';
 // Every dialog body is loaded on demand. The frame is rendered from the URL alone, so the body arrives behind its own
 // spinner and none of this is in the initial bundle.
 const ConnectionPanel = defineLazyComponent(() => import('@/features/studio/connectionPanel/ConnectionPanel.vue'), 'ConnectionPanel', { simulation: { delayMs: 0 } });
-const SessionAccountPanel = defineLazyComponent(() => import('@/features/session/accountPanel/SessionAccountPanel.vue'), 'SessionAccountPanel');
 const SessionAuthPanel = defineLazyComponent(() => import('@/features/session/authPanel/SessionAuthPanel.vue'), 'SessionAuthPanel');
-const SessionDataPanel = defineLazyComponent(() => import('@/features/session/dataPanel/SessionDataPanel.vue'), 'SessionDataPanel');
-const SessionPluginsPanel = defineLazyComponent(() => import('@/features/session/pluginsPanel/SessionPluginsPanel.vue'), 'SessionPluginsPanel');
+const SessionManageLayout = defineLazyComponent(() => import('@/features/session/SessionManageLayout.vue'), 'SessionManageLayout');
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -21,6 +19,7 @@ const SessionPluginsPanel = defineLazyComponent(() => import('@/features/session
 // shape has to be known here because the frame is rendered from the URL, before the dialog's own chunk exists.
 export interface DialogConfig {
     component: VueComponent;
+    frameId: string; // Ids with the same frame are sections of one dialog, so moving between them keeps the dialog open and changes only what is in it.
     maxWidth?: string;
     minHeight?: string;
     sizing: 'full' | 'reserved';
@@ -35,19 +34,21 @@ interface Dialogs {
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Wide, because a section shows the selected item's detail beside its list.
+const MANAGE_DIALOG_CONFIG: DialogConfig = { component: SessionManageLayout, frameId: 'manage', maxWidth: '72rem', sizing: 'full' };
+
 // Every dialog in the app. Registering here rather than at each call site is what puts the dialog in the URL, so a
 // reload or a shared link reopens on it, and what keeps 'App.vue' to a single frame rather than one per feature.
 // A dialog belongs here only if it can stand up from the URL alone: one that needs state from the panel that opened it
 // would reopen over nothing, since panel selection is not in the URL.
 const DIALOG_CONFIGS = {
-    account: { component: SessionAccountPanel, sizing: 'full' },
+    account: MANAGE_DIALOG_CONFIG,
     // A minimum height rather than a fixed one, because the sign-in steps differ in height. The minimum stops the frame
     // collapsing around the loading spinner without being taller than the first step.
-    auth: { component: SessionAuthPanel, maxWidth: '24rem', minHeight: '250px', sizing: 'reserved' },
-    connection: { component: ConnectionPanel, sizing: 'full' },
-    // Wider than the others, because the selected item's detail sits beside its list.
-    data: { component: SessionDataPanel, maxWidth: '72rem', sizing: 'full' },
-    plugins: { component: SessionPluginsPanel, maxWidth: '72rem', sizing: 'full' }
+    auth: { component: SessionAuthPanel, frameId: 'auth', maxWidth: '24rem', minHeight: '250px', sizing: 'reserved' },
+    connection: { component: ConnectionPanel, frameId: 'connection', sizing: 'full' },
+    data: MANAGE_DIALOG_CONFIG,
+    plugins: MANAGE_DIALOG_CONFIG
 } satisfies Record<string, DialogConfig>;
 
 export type DialogId = keyof typeof DIALOG_CONFIGS;

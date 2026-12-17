@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { CableIcon } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 import { type Component, computed, onBeforeUnmount } from 'vue';
 
@@ -14,11 +13,11 @@ import { usePluginTabs } from '@/features/session/pluginsPanel/usePluginTabs';
 
 // ── Static Components
 import ContextList from '@/features/session/pluginsPanel/context/ContextList.vue';
-import DialogHeader from '@/components/ui/dialog/DialogHeader.vue';
-import HomeIcon from '@/components/icons/HomeIcon.vue';
+import ManageHeader from '../_manage/ManageHeader.vue';
+import ManageList from '../_manage/ManageList.vue';
+import ManageListItem from '../_manage/ManageListItem.vue';
 import PluginList from '@/features/session/pluginsPanel/plugins/PluginList.vue';
 import PluginsHome from '@/features/session/pluginsPanel/PluginsHome.vue';
-import TabBar from '@/components/ui/TabBar.vue';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -47,14 +46,8 @@ const currentTabPanelProperties = computed(() =>
         ? { pluginTabLocalisedConfigs: pluginTabLocalisedConfigs.value }
         : { pluginTabLocalisedConfig: currentPluginTabLocalisedConfig.value }
 );
-const pluginTabItems = computed(() =>
-    pluginTabLocalisedConfigs.value.map((config, index, configs) => ({
-        ...config,
-        ariaLabel: config.id === HOME_TAB_ID ? t(TEXT, 'home.aria') : undefined, // The home tab shows only an icon.
-        isGroupStart: index > 0 && configs[index - 1]?.groupId !== config.groupId, // Divides the home tab, the contexts tab and the capability tabs, as the plugins home divides their cards.
-        to: undefined // A tab is a button here, not a link, because a link adds a history entry and Back would then reopen the dialog after it was closed.
-    }))
-);
+const pluginTabItems = computed(() => pluginTabLocalisedConfigs.value.map(({ id, label }) => ({ id, label: id === HOME_TAB_ID ? t(TEXT, 'home.label') : label })));
+const currentPluginTabLabel = computed(() => pluginTabItems.value.find((item) => item.id === currentPluginTabLocalisedConfig.value.id)?.label ?? '');
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -75,20 +68,21 @@ function handleSelectTab(pluginTabItem: { id: string }): void {
 </script>
 
 <template>
-    <!-- Header ─ Without its own line, because the tab bar below it draws the line under both. -->
-    <DialogHeader class="flex-none border-b-transparent" :icon="CableIcon" :title="t(TEXT, 'managePlugins.title')" />
+    <ManageList section-id="plugins">
+        <ManageListItem
+            v-for="item in pluginTabItems"
+            :key="item.id"
+            :is-current="item.id === currentPluginTabLocalisedConfig.id"
+            :label="item.label"
+            @select="handleSelectTab(item)"
+        />
+    </ManageList>
+
+    <ManageHeader :title="currentPluginTabLabel" />
 
     <!-- The lists and details pad their foot clear of the session button and the pill, which float over a studio screen
          but not over a dialog, so the padding is cut to the page's own. -->
     <div class="flex min-h-0 flex-1 flex-col [--vertical-scroll-bottom-screen-inset:1rem]" data-region="SessionPluginsPanel">
-        <!-- Tab Bar -->
-        <TabBar :active-id="currentPluginTabLocalisedConfig.id" :aria-label="t(TEXT, 'sections.aria')" :items="pluginTabItems" @select="handleSelectTab">
-            <template #default="{ item }">
-                <HomeIcon v-if="item.id === HOME_TAB_ID" class="size-5!" :stroke-width="1.5" />
-                <div v-else class="text-sm">{{ item.label }}</div>
-            </template>
-        </TabBar>
-
         <!-- Body ─ The current tab's panel. Keyed by tab, because the plugin tabs share 'PluginList', whose selection
              would otherwise carry over from one tab to the next. -->
         <component :is="currentTabPanel" :key="currentPluginTabLocalisedConfig.id" v-bind="currentTabPanelProperties" />

@@ -61,7 +61,7 @@ const paneSplitterPercent = useLocalStorage(PANE_SPLITTER_PERCENT_KEY, PANE_SPLI
 });
 
 // ── Dialogs
-const { currentDialogConfig, currentDialogId, closeDialog } = useDialogs();
+const { currentDialogConfig, closeDialog } = useDialogs();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -360,7 +360,7 @@ function syncPaneQuery(): void {
              chunk loads. -->
         <Dialog
             v-if="currentDialogConfig"
-            :key="currentDialogId"
+            :key="currentDialogConfig.frameId"
             is-open
             :max-width="currentDialogConfig.maxWidth"
             :min-height="currentDialogConfig.minHeight"

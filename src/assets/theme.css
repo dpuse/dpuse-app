@@ -14,6 +14,9 @@
     /* Page margin: how far content sits from the screen or pane edge, as 'px-page' and the like. 16px starts content on
        the same line as the Studio logo's left edge, so on narrow screens the content's icons line up under it. */
     --spacing-page: 1rem;
+    /* The width of a list beside the detail of the item selected in it, as 'max-w-master-list' and 'w-master-list'.
+       One width everywhere, so a list does not change width from one screen or dialog to the next. */
+    --container-master-list: 20rem;
 
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
@@ -408,6 +411,26 @@
     --pill-border: var(--color-zinc-600);
     --pill-text-tint: color-mix(in srgb, var(--option-color) 40%, white); /* The option's colour lightened: at least 4.8:1 on the pill and its hover. */
     --selected-text: var(--pill-text-tint, var(--accent-blue-hover));
+}
+
+/* A dialog in dark mode is one grey lighter than the page, because a shadow hardly shows on near-black. Its lists, cards
+   and lines move up a step with it, so they still stand out from its background. 'dialog-backdrop' is on every modal
+   dialog, and not on the session menu. The '--color-' tokens are set again because the page's root has already worked
+   them out from the page's greys. */
+.dark .dialog-backdrop {
+    --backdrop: var(--color-zinc-800);
+    --surface: var(--color-zinc-900);
+    --card: var(--color-zinc-800);
+    --boundary: var(--color-zinc-700);
+    --separator: var(--color-zinc-600);
+    --document-line: var(--color-zinc-700);
+
+    --color-backdrop: var(--backdrop);
+    --color-surface: var(--surface);
+    --color-card: var(--card);
+    --color-boundary: var(--boundary);
+    --color-separator: var(--separator);
+    --color-document-line: var(--document-line);
 }
 
 /* Dark mode softens Tailwind's colours: the same steps with their chroma halved, lightness and hue kept, so contrast is

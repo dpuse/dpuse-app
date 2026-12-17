@@ -172,6 +172,29 @@ test.describe('Data views', () => {
         await expect(page).toHaveURL(new RegExp(`/dataViews/${dataViewId}/items`));
     });
 
+    test('opens the encoding comparison from the folded read choices on a narrow screen', async ({ browserName, page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.
+        test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
+
+        await page.goto('/dataViews/list');
+        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.getByRole('button', { name: 'DPUse File Store Emulator', exact: true }).click();
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await page.getByRole('button', { name: 'Folder: Encoding Samples' }).click();
+        await page.getByRole('button', { name: 'Folder: dpuse' }).click();
+        await page.getByRole('button', { name: /cp850_names\.csv/ }).click();
+        await page.setViewportSize({ width: 390, height: 820 });
+
+        // The read choices close as the dialog opens, and must not hide it with them.
+        await page.getByRole('button', { name: 'How to read cp850_names.csv' }).click();
+        await page.getByRole('combobox', { name: 'Encoding' }).selectOption({ label: 'Compare encodings…' });
+        const encodingDialog = page.getByRole('dialog', { name: 'Compare Encodings' });
+        await expect(encodingDialog.getByRole('listbox')).toBeVisible();
+
+        await encodingDialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(encodingDialog).toBeHidden();
+    });
+
     // Browser Files keeps the files in this browser, and each test starts in a fresh browser context, so its list starts empty.
     test('adds a file to Browser Files, then renames and deletes it from the list', async ({ browserName, page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.

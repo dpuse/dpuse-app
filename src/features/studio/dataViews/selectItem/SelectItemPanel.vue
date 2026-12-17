@@ -93,6 +93,7 @@ import { changeDataView } from '@/features/studio/dataViews/_state/dataViewDraft
 import type { DataSource } from '@/composables/useDataWindow';
 import { establishEngineWorker } from '@/services/engine';
 import { getColumnTypeIcon } from '@/features/studio/dataViews/_columns/columnTypeIcons';
+import { GRID_DETAIL_MASTER_LIST_WIDTH } from '@/components/ui/grid/gridDetail';
 import { ignoreReportedNavigationFailure } from '@/router';
 import { renderMarkdown } from '@/services/useMarkedTool';
 import { selectShownEncodingCandidates } from '@/features/studio/dataViews/_components/encodingCandidates';
@@ -2621,7 +2622,7 @@ const infoString = ref('');
         :add-label="addPillIsInActionRow ? undefined : addLabel"
         :data-source="connectionNodeConfigsDataSource"
         :is-compact="true"
-        max-grid-width="320px"
+        :max-grid-width="GRID_DETAIL_MASTER_LIST_WIDTH"
         @add="handleAdd"
     >
         <!-- Explore ─ In the header slot because it is always rendered. It stays in the pill, dimmed until an item that
@@ -2831,17 +2832,6 @@ const infoString = ref('');
                                 />
                             </template>
                         </SelectInput>
-                        <!-- Compare Encodings ─ Opened from the encoding select's first entry. Mounted only while open,
-                             so every opening starts on the encoding in use. -->
-                        <EncodingDialog
-                            v-if="encodingDialogIsOpen"
-                            :initial-option-id="encodingOptionId"
-                            :options="encodingOptions"
-                            :read-preview="readEncodingPreview"
-                            :sampled-option-ids="sampledEncodingOptionIds"
-                            @choose="handleChooseEncoding"
-                            @close="handleCloseEncodingDialog"
-                        />
                         <!-- Fixed Read Settings ─ In place of the selects, for an item whose source says how it is read, and
                              in their places: format and encoding before the parser, value delimiter and headers after it.
                              The title says why they cannot be changed. -->
@@ -3055,6 +3045,18 @@ const infoString = ref('');
                     :style="readChoicesPopoverPosition"
                     @beforetoggle="handlePlaceReadChoices"
                     @change="handleCloseReadChoices"
+                />
+                <!-- Compare Encodings ─ Opened from the encoding select's first entry. Mounted only while open, so every
+                     opening starts on the encoding in use. Outside the folded read choices, because they close as it opens
+                     and would hide it with them. -->
+                <EncodingDialog
+                    v-if="encodingDialogIsOpen"
+                    :initial-option-id="encodingOptionId"
+                    :options="encodingOptions"
+                    :read-preview="readEncodingPreview"
+                    :sampled-option-ids="sampledEncodingOptionIds"
+                    @choose="handleChooseEncoding"
+                    @close="handleCloseEncodingDialog"
                 />
                 <span class="flex-1" />
 

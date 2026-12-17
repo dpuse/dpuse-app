@@ -222,16 +222,15 @@ function segmentCharacters(text: string): string[] {
 </script>
 
 <template>
-    <!-- As wide as the screen allows, less the 24px a dialog keeps clear above and below, so its margins match all round
-         and the text and the table have the most room. -->
-    <Dialog :icon="ArrowUpDownIcon" is-open max-width="calc(100vw - 3rem)" sizing="full" :title="t(TEXT, 'compare.title')" @close="handleClose">
+    <!-- The same width as the Workspace dialog, because both are a list beside the detail of what is selected in it. -->
+    <Dialog :icon="ArrowUpDownIcon" is-open max-width="72rem" sizing="full" :title="t(TEXT, 'compare.title')" @close="handleClose">
         <!-- Body ─ The encodings beside the text from 'md' up, and above it on a narrow screen, where the list takes at
              most three fifths of the height so the text is always in view. A narrow screen has no table, which leaves
              the list more room. -->
         <div class="flex min-h-0 flex-1 flex-col md:flex-row">
             <OptionList
                 v-model="selectedOptionId"
-                class="max-h-3/5 flex-none border-b border-separator md:max-h-none md:w-80 md:border-r md:border-b-0"
+                class="max-h-3/5 flex-none border-b border-separator bg-backdrop md:max-h-none md:w-master-list md:border-r md:border-b-0"
                 :label="t(TEXT, 'encodings.aria')"
                 :options="options"
                 @confirm="handleChoose"
