@@ -19,7 +19,7 @@ export interface TelemetryEvent {
     [field: string]: unknown;
 }
 
-// The median, 75th percentile and maximum of one web vital in one browser, by its short name, such as 'LCP'. Each part
+// The minimum, median, 75th percentile and maximum of one web vital in one browser, by its short name, such as 'LCP'. Each part
 // takes its 75th percentile and is null for a vital it does not belong to. The worst fields describe the worst
 // measurement and are empty when the browser could not tell. The browser's names come from its latest measurement.
 export interface WebVitalStatistics extends Record<WebVitalPartId, number | null> {
@@ -29,6 +29,7 @@ export interface WebVitalStatistics extends Record<WebVitalPartId, number | null
     maximum: number;
     measurementCount: number;
     median: number;
+    minimum: number;
     name: string;
     osName: string | null;
     percentile75: number;

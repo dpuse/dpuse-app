@@ -1,6 +1,10 @@
 {
     "TEXT": {
         "allUsers.label": { "en": "All users", "es": "Todos los usuarios" },
+        "bar.aria": {
+            "en": "Your 75th percentile is {user} and all users' is {allUsers}. Your measurements: {range}. Good is up to {good} and poor is above {poor}.",
+            "es": "Tu percentil 75 es {user} y el de todos los usuarios es {allUsers}. Tus mediciones: {range}. Bueno es hasta {good} y deficiente es por encima de {poor}."
+        },
         "browser.current.label": { "en": "{label} (this browser)", "es": "{label} (este navegador)" },
         "browser.current.unmeasured.label": { "en": "This browser", "es": "Este navegador" },
         "browser.label": { "en": "{browser} on {os}", "es": "{browser} en {os}" },
@@ -18,8 +22,8 @@
         "inp.label": { "en": "Interaction to Next Paint (INP)", "es": "Interaction to Next Paint (INP)" },
         "inputDelay.label": { "en": "Input delay", "es": "Retraso de entrada" },
         "intro.text": {
-            "en": "The median, 75th percentile and maximum of each web vital measured as you used the app in the chosen browser over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google counts a vital as good when its 75th percentile is within the good range. Under each vital are the parts its time went on and what caused its worst measurement. Each vital also shows the median and 75th percentile for all users, so you can see whether a slow vital is particular to your browser.",
-            "es": "La mediana, el percentil 75 y el máximo de cada web vital medida mientras usabas la aplicación en el navegador elegido durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google considera buena una web vital cuando su percentil 75 está dentro del rango bueno. Debajo de cada web vital se muestran las partes en las que se fue su tiempo y qué causó su peor medición. Cada web vital muestra también la mediana y el percentil 75 de todos los usuarios, para que veas si una web vital lenta se debe solo a tu navegador."
+            "en": "The median, 75th percentile and maximum of each web vital measured as you used the app in the chosen browser over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google counts a vital as good when its 75th percentile is within the good range. The bar under each vital shows where your 75th percentile and all users' fall against Google's good, needs improvement and poor ranges, with a darker strip from your lowest measurement to your highest. Under each vital are the parts its time went on and what caused its worst measurement. Each vital also shows the median and 75th percentile for all users, so you can see whether a slow vital is particular to your browser.",
+            "es": "La mediana, el percentil 75 y el máximo de cada web vital medida mientras usabas la aplicación en el navegador elegido durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google considera buena una web vital cuando su percentil 75 está dentro del rango bueno. La barra de cada web vital muestra dónde quedan tu percentil 75 y el de todos los usuarios frente a los rangos bueno, necesita mejorar y deficiente de Google, con una franja más oscura desde tu medición más baja hasta la más alta. Debajo de cada web vital se muestran las partes en las que se fue su tiempo y qué causó su peor medición. Cada web vital muestra también la mediana y el percentil 75 de todos los usuarios, para que veas si una web vital lenta se debe solo a tu navegador."
         },
         "lcp.label": { "en": "Largest Contentful Paint (LCP)", "es": "Largest Contentful Paint (LCP)" },
         "maximum.text": { "en": "Max {value}", "es": "Máx. {value}" },
@@ -27,19 +31,28 @@
         "measurement.other.text": { "en": "{count} measurements", "es": "{count} mediciones" },
         "median.label": { "en": "Median", "es": "Mediana" },
         "median.text": { "en": "Median {value}", "es": "Mediana {value}" },
-        "parts.label": { "en": "Parts at the 75th percentile", "es": "Partes en el percentil 75" },
+        "parts.label": {
+            "en": "Parts, each at its own 75th percentile, so they don't add up",
+            "es": "Partes, cada una en su propio percentil 75, por lo que no suman el total"
+        },
         "percentile75.label": { "en": "75th percentile", "es": "Percentil 75" },
         "percentile75.text": { "en": "75th percentile {value}", "es": "Percentil 75 {value}" },
         "presentationDelay.label": { "en": "Presentation delay", "es": "Retraso de presentación" },
         "processingDuration.label": { "en": "Processing duration", "es": "Duración del procesamiento" },
+        "range.label": { "en": "Your range", "es": "Tu rango" },
+        "range.text": { "en": "{minimum} to {maximum}", "es": "{minimum} a {maximum}" },
         "requestDuration.label": { "en": "Request", "es": "Solicitud" },
         "resourceLoadDelay.label": { "en": "Resource load delay", "es": "Retraso de carga del recurso" },
         "resourceLoadDuration.label": { "en": "Resource load duration", "es": "Duración de carga del recurso" },
         "script.label": { "en": "Longest script", "es": "Script más largo" },
         "shiftedElement.label": { "en": "Element that moved most", "es": "Elemento que más se movió" },
+        "status.good.label": { "en": "Good", "es": "Bueno" },
+        "status.needsImprovement.label": { "en": "Needs improvement", "es": "Necesita mejorar" },
+        "status.poor.label": { "en": "Poor", "es": "Deficiente" },
         "timeToFirstByte.label": { "en": "Time to first byte", "es": "Tiempo hasta el primer byte" },
         "ttfb.label": { "en": "Time to First Byte (TTFB)", "es": "Time to First Byte (TTFB)" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" },
+        "user.label": { "en": "You", "es": "Tú" },
         "waitingDuration.label": { "en": "Waiting", "es": "Espera" },
         "worst.label": { "en": "Worst measurement", "es": "Peor medición" }
     }

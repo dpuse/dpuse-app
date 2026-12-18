@@ -44,6 +44,16 @@ describe('SessionDataPanel usage bars', () => {
         );
     });
 
+    it('lists the space sizes under the first bar and the parts under the second', async () => {
+        const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        const [spaceList, partsList] = wrapper.findAll('dl').map((list) => list.element);
+        const partsBar = wrapper.find('[role="img"]').element;
+        expect(wrapper.find('dl').findAll('dt').map((term) => term.text())).toStrictEqual(['Space allowed', 'Space used', 'Free space']);
+        expect(spaceList.compareDocumentPosition(partsBar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(partsBar.compareDocumentPosition(partsList)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
     it('lists the space allowed first, then every part of the chart in its order, with the OPFS total before its parts', async () => {
         const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 

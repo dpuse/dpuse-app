@@ -142,6 +142,7 @@ const GRIP_DOT_COUNT = 3; // As on the app's pane splitter.
 const MINIMUM_SHOWN_SHARE = 0.001; // The smallest share one decimal place shows: 0.1%.
 const MINIMUM_VISIBLE_USAGE_SHARE = 0.005; // Half of one percent, about 2px of a full-width bar.
 const OVERVIEW_ID = 'overview';
+const SPACE_FACT_IDS = new Set(['spaceAllowed', 'spaceUsed', 'spaceFree']); // The sizes the first usage bar shows.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -318,6 +319,12 @@ const currentFacts = computed<Fact[]>(() => {
         }
     }
 });
+
+// The overview's sizes, split by the usage bar each list sits under: how full the space allowed is, then what uses it.
+const overviewFactGroups = computed(() => [
+    { facts: currentFacts.value.filter((fact) => SPACE_FACT_IDS.has(fact.id)), id: 'space' },
+    { facts: currentFacts.value.filter((fact) => !SPACE_FACT_IDS.has(fact.id)), id: 'parts' }
+]);
 
 // ── Usage ─ The space used is the browser's figure, which leaves out cookies, local storage and session storage. OPFS
 // takes Chromium's figure, which matches its developer tools and counts more than the files themselves. Other browsers
@@ -829,21 +836,22 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                         </template>
                     </dl>
 
-                    <!-- Overview Bars and Sizes ─ Grouped, so the sizes, which are the bars' legend, sit as close to
-                             the bars as their rows sit to each other. -->
-                    <div v-else class="flex flex-col gap-y-2">
-                        <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the
-                                 space used across the full width, so its parts can be told apart even when the space
-                                 used is a small share. The list under them names each part's colour. -->
-                        <div v-if="usageMeter" class="flex flex-col gap-y-4">
-                            <div class="flex flex-col gap-y-1.5">
+                    <!-- Overview Bars and Sizes ─ Each bar has its sizes, which are its legend, directly under it. One
+                             grid holds both bars and both lists, so the lists share their columns and their sizes line
+                             up. The last column takes the room left over, so a bar spans the full width while every
+                             other column fits its content and the sizes sit just after the longest name. -->
+                    <div v-else class="grid grid-cols-[repeat(4,auto)_minmax(0,1fr)] gap-x-4 gap-y-2">
+                        <template v-for="group in overviewFactGroups" :key="group.id">
+                            <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the
+                                     space used across the full width, so its parts can be told apart even when the
+                                     space used is a small share. -->
+                            <div v-if="group.id === 'space' && usageMeter" class="col-span-full flex flex-col gap-y-1.5">
                                 <p class="text-sm">{{ usageMeter.text }}</p>
                                 <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-meter-free">
                                     <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
                                 </div>
                             </div>
-
-                            <div v-if="usageParts.length > 0" class="flex flex-col gap-y-1.5">
+                            <div v-else-if="group.id === 'parts' && usageMeter && usageParts.length > 0" class="col-span-full mt-2 flex flex-col gap-y-1.5">
                                 <p class="text-sm">{{ t(TEXT, 'usageParts.label') }}</p>
                                 <!-- Each part grows in proportion to its size, so the gaps between parts take
                                          nothing from the shares. -->
@@ -858,43 +866,42 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                     />
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Overview Sizes ─ Also the legend of both bars. A size's number and unit are separate
-                                 columns, and a size in bytes is padded with a hidden decimal, so the decimal points
-                                 line up. Numbers and shares are right-aligned, with digits of one width. The swatches
-                                 stay in one column, so a row with no colour keeps the swatch's space, and only the
-                                 names of OPFS's parts are indented. Every column fits its content, so the sizes sit
-                                 just after the longest name. A name whose storage has an item in the list opens that
-                                 item's details. OPFS's parts open nothing, because its total does. -->
-                        <dl class="grid grid-cols-[repeat(4,auto)] justify-start gap-x-4 gap-y-2 text-sm">
-                            <template v-for="fact in currentFacts" :key="fact.id">
-                                <dt class="col-start-1 flex items-start gap-x-2 text-muted">
-                                    <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
-                                    <button
-                                        v-if="fact.targetItemId"
-                                        class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
-                                        :class="{ 'ml-4': fact.isIndented }"
-                                        type="button"
-                                        @click="handleSelectItem(fact.targetItemId)"
-                                    >
-                                        {{ fact.label }}
-                                    </button>
-                                    <span v-else :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
-                                </dt>
-                                <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
-                                    <template v-if="fact.sizeParts">
-                                        <span class="text-right tabular-nums"
-                                            >{{ fact.sizeParts.number
-                                            }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{ sizePaddingText }}</span></span
+                            <!-- Overview Sizes ─ A size's number and unit are separate columns, and a size in bytes is
+                                     padded with a hidden decimal, so the decimal points line up. Numbers and shares are
+                                     right-aligned, with digits of one width. The swatches stay in one column, so a row
+                                     with no colour keeps the swatch's space, and only the names of OPFS's parts are
+                                     indented. A name whose storage has an item in the list opens that item's details.
+                                     OPFS's parts open nothing, because its total does. -->
+                            <dl class="col-span-full grid grid-cols-subgrid gap-y-1 text-sm">
+                                <template v-for="fact in group.facts" :key="fact.id">
+                                    <dt class="col-start-1 flex items-start gap-x-2 text-muted">
+                                        <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
+                                        <button
+                                            v-if="fact.targetItemId"
+                                            class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
+                                            :class="{ 'ml-4': fact.isIndented }"
+                                            type="button"
+                                            @click="handleSelectItem(fact.targetItemId)"
                                         >
-                                        <span>{{ fact.sizeParts.unit }}</span>
-                                    </template>
-                                    <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
-                                </dd>
-                                <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
-                            </template>
-                        </dl>
+                                            {{ fact.label }}
+                                        </button>
+                                        <span v-else :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
+                                    </dt>
+                                    <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
+                                        <template v-if="fact.sizeParts">
+                                            <span class="text-right tabular-nums"
+                                                >{{ fact.sizeParts.number
+                                                }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{ sizePaddingText }}</span></span
+                                            >
+                                            <span>{{ fact.sizeParts.unit }}</span>
+                                        </template>
+                                        <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
+                                    </dd>
+                                    <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
+                                </template>
+                            </dl>
+                        </template>
                     </div>
 
                     <!-- Overview -->
