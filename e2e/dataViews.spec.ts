@@ -202,7 +202,7 @@ test.describe('Data views', () => {
 
         await page.goto('/dataViews/list');
         await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
-        await page.getByRole('button', { name: 'Browser Files', exact: true }).click();
+        await page.getByRole('button', { name: 'DPUse Browser Files (OPFS)', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);
 
@@ -248,7 +248,7 @@ test.describe('Data views', () => {
         });
         await page.goto('/dataViews/list');
         await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
-        await page.getByRole('button', { name: 'Local Files', exact: true }).click();
+        await page.getByRole('button', { name: 'DPUse Local Files', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);
 

@@ -506,6 +506,7 @@
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-menu);
     --scroll-fade-color: var(--menu-surface);
+    --scroll-fade-inset: --spacing(1);
     @apply scroll-fade-y;
     color: var(--color-content);
     font-size: var(--text-sm);
@@ -552,7 +553,9 @@
    element that scrolls, and every menu has it. Each fade is a bar that stays at the edge while the list moves under
    it, and takes no room. It follows the scroll position through a scroll timeline, so no script is needed. A list
    that does not scroll has no timeline and so no fade. The fade's colour is '--scroll-fade-color', which a list on
-   any ground but the surface sets to that ground. */
+   any ground but the surface sets to that ground. A browser holds a sticky bar inside the scrolling element's
+   padding, which would leave a gap between the fade and the edge, so an element with top and bottom padding gives
+   that padding as '--scroll-fade-inset' and the fades move out by it. */
 @utility scroll-fade-y {
     &::before,
     &::after {
@@ -573,13 +576,13 @@
         animation-range: 0 --spacing(6); /* eslint-disable-line css/use-baseline -- A browser without it gets no fades. */
         background-image: linear-gradient(var(--scroll-fade-color, var(--surface)), transparent);
         margin-bottom: calc(--spacing(6) * -1);
-        top: 0;
+        top: calc(var(--scroll-fade-inset, 0px) * -1);
     }
     &::after {
         animation-name: var(--scroll-fade-bottom-animation, none);
         animation-range: calc(100% - --spacing(6)) 100%; /* eslint-disable-line css/use-baseline -- A browser without it gets no fades. */
         background-image: linear-gradient(transparent, var(--scroll-fade-color, var(--surface)));
-        bottom: 0;
+        bottom: calc(var(--scroll-fade-inset, 0px) * -1);
         margin-top: calc(--spacing(6) * -1);
     }
 }

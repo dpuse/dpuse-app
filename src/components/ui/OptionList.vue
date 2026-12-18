@@ -62,7 +62,7 @@ function handleConfirm(): void {
         @highlight="handleHighlightOption"
         @keydown.enter.capture="handleConfirm"
     >
-        <ListboxContent :aria-label="label" class="scroll-fade-y min-h-0 flex-1 overflow-y-auto py-2 focus-visible:-outline-offset-2">
+        <ListboxContent :aria-label="label" class="scroll-fade-y min-h-0 flex-1 overflow-y-auto py-2 [--scroll-fade-inset:--spacing(2)] focus-visible:-outline-offset-2">
             <template v-for="optionGroup in optionGroups" :key="optionGroup.id">
                 <ListboxGroup v-if="optionGroup.label">
                     <!-- Group Label ─ Darker than the options and underlined, as wide as a row's fill, because the options

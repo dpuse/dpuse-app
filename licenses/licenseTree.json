@@ -1,5 +1,5 @@
 {
-  "version": "1.1.124",
+  "version": "1.1.125",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -3702,8 +3702,8 @@
       }
     },
     "cf": {
-      "version": "1.1.0",
-      "resolved": "https://registry.npmjs.org/cf/-/cf-1.1.0.tgz",
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/cf/-/cf-1.2.0.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {

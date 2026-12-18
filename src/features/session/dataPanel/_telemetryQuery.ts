@@ -63,6 +63,11 @@ export type WebVitalPartId =
     | 'ttfbRequestDuration'
     | 'ttfbWaitingDuration';
 
+// A kind of activity the list shows on its own.
+export type ActivityId = 'actions' | 'errors' | 'performance';
+
+export type TelemetryEventTypeId = 'error' | 'interaction' | 'page' | 'performance'; // The types 'eventTracking' sends.
+
 export interface TelemetryPage {
     events: TelemetryEvent[];
     isLastPage: boolean;
@@ -70,10 +75,10 @@ export interface TelemetryPage {
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A page of the events DPUse has recorded for this user, newest first. 'before' is the time of the oldest event
-// already shown.
-export async function retrieveTelemetryPage(before?: string): Promise<TelemetryPage> {
-    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/query`, constructQueryInit({ before }));
+// A page of the events of the given types that DPUse has recorded for this user, newest first. 'before' is the time of
+// the oldest event already shown.
+export async function retrieveTelemetryPage(typeIds: TelemetryEventTypeId[], before?: string): Promise<TelemetryPage> {
+    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/query`, constructQueryInit({ before, typeIds }));
     if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your activity.', 'dpuse-app._telemetryQuery.retrieveTelemetryPage');
 
     return (await response.json()) as TelemetryPage;

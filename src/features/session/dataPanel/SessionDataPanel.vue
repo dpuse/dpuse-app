@@ -13,6 +13,7 @@ import { useAsyncState, useConfirmDialog } from '@vueuse/core';
 import { AppError, formatNumberAsStorageSize, formatNumberAsStorageSizeParts, formatNumberAsWholeNumber, type StorageSizeParts } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import type { ActivityId } from './_telemetryQuery';
 import { closeStoreForRemoval } from '@/services/storeUse';
 import { resetWorkspaceStoreQueries } from '@/services/workspaceStore';
 import { sessionIsAuthenticated } from '@/state/session';
@@ -40,6 +41,7 @@ import ManageListLabel from '../_manage/ManageListLabel.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import ServiceDetail from './_components/ServiceDetail.vue';
+import SignInDetail from './_components/SignInDetail.vue';
 import TextViewer from '@/components/ui/text/TextViewer.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -59,10 +61,21 @@ type RemovableItem =
     | { database: IndexedDatabaseSummary; facts: Fact[]; id: string; label: string; typeId: 'indexedDatabase' }
     | { facts: Fact[]; id: string; label: string; opfsItem: OpfsItemSummary; typeId: 'opfs' };
 
-// What DPUse keeps on its servers, and each other service that handles the user's data.
+// What is kept outside the browser, named for what it is: a part of the user's account or a kind of their activity, each
+// kept by one service. Then the services themselves.
 type HeldItem =
-    | { id: 'account' | 'activity' | 'connections'; isDisabled: boolean; label: string; typeId: 'account' | 'activity' | 'connections' }
-    | { id: string; isDisabled: boolean; label: string; serviceId: OtherServiceId; typeId: 'service' };
+    | { id: HeldItemId; isDisabled: boolean; label: string; note?: string; serviceId: OtherServiceId; typeId: 'data' }
+    | { id: string; isDisabled: boolean; label: string; note?: string; serviceId: OtherServiceId; typeId: 'service' };
+
+type HeldItemId = ActivityId | 'account' | 'connections' | 'signIn' | 'signInHistory';
+
+interface HeldItemConfig {
+    groupId: 'account' | 'activity';
+    id: HeldItemId;
+    isUnavailable?: boolean; // Kept by its service, but the app has no way to show it yet.
+    labelKey: keyof typeof TEXT;
+    serviceId: OtherServiceId;
+}
 
 // A cookie or an entry of local or session storage, shown in the details.
 interface StoredEntry {
@@ -114,6 +127,17 @@ const CLEAR_LABEL_KEYS: Record<EntryStoreId, keyof typeof TEXT> = {
 // connectors give them.
 const DEXIE_STORE_DATABASE_NAME = 'dpuse-store';
 const DUCKDB_STORE_DATABASE_NAME = 'default';
+const ACTIVITY_IDS: ActivityId[] = ['actions', 'errors', 'performance'];
+// Each group in alphabetical order. An account's parts exist only while signed in.
+const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
+    { groupId: 'account', id: 'account', labelKey: 'account.label', serviceId: 'cloudflare' },
+    { groupId: 'account', id: 'connections', labelKey: 'connections.label', serviceId: 'cloudflare' },
+    { groupId: 'account', id: 'signIn', labelKey: 'signIn.label', serviceId: 'hanko' },
+    { groupId: 'activity', id: 'actions', labelKey: 'actions.label', serviceId: 'axiom' },
+    { groupId: 'activity', id: 'errors', labelKey: 'errors.label', serviceId: 'axiom' },
+    { groupId: 'activity', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' },
+    { groupId: 'activity', id: 'signInHistory', isUnavailable: true, labelKey: 'signInHistory.label', serviceId: 'hanko' }
+];
 const GRIP_DOT_COUNT = 3; // As on the app's pane splitter.
 const MINIMUM_SHOWN_SHARE = 0.001; // The smallest share one decimal place shows: 0.1%.
 const MINIMUM_VISIBLE_USAGE_SHARE = 0.005; // Half of one percent, about 2px of a full-width bar.
@@ -155,22 +179,28 @@ const storedItems = computed<StoredItem[]>(() => {
     ];
 });
 
-// ── Held Elsewhere ─ The account and its connections exist only while signed in, so a guest sees them disabled.
-const dpuseItems = computed<HeldItem[]>(() => {
+// ── Held Elsewhere ─ A guest has no account, so its parts are disabled, and so is anything the app cannot show yet, which
+// says so beside its name.
+const dataItems = computed<(HeldItem & { groupId: HeldItemConfig['groupId'] })[]>(() => {
     const isGuest = sessionIsAuthenticated.value !== true;
-    return [
-        { id: 'account', isDisabled: isGuest, label: t(TEXT, 'account.label'), typeId: 'account' },
-        { id: 'activity', isDisabled: false, label: t(TEXT, 'activity.label'), typeId: 'activity' },
-        { id: 'connections', isDisabled: isGuest, label: t(TEXT, 'connections.label'), typeId: 'connections' }
-    ];
+    return HELD_ITEM_CONFIGS.map(({ groupId, id, isUnavailable, labelKey, serviceId }) => ({
+        groupId,
+        id,
+        isDisabled: isUnavailable === true || (groupId === 'account' && isGuest),
+        label: t(TEXT, labelKey),
+        note: isUnavailable === true ? t(TEXT, 'notAvailableYet.text') : undefined,
+        serviceId,
+        typeId: 'data'
+    }));
 });
 const serviceItems = computed<HeldItem[]>(() =>
     OTHER_SERVICE_CONFIGS.map(({ id, label }) => ({ id: `service:${id}`, isDisabled: false, label, serviceId: id, typeId: 'service' }))
 );
-const heldItems = computed(() => [...dpuseItems.value, ...serviceItems.value]);
+const heldItems = computed<HeldItem[]>(() => [...dataItems.value, ...serviceItems.value]);
 const heldItemSections = computed(() => [
-    { id: 'dpuse', items: dpuseItems.value, label: t(TEXT, 'dpuse.label') },
-    { id: 'otherServices', items: serviceItems.value, label: t(TEXT, 'otherServices.label') }
+    { id: 'account', items: dataItems.value.filter((item) => item.groupId === 'account'), label: t(TEXT, 'yourAccount.label') },
+    { id: 'activity', items: dataItems.value.filter((item) => item.groupId === 'activity'), label: t(TEXT, 'yourActivity.label') },
+    { id: 'services', items: serviceItems.value, label: t(TEXT, 'services.label') }
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
@@ -182,6 +212,16 @@ const currentItemId = computed(() => {
 });
 const currentStoredItem = computed(() => storedItems.value.find((item) => item.id === currentItemId.value));
 const currentHeldItem = computed(() => heldItems.value.find((item) => item.id === currentItemId.value));
+// The service that keeps the item shown, which its details name, and for a service the items it keeps.
+const currentKeeperItem = computed(() => {
+    const heldItem = currentHeldItem.value;
+    return heldItem?.typeId === 'data' ? serviceItems.value.find((item) => item.serviceId === heldItem.serviceId) : undefined;
+});
+const currentActivityId = computed(() => ACTIVITY_IDS.find((activityId) => activityId === currentHeldItem.value?.id));
+const currentServiceHeldItems = computed(() => {
+    const heldItem = currentHeldItem.value;
+    return heldItem?.typeId === 'service' ? dataItems.value.filter((item) => item.serviceId === heldItem.serviceId) : [];
+});
 const currentEntries = computed<StoredEntry[]>(() => {
     switch (currentStoredItem.value?.id) {
         case 'cookies':
@@ -671,6 +711,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                 :is-current="currentItemId === item.id"
                 :is-disabled="item.isDisabled"
                 :label="item.label"
+                :note="item.note"
                 @select="handleSelectItem(item.id)"
             />
         </template>
@@ -750,13 +791,37 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
 
         <ScrollArea v-else class="flex-1" :scroll-area-padding-right="0">
             <div class="flex flex-col gap-y-5 px-4 pt-4 pb-6">
-                <ActivityDetail v-if="currentHeldItem?.typeId === 'activity'" />
-                <AccountDetail v-else-if="currentHeldItem?.typeId === 'account'" />
-                <ConnectionsDetail v-else-if="currentHeldItem?.typeId === 'connections'" />
-                <ServiceDetail v-else-if="currentHeldItem?.typeId === 'service'" :service-id="currentHeldItem.serviceId" />
+                <!-- Kept By ─ Names the service that keeps the item shown, and opens that service's details. -->
+                <dl v-if="currentKeeperItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+                    <dt class="text-muted">{{ t(TEXT, 'keptBy.label') }}</dt>
+                    <dd>
+                        <button
+                            class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
+                            type="button"
+                            @click="handleSelectItem(currentKeeperItem.id)"
+                        >
+                            {{ currentKeeperItem.label }}
+                        </button>
+                    </dd>
+                </dl>
+
+                <!-- Activity ─ Kept alive and keyed by its kind, so going from one kind to another and back reads nothing
+                     again. Each read counts against a limit. -->
+                <KeepAlive>
+                    <ActivityDetail v-if="currentActivityId" :key="currentActivityId" :activity-id="currentActivityId" />
+                </KeepAlive>
+                <AccountDetail v-if="currentHeldItem?.id === 'account'" />
+                <ConnectionsDetail v-else-if="currentHeldItem?.id === 'connections'" />
+                <SignInDetail v-else-if="currentHeldItem?.id === 'signIn'" />
+                <ServiceDetail
+                    v-else-if="currentHeldItem?.typeId === 'service'"
+                    :held-items="currentServiceHeldItems"
+                    :service-id="currentHeldItem.serviceId"
+                    @select="handleSelectItem"
+                />
 
                 <!-- Browser Items -->
-                <template v-else>
+                <template v-else-if="!currentHeldItem">
                     <dl v-if="currentStoredItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                         <template v-for="fact in currentFacts" :key="fact.id">
                             <dt class="text-muted">{{ fact.label }}</dt>

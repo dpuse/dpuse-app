@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Shows what DPUse has recorded about the user's use of the app, newest first, a page at a time. Each event opens to
-// show every field kept for it, so nothing recorded is hidden from the user.
+// Shows the events of the given types that DPUse has recorded about the user's use of the app, newest first, a page at a
+// time. Each event opens to show every field kept for it, so nothing recorded is hidden from the user.
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';
@@ -14,7 +14,7 @@ import { sessionIsAuthenticated } from '@/state/session';
 import { TEXT } from './ActivityEventList_.json';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { dateLocaleId, localeId, t } from '@/state/locale';
-import { retrieveTelemetryPage, type TelemetryEvent } from '../_telemetryQuery';
+import { retrieveTelemetryPage, type TelemetryEvent, type TelemetryEventTypeId } from '../_telemetryQuery';
 
 // ── Static Components
 import BusyBar from '@/components/ui/BusyBar.vue';
@@ -40,6 +40,10 @@ const TYPE_LABEL_KEYS: Partial<Record<string, keyof typeof TEXT>> = {
     performance: 'performance.label'
 };
 
+// ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
+
+const { typeIds } = defineProps<{ typeIds: TelemetryEventTypeId[] }>();
+
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // ── Events ─ Each page is added to the ones already shown. The events stay on screen while the next page is read.
@@ -48,7 +52,7 @@ const isLastPage = ref(true);
 const retrievalFailure = shallowRef<AppFailure>();
 const { executeImmediate: loadPage, isLoading: pageIsLoading } = useAsyncState(
     async (before?: string) => {
-        const page = await retrieveTelemetryPage(before);
+        const page = await retrieveTelemetryPage(typeIds, before);
         events.value = before == null ? page.events : [...events.value, ...page.events];
         isLastPage.value = page.isLastPage;
         retrievalFailure.value = undefined;

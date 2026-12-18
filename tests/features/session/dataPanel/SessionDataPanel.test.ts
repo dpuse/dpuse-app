@@ -1,5 +1,5 @@
 // ── External Dependencies & Registrations
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
 // ── DPUse Framework
@@ -8,7 +8,9 @@ import { formatNumberAsStorageSize, formatNumberAsStorageSizeParts } from '@dpus
 // ── Local Framework
 import type { BrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
 import { closeStoreForRemoval } from '@/services/storeUse';
+import { retrieveTelemetryPage } from '@/features/session/dataPanel/_telemetryQuery';
 import SessionDataPanel from '@/features/session/dataPanel/SessionDataPanel.vue';
+import { sessionIsAuthenticated } from '@/state/session';
 import { clearLocalStorage, removeOpfsItem, retrieveBrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 
@@ -17,6 +19,7 @@ import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 vi.mock('@/services/workspaceStore', () => ({ resetWorkspaceStoreQueries: vi.fn() }));
 vi.mock('@/features/session/dataPanel/_browserStorage', () => ({ clearLocalStorage: vi.fn(), removeOpfsItem: vi.fn(), retrieveBrowserStorageSnapshot: vi.fn() }));
+vi.mock('@/features/session/dataPanel/_telemetryQuery', () => ({ retrieveTelemetryPage: vi.fn(), retrieveWebVitalStatistics: vi.fn() }));
 vi.mock('@/services/storeUse', () => ({ closeStoreForRemoval: vi.fn() }));
 vi.mock('@/state/dataViewLoads', () => ({ forgetAllLoads: vi.fn(), forgetStoreLoads: vi.fn() }));
 
@@ -219,6 +222,81 @@ describe('SessionDataPanel usage bars', () => {
 
         expect(wrapper.text()).not.toContain('used of');
         expect(wrapper.find('[role="img"]').exists()).toBe(false);
+    });
+});
+
+describe('SessionDataPanel data kept elsewhere', () => {
+    afterEach(() => {
+        sessionIsAuthenticated.value = undefined;
+    });
+
+    it('groups what is kept elsewhere by what it is, then lists the services that keep it', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        expect(
+            wrapper
+                .findAll('h4, [data-region="ManageListItem"]')
+                .map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
+                .slice(7)
+        ).toStrictEqual([
+            'Your account',
+            'Account',
+            'Connections',
+            'Sign-in',
+            'Your activity',
+            'Actions and page views',
+            'Errors',
+            'Performance',
+            'Sign-in history',
+            "Where it's kept",
+            'Axiom',
+            'Cloudflare',
+            'Hanko'
+        ]);
+    });
+
+    it('disables the parts of an account for a guest, and what the app cannot show yet for everyone', async () => {
+        sessionIsAuthenticated.value = false;
+        const guestWrapper = await mountPanel(undefined);
+        expect(['Account', 'Connections', 'Sign-in', 'Errors'].map((label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null)).toStrictEqual([
+            true,
+            true,
+            true,
+            false
+        ]);
+
+        sessionIsAuthenticated.value = true;
+        const wrapper = await mountPanel(undefined);
+        expect(findItemButton(wrapper, 'Sign-in')?.attributes('disabled')).toBeUndefined();
+        expect(findItemButton(wrapper, 'Sign-in history')?.attributes('disabled')).toBeDefined();
+        expect(findItemButton(wrapper, 'Sign-in history')?.text()).toBe('Sign-in historyNot available yet');
+    });
+
+    it('names the service that keeps an item, and opens that service, which lists what it keeps', async () => {
+        sessionIsAuthenticated.value = true;
+        const wrapper = await mountPanel(undefined);
+
+        await findItemButton(wrapper, 'Sign-in')?.trigger('click');
+        expect(wrapper.find('dl').text()).toBe('Kept byHanko');
+        await findButton(wrapper, 'Hanko')?.trigger('click');
+
+        expect(findItemButton(wrapper, 'Hanko')?.attributes('aria-current')).toBe('true');
+        const serviceDetail = wrapper.find('[data-region="ServiceDetail"]');
+        expect(serviceDetail.findAll('dd').at(-1)?.text()).toBe('Sign-inSign-in history');
+        expect(serviceDetail.findAll('button').map((button) => button.text())).toStrictEqual(['Sign-in']); // The history cannot be opened yet, so it is named only.
+    });
+
+    it.each([
+        ['Actions and page views', ['interaction', 'page']],
+        ['Errors', ['error']]
+    ])('asks for only the events of %s', async (label, typeIds) => {
+        vi.mocked(retrieveTelemetryPage).mockResolvedValue({ events: [], isLastPage: true });
+        const wrapper = await mountPanel(undefined);
+
+        await findItemButton(wrapper, label)?.trigger('click');
+        await flushPromises();
+
+        expect(retrieveTelemetryPage).toHaveBeenLastCalledWith(typeIds, undefined);
     });
 });
 

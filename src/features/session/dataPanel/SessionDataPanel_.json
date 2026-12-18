@@ -1,7 +1,7 @@
 {
     "TEXT": {
         "account.label": { "en": "Account", "es": "Cuenta" },
-        "activity.label": { "en": "Activity", "es": "Actividad" },
+        "actions.label": { "en": "Actions and page views", "es": "Acciones y vistas de página" },
         "browser.label": { "en": "In this browser", "es": "En este navegador" },
         "browserFiles.label": { "en": "Files added to DPUse", "es": "Archivos añadidos a DPUse" },
         "clearAll.confirm.label": { "en": "Clear and reload", "es": "Borrar y recargar" },
@@ -45,12 +45,12 @@
         },
         "delete.confirm.title": { "en": "Delete Item?", "es": "¿Eliminar el elemento?" },
         "delete.label": { "en": "Delete", "es": "Eliminar" },
-        "dpuse.label": { "en": "Sent to DPUse", "es": "Enviado a DPUse" },
         "duckdb.label": { "en": "DuckDB databases", "es": "Bases de datos DuckDB" },
         "duckdbDatabase.label": { "en": "{name} (DuckDB)", "es": "{name} (DuckDB)" },
         "duckdbTemporaryFiles.label": { "en": "DuckDB temporary files", "es": "Archivos temporales de DuckDB" },
         "entries.none.text": { "en": "No entries", "es": "No hay entradas" },
         "entry.none.text": { "en": "Select an entry to see its value.", "es": "Selecciona una entrada para ver su valor." },
+        "errors.label": { "en": "Errors", "es": "Errores" },
         "estimate.text": {
             "en": "Sizes are the browser's estimates. The browser sets the space allowed from your disk, and it may be different next time.",
             "es": "Los tamaños son estimaciones del navegador. El navegador fija el espacio permitido según tu disco, y puede ser distinto la próxima vez."
@@ -59,18 +59,23 @@
         "indexedDatabase.label": { "en": "IndexedDB", "es": "IndexedDB" },
         "indexedDatabaseAndOther.label": { "en": "IndexedDB and other", "es": "IndexedDB y otros" },
         "itemCount.label": { "en": "Items", "es": "Elementos" },
+        "keptBy.label": { "en": "Kept by", "es": "Guardado por" },
         "lastModified.label": { "en": "Last modified", "es": "Última modificación" },
         "localStorage.label": { "en": "Local storage", "es": "Almacenamiento local" },
+        "notAvailableYet.text": { "en": "Not available yet", "es": "Aún no disponible" },
         "opfsOther.label": { "en": "Other (OPFS)", "es": "Otros (OPFS)" },
-        "otherServices.label": { "en": "Shared with other services", "es": "Compartido con otros servicios" },
         "overview.label": { "en": "Overview", "es": "Resumen" },
         "path.label": { "en": "Path", "es": "Ruta" },
+        "performance.label": { "en": "Performance", "es": "Rendimiento" },
+        "services.label": { "en": "Where it's kept", "es": "Dónde se guarda" },
         "sessionStorage.label": { "en": "Session storage", "es": "Almacenamiento de sesión" },
         "sessionStorage.text": {
             "en": "Session storage belongs to this tab only, and the browser clears it when the tab closes.",
             "es": "El almacenamiento de sesión pertenece solo a esta pestaña, y el navegador lo borra al cerrarla."
         },
         "share.small.text": { "en": "<{share}", "es": "<{share}" },
+        "signIn.label": { "en": "Sign-in", "es": "Inicio de sesión" },
+        "signInHistory.label": { "en": "Sign-in history", "es": "Historial de inicios de sesión" },
         "size.label": { "en": "Size", "es": "Tamaño" },
         "spaceAllowed.label": { "en": "Space allowed", "es": "Espacio permitido" },
         "spaceFree.label": { "en": "Free space", "es": "Espacio libre" },
@@ -83,6 +88,8 @@
         "usagePart.text": { "en": "{label} {size} ({share})", "es": "{label} {size} ({share})" },
         "usagePart.unknown.text": { "en": "{label} unknown", "es": "{label} desconocido" },
         "usageParts.label": { "en": "What uses the space", "es": "Qué usa el espacio" },
-        "version.label": { "en": "Version", "es": "Versión" }
+        "version.label": { "en": "Version", "es": "Versión" },
+        "yourAccount.label": { "en": "Your account", "es": "Tu cuenta" },
+        "yourActivity.label": { "en": "Your activity", "es": "Tu actividad" }
     }
 }
