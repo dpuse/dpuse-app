@@ -9,7 +9,7 @@ import { menuContextKey } from './menu';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const TRIGGER_GAP_PX = 4;
-const VIEWPORT_MARGIN_PX = 8; // Keeps the open menu clear of the window's edges.
+const VIEWPORT_MARGIN_PX = 16; // Keeps the open menu clear of the window's edges.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -107,7 +107,7 @@ function listMenuItems(): HTMLElement[] {
         :id="menu.menuId"
         ref="content"
         :aria-label="label"
-        class="inset-auto m-0 overflow-y-auto menu-panel"
+        class="menu-panel inset-auto m-0 overflow-y-auto"
         data-region="MenuContent"
         popover="manual"
         role="menu"

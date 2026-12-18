@@ -2,12 +2,12 @@
 import { AppError } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
-import { accountId } from '@/state/session';
 import { DPUSE_API_HOST } from '@/observability/eventTracking';
 import { getSessionToken } from '@/services/auth';
 import { raiseAppFailure } from '@/state/errors';
 import { useMonitorSocket } from '@/observability/monitorSocket';
 import { accountConfigStatus, type ConnectionAccountConfig, connectionAccountConfigs } from '@/state/configs';
+import { accountId, expiresAt } from '@/state/session';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -22,7 +22,8 @@ const AUTH_PROTOCOL = 'dpuse-auth'; // The subprotocol the API expects ahead of 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const socket = useMonitorSocket<AccountMessage>({
-    canReconnect: () => accountId.value != null, // Signed out, so there is no account socket to restore.
+    // Signed out, there is no account socket to restore. With an expired session, the API refuses the session token.
+    canReconnect: () => accountId.value != null && expiresAt.value != null && Date.now() < expiresAt.value,
     isLogged: true,
     label: 'Account',
     onDisconnected: () => {

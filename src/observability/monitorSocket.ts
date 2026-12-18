@@ -9,7 +9,7 @@ import { type Pausable, useDocumentVisibility, useEventListener, useIntervalFn, 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 interface MonitorSocketOptions<TMessage> {
-    canReconnect?: () => boolean; // Checked before the page lifecycle reconnects, e.g. that someone is still signed in.
+    canReconnect?: () => boolean; // Checked before every reconnection, timed or by the page lifecycle, e.g. that the session is still valid.
     isLogged: boolean;
     label: string; // Names the socket in the console.
     onConnected?: () => void;
@@ -55,7 +55,7 @@ export function useMonitorSocket<TMessage>(options: MonitorSocketOptions<TMessag
     const socket = useWebSocket(options.url, {
         autoClose: false, // Its 'beforeunload' listener would keep the page out of the back/forward cache; 'pagehide' is used instead.
         autoConnect: false,
-        autoReconnect: { delay: RECONNECT_DELAY_MS, onFailed: options.onFailed, retries: options.retries },
+        autoReconnect: { delay: RECONNECT_DELAY_MS, onFailed: options.onFailed, retries: canRetry },
         heartbeat: {
             message: PING_MESSAGE,
             pongTimeout: PONG_TIMEOUT_MS,
@@ -105,6 +105,13 @@ export function useMonitorSocket<TMessage>(options: MonitorSocketOptions<TMessag
     watch([useDocumentVisibility(), online], ([visibility, isOnline]) => {
         if (visibility === 'visible' && isOnline) restartIfDisconnected();
     });
+
+    // A socket that can no longer connect, such as one whose session has expired, stops its timed retries. The server
+    // would refuse every one of them, a few seconds apart, for as long as the page stayed open.
+    function canRetry(retried: number): boolean {
+        if (!canReconnect()) return false;
+        return typeof options.retries === 'function' ? options.retries(retried) : options.retries < 0 || retried < options.retries;
+    }
 
     function close(): void {
         state.isShutdown = true;

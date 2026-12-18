@@ -57,7 +57,7 @@ function constructOptionStateClass(optionId: string): string {
 <template>
     <nav
         :aria-label="t(TEXT, 'studioOptions.aria')"
-        class="mt-[env(safe-area-inset-top)] flex h-full w-[calc(env(safe-area-inset-left)+61px)] flex-col border-t border-r border-r-separator bg-backdrop pt-13.5 pb-[calc(var(--vertical-bottom-screen-inset)+env(safe-area-inset-top))] pl-[env(safe-area-inset-left)]"
+        class="mt-[env(safe-area-inset-top)] flex h-full w-[calc(env(safe-area-inset-left)+61px)] flex-col border-t border-r border-r-separator bg-backdrop pt-13.5 pb-[calc(var(--vertical-bottom-screen-inset)+env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] [--scroll-fade-color:var(--backdrop)]"
         :class="hasTopEdgeLine ? 'border-t-separator' : 'border-t-transparent'"
         data-region="OptionPanel"
     >
@@ -65,7 +65,7 @@ function constructOptionStateClass(optionId: string): string {
         <Separator />
 
         <!-- Studio options scroller -->
-        <ScrollArea class="flex-1" :scroll-area-padding-right="0">
+        <ScrollArea class="flex-1" has-edge-fades :scroll-area-padding-right="0">
             <div class="flex flex-col gap-y-2 py-2">
                 <!-- Options ─ Each option is inset 8px from both sides of the rail, with a small radius, as a compact list row is,
                      so its hover and selected fills never run into the panes beside it. The current option has the

@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.1.123",
+    "version": "1.1.124",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "allowScripts": {
         "fsevents": true,
         "vue-demi": false,
-        "workerd@1.20261210.1": true
+        "workerd@1.20261216.1": true
     },
     "scripts": {
         "audit": "node -e \"import('@dpuse/dpuse-development').then(m => m.auditDependencies())\"",
@@ -80,14 +80,14 @@
         "reka-ui": "^2.12.0",
         "squire-rte": "^2.4.11",
         "tinybase": "10.1.0",
-        "vue": "^3.5.47",
-        "vue-router": "^5.7.3",
+        "vue": "^3.5.48",
+        "vue-router": "^5.7.5",
         "web-vitals": "^6.2.3"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.14.1",
-        "@cloudflare/vite-plugin": "2.1.1",
-        "@cloudflare/workers-types": "^5.20261216.1",
+        "@cloudflare/vite-plugin": "2.2.0",
+        "@cloudflare/workers-types": "^5.20261217.1",
         "@dpuse/dpuse-development": "^1.1.121",
         "@dpuse/dpuse-tool-d3-visualiser": "^1.0.148",
         "@dpuse/dpuse-tool-marked-markdown-parser": "^1.0.113",
@@ -95,7 +95,7 @@
         "@eslint/css": "^2.0.1",
         "@eslint/js": "^10.0.1",
         "@eslint/json": "^2.1.2",
-        "@playwright/test": "^1.66.0",
+        "@playwright/test": "^1.66.1",
         "@tailwindcss/vite": "^4.3.5",
         "@tsconfig/node26": "^26.0.2",
         "@types/eslint-plugin-tailwindcss": "^3.17.0",
@@ -104,7 +104,7 @@
         "@types/trusted-types": "^2.0.7",
         "@types/turndown": "^5.0.6",
         "@vite-pwa/assets-generator": "^2.0.0",
-        "@vitejs/plugin-vue": "^6.1.1",
+        "@vitejs/plugin-vue": "^6.1.2",
         "@vitest/coverage-v8": "^5.1.2",
         "@vitest/eslint-plugin": "^1.6.28",
         "@vue/eslint-config-prettier": "^10.2.0",

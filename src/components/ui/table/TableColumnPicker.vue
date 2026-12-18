@@ -15,7 +15,7 @@ import type { TableFeatureSet } from './tableFeatures';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const LIST_GAP_PX = 4; // Between the button and the list below it.
-const VIEWPORT_MARGIN_PX = 8; // Keeps the list clear of the window's edges.
+const VIEWPORT_MARGIN_PX = 16; // Keeps the list clear of the window's edges.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -83,7 +83,7 @@ function handlePlaceList(event: ToggleEvent): void {
             :id="listId"
             ref="list"
             :aria-labelledby="triggerId"
-            class="inset-auto m-0 min-w-48 overflow-y-auto menu-panel"
+            class="menu-panel inset-auto m-0 min-w-48 overflow-y-auto"
             popover="auto"
             role="group"
             :style="listPosition"

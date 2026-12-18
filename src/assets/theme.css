@@ -21,6 +21,7 @@
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
     --shadow-dialog: 0 20px 50px rgb(0 0 0 / 0.25), 0 2px 6px rgb(0 0 0 / 0.08); /* Floating dialog */
+    --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.1); /* Menu or open list over content, larger than a card's so its edge shows over a white table */
     --shadow-sheet: 0 -4px 24px rgb(0 0 0 / 0.12), 0 -1px 4px rgb(0 0 0 / 0.06); /* Sheet over the foot of a narrow screen, so it lifts off what is behind it */
 
     --animate-pending-letter: pending-letter 1600ms ease-in-out infinite;
@@ -155,6 +156,8 @@
     --boundary: var(--color-zinc-100);
     --boundary-hover: var(--color-zinc-300);
     --separator: var(--color-zinc-200);
+    --menu-surface: var(--surface);
+    --menu-border: var(--color-zinc-300); /* A step darker than the separator, so a menu's edge shows over a table's row lines. */
     --surface-muted: var(--color-zinc-100); /* A step darker than the backdrop. */
     --tab-bar: var(--surface-muted); /* So the white selected tab stands out. */
     --overlay: color-mix(in srgb, var(--color-zinc-200) 75%, transparent);
@@ -326,6 +329,8 @@
     --boundary: var(--color-zinc-800);
     --boundary-hover: var(--color-zinc-600);
     --separator: var(--color-zinc-700); /* The DPUse website's frame lines in the dark. zinc-800 is too faint on the zinc-950 surface. */
+    --menu-surface: var(--color-zinc-900); /* A step lighter than the page, because a shadow hardly shows on near-black. */
+    --menu-border: var(--color-zinc-600);
     --surface-muted: var(--color-zinc-800); /* A step lighter than the backdrop. */
     --tab-bar: var(--surface-muted); /* So the near-black selected tab stands out. */
     --overlay: color-mix(in srgb, black 60%, transparent); /* Dims the near-black page; a grey scrim lightened it. */
@@ -424,6 +429,8 @@
     --boundary: var(--color-zinc-700);
     --separator: var(--color-zinc-600);
     --document-line: var(--color-zinc-700);
+    --menu-surface: var(--color-zinc-800); /* A step lighter again, for a menu opened inside the dialog. */
+    --menu-border: var(--color-zinc-500);
 
     --color-backdrop: var(--backdrop);
     --color-surface: var(--surface);

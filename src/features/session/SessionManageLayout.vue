@@ -80,14 +80,14 @@ function handleOpenSection(sectionId: ManageSectionId): void {
     >
         <!-- Sidebar -->
         <template #master>
-            <div class="flex min-h-0 flex-1 flex-col bg-backdrop">
+            <div class="flex min-h-0 flex-1 flex-col bg-backdrop [--scroll-fade-color:var(--backdrop)]">
                 <!-- Title ─ The name the session menu gives these three. As tall as the header beside it, so the two titles
                      share a line. -->
                 <h2 class="flex h-15 flex-none items-center pr-14 pl-page text-lg font-medium">{{ t(TEXT, 'workspace.title') }}</h2>
 
                 <!-- Sections ─ 'contain-inline-size' stops a long label widening the scroll area, which grows to fit its
                      content's width and would then scroll sideways. -->
-                <ScrollArea class="flex-1" :scroll-area-padding-right="0">
+                <ScrollArea class="flex-1" has-edge-fades :scroll-area-padding-right="0">
                     <nav :aria-label="t(TEXT, 'workspace.title')" class="flex flex-col gap-y-1 pb-6 contain-inline-size">
                         <div v-for="section in sections" :key="section.id" class="flex flex-col">
                             <!-- Name ─ One section is always open, so the open one's name does nothing when selected. -->

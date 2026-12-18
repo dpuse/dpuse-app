@@ -8,6 +8,7 @@ import ScrollThumb, { SCROLL_THUMB_CROSS_INSET } from './ScrollThumb.vue';
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 interface Properties {
+    hasEdgeFades?: boolean; // Fades the top and bottom rows on each side with more to scroll to. For a list in a short box, which can end exactly at the box's edge.
     horizontalScrollbarInsetStart?: number; // px the horizontal scroll bar starts in from the left, e.g. past a column that does not scroll sideways.
     scrollAreaPaddingBottom?: number | string;
     scrollAreaPaddingLeft?: number | string; // Inside the scrolling element, so the wheel scrolls over the padding too.
@@ -15,7 +16,7 @@ interface Properties {
     scrollAreaPaddingTop?: number | string; // Clears a control floating above the content, the way the bottom padding clears one below it.
     scrollbarAlwaysVisible?: boolean;
 }
-const { horizontalScrollbarInsetStart, scrollAreaPaddingBottom, scrollAreaPaddingLeft, scrollAreaPaddingRight, scrollAreaPaddingTop, scrollbarAlwaysVisible } =
+const { hasEdgeFades, horizontalScrollbarInsetStart, scrollAreaPaddingBottom, scrollAreaPaddingLeft, scrollAreaPaddingRight, scrollAreaPaddingTop, scrollbarAlwaysVisible } =
     defineProps<Properties>();
 
 defineSlots<{
@@ -61,6 +62,7 @@ function toLength(value: number | string | undefined): string | undefined {
             :id="scrollElementId"
             ref="scrollElement"
             class="min-h-0 w-full flex-1 scrollbar-none overflow-scroll overscroll-none focus-visible:-outline-offset-2"
+            :class="{ 'scroll-fade-y': hasEdgeFades }"
             :style="{ paddingBottom, paddingTop }"
         >
             <slot name="header" />

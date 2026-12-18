@@ -347,7 +347,7 @@ const PREVIEW_TOOLBAR_STAGES: PreviewToolbarStage[] = [
     { auditStatusIsShort: true, previewTabsAreFolded: true, readChoicesAreFolded: true, readChoiceValuesAreHidden: false } // The folded choices have room to show their values.
 ];
 const READ_CHOICES_GAP_PX = 4; // Between the toolbar and the folded read choices below it.
-const VIEWPORT_MARGIN_PX = 8; // Keeps the folded read choices clear of the window's edges.
+const VIEWPORT_MARGIN_PX = 16; // Keeps the folded read choices clear of the window's edges.
 
 // Local Files reads folders on the user's computer, which only Chromium browsers can open. A browser can't gain a folder
 // picker while the page is open, so support is checked once.
@@ -3039,7 +3039,7 @@ const infoString = ref('');
                     :id="readChoicesPopoverId"
                     ref="readChoicesPopover"
                     :aria-label="t(TEXT, 'readChoices.aria', { label: item.label })"
-                    class="inset-auto m-0 overflow-y-auto menu-panel p-2 text-xs text-muted"
+                    class="menu-panel inset-auto m-0 overflow-y-auto p-2 text-xs text-muted"
                     popover="auto"
                     role="group"
                     :style="readChoicesPopoverPosition"

@@ -230,7 +230,7 @@ function segmentCharacters(text: string): string[] {
         <div class="flex min-h-0 flex-1 flex-col md:flex-row">
             <OptionList
                 v-model="selectedOptionId"
-                class="max-h-3/5 flex-none border-b border-separator bg-backdrop md:max-h-none md:w-master-list md:border-r md:border-b-0"
+                class="max-h-3/5 flex-none border-b border-separator bg-backdrop [--scroll-fade-color:var(--backdrop)] md:max-h-none md:w-master-list md:border-r md:border-b-0"
                 :label="t(TEXT, 'encodings.aria')"
                 :options="options"
                 @confirm="handleChoose"

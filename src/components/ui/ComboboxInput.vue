@@ -174,7 +174,7 @@ function moveToOption(optionIndex: number): void {
              kept from taking focus, so the field does not blur and close the list before the click arrives. The options
              are never focused: the field keeps focus and names the current one with 'aria-activedescendant', and its
              keys choose, so an option needs no focus or keys of its own. -->
-        <div v-show="listIsOpen" class="absolute top-full right-0 z-20 mt-1 max-h-64 w-max max-w-72 min-w-full overflow-y-auto menu-panel">
+        <div v-show="listIsOpen" class="menu-panel absolute top-full right-0 z-20 mt-1 max-h-64 w-max max-w-72 min-w-full overflow-y-auto">
             <ul :id="listboxId" ref="listbox" :aria-label="label" role="listbox">
                 <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/interactive-supports-focus -->
                 <li

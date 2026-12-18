@@ -501,10 +501,12 @@
    set. Keyboard focus shows as hover, because focus moves row by row as it does in a native list, with the focus ring
    inside the row, because the hover fill alone is too faint to find. */
 @utility menu-panel {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-separator);
+    background-color: var(--menu-surface);
+    border: 1px solid var(--menu-border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-menu);
+    --scroll-fade-color: var(--menu-surface);
+    @apply scroll-fade-y;
     color: var(--color-content);
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
@@ -544,6 +546,69 @@
         cursor: not-allowed;
     }
 }
+/* Scroll Fades ─ A list in a short box, such as a menu, can end exactly at the box's edge, and the scroll bars stay
+   hidden until the list is scrolled, so nothing would show that it goes on. Its top and bottom rows fade into the
+   background on each side that has more, and the fade goes as that end is reached. 'scroll-fade-y' goes on the
+   element that scrolls, and every menu has it. Each fade is a bar that stays at the edge while the list moves under
+   it, and takes no room. It follows the scroll position through a scroll timeline, so no script is needed. A list
+   that does not scroll has no timeline and so no fade. The fade's colour is '--scroll-fade-color', which a list on
+   any ground but the surface sets to that ground. */
+@utility scroll-fade-y {
+    &::before,
+    &::after {
+        animation: 1ms linear both; /* The duration does nothing on a scroll timeline, but Firefox ignores an animation without one. */
+        animation-timeline: scroll(nearest block); /* eslint-disable-line css/use-baseline -- A browser without it gets no fades. */
+        content: '';
+        display: block;
+        flex: none;
+        height: --spacing(6);
+        left: 0;
+        opacity: 0;
+        pointer-events: none;
+        position: sticky;
+        z-index: 1;
+    }
+    &::before {
+        animation-name: var(--scroll-fade-top-animation, none);
+        animation-range: 0 --spacing(6); /* eslint-disable-line css/use-baseline -- A browser without it gets no fades. */
+        background-image: linear-gradient(var(--scroll-fade-color, var(--surface)), transparent);
+        margin-bottom: calc(--spacing(6) * -1);
+        top: 0;
+    }
+    &::after {
+        animation-name: var(--scroll-fade-bottom-animation, none);
+        animation-range: calc(100% - --spacing(6)) 100%; /* eslint-disable-line css/use-baseline -- A browser without it gets no fades. */
+        background-image: linear-gradient(transparent, var(--scroll-fade-color, var(--surface)));
+        bottom: 0;
+        margin-top: calc(--spacing(6) * -1);
+    }
+}
+/* The fades' animations are named only in a browser with scroll timelines. Without one an animation would run once on
+   the page's own clock and leave the top fade showing. Outside the utility, because the lint's CSS parser rejects
+   rules nested in '@supports' there. */
+@supports (animation-timeline: scroll()) {
+    :root {
+        --scroll-fade-top-animation: scroll-fade-top;
+        --scroll-fade-bottom-animation: scroll-fade-bottom;
+    }
+}
+@keyframes scroll-fade-top {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+@keyframes scroll-fade-bottom {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
 /* Darker than the items and underlined, because the items are not indented under it and the label must still stand
    apart from them. The same look as a group label in 'OptionList'. */
 @utility menu-group-label {
@@ -582,14 +647,14 @@
     /* The open list goes below its select and uses the room left, as a menu does, so a long list scrolls rather than
        running off the screen. Below 10rem it stops shrinking and opens above instead, because WebKit ignores
        'position-try-order' and only tries another side when the list overflows. The page draws under the iPhone's
-       status bar and home indicator ('viewport-fit=cover'), so the list keeps clear of the safe areas. '100%' is the
-       room on its side. */
+       status bar and home indicator ('viewport-fit=cover'), so the list keeps clear of the safe areas, and 16px from
+       the screen's edge. '100%' is the room on its side. */
     /* eslint-disable-next-line css/use-baseline -- Guarded by '@supports', so older browsers keep the native list. */
     .select-picker::picker(select) {
         @apply menu-panel;
         appearance: base-select; /* eslint-disable-line css/no-invalid-properties -- The lint's property data predates 'base-select'. */
-        margin-block: --spacing(1) calc(--spacing(1) + env(safe-area-inset-bottom));
-        max-block-size: max(calc(100% - --spacing(2) - env(safe-area-inset-bottom)), 10rem);
+        margin-block: --spacing(1) calc(--spacing(4) + env(safe-area-inset-bottom));
+        max-block-size: max(calc(100% - --spacing(5) - env(safe-area-inset-bottom)), 10rem);
         overflow-y: auto;
         overscroll-behavior: none; /* A list scrolled to its end neither bounces nor scrolls the page behind it. */
         position-area: block-end span-inline-end; /* eslint-disable-line css/use-baseline -- Guarded by '@supports', so older browsers keep the native list. */
@@ -604,8 +669,8 @@
        side left to try. */
     /* eslint-disable-next-line css/use-baseline -- Guarded by '@supports', so older browsers keep the native list. */
     @position-try --select-picker-above {
-        margin-block: calc(--spacing(1) + env(safe-area-inset-top)) --spacing(1);
-        max-block-size: calc(100% - --spacing(2) - env(safe-area-inset-top));
+        margin-block: calc(--spacing(4) + env(safe-area-inset-top)) --spacing(1);
+        max-block-size: calc(100% - --spacing(5) - env(safe-area-inset-top));
         position-area: block-start span-inline-end; /* eslint-disable-line css/no-invalid-at-rules -- The lint's at-rule data predates 'position-area' in '@position-try'. */
     }
     /* The label is a '<legend>', which a 'base-select' list draws in place of the 'label' attribute, so it can be styled
