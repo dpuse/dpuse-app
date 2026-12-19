@@ -19,8 +19,8 @@ const cloudflareConfig = defineConfig({
         placement: {
             mode: 'off'
         },
-        previewUrls: true,
-        workersDev: true,
+        previewUrls: false, // Preview URLs are on workers.dev, which would bypass the dpuse.app zone's security rules.
+        workersDev: false, // The workers.dev address would bypass the dpuse.app zone's security rules.
         env: {
             ASSETS: bindings.assets()
         }

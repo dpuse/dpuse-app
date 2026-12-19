@@ -1,5 +1,5 @@
 {
-  "version": "1.1.126",
+  "version": "1.1.127",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -2554,8 +2554,8 @@
       }
     },
     "@tanstack/vue-query": {
-      "version": "5.108.8",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-query/-/vue-query-5.108.8.tgz",
+      "version": "5.108.9",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-query/-/vue-query-5.108.9.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/match-sorter-utils": {
@@ -2571,8 +2571,8 @@
           }
         },
         "@tanstack/query-core": {
-          "version": "5.108.8",
-          "resolved": "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.108.8.tgz",
+          "version": "5.108.9",
+          "resolved": "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.108.9.tgz",
           "overridden": false
         },
         "@vue/composition-api": {},
@@ -2621,13 +2621,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.14.3",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.3.tgz",
+      "version": "3.14.4",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.4.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.22.1",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.1.tgz",
+          "version": "3.22.2",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.2.tgz",
           "overridden": false
         },
         "vue": {
@@ -4862,7 +4862,7 @@
           }
         },
         "@tanstack/vue-virtual": {
-          "version": "3.14.3"
+          "version": "3.14.4"
         },
         "@vueuse/core": {
           "version": "14.4.0",
@@ -5294,8 +5294,8 @@
       }
     },
     "vue-router": {
-      "version": "5.7.5",
-      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.5.tgz",
+      "version": "5.7.6",
+      "resolved": "https://registry.npmjs.org/vue-router/-/vue-router-5.7.6.tgz",
       "overridden": false,
       "dependencies": {
         "@pinia/colada": {},
@@ -5572,11 +5572,6 @@
               "overridden": false
             }
           }
-        },
-        "muggle-string": {
-          "version": "1.0.6",
-          "resolved": "https://registry.npmjs.org/muggle-string/-/muggle-string-1.0.6.tgz",
-          "overridden": false
         },
         "nostics": {
           "version": "1.4.0",
