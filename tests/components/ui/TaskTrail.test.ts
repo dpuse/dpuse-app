@@ -239,5 +239,8 @@ function crumbText(wrapper: VueWrapper): string {
 
 // Whether each link in the trail is in the accent colour, leaving out the hidden copy the trail measures itself with.
 function findLinkClasses(wrapper: VueWrapper): boolean[] {
-    return wrapper.findAll('nav button').flatMap((link) => (link.element.closest('.invisible') == null ? [link.classes().includes('text-accent')] : []));
+    return wrapper
+        .findAll('nav button')
+        .filter((link) => link.element.closest('.invisible') == null)
+        .map((link) => link.classes().includes('text-accent'));
 }

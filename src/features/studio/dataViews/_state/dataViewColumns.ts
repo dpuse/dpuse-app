@@ -186,22 +186,24 @@ export function constructColumnChoiceConfigs(
 }
 
 export function constructChosenColumnTypes(dataViewConfig: Pick<DataViewConfig, 'columnChoiceConfigs' | 'contentAuditConfig'> | undefined): ChosenColumnTypes {
-    const entries = Object.entries(dataViewConfig?.columnChoiceConfigs ?? {}).map(([columnId, columnChoiceConfig]) => [columnId, constructChosenColumnType(columnChoiceConfig)] as const);
+    const entries = Object.entries(dataViewConfig?.columnChoiceConfigs ?? {}).map(
+        ([columnId, columnChoiceConfig]) => [columnId, constructChosenColumnType(columnChoiceConfig)] as const
+    );
     return Object.fromEntries(entries.filter(([, chosenColumnType]) => chosenColumnType != null));
 }
 
-export function constructChosenDateOrders(columnChoiceConfigs: ColumnChoiceConfigs | undefined): ChosenDateOrders {
-    const entries = Object.entries(columnChoiceConfigs ?? {}).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.dateOrderId] as const);
+export function constructChosenDateOrders(columnChoiceConfigs: ColumnChoiceConfigs = {}): ChosenDateOrders {
+    const entries = Object.entries(columnChoiceConfigs).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.dateOrderId] as const);
     return Object.fromEntries(entries.filter(([, dateOrderId]) => dateOrderId != null));
 }
 
-export function constructChosenDecimalSeparators(columnChoiceConfigs: ColumnChoiceConfigs | undefined): ChosenDecimalSeparators {
-    const entries = Object.entries(columnChoiceConfigs ?? {}).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.decimalSeparatorId] as const);
+export function constructChosenDecimalSeparators(columnChoiceConfigs: ColumnChoiceConfigs = {}): ChosenDecimalSeparators {
+    const entries = Object.entries(columnChoiceConfigs).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.decimalSeparatorId] as const);
     return Object.fromEntries(entries.filter(([, decimalSeparatorId]) => decimalSeparatorId != null));
 }
 
-export function constructChosenIgnoredColumns(columnChoiceConfigs: ColumnChoiceConfigs | undefined): ChosenIgnoredColumns {
-    const entries = Object.entries(columnChoiceConfigs ?? {}).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.isIgnored] as const);
+export function constructChosenIgnoredColumns(columnChoiceConfigs: ColumnChoiceConfigs = {}): ChosenIgnoredColumns {
+    const entries = Object.entries(columnChoiceConfigs).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.isIgnored] as const);
     return Object.fromEntries(entries.filter(([, isIgnored]) => isIgnored === true));
 }
 
@@ -210,13 +212,13 @@ export function isDerivedColumn({ derivedFromColumnIndex }: ColumnAuditConfig): 
     return derivedFromColumnIndex != null;
 }
 
-export function constructChosenNullWords(columnChoiceConfigs: ColumnChoiceConfigs | undefined): ChosenNullWords {
-    const entries = Object.entries(columnChoiceConfigs ?? {}).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.nullWordsAreEmpty] as const);
+export function constructChosenNullWords(columnChoiceConfigs: ColumnChoiceConfigs = {}): ChosenNullWords {
+    const entries = Object.entries(columnChoiceConfigs).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.nullWordsAreEmpty] as const);
     return Object.fromEntries(entries.filter(([, nullWordsAreEmpty]) => nullWordsAreEmpty != null));
 }
 
-export function constructChosenBlankValues(columnChoiceConfigs: ColumnChoiceConfigs | undefined): ChosenBlankValues {
-    const entries = Object.entries(columnChoiceConfigs ?? {}).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.blankValuesAreEmpty] as const);
+export function constructChosenBlankValues(columnChoiceConfigs: ColumnChoiceConfigs = {}): ChosenBlankValues {
+    const entries = Object.entries(columnChoiceConfigs).map(([columnId, columnChoiceConfig]) => [columnId, columnChoiceConfig?.blankValuesAreEmpty] as const);
     return Object.fromEntries(entries.filter(([, blankValuesAreEmpty]) => blankValuesAreEmpty != null));
 }
 
@@ -310,7 +312,9 @@ export function constructDataTypeCellClass(dataTypeId: ColumnType['dataTypeId'] 
 }
 
 // The saved item with its columns put back, for what shows an item, each column as the user wants it read.
-export function restoreItemReading(dataViewConfig: Pick<DataViewConfig, 'columnChoiceConfigs' | 'contentAuditConfig' | 'readingConfig' | 'sampleConfig'>): SavedItemReading | undefined {
+export function restoreItemReading(
+    dataViewConfig: Pick<DataViewConfig, 'columnChoiceConfigs' | 'contentAuditConfig' | 'readingConfig' | 'sampleConfig'>
+): SavedItemReading | undefined {
     const { readingConfig, sampleConfig } = dataViewConfig;
     if (sampleConfig == null || readingConfig == null) return;
     return { ...readingConfig, ...sampleConfig, columnConfigs: resolveColumnConfigs(dataViewConfig) };

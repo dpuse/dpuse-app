@@ -36,6 +36,8 @@ vi.mock('@/state/device', async (importOriginal) => ({
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const REPLACEMENT_CHARACTER = '\u{FFFD}'; // What a decoder puts in place of a byte it can't read.
+
 const OPTIONS: SelectOption[] = [
     { hasSeparatorAfter: true, id: 'auto', label: 'Auto' },
     { groupLabel: 'Western', id: 'windows-1252', label: 'windows-1252' },
@@ -44,7 +46,7 @@ const OPTIONS: SelectOption[] = [
 
 const PREVIEWS: Record<string, EncodingPreview> = {
     auto: { columnLabels: ['Имя'], replacementCharacterCount: 0, rows: [{ 0: 'Анна' }], text: 'Имя\n' },
-    'windows-1251': { columnLabels: ['Имя'], replacementCharacterCount: 1, rows: [{ 0: 'Анна' }], text: 'Имя\u{FFFD}\n' },
+    'windows-1251': { columnLabels: ['Имя'], replacementCharacterCount: 1, rows: [{ 0: 'Анна' }], text: `Имя${REPLACEMENT_CHARACTER}\n` },
     'windows-1252': { columnLabels: ['Èìÿ'], replacementCharacterCount: 3, rows: [{ 0: 'Àííà' }], text: 'Èìÿ\n' }
 };
 
@@ -168,7 +170,7 @@ describe('EncodingDialog', () => {
         const { readPreview, wrapper } = mountDialog('auto', undefined, ['windows-1251', 'windows-1252']);
         await flushPromises();
 
-        expect(readSample(wrapper, 'windows-1251')).toBe('Имя\u{FFFD}');
+        expect(readSample(wrapper, 'windows-1251')).toBe(`Имя${REPLACEMENT_CHARACTER}`);
         expect(readSample(wrapper, 'windows-1252')).toBe('Èìÿ');
         expect(readSample(wrapper, 'Auto')).toBeUndefined();
 

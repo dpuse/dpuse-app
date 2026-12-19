@@ -9,6 +9,10 @@ import type { ColumnAuditConfig } from '@dpuse/dpuse-shared';
 import type { ItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
 import PreviewColumnTable from '@/features/studio/dataViews/_columns/PreviewColumnTable.vue';
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const THIN_SPACE = '\u{2009}'; // Either side of the decimal separator in a number's length.
+
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const wrappers: VueWrapper[] = [];
@@ -71,7 +75,7 @@ describe('PreviewColumnTable', () => {
         const column = buildColumn({ dataTypeId: 'numeric', decimalSeparatorId: ',', validMaxDecimals: 2, validMaxWholeDigits: 3, validMinDecimals: 2, validMinWholeDigits: 1 });
         const lengthCell = mountTable([column]).get('tbody td:nth-child(5)');
 
-        expect(lengthCell.text()).toBe('1–3\u{2009},\u{2009}2');
+        expect(lengthCell.text()).toBe(`1–3${THIN_SPACE},${THIN_SPACE}2`);
         expect(lengthCell.get('.font-extrabold').text()).toBe(',');
         expect(lengthCell.get('.italic').text()).toBe('2');
     });
@@ -86,13 +90,17 @@ describe('PreviewColumnTable', () => {
     it('says under the length header what a length’s ranges are, written as a cell with decimal places is', () => {
         const lengthKey = mountTable([buildColumn({})]).get('th:nth-child(5) [aria-hidden="true"]');
 
-        expect(lengthKey.text()).toBe('min–max\u{2009}.\u{2009}decimals');
+        expect(lengthKey.text()).toBe(`min–max${THIN_SPACE}.${THIN_SPACE}decimals`);
         expect(lengthKey.get('.font-extrabold').text()).toBe('.');
         expect(lengthKey.get('.italic').text()).toBe('decimals');
     });
 
     it('sets lengths in figures of equal width, so ranges of the same shape line up', () => {
-        expect(mountTable([buildColumn({ validMaxSize: 12, validMinSize: 3 })]).get('tbody td:nth-child(5)').classes()).toContain('tabular-nums');
+        expect(
+            mountTable([buildColumn({ validMaxSize: 12, validMinSize: 3 })])
+                .get('tbody td:nth-child(5)')
+                .classes()
+        ).toContain('tabular-nums');
     });
 });
 

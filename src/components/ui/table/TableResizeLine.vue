@@ -28,8 +28,8 @@ const linePosition = computed(() => {
     if (!handle) return;
 
     // The cursor can pass a column's size limits, but the column stops at them, so the line stops there too.
-    const { maxSize, minSize } = table.getColumn(isResizingColumn)?.columnDef ?? {};
-    const width = Math.min(Math.max(startSize + deltaOffset, minSize ?? DEFAULT_MINIMUM_COLUMN_WIDTH_PX), maxSize ?? Number.MAX_SAFE_INTEGER);
+    const { maxSize = Number.MAX_SAFE_INTEGER, minSize = DEFAULT_MINIMUM_COLUMN_WIDTH_PX } = table.getColumn(isResizingColumn)?.columnDef ?? {};
+    const width = Math.min(Math.max(startSize + deltaOffset, minSize), maxSize);
 
     return { left: handle.getBoundingClientRect().left - scrollElement.getBoundingClientRect().left + width - startSize, top: scrollElement.offsetTop };
 });

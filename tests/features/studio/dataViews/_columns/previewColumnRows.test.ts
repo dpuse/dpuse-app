@@ -21,6 +21,8 @@ import {
 } from '@/features/studio/dataViews/_columns/previewColumnRows';
 import { DATA_SUBTYPE_ICONS, DATA_TYPE_ICONS, getColumnTypeIcon } from '@/features/studio/dataViews/_columns/columnTypeIcons';
 
+const THIN_SPACE = '\u{2009}'; // Either side of the decimal separator in a number's length.
+
 function buildItemReading(hasHeaders: boolean, columnConfig: Partial<ColumnAuditConfig>): ItemReading {
     const defaultColumnConfig = { dataTypeId: 'string', inferenceCounts: {}, label: { en: 'id' }, leadingInferenceCounts: {} };
     return { columnConfigs: [{ ...defaultColumnConfig, ...columnConfig }], hasHeaders } as unknown as ItemReading;
@@ -94,7 +96,7 @@ describe('constructPreviewColumnRows', () => {
         expect(constructPreviewColumnRows(itemReading)[0]).toMatchObject({
             distinctValueText: '2',
             formatText: '9999,9',
-            lengthText: '1–2\u{2009},\u{2009}2',
+            lengthText: `1–2${THIN_SPACE},${THIN_SPACE}2`,
             notationText: 'Decimal comma',
             uniqueText: 'No'
         });
@@ -104,7 +106,7 @@ describe('constructPreviewColumnRows', () => {
         const pointColumn = buildItemReading(false, { dataTypeId: 'numeric', validMaxDecimals: 1, validMaxWholeDigits: 2, validMinDecimals: 0, validMinWholeDigits: 2 });
         const wholeColumn = buildItemReading(false, { dataTypeId: 'numeric', validMaxDecimals: 0, validMaxWholeDigits: 3, validMinDecimals: 0, validMinWholeDigits: 1 });
 
-        expect(constructPreviewColumnRows(pointColumn)[0]?.lengthText).toBe('2\u{2009}.\u{2009}0–1');
+        expect(constructPreviewColumnRows(pointColumn)[0]?.lengthText).toBe(`2${THIN_SPACE}.${THIN_SPACE}0–1`);
         expect(constructPreviewColumnRows(wholeColumn)[0]?.lengthText).toBe('1–3');
     });
 
@@ -212,7 +214,12 @@ describe('doesEveryColumnValueLoad', () => {
     });
 
     it('is false when a chosen type leaves values that load empty', () => {
-        const itemReading = buildItemReading(false, { dataSubtypeId: 'integer', dataTypeId: 'numeric', inferenceCounts: { 'numeric.integer': 6, 'string.plain': 1 }, hasMissingValues: false });
+        const itemReading = buildItemReading(false, {
+            dataSubtypeId: 'integer',
+            dataTypeId: 'numeric',
+            inferenceCounts: { 'numeric.integer': 6, 'string.plain': 1 },
+            hasMissingValues: false
+        });
 
         expect(doesEveryColumnValueLoad(itemReading, 0, detectedText)).toBe(false);
     });

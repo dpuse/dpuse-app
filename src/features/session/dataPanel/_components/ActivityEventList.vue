@@ -97,7 +97,7 @@ function handleShowMore(): void {
 function constructFields(event: TelemetryEvent): ActivityRow['fields'] {
     return Object.entries(event)
         .filter(([name, value]) => !name.startsWith('_') && value != null && value !== '')
-        .map(([name, value]) => ({ name, value: typeof value === 'object' ? JSON.stringify(value) : String(value as boolean | number | string) }))
+        .map(([name, value]) => ({ name, value: typeof value === 'string' ? value : JSON.stringify(value) }))
         .toSorted((field1, field2) => field1.name.localeCompare(field2.name));
 }
 

@@ -21,7 +21,7 @@ interface Properties {
     size?: ButtonSize;
     to?: RouteLocationRaw;
 }
-// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment, unicorn/no-useless-undefined -- Vue turns an omitted boolean prop into false, which would put 'aria-pressed' on every button and link.
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- Vue turns an omitted boolean prop into false, which would put 'aria-pressed' on every button and link.
 const { accessibleLabel, disabled, isActive, isPressed = undefined, label, shape = 'square', size = 'lg', to } = defineProps<Properties>();
 defineSlots<{ default: () => unknown }>();
 

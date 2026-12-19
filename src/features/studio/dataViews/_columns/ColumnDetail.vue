@@ -545,11 +545,11 @@ function compareValidValues(left: string, right: string): number {
 // Most frequent first. Equal counts in the order 'compareIds' gives, so the order never shifts between visits. Text by
 // default, which suits formats and invalid values.
 function constructCountRows(
-    counts: Record<string, number> | undefined,
+    counts: Record<string, number> = {},
     compareIds: (left: string, right: string) => number = compareText
 ): { count: number; countText: string; id: string }[] {
     const numberFormat = new Intl.NumberFormat(localeId.value);
-    return Object.entries(counts ?? {})
+    return Object.entries(counts)
         .toSorted((left, right) => right[1] - left[1] || compareIds(left[0], right[0]))
         .map(([id, count]) => ({ count, countText: numberFormat.format(count), id }));
 }

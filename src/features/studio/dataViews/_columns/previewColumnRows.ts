@@ -77,7 +77,6 @@ export const PREVIEW_COLUMN_KEYS = [
     'formatText'
 ] as const;
 
-
 export const THIN_SPACE = '\u{2009}'; // Either side of the decimal separator in a number's length.
 
 export const PREVIEW_COLUMN_MARKS_WIDTH_PX = 60; // A tab's marks beside its name: the type icon, 22px, the mandatory and key marks, 34px, and 4px so a measured name is never a pixel short.
@@ -227,8 +226,8 @@ export function constructDecimalLengthParts(columnConfig: ColumnAuditConfig): De
 }
 
 // Undefined for a column with no formats. Counts may be missing from a preview read before they were measured.
-export function constructMostCommonFormat(formatCounts: Record<string, number> | undefined): MostCommonFormat | undefined {
-    const entries = Object.entries(formatCounts ?? {}).toSorted((left, right) => right[1] - left[1]);
+export function constructMostCommonFormat(formatCounts: Record<string, number> = {}): MostCommonFormat | undefined {
+    const entries = Object.entries(formatCounts).toSorted((left, right) => right[1] - left[1]);
     const mostCommon = entries.at(0);
     if (mostCommon == null) return;
     const otherCount = entries.slice(1).reduce((sum, [, count]) => sum + count, 0);
@@ -287,7 +286,9 @@ function formatLength(columnConfig: ColumnAuditConfig, numberFormat: Intl.Number
     if (columnConfig.dataTypeId === 'string') return formatRange(columnConfig.validMinSize, columnConfig.validMaxSize, numberFormat);
     if (columnConfig.dataTypeId !== 'numeric') return '';
     const parts = constructDecimalLengthParts(columnConfig);
-    return parts == null ? formatRange(columnConfig.validMinWholeDigits, columnConfig.validMaxWholeDigits, numberFormat) : `${parts.wholeDigitsText}${THIN_SPACE}${parts.separator}${THIN_SPACE}${parts.decimalsText}`;
+    return parts == null
+        ? formatRange(columnConfig.validMinWholeDigits, columnConfig.validMaxWholeDigits, numberFormat)
+        : `${parts.wholeDigitsText}${THIN_SPACE}${parts.separator}${THIN_SPACE}${parts.decimalsText}`;
 }
 
 // How a column's values are written, where that applies: the unit of its numbers, its decimal separator and its date
