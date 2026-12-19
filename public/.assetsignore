@@ -1,0 +1,2 @@
+# Source maps are built for the bundle-size report and must never be served, as they hold the app's original source.
+*.map
