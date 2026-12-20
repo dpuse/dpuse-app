@@ -5,8 +5,9 @@
 
 // ── External Dependencies & Registrations
 import { useRoute } from 'vue-router';
+import { useScroll } from '@vueuse/core';
 import { CableIcon, ChevronRightIcon, HardDriveIcon, UserCogIcon } from '@lucide/vue';
-import { type Component, computed, provide, useTemplateRef } from 'vue';
+import { type Component, computed, provide, shallowRef, useTemplateRef } from 'vue';
 
 // ── Local Framework
 import { defineLazyComponent } from '@/utilities/index.ts';
@@ -62,6 +63,10 @@ provide(manageContextKey, {
     openDetail: () => masterDetailPanelComponent.value?.openDetail()
 });
 
+// ── Sidebar
+const sidebarScrollElement = shallowRef<HTMLElement>();
+const { y: sidebarScrollTop } = useScroll(sidebarScrollElement);
+
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 function handleOpenSection(sectionId: ManageSectionId): void {
@@ -82,12 +87,19 @@ function handleOpenSection(sectionId: ManageSectionId): void {
         <template #master>
             <div class="flex min-h-0 flex-1 flex-col bg-backdrop [--scroll-fade-color:var(--backdrop)]">
                 <!-- Title ─ The name the session menu gives these three. As tall as the header beside it, so the two titles
-                     share a line. -->
-                <h2 class="flex h-15 flex-none items-center pr-14 pl-page text-lg font-medium">{{ t(TEXT, 'workspace.title') }}</h2>
+                     share a line. The line under it shows only while the sections are scrolled, to mark the edge they
+                     pass under. At the top the title and its sections read as one list, which a line would split. The
+                     border is always there, clear until it shows, so the title never moves. -->
+                <h2
+                    class="flex h-15 flex-none items-center border-b pr-14 pl-page text-lg font-medium transition-colors duration-200"
+                    :class="sidebarScrollTop > 0 ? 'border-separator' : 'border-transparent'"
+                >
+                    {{ t(TEXT, 'workspace.title') }}
+                </h2>
 
                 <!-- Sections ─ 'contain-inline-size' stops a long label widening the scroll area, which grows to fit its
                      content's width and would then scroll sideways. -->
-                <ScrollArea class="flex-1" has-edge-fades :scroll-area-padding-right="0">
+                <ScrollArea class="flex-1" has-edge-fades :scroll-area-padding-right="0" @initialised="sidebarScrollElement = $event">
                     <nav :aria-label="t(TEXT, 'workspace.title')" class="flex flex-col gap-y-1 pb-6 contain-inline-size">
                         <div v-for="section in sections" :key="section.id" class="flex flex-col">
                             <!-- Name ─ One section is always open, so the open one's name does nothing when selected. -->

@@ -796,8 +796,11 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </SplitterGroup>
         </template>
 
+        <!-- Details ─ 'contain-inline-size' keeps the details to the width of the dialog. Without it one long line cut
+             with an ellipsis, such as an event's time, widens the scroll area, which grows to fit its content's width,
+             and everything in it then runs off the side of a narrow screen. -->
         <ScrollArea v-else class="flex-1" :scroll-area-padding-right="0">
-            <div class="flex flex-col gap-y-5 px-4 pt-4 pb-6">
+            <div class="flex flex-col gap-y-5 px-4 pt-4 pb-6 contain-inline-size">
                 <!-- Kept By ─ Names the service that keeps the item shown, and opens that service's details. -->
                 <dl v-if="currentKeeperItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                     <dt class="text-muted">{{ t(TEXT, 'keptBy.label') }}</dt>

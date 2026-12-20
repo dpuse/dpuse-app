@@ -3,10 +3,7 @@ import DOMPurify from 'dompurify';
 import { type ShallowRef, shallowRef } from 'vue';
 
 // ── DPUse Framework
-import { AppError } from '@dpuse/dpuse-shared';
-
-// ── DPUse Tools
-import type { Tool as MarkedTool } from '@dpuse/dpuse-tool-marked-markdown-parser';
+import { AppError, type ReversibleMarkdownParserInterface } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { establishTool } from '@/services/tools';
@@ -15,7 +12,7 @@ import { type AppFailure, raiseFailure } from '@/state/errors';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type { Tool as MarkedTool } from '@dpuse/dpuse-tool-marked-markdown-parser';
+export type MarkedTool = ReversibleMarkdownParserInterface;
 
 interface MarkedToolState {
     markedTool: ShallowRef<MarkedTool | undefined>; // Undefined while loading and after a failed load.

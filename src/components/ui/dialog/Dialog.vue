@@ -36,7 +36,8 @@ defineSlots<{ default: () => unknown }>();
 
 const dialogBase = useTemplateRef<InstanceType<typeof DialogBase>>('dialogBaseReference');
 const titleId = useId(); // Names the dialog after its title, so a screen reader announces the title as the dialog opens.
-const contentIsScrolled = ref(false); // The body is scrolled down from its top, so with no header row it passes under the ✕.
+const closeButton = useTemplateRef<InstanceType<typeof CloseButton>>('closeButtonReference');
+const contentIsUnderCloseButton = ref(false); // Content that starts above the foot of the ✕ is scrolled down from its top, so it passes under the ✕.
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ const contentIsScrolled = ref(false); // The body is scrolled down from its top,
 watch(
     () => isOpen,
     () => {
-        contentIsScrolled.value = false;
+        contentIsUnderCloseButton.value = false;
     }
 );
 
@@ -59,9 +60,14 @@ function handleRequestClose(): void {
 }
 
 // Scroll events do not bubble, so they are caught on their way down from the dialog to whichever part of the body
-// scrolls.
+// scrolls. Only a part that the ✕ lies over counts. A part below a header row, the dialog's own or one the body draws,
+// such as the manage dialog's, never reaches the ✕, and neither does one off to its side.
 function handleScrollContent(event: Event): void {
-    if (event.target instanceof HTMLElement) contentIsScrolled.value = event.target.scrollTop > 0;
+    const closeButtonElement = closeButton.value?.$el as HTMLElement | undefined;
+    if (!closeButtonElement || !(event.target instanceof HTMLElement)) return;
+    const scrollRect = event.target.getBoundingClientRect();
+    const closeButtonRect = closeButtonElement.getBoundingClientRect();
+    contentIsUnderCloseButton.value = scrollRect.top < closeButtonRect.bottom && scrollRect.right > closeButtonRect.left && event.target.scrollTop > 0;
 }
 </script>
 
@@ -103,8 +109,9 @@ function handleScrollContent(event: Event): void {
              then takes the look of a neutral control floating over content, as a sheet's ✕ does. The border is always
              there, clear until it shows, so the button never changes size. -->
         <CloseButton
+            ref="closeButtonReference"
             class="absolute top-3 right-[calc(env(safe-area-inset-right)+12px)] border transition-[background-color,border-color,box-shadow] duration-200 md:right-3"
-            :class="!title && contentIsScrolled ? 'border-separator bg-surface shadow-md' : 'border-transparent'"
+            :class="contentIsUnderCloseButton ? 'border-separator bg-surface shadow-md' : 'border-transparent'"
             @click="handleRequestClose"
         />
     </DialogBase>

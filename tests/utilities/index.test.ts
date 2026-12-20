@@ -1,14 +1,14 @@
 /* eslint-disable vue/one-component-per-file -- Test files can define several small components to mount. */
 // ── External Dependencies & Registrations
 import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
-import { describe, expect, it, vi } from 'vitest';
 
 // ── Local Framework
-import { defineLazyComponent } from '@/utilities/index.ts';
 import { hasReportedAppError } from '@/observability/errorTracking';
 import { markStaleDeployError } from '@/state/errors';
 import { settle } from '~/tests/support/settle';
+import { defineLazyComponent, showModalDialog } from '@/utilities/index.ts';
 
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 
@@ -128,7 +128,55 @@ describe('defineLazyComponent', () => {
     });
 });
 
+// jsdom moves no focus as a dialog opens and has no keyboard focus ring, so both are stood in for: 'showModal' focuses
+// the dialog's button, and an element has the ring while it is marked 'data-ring'.
+describe('showModalDialog', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('takes the focus ring off the control a dialog focuses when a pointer opened it, and keeps focus there', () => {
+        const { button, focus } = openDialog(false);
+
+        expect(document.activeElement).toBe(button);
+        expect(focus).toHaveBeenLastCalledWith({ focusVisible: false });
+    });
+
+    it('leaves the focus ring when the keyboard opened the dialog', () => {
+        const { button, focus } = openDialog(true);
+
+        expect(document.activeElement).toBe(button);
+        expect(focus).toHaveBeenCalledTimes(1); // By 'showModal' alone.
+    });
+});
+
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Opens a dialog from an opener that has the keyboard focus ring, or has none as after a pointer press.
+function openDialog(openerHasFocusRing: boolean): { button: HTMLButtonElement; focus: MockInstance<HTMLElement['focus']> } {
+    document.body.innerHTML = '<button id="opener"></button><dialog><button id="close"></button></dialog>';
+    const opener = document.querySelector<HTMLButtonElement>('#opener');
+    const dialog = document.querySelector('dialog');
+    const button = document.querySelector<HTMLButtonElement>('#close');
+    if (!opener || !dialog || !button) throw new Error('The dialog was not built.');
+
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function hasFocusRing(this: Element) {
+        return 'ring' in (this as HTMLElement).dataset;
+    });
+    if (openerHasFocusRing) {
+        opener.dataset.ring = '';
+        opener.focus();
+    }
+    const focus = vi.spyOn(button, 'focus');
+    dialog.showModal = (): void => {
+        dialog.setAttribute('open', '');
+        button.dataset.ring = '';
+        button.focus();
+    };
+
+    showModalDialog(dialog);
+    return { button, focus };
+}
 
 async function render(panel: ReturnType<typeof defineLazyComponent>): Promise<ReturnType<typeof mount>> {
     const wrapper = mount(defineComponent({ render: () => h(panel) }));

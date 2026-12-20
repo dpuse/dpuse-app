@@ -109,3 +109,17 @@ export function shareLoad<T>(load: () => Promise<T>): () => Promise<T> {
         return pendingLoad;
     };
 }
+
+// Opens a modal dialog without a keyboard focus ring on the control it focuses, when the user opened it with a pointer.
+// Safari shows the ring on whatever 'showModal' focuses after a press or a tap, because a button it presses takes no
+// focus and it treats focus moved from nowhere as the keyboard's. Chromium and Firefox show none. Focus stays on the
+// same control, taken away and given back without the ring, because Safari keeps the ring on a control that only has
+// focus set again. A dialog opened from the keyboard keeps its ring.
+export function showModalDialog(dialogElement: HTMLDialogElement): void {
+    const openerHasFocusRing = document.activeElement?.matches(':focus-visible') ?? false;
+    dialogElement.showModal();
+    const focusedElement = document.activeElement;
+    if (openerHasFocusRing || !(focusedElement instanceof HTMLElement) || !focusedElement.matches(':focus-visible')) return;
+    focusedElement.blur();
+    focusedElement.focus({ focusVisible: false });
+}

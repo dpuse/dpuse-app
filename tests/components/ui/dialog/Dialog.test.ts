@@ -47,23 +47,30 @@ describe('Dialog', () => {
         expect(wrapper.emitted('close')).toHaveLength(1);
     });
 
-    it('lifts its ✕ off a body that scrolls under it, and not off one scrolled below a header row', async () => {
-        const untitled = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<div class="body">Body.</div>' } });
-        const titled = mount(Dialog, { attachTo: document.body, props: { isOpen: true, title: 'Title' }, slots: { default: '<div class="body">Body.</div>' } });
+    // A header row may be the dialog's own or one its body draws, as the manage dialog's is, so the ✕ goes by where
+    // the scrolled part is and not by whether the dialog has a title.
+    it('lifts its ✕ off a body that scrolls under it, and not off one scrolled below a header row or beside the ✕', async () => {
+        const under = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<div class="body">Body.</div>' } });
+        const below = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<div class="body">Body.</div>' } });
+        const beside = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<div class="body">Body.</div>' } });
 
-        await scrollBody(untitled);
-        await scrollBody(titled);
+        await scrollBody(under, { right: 400, top: 0 });
+        await scrollBody(below, { right: 400, top: 60 });
+        await scrollBody(beside, { right: 200, top: 0 });
 
-        expect(untitled.get('[data-region="CloseButton"]').classes()).toContain('shadow-md');
-        expect(titled.get('[data-region="CloseButton"]').classes()).not.toContain('shadow-md'); // Its body never reaches the ✕.
+        expect(under.get('[data-region="CloseButton"]').classes()).toContain('shadow-md');
+        expect(below.get('[data-region="CloseButton"]').classes()).not.toContain('shadow-md');
+        expect(beside.get('[data-region="CloseButton"]').classes()).not.toContain('shadow-md');
     });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// jsdom does not scroll, so the body is given a position and told it has moved.
-async function scrollBody(wrapper: VueWrapper): Promise<void> {
+// jsdom does not lay out or scroll, so the ✕ and the body are given their places, and the body is told it has moved.
+async function scrollBody(wrapper: VueWrapper, bodyEdges: { right: number; top: number }): Promise<void> {
     const bodyElement = wrapper.get('.body').element;
+    wrapper.get('[data-region="CloseButton"]').element.getBoundingClientRect = (): DOMRect => new DOMRect(352, 12, 36, 36);
+    bodyElement.getBoundingClientRect = (): DOMRect => new DOMRect(0, bodyEdges.top, bodyEdges.right, 600);
     Object.defineProperty(bodyElement, 'scrollTop', { value: 40 });
     bodyElement.dispatchEvent(new Event('scroll'));
     await nextTick();

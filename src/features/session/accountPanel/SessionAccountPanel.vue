@@ -88,7 +88,9 @@ function handleSelectOption(optionId: string): void {
     </ManageList>
 
     <ManageHeader :title="selectedOptionConfig.title ?? selectedOptionConfig.label" />
+    <!-- Option ─ 'contain-inline-size' keeps the option to the width of the dialog. Without it one long line cut with an
+         ellipsis widens the scroll area, which grows to fit its content's width, and runs off a narrow screen. -->
     <ScrollArea class="flex-1" :scroll-area-padding-right="0">
-        <component :is="OPTION_COMPONENT_MAP[selectedOptionId]" class="flex-1 px-4 pt-4 pb-6" />
+        <component :is="OPTION_COMPONENT_MAP[selectedOptionId]" class="flex-1 px-4 pt-4 pb-6 contain-inline-size" />
     </ScrollArea>
 </template>

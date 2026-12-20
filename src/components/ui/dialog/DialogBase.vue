@@ -2,6 +2,9 @@
 // ── External Dependencies & Registrations
 import { onMounted, useTemplateRef, watch } from 'vue';
 
+// ── Local Framework
+import { showModalDialog } from '@/utilities/index.ts';
+
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 // The behaviour every modal dialog shares, with none of its look. 'Dialog' (content) and 'ConfirmDialog' (a question)
@@ -23,14 +26,14 @@ const dialogElement = useTemplateRef<HTMLDialogElement>('dialogReference');
 // 'showModal' is what promotes the element to the top layer, and with it comes Escape, focus containment, focus
 // returned to whatever opened it, and the rest of the document marked inert. None of that is reimplemented here.
 onMounted(() => {
-    if (isOpen) dialogElement.value?.showModal();
+    if (isOpen && dialogElement.value) showModalDialog(dialogElement.value);
 });
 
 watch(
     () => isOpen,
     (newIsOpen) => {
         if (newIsOpen) {
-            dialogElement.value?.showModal();
+            if (dialogElement.value) showModalDialog(dialogElement.value);
         } else {
             dialogElement.value?.close();
         }

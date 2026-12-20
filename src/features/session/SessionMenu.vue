@@ -13,6 +13,7 @@ import { AppError, formatNumberAsDuration, type LocaleId, SUPPORTED_LANGUAGES } 
 import { appearance } from '@/state/appearance';
 import { raiseAppFailure } from '@/state/errors';
 import { removeAccountWorkspaceStoreRecords } from '@/services/workspaceStore';
+import { showModalDialog } from '@/utilities/index.ts';
 import { signOut } from '@/services/auth';
 import { unsavedWorkIsPresent } from '@/state/unsavedWork';
 import { useDialogs } from '@/state/dialogs';
@@ -101,7 +102,7 @@ setSessionExpiryTimer(true);
 // it comes the scrim (its own '::backdrop'), Escape, focus containment, focus returned to the avatar button, and the
 // rest of the document marked inert — none of which is reimplemented here.
 onMounted(() => {
-    dialogElement.value?.showModal();
+    if (dialogElement.value) showModalDialog(dialogElement.value);
 });
 
 // Bound here rather than in the template because a click on the backdrop reports the dialog itself as its target, and

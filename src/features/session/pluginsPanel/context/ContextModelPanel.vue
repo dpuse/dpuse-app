@@ -145,8 +145,10 @@ function handleRetryMarkedTool(): void {
 
     <StudioDetailLayout v-else data-region="ContextModelPanel">
         <ScrollArea scroll-area-padding-bottom="var(--vertical-scroll-bottom-screen-inset)" scroll-area-padding-left="var(--spacing-page)">
+            <!-- 'contain-inline-size' keeps the document to the width of the dialog. Without it one long line cut with an
+                 ellipsis widens the scroll area, which grows to fit its content's width, and runs off a narrow screen. -->
             <StudioDocumentPanel
-                class="max-w-prose"
+                class="max-w-prose contain-inline-size"
                 :icon="modelReference.icon"
                 :icon-dark="modelReference.iconDark"
                 :overline="t(TEXT, 'models.label')"

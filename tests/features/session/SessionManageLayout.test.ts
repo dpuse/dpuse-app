@@ -63,6 +63,22 @@ describe('SessionManageLayout', () => {
         expect(findSectionButton(wrapper, 'Manage Your Account').attributes('disabled')).toBeDefined();
         expect(findSectionButton(wrapper, 'Manage Your Plugins').attributes('disabled')).toBeUndefined();
     });
+
+    it('draws the line under the sidebar’s title only while its sections are scrolled', async () => {
+        const { wrapper } = await mountLayout('?dlg=data');
+        const title = wrapper.get('h2');
+        expect(title.classes()).toContain('border-transparent');
+
+        // jsdom does not scroll, so the scrolling element is told it has moved.
+        const scrollElement = wrapper.get('nav').element.parentElement?.parentElement;
+        if (!scrollElement) throw new Error('No scrolling element.');
+        scrollElement.scrollTop = 40;
+        scrollElement.dispatchEvent(new Event('scroll'));
+
+        await vi.waitFor(() => {
+            expect(title.classes()).toContain('border-separator');
+        });
+    });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
