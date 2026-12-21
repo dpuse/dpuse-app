@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ── DPUse Framework
-import type { Tool as D3Tool, ErdDiagramData } from '@dpuse/dpuse-tool-d3-visualiser';
+import type { ErdDiagramData, ErdDiagramVisualiserInterface } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { t } from '@/state/locale';
@@ -53,7 +53,7 @@ const ORDER_CONSTRAINTS = [
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function renderErdDiagram(d3Tool: D3Tool, element: HTMLElement): Promise<unknown> {
+function renderErdDiagram(d3Tool: ErdDiagramVisualiserInterface, element: HTMLElement): Promise<unknown> {
     return d3Tool.renderErdDiagram(ERD_DATA, element, { orderConstraints: ORDER_CONSTRAINTS });
 }
 </script>

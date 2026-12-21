@@ -7,16 +7,17 @@ import { type AcceptableValue, ListboxContent, ListboxGroup, ListboxGroupLabel, 
 import { groupSelectOptions } from './selectInput';
 import type { SelectOption } from './SelectInput.vue';
 
+// ── Static Components
+import OptionListTag from './OptionListTag.vue';
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A list row, as in the rail and the compact lists: inset from both sides, tinted when selected, and a light grey on
-// hover so a hovered row never looks like the selection. Its text is the page's own size, as a compact list row's is.
+// hover so a hovered row never looks like the selection. Its text is 14px, as a table's is, on the 24px line of the
+// page's own text, so a row keeps its height. 'scroll-mt-7' stops a row the arrow keys bring into view 28px short of the
+// list's top, clear of the group label that stays there.
 const OPTION_CLASSES =
-    'mx-2 cursor-pointer rounded px-2 py-1 text-base select-none hover:state-hover-row focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent data-[state=checked]:text-emphasis data-[state=checked]:state-selected data-[state=checked]:hover:state-selected-hover';
-
-// An option's tag, at the right end of its label line. Small and pale, and darker on a hovered or selected row, because
-// the paler grey is too faint over a row's fill.
-const OPTION_TAG_CLASSES = 'flex-none text-xs text-subtle in-data-[state=checked]:text-muted in-[[role=option]:hover]:text-muted';
+    'mx-2 cursor-pointer scroll-mt-7 rounded px-2 py-1 text-sm/6 select-none hover:state-hover-row focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent data-[state=checked]:text-emphasis data-[state=checked]:state-selected data-[state=checked]:hover:state-selected-hover';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -64,14 +65,30 @@ function handleConfirm(): void {
     >
         <ListboxContent :aria-label="label" class="scroll-fade-y min-h-0 flex-1 overflow-y-auto py-2 [--scroll-fade-inset:--spacing(2)] focus-visible:-outline-offset-2">
             <template v-for="optionGroup in optionGroups" :key="optionGroup.id">
-                <ListboxGroup v-if="optionGroup.label">
-                    <!-- Group Label ─ Darker than the options and underlined, as wide as a row's fill, because the options
-                         are not indented under it and the label must still stand apart from them. -->
-                    <ListboxGroupLabel class="mx-2 mb-1 border-b border-separator px-2 pt-3 pb-1 text-xs font-semibold text-emphasis">{{ optionGroup.label }}</ListboxGroupLabel>
+                <!-- Group ─ It ends with a space and a line, as wide as a row's fill, that divide it from the group after,
+                     so each label sits directly on its own options. The last group has no line, because the list's
+                     edge already ends it. The group has no box of its own ('contents'), so its label is held by the
+                     list and not by the group: a label that has reached the top stays there until the next group's
+                     label takes its place. A label held by its own group would be pushed up and out of the list as
+                     the group ended, and that movement draws the eye. -->
+                <ListboxGroup
+                    v-if="optionGroup.label"
+                    class="contents stuck-line-scope [--stuck-line-offset:--spacing(7)] after:mx-2 after:mt-2 after:block after:border-t after:border-separator last:after:hidden"
+                >
+                    <!-- Group Label ─ Small, muted and medium weight, so the options lead and the label only names their
+                         group. It stays at the top of the list once its options scroll under it, so a long list always
+                         says which group is in view. '-top-2' holds it against the list's edge, because a browser would
+                         otherwise stop it inside the list's padding. It is filled with the list's ground, so it hides
+                         the label it takes over from, and drawn over the list's top fade, which would otherwise wash
+                         it out. 'stuck-line' fades it in over the label held before it, and draws a line under it
+                         only while it is held at the top, to mark the edge the options pass under. -->
+                    <ListboxGroupLabel class="stuck-line sticky -top-2 z-2 mx-2 bg-(--scroll-fade-color,var(--surface)) px-2 pt-2 pb-1 text-xs font-medium text-muted">{{
+                        optionGroup.label
+                    }}</ListboxGroupLabel>
                     <ListboxItem v-for="option in optionGroup.options" :key="option.id" :class="OPTION_CLASSES" :disabled="option.isDisabled" :value="option.id">
                         <span class="flex items-baseline justify-between gap-x-2">
                             <span class="min-w-0 truncate">{{ option.label }}</span>
-                            <span v-if="option.tag" :class="OPTION_TAG_CLASSES">{{ option.tag }}</span>
+                            <OptionListTag v-if="option.tag" :option="option" />
                         </span>
                         <slot name="option-note" :option="option" />
                     </ListboxItem>
@@ -80,14 +97,14 @@ function handleConfirm(): void {
                     <ListboxItem :class="OPTION_CLASSES" :disabled="option.isDisabled" :value="option.id">
                         <span class="flex items-baseline justify-between gap-x-2">
                             <span class="min-w-0 truncate">{{ option.label }}</span>
-                            <span v-if="option.tag" :class="OPTION_TAG_CLASSES">{{ option.tag }}</span>
+                            <OptionListTag v-if="option.tag" :option="option" />
                         </span>
                         <slot name="option-note" :option="option" />
                     </ListboxItem>
                     <!-- Separator ─ As wide as a row's fill, so the line and the selected row share their edges. A group
-                         after it is pulled up by the line's bottom margin, because the group's label brings its own
-                         space above it and the two would otherwise add up. -->
-                    <hr v-if="option.hasSeparatorAfter" aria-hidden="true" class="m-2 border-separator [&+[role=group]]:-mt-2" />
+                         after it has no bottom margin to clear, because the group's label brings its own space above
+                         it and the two would otherwise add up. -->
+                    <hr v-if="option.hasSeparatorAfter" aria-hidden="true" class="m-2 border-separator [&:has(+[role=group])]:mb-0" />
                 </template>
             </template>
         </ListboxContent>

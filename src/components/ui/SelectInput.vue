@@ -16,6 +16,8 @@ export interface SelectOption {
     isDisabled?: boolean;
     label: string;
     tag?: string; // A short note at the right end of the option in the open list, e.g. the tool that reads it. A browser that draws its own list shows it after the label.
+    tagLoadStateId?: 'notLoaded' | 'loading' | 'loaded'; // Whether what the tag names is loaded, e.g. a tool. 'OptionList' draws a mark for it before the tag. A select shows the tag alone, because a browser that draws its own list shows only an option's text.
+    tagTitle?: string; // The tag and its load state as one phrase, for the tag's tooltip and for screen readers, which cannot see the mark.
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────

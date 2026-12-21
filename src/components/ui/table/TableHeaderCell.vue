@@ -48,17 +48,18 @@ const columnIsResizing = computed(() => header.column.getIsResizing());
 // Every tab has a border, transparent until selected, so selecting one never moves its content. The selected tab is
 // white on the grey header row, matching the detail panel it opens, and has no hover because it is already chosen. A
 // strip of the same white covers the header's bottom line under it, so the tab joins the panel. An unselected tab turns
-// a faint off-white on hover, halfway from white to the backdrop, and shows its border. It keeps the
-// bottom line under it, so it lifts out of the grey row without looking selected. The first tab reaches back over the
-// table's edge inset and its own gap to start at the left edge, as in VS Code. The pane's border there serves as its
-// left side, so it drops its own and its rounded corner, and is padded by the same 9px so its label stays in line with
-// the content below.
+// white on hover, as the selected tab is, and shows its border. It keeps the bottom line under it, so it lifts out of
+// the grey row without looking selected. The first tab reaches back over the table's edge inset and its own gap to
+// start at the left edge, as in VS Code. The pane's border there serves as its left side, so it drops its own and its
+// rounded corner, and is padded by the same 9px so its label stays in line with the content below. The 5px under the
+// label balances the 4px gap above the tab and its 1px top border, so the label is at the height it has in a header
+// without tabs.
 const tabClass = computed((): string | undefined => {
     if (!isTabbed) return;
-    const shapeClass = `rounded-t-md border border-b-0 ${isFirst ? '-ml-2 rounded-tl-none border-l-0 pl-2.25' : ''}`;
+    const shapeClass = `rounded-t-md border border-b-0 pb-1.25 ${isFirst ? '-ml-2 rounded-tl-none border-l-0 pl-2.25' : ''}`;
     return isSelected
         ? `${shapeClass} border-separator bg-surface after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-surface`
-        : `${shapeClass} border-transparent hover:border-separator hover:bg-[color-mix(in_srgb,var(--color-surface),var(--color-backdrop))] active:bg-[color-mix(in_srgb,var(--color-surface),var(--color-backdrop))] active:state-press`;
+        : `${shapeClass} border-transparent hover:border-separator hover:bg-surface active:bg-surface active:state-press`;
 });
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -184,14 +185,15 @@ function handleToggleMenu(): void {
              fingertip needs more. The area is centred on the edge between two columns, so the line falls in the gap
              between their cells. 'z-1' keeps its other half above the next column's header, and below a pinned one.
              A tab is inset 4px from its column's edges, and the handle is placed from inside the tab's 1px border, so
-             it reaches 5px further to stay on the edge.
+             it reaches 5px further to stay on the edge. It reaches 5px up as well, over the gap above the tab and the
+             tab's top border, so it spans the whole header row, as it does in a header without tabs.
              A double click fits the column to its content. The handle fades in and out as a column's detail closes and
              opens. -->
         <Transition name="dpuse-action-fade">
             <div
                 v-if="!isResizeHidden && header.column.getCanResize()"
-                class="group/resize absolute top-0 z-1 flex h-full w-3 cursor-col-resize touch-none items-center justify-center select-none focus-visible:-outline-offset-2 pointer-coarse:w-6"
-                :class="isTabbed ? '-right-2.75 pointer-coarse:-right-4.25' : '-right-1.5 pointer-coarse:-right-3'"
+                class="group/resize absolute bottom-0 z-1 flex w-3 cursor-col-resize touch-none items-center justify-center select-none focus-visible:-outline-offset-2 pointer-coarse:w-6"
+                :class="isTabbed ? '-top-1.25 -right-2.75 pointer-coarse:-right-4.25' : 'top-0 -right-1.5 pointer-coarse:-right-3'"
                 role="button"
                 tabIndex="0"
                 @dblclick="emit('fitWidth')"

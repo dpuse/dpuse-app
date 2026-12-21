@@ -218,19 +218,15 @@ describe('dataViewStore', () => {
     });
 
     it('says records are loading for as long as a load runs, so Save and Discard can wait for it', async () => {
-        const loadResult: { resolve?: (result: unknown) => void } = {}; // 'Promise.withResolvers' is not in the ES2023 library the tests build with.
-        processRequest.mockReturnValueOnce(
-            new Promise((resolve) => {
-                loadResult.resolve = resolve;
-            })
-        );
+        const loadResult = Promise.withResolvers<unknown>();
+        processRequest.mockReturnValueOnce(loadResult.promise);
 
         const loading = loadDataViewRecords({ ...DATA_VIEW, id: 'dataView20' }, false, vi.fn());
         await vi.waitFor(() => {
             expect(processRequest).toHaveBeenCalled();
         });
         expect(dataViewRecordsAreLoading.value).toBe(true);
-        loadResult.resolve?.({ columnsHaveChanged: false, invalidValueCounts: [], recordCount: 1 });
+        loadResult.resolve({ columnsHaveChanged: false, invalidValueCounts: [], recordCount: 1 });
         await loading;
 
         expect(dataViewRecordsAreLoading.value).toBe(false);

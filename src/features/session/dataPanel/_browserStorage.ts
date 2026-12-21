@@ -272,7 +272,7 @@ async function clearOpfs(): Promise<void> {
     const root = await storageManager.getDirectory();
     // The names are collected before any is removed, because removing entries while iterating could skip some.
     const names: string[] = [];
-    // eslint-disable-next-line unicorn/prefer-array-from-async -- 'Array.fromAsync' is not in the ES2023 library the app builds with.
+    // eslint-disable-next-line unicorn/prefer-array-from-async -- 'Array.fromAsync' is not in the ES2025 library the app builds with.
     for await (const name of root.keys()) names.push(name);
     for (const name of names) await removeOpfsEntry(root, name, 'dpuse-app._browserStorage.clearOpfs');
 }

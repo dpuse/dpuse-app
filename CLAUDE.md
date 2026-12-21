@@ -458,9 +458,15 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   blue, because blue text means a link. Its weight stays the same, so selecting a row never moves its text. Not
   selected, `hover:state-hover-row`, a light grey, so a hovered row never looks like the selection. Each row and rail
   option is inset 8px from both sides with a small radius (`rounded`), so its fill never runs into the panes and
-  headers around it. No bar.
-- **One light grey** ─ `surface-muted` is the single light grey for what is set apart: the column header row
-  (`tab-bar`) and empty value cells (`empty-tint`). Never a near-match: point a new use at `surface-muted`.
+  headers around it. No bar. A list row's text is 14px (`text-sm`), as a table's is, in `OptionList`, `ManageListItem`
+  and a compact `ConfigCard`. A card's title stays 16px.
+- **One light grey** ─ `surface-muted` is the single light grey for what is set apart, such as empty value cells
+  (`empty-tint`). Never a near-match: point a new use at `surface-muted`.
+- **Column headers and command bars** ─ every table's column header row, tabbed or not, and every toolbar or panel
+  header that holds commands is `bg-backdrop` and 40px high with its line, as the head and the table of the encoding
+  dialog are. A toolbar always draws the line under it, which divides it from the column headers below. The header of
+  a panel that a column tab opens (`ColumnDetail`) is the exception: it keeps the selected tab's white, so the tab and
+  its panel are one shape.
 - **Disabled** ─ `opacity-50` over the element's normal look, for every disabled control, link, menu item, step and
   breadcrumb, so icons, borders and text fade together in both appearances. Never a grey text colour instead. Where the
   element's own opacity does another job, such as showing the splitter's buttons, or its fill must stay solid, as the
@@ -477,15 +483,17 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   (`bg-surface border border-separator shadow-md`). Never the pill's colour, which marks the page's main action, and
   never the light grey, which marks what is set apart.
 - **Tabs** ─ underline tabs, as text or as an icon alone, share `TAB_CLASSES`, `TAB_SELECTED_CLASSES` and
-  `TAB_UNSELECTED_CLASSES` from `action.ts`. Every tab has a bar under it, so a row of them reads as one set: faint at
-  rest, grey on hover, and in the studio option's colour when selected (`border-b-option-mark`, the text colour where
-  the option has none), with `text-emphasis`. Tabs sit side by side with a 1px gap (`gap-x-px` on the row), so their
-  bars read as one line of segments, as the parts of a column's value bar do. Hover and press also fill a rounded shape
-  behind the label, 28px tall as the toolbar's buttons are, and the text darkens. The fill stays clear of the bar.
-- **Column tabs** ─ a table's tabbed header (`Table` `is-header-tabbed`) follows VS Code's panel tabs instead. The
-  selected tab is white with no hover. An unselected tab turns a faint off-white, halfway from `surface` to
-  `backdrop`, and shows its border on hover, with `state-press` over it when pressed. It keeps the header's bottom
-  line. A grey layer is not used, because it would darken the grey row rather than lift the tab out of it.
+  `TAB_UNSELECTED_CLASSES` from `action.ts`. Only the selected tab has a bar under it, as in most design systems: in
+  the studio option's colour (`border-b-option-mark`, the text colour where the option has none), with `text-emphasis`
+  and a medium-weight label. An unselected tab has no bar at rest and a grey one on hover. One line under the whole row
+  separates the tabs from their content. A text tab's label takes `TAB_LABEL_CLASSES` and `data-label`, which keep the
+  tab as wide as it is when selected, so selecting a tab never moves the others. Hover and press also fill a rounded
+  shape behind the label, 28px tall as the toolbar's buttons are, and the text darkens. The fill stays clear of the bar.
+- **Column tabs** ─ a table's tabbed header (`Table` `is-header-tabbed`) follows VS Code's panel tabs instead. A 4px gap
+  above the tabs shows their rounded tops, and a label is exactly where it is in a header without tabs. The selected tab
+  is white with no hover. An unselected tab turns white, as the selected tab is, and shows its border on hover, with
+  `state-press` over it when pressed. It keeps the header's bottom line. A grey layer is not used, because it would
+  darken the grey row rather than lift the tab out of it. The row is `bg-backdrop`, as every column header row is.
 - **Segmented controls** keep their own look: a raised white segment.
 
 ### Accessibility

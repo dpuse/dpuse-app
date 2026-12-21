@@ -9,7 +9,8 @@ import { onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 // ── DPUse Framework
 import { AppError } from '@dpuse/dpuse-shared';
-import type { D3NetworkView, Tool as D3Tool, NetworkDiagramLink, NetworkDiagramNode, NetworkDiagramOptions } from '@dpuse/dpuse-tool-d3-visualiser';
+import type { InteractiveNetworkDiagramView, NetworkDiagramLink, NetworkDiagramNode } from '@dpuse/dpuse-shared';
+import type { NetworkDiagramOptions, NetworkDiagramVisualiserInterface } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { establishTool } from '@/services/tools';
@@ -73,7 +74,7 @@ const emit = defineEmits<{
 
 const containerElement = useTemplateRef<HTMLDivElement>('container');
 const diagramIsPending = ref(true); // The diagram area is blank while the d3 tool downloads and draws, so the wait is shown.
-const diagramView = shallowRef<D3NetworkView>();
+const diagramView = shallowRef<InteractiveNetworkDiagramView>();
 const renderFailure = shallowRef<AppFailure | undefined>();
 const renderCount = ref(0); // Tells a render that a newer one has started while it waited for the tool, so it keeps nothing it drew.
 
@@ -134,7 +135,7 @@ async function renderDiagram(): Promise<void> {
     diagramIsPending.value = true;
     try {
         destroyDiagram(); // A retry replaces the diagram rather than drawing a second one.
-        const d3Tool = await establishTool<D3Tool>('d3-visualiser');
+        const d3Tool = await establishTool<NetworkDiagramVisualiserInterface<InteractiveNetworkDiagramView>>('d3-visualiser');
         const view = await d3Tool.renderNetworkDiagram(data, containerElement.value, { ...DIAGRAM_OPTIONS, ...(linkColor != null && { linkColor }), onBackgroundClick: handleClickBackground, onNodeClick: handleClickNode });
         if (thisRenderCount !== renderCount.value) {
             view.destroy();

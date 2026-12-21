@@ -158,6 +158,7 @@ import { constructFittedColumnWidth, HEADER_TAB_INSET_PX } from '@/components/ui
 import { DATA_FORMAT_ICON_CONFIGS, type DataFormatIconConfig } from '@/features/studio/dataViews/_components/dataFormatIcons';
 import { DATA_VIEW_ADD_ACTION_ID, DATA_VIEW_SCROLL_ACTIONS_ID, DATA_VIEW_STEP_ACTION_ID, useCurrentDataView } from '@/features/studio/dataViews/_state/dataViews';
 import { type DataViewStoreConfig, INVESTIGATE_STORE_CONNECTOR_ID } from '@/features/studio/dataViews/_state/dataViewStore';
+import { type DecoderLoadStateId, decoderLoadStateId, recordDecoderLoaded, trackDecoderRead } from './_decoderLoad';
 import { findConnectionLocalisedConfig, toolConfigs } from '@/state/configs';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
@@ -314,8 +315,12 @@ const ICONV_ENCODING_IDS = new Set<string>(
     getEncodingTypeConfigs()
         .filter(({ iconvLiteDecoderId, textDecoderId }) => textDecoderId == null && iconvLiteDecoderId != null)
         .map(({ id }) => id)
-); // The encodings the browser has no decoder for, which iconv reads. Each is tagged in the encoding select and the compare dialog.
-const COMPARE_ENCODINGS_OPTION_ID = 'compare'; // The encoding select's entry that opens the compare dialog. No encoding has this id.
+); // The encodings the browser has no decoder for, which iconv reads. Each is tagged in the encoding select and the compare dialog with whether the decoder tool is loaded.
+const DECODER_LOAD_TEXT_KEYS: Record<DecoderLoadStateId, keyof typeof TEXT> = {
+    loaded: 'encoding.decoder.loaded.text',
+    loading: 'encoding.decoder.loading.text',
+    notLoaded: 'encoding.decoder.notLoaded.text'
+};
 const HEADERS_OPTION_IDS = { no: 'no', yes: 'yes' }; // The headers select's other values.
 const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that only name a container, e.g. a legacy Excel or Word file, so the item's own extension names it better.
 
@@ -658,7 +663,7 @@ const encodingOptions = computed<SelectOption[]>(() => {
         return { groupLabel: detectedGroupLabel, id: `${DETECTED_ENCODING_OPTION_PREFIX}${id}`, isDisabled, label, ...constructIconvTag(id) };
     });
     const options: SelectOption[] = encodingTypeConfigs.map(({ groupLabel, id, isDecodable }) => ({
-        groupLabel: groupLabel === '' ? undefined : groupLabel,
+        groupLabel,
         id,
         isDisabled: !isDecodable,
         label: isDecodable ? id : t(TEXT, 'encoding.undecodable.label', { encoding: id }),
@@ -677,12 +682,6 @@ const sampledEncodingOptionIds = computed(() => {
     }
     return optionIds;
 });
-// The encoding select's list: an entry that opens the compare dialog, then the encodings. The dialog lists only the
-// encodings.
-const encodingSelectOptions = computed<SelectOption[]>(() => [
-    { hasSeparatorAfter: true, id: COMPARE_ENCODINGS_OPTION_ID, label: t(TEXT, 'encoding.compare.label') },
-    ...encodingOptions.value
-]);
 
 // The tools that read the previewed format, and every tool that parses any format. The select lists them all, so the
 // user sees what the app can parse, grouped by the format each reads. A parser that does not read the previewed format
@@ -830,17 +829,9 @@ const encodingOptionId = computed(() => {
     const options = encodingOptions.value as { id: string; isDisabled?: boolean }[];
     return options.some(({ id, isDisabled }) => isDisabled !== true && id === detectedOptionId) ? detectedOptionId : encodingId;
 });
-// The encoding select's value. While the compare dialog is open it is the compare entry, and the encoding again once the
-// dialog closes. A select left on the compare entry could not open the dialog a second time, because choosing the entry
-// it already shows changes nothing.
 const previewEncodingId = computed({
-    get: () => (encodingDialogIsOpen.value ? COMPARE_ENCODINGS_OPTION_ID : encodingOptionId.value),
+    get: () => encodingOptionId.value,
     set: (encodingId: string) => {
-        // The compare entry is not an encoding. It opens the dialog and the encoding stays as it is.
-        if (encodingId === COMPARE_ENCODINGS_OPTION_ID) {
-            encodingDialogIsOpen.value = true;
-            return;
-        }
         readingIsChanged.value = true;
         selectedEncodingId.value = resolveEncodingOptionId(encodingId);
     }
@@ -1236,6 +1227,10 @@ watch(storeTakeover, (takeover) => {
 });
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+function handleOpenEncodingDialog(): void {
+    encodingDialogIsOpen.value = true;
+}
 
 // Chosen in the compare dialog, which takes the encoding the same way the select does.
 function handleChooseEncoding(optionId: string): void {
@@ -1752,7 +1747,18 @@ async function readPreviewObjectResult(connectionNodeConfig: ConnectionNodeConfi
     const { processRequest } = await establishEngineWorker();
     if (!activeConnectionConfig.value) return;
     const options = constructPreviewOptions(connectionNodeConfig, isNewReadChoice);
-    return (await processRequest('previewObject', activeConnectionConfig.value, options)) as PreviewObjectResult;
+    const connectionConfig = activeConnectionConfig.value;
+    return readPreviewWithDecoderLoad(options, () => processRequest('previewObject', connectionConfig, options) as Promise<PreviewObjectResult>);
+}
+
+// Reads a preview and follows the decoder tool's load with it. A read in an encoding only the tool reads is followed
+// from its start. A read that detects its own encoding is known to have needed the tool only once it has finished.
+async function readPreviewWithDecoderLoad(options: PreviewObjectOptions, read: () => Promise<PreviewObjectResult>): Promise<PreviewObjectResult> {
+    if (options.encodingId != null && ICONV_ENCODING_IDS.has(options.encodingId)) return trackDecoderRead(read);
+    const previewObjectResult = await read();
+    if (options.encodingId == null && previewObjectResult.readingConfig.encodingId != null && ICONV_ENCODING_IDS.has(previewObjectResult.readingConfig.encodingId))
+        recordDecoderLoaded();
+    return previewObjectResult;
 }
 
 async function readSavedPreviewObjectResult(connectionNodeConfig: ConnectionNodeConfig): Promise<PreviewObjectResult | undefined> {
@@ -2085,9 +2091,13 @@ function resetColumnChoices(itemReading: ItemReading): void {
 // Auto, naming what detection found once it is known. A closed select shows only the value, to save room, and its muted
 // italics say it is a default. The line after it sets it apart from the values it chooses between.
 // Auto names what detection found, and how it was found when that is known.
-// The tag for an encoding only iconv decodes, to spread into its option. Empty for any other encoding.
-function constructIconvTag(encodingId: string | undefined): { tag?: string } {
-    return encodingId != null && ICONV_ENCODING_IDS.has(encodingId) ? { tag: t(TEXT, 'encoding.iconv.label') } : {};
+// The tag for an encoding only iconv decodes, to spread into its option. The tag names the kind of encoding, which
+// never changes, and a mark before it says whether the decoder tool that reads it is loaded. Empty for any other
+// encoding.
+function constructIconvTag(encodingId: string | undefined): Pick<SelectOption, 'tag' | 'tagLoadStateId' | 'tagTitle'> {
+    if (encodingId == null || !ICONV_ENCODING_IDS.has(encodingId)) return {};
+    const tagLoadStateId = decoderLoadStateId.value;
+    return { tag: t(TEXT, 'encoding.iconv.label'), tagLoadStateId, tagTitle: t(TEXT, DECODER_LOAD_TEXT_KEYS[tagLoadStateId]) };
 }
 
 // The encoding an option of the encoding select stands for. Undefined for Auto, which reads the item as detected. A
@@ -2104,7 +2114,7 @@ async function readEncodingPreview(optionId: string): Promise<EncodingPreview> {
     const connectionNodeConfig = assertDefined(activeConnectionObjectConfig.value, 'No item to read.');
     const { processRequest } = await establishEngineWorker();
     const options: PreviewObjectOptions = { ...constructPreviewOptions(connectionNodeConfig, true), encodingId: resolveEncodingOptionId(optionId) };
-    const previewObjectResult = (await processRequest('previewObject', connectionConfig, options)) as PreviewObjectResult;
+    const previewObjectResult = await readPreviewWithDecoderLoad(options, () => processRequest('previewObject', connectionConfig, options) as Promise<PreviewObjectResult>);
     const hasHeaders = activeItemReading.value?.hasHeaders === true;
     const itemReading = applyPreviewHeaders(constructItemReading(previewObjectResult), hasHeaders);
     return {
@@ -2722,15 +2732,14 @@ const infoString = ref('');
                 @refresh="handleRefreshChangedItem"
             />
             <!-- Preview Toolbar ─ One row over the preview only, so the breadcrumbs keep the whole header row. Clipped, so
-                 on a screen too narrow even for its last stage it is cut off rather than pushing past the page's edge. No
-                 bottom line over the table, whose grey tab row already marks where the preview starts. The line is an
-                 inset shadow rather than a border, because a border takes 1px from the toolbar's 40px, which would move
-                 its controls and tabs as it comes and goes. The tabs' bars then sit on it. -->
+                 on a screen too narrow even for its last stage it is cut off rather than pushing past the page's edge. The
+                 grey of the table's column headers, so the bottom line divides it from them. The line is an inset shadow
+                 rather than a border, because a border takes 1px from the toolbar's 40px. The tabs' bars then sit on
+                 it. -->
             <div
                 v-if="itemFailure == null"
                 ref="previewToolbar"
-                class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip px-page text-sm text-muted"
-                :class="{ 'shadow-[inset_0_-1px_0_var(--color-separator)]': currentPreviewTabId !== 'table' || activeItemReading == null }"
+                class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip bg-backdrop px-page text-sm text-muted shadow-[inset_0_-1px_0_var(--color-separator)]"
             >
                 <!-- Read Choices ─ How the item is read and where it loads. Only the format's name truncates as the row
                      narrows, and only to 'min-w-22', a few letters, because less says nothing. The other values are too
@@ -2816,22 +2825,24 @@ const infoString = ref('');
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :label="t(TEXT, 'encoding.label')"
                             label-hidden
-                            :options="encodingSelectOptions"
+                            :options="encodingOptions"
                             :tone="encodingSelectTone"
                         >
                             <template #icon><LanguagesIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" /></template>
-                            <!-- Compare Icon ─ Only the entry that opens the compare dialog has one, the icon in the dialog's
-                                 title. The margins put it in the column the tick of a chosen option takes, so its label
-                                 lines up with the others. -->
-                            <template #option-icon="{ option }">
-                                <ArrowUpDownIcon
-                                    v-if="option.id === COMPARE_ENCODINGS_OPTION_ID"
-                                    aria-hidden="true"
-                                    class="-mr-1 -ml-6 size-5 flex-none text-muted"
-                                    :stroke-width="1.5"
-                                />
-                            </template>
                         </SelectInput>
+                        <!-- Compare Encodings ─ A button beside the encoding select, not an entry in it, because a select
+                             holds values and choosing one must not open a dialog. The icon is the one in the dialog's
+                             title. Its label shows only in the folded read choices, which have the room. -->
+                        <ActionWrapper
+                            v-if="activeItemReading?.encodingId != null && !readingIsFixed"
+                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                            :disabled="readChoicesAreLocked"
+                            :title="readChoicesAreFolded ? undefined : t(TEXT, 'encoding.compare.label')"
+                            @click="handleOpenEncodingDialog"
+                        >
+                            <ArrowUpDownIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                            <span class="min-w-0 truncate" :class="{ 'sr-only': !readChoicesAreFolded }">{{ t(TEXT, 'encoding.compare.label') }}</span>
+                        </ActionWrapper>
                         <!-- Fixed Read Settings ─ In place of the selects, for an item whose source says how it is read, and
                              in their places: format and encoding before the parser, value delimiter and headers after it.
                              The title says why they cannot be changed. -->
@@ -3046,9 +3057,9 @@ const infoString = ref('');
                     @beforetoggle="handlePlaceReadChoices"
                     @change="handleCloseReadChoices"
                 />
-                <!-- Compare Encodings ─ Opened from the encoding select's first entry. Mounted only while open, so every
-                     opening starts on the encoding in use. Outside the folded read choices, because they close as it opens
-                     and would hide it with them. -->
+                <!-- Compare Encodings Dialog ─ Opened by the button beside the encoding select. Mounted only while open,
+                     so every opening starts on the encoding in use. Outside the folded read choices, because they close
+                     as it opens and would hide it with them. -->
                 <EncodingDialog
                     v-if="encodingDialogIsOpen"
                     :initial-option-id="encodingOptionId"
@@ -3269,10 +3280,10 @@ const infoString = ref('');
                             >
                         </template>
                     </Table>
-                    <!-- Column Detail ─ Slides down from under the header, which is a 36px tab row. The box below the header
+                    <!-- Column Detail ─ Slides down from under the header, which is a 40px tab row. The box below the header
                      clips it, so it never passes over the header. The box lets clicks through to the rows when the detail is
                      closed. -->
-                    <div class="pointer-events-none absolute inset-x-0 top-9 bottom-0 z-10 overflow-hidden">
+                    <div class="pointer-events-none absolute inset-x-0 top-10 bottom-0 z-10 overflow-hidden">
                         <Transition name="dpuse-slide-down">
                             <ColumnDetail
                                 v-if="selectedColumnIndex != null && activeItemReading != null"

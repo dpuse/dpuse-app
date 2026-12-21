@@ -187,7 +187,7 @@ test.describe('Data views', () => {
 
         // The read choices close as the dialog opens, and must not hide it with them.
         await page.getByRole('button', { name: 'How to read cp850_names.csv' }).click();
-        await page.getByRole('combobox', { name: 'Encoding' }).selectOption({ label: 'Compare encodings…' });
+        await page.getByRole('button', { name: 'Compare encodings…' }).click();
         const encodingDialog = page.getByRole('dialog', { name: 'Compare Encodings' });
         await expect(encodingDialog.getByRole('listbox')).toBeVisible();
 

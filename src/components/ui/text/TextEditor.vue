@@ -216,7 +216,7 @@ function updateParentCanScroll(): void {
             class="flex flex-1 flex-col overflow-hidden rounded-md bg-surface outline-1 -outline-offset-1 outline-separator has-[[role=textbox]:focus-visible]:outline-2 has-[[role=textbox]:focus-visible]:-outline-offset-2 has-[[role=textbox]:focus-visible]:outline-focus-ring"
         >
             <!-- Toolbar ─ Its buttons sit against the editor's edge, which clips a ring drawn outside them. -->
-            <div class="flex flex-none gap-0.5 border-b border-boundary bg-backdrop *:focus-visible:-outline-offset-2">
+            <div class="flex h-10 flex-none items-center gap-0.5 border-b border-separator bg-backdrop *:focus-visible:-outline-offset-2">
                 <IconButton :accessible-label="t(TEXT, 'bold.aria')" :is-pressed="activeFormats.bold" size="sm" @mousedown.prevent @click="handleToggleBold">
                     <BoldIcon class="size-4.5!" />
                 </IconButton>

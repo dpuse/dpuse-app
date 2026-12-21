@@ -4,7 +4,7 @@ import { onMounted, ref, shallowRef, useTemplateRef } from 'vue';
 
 // ── DPUse Framework
 import { AppError } from '@dpuse/dpuse-shared';
-import type { Tool as D3Tool } from '@dpuse/dpuse-tool-d3-visualiser';
+import type { ErdDiagramVisualiserInterface, TreeDiagramVisualiserInterface } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { establishTool } from '@/services/tools';
@@ -18,7 +18,10 @@ import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { render, title } = defineProps<{ render: (d3Tool: D3Tool, element: HTMLElement) => Promise<unknown>; title: string }>();
+const { render, title } = defineProps<{
+    render: (d3Tool: ErdDiagramVisualiserInterface & TreeDiagramVisualiserInterface, element: HTMLElement) => Promise<unknown>;
+    title: string;
+}>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -44,7 +47,7 @@ async function renderDiagram(): Promise<void> {
     d3RenderFailure.value = undefined;
     diagramIsPending.value = true;
     try {
-        const d3Tool = await establishTool<D3Tool>('d3-visualiser');
+        const d3Tool = await establishTool<ErdDiagramVisualiserInterface & TreeDiagramVisualiserInterface>('d3-visualiser');
         if (d3ContainerElement.value) await render(d3Tool, d3ContainerElement.value);
     } catch (error) {
         // The title goes in the message because the context below is shared by every diagram.

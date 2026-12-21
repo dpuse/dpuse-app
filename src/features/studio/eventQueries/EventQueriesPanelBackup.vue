@@ -4,7 +4,8 @@ import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue
 
 // ── DPUse Framework
 import { AppError } from '@dpuse/dpuse-shared';
-import type { D3NetworkView, Tool as D3Tool, NetworkDiagramData } from '@dpuse/dpuse-tool-d3-visualiser';
+import type { NetworkDiagramVisualiserInterface } from '@dpuse/dpuse-shared';
+import type { InteractiveNetworkDiagramView, NetworkDiagramData } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { establishTool } from '@/services/tools';
@@ -42,7 +43,7 @@ const data: NetworkDiagramData = {
 const container = useTemplateRef<HTMLDivElement>('container');
 const diagramIsPending = ref(true); // The diagram area is blank while the d3 tool downloads and draws, so the wait is shown.
 const renderFailure = shallowRef<AppFailure | undefined>();
-const state: { view: D3NetworkView | null } = { view: null };
+const state: { view: InteractiveNetworkDiagramView | null } = { view: null };
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -71,7 +72,7 @@ async function renderDiagram(): Promise<void> {
     renderFailure.value = undefined;
     diagramIsPending.value = true;
     try {
-        const d3Tool = await establishTool<D3Tool>('d3-visualiser');
+        const d3Tool = await establishTool<NetworkDiagramVisualiserInterface<InteractiveNetworkDiagramView>>('d3-visualiser');
 
         state.view?.destroy(); // Discard any earlier view so a retry replaces it rather than rendering a second one.
         state.view = null;

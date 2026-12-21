@@ -2,10 +2,10 @@
     "include": ["./**/*"],
     "compilerOptions": {
         "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.server.tsbuildinfo",
-        "target": "ESNext",
+        "target": "ES2025",
         "module": "ESNext",
         "moduleResolution": "Bundler",
-        "lib": ["ESNext"],
+        "lib": ["ES2025"],
         "strict": true,
         "noEmit": true,
         "types": ["@cloudflare/workers-types/experimental"]

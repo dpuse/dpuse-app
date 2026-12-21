@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { ArrowUpDownIcon } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
-import { computed, onBeforeUnmount, ref, shallowReactive, shallowRef, watch } from 'vue';
-import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
+import { ArrowUpDownIcon, CheckIcon, XIcon } from '@lucide/vue';
+import { computed, onBeforeUnmount, ref, shallowReactive, shallowRef, useId, watch } from 'vue';
 
 // ── DPUse Framework
 import { formatNumberAsDecimalNumber } from '@dpuse/dpuse-shared';
@@ -16,15 +15,19 @@ import type { TableFeatureSet } from '@/components/ui/table/tableFeatures.ts';
 import { TEXT } from './EncodingDialog_.json';
 import { viewportIsWide } from '@/state/device';
 import { localeId, t } from '@/state/locale';
+import { PILL_CLASSES, TAB_CLASSES, TAB_LABEL_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
+import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import Dialog from '@/components/ui/dialog/Dialog.vue';
 import OptionList from '@/components/ui/OptionList.vue';
-import RectangleButton from '@/components/ui/action/RectangleButton.vue';
+import PillSegment from '@/components/ui/action/PillSegment.vue';
 import Table from '@/components/ui/table/Table.vue';
 import TextViewer from '@/components/ui/text/TextViewer.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type PreviewTabId = 'table' | 'text';
 
 // The item's text as one encoding reads it, and the records that text parses into.
 export interface EncodingPreview {
@@ -36,12 +39,15 @@ export interface EncodingPreview {
 
 export type EncodingPreviewRow = Record<string, string | null>; // A record's values by column position, as the preview table holds them.
 
-// ── Template Notes ─ The title's up and down arrows are the icon of the encoding select's entry that opens the dialog,
-// and stand for stepping through the encodings.
+// ── Template Notes ─ The title's up and down arrows are the icon of the button that opens the dialog, and stand for
+// stepping through the encodings.
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const GRIP_DOT_COUNT = 3; // As on the app's pane splitter.
+const PREVIEW_TABS: { id: PreviewTabId; labelKey: 'tab.table.label' | 'tab.text.label' }[] = [
+    { id: 'table', labelKey: 'tab.table.label' },
+    { id: 'text', labelKey: 'tab.text.label' }
+]; // In the order of the item's own preview tabs.
 const MINIMUM_COLUMN_WIDTH_PX = 72; // As in the preview table, so a column of short values keeps its label in view.
 const CHARACTER_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const SAMPLE_CHARACTER_LIMIT = 40; // About what fits on one line of the list.
@@ -66,7 +72,9 @@ const emit = defineEmits<{ choose: [optionId: string]; close: [] }>();
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const elementIdPrefix = useId();
 const selectedOptionId = ref(initialOptionId);
+const selectedPreviewTabId = ref<PreviewTabId>('text'); // The text first, because every item has it and a wrong encoding shows in it.
 
 // ── Preview ─ The last text read stays on show while the next encoding's is read, so the view does not blink as the
 // user steps through the list.
@@ -90,6 +98,7 @@ const previewStatusText = computed(() => {
     if (count == null || count === 0) return t(TEXT, 'unreadable.none.text');
     return t(TEXT, count === 1 ? 'unreadable.one.text' : 'unreadable.other.text', { count: formatNumberAsDecimalNumber(count, 0, 0, localeId.value) });
 });
+const useIsDisabled = computed(() => previewHasFailed.value || selectedOptionId.value === initialOptionId); // Using the encoding already in use would change nothing, and one that could not be read cannot be used.
 // ── Table ─ The records under the text, so the user sees the names and values as the table will show them. Columns are
 // keyed by position, as in the preview table, because two columns can share a label.
 const tableColumnDefinitions = computed<ColumnDef<TableFeatureSet, EncodingPreviewRow>[]>(() => {
@@ -167,11 +176,30 @@ onBeforeUnmount(() => {
     dialogIsClosed.value = true;
 });
 
+// ── Preview Tabs ─ A wide screen shows the text or the table, one at a time, so each has the whole height. A narrow
+// screen shows the text alone, with no tabs, because a table there would get a few narrow columns. The table tab is
+// disabled for an item that is not a table, and for an encoding that could not be read.
+const tableIsAvailable = computed(() => tableColumnDefinitions.value.length > 0);
+const currentPreviewTabId = computed<PreviewTabId>(() => (viewportIsWide.value && tableIsAvailable.value ? selectedPreviewTabId.value : 'text'));
+
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Enter in the list also comes here, so an encoding that could not be read is never chosen.
+// The arrow keys, Home and End move between the tabs and show the tab they land on, as the item's own preview tabs do.
+function handleNavigatePreviewTabs(event: KeyboardEvent): void {
+    if (!tableIsAvailable.value) return;
+    const otherTabId = currentPreviewTabId.value === 'table' ? 'text' : 'table';
+    const nextTabIdByKey: Partial<Record<string, PreviewTabId>> = { ArrowLeft: otherTabId, ArrowRight: otherTabId, End: 'text', Home: 'table' };
+    const nextTabId = nextTabIdByKey[event.key];
+    if (nextTabId === undefined) return;
+    event.preventDefault();
+    selectedPreviewTabId.value = nextTabId;
+    const tabElements = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>('[role="tab"]');
+    tabElements?.[PREVIEW_TABS.findIndex((previewTab) => previewTab.id === nextTabId)]?.focus();
+}
+
+// Enter in the list also comes here, so it uses an encoding only when the button would.
 function handleChoose(): void {
-    if (previewHasFailed.value) return;
+    if (useIsDisabled.value) return;
     emit('choose', selectedOptionId.value);
 }
 
@@ -180,6 +208,10 @@ function handleClose(): void {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function createPreviewTabElementId(previewTabId: PreviewTabId): string {
+    return `${elementIdPrefix}-tab-${previewTabId}`;
+}
 
 function readOptionPreview(optionId: string): Promise<EncodingPreview> {
     const heldRead = previewReadsByOptionId.get(optionId);
@@ -253,63 +285,84 @@ function segmentCharacters(text: string): string[] {
             </OptionList>
 
             <!-- Preview ─ Names the encoding and how cleanly it read, and is read out as the selection moves. The space
-                 between the two parts is for screen readers, which would otherwise run them together. The head is light
-                 grey, as a table's column headers are, so it reads as the start of the preview rather than one more row
-                 of the list above it on a narrow screen. -->
-            <section :aria-label="t(TEXT, 'preview.aria')" class="flex min-h-0 min-w-0 flex-1 flex-col">
-                <p aria-live="polite" class="flex flex-none flex-wrap items-baseline gap-x-3 border-b border-separator bg-surface-muted px-4 py-2 text-sm">
-                    <span class="text-emphasis">{{ selectedOptionLabel }}</span>
-                    {{ ' ' }}
-                    <span :class="previewHasWarning ? 'text-warning-text' : 'text-muted'">{{ previewStatusText }}</span>
-                </p>
-                <!-- Text over Table ─ Half the height each to start with, and the bar between them is dragged, or moved
-                     with the arrow keys, to give either more room. Each keeps at least a fifth of the height. An item
-                     that is not a table shows its text alone, with no bar, and so does a narrow screen, where a table
-                     would get a few narrow columns. A wrong encoding shows in the text itself, so the text alone is
-                     enough to choose. The panels have an id and an order because the table's comes and goes, and Reka
-                     UI needs both to place it. -->
-                <SplitterGroup class="min-h-0 flex-1" direction="vertical">
-                    <SplitterPanel id="text" class="flex min-h-0 flex-col" :default-size="50" :min-size="20" :order="1">
-                        <TextViewer class="min-h-0 flex-1" :text="preview?.text" />
-                    </SplitterPanel>
-                    <template v-if="viewportIsWide && tableColumnDefinitions.length > 0">
-                        <!-- Bar ─ Looks as the app's own pane splitter does, turned on its side: a thin bar that darkens on
-                             hover and drag, with three grip dots. It shows keyboard focus by filling with the focus
-                             ring's colour, not by a ring, because it is only a few pixels tall. 'outline-hidden' keeps
-                             an outline in forced-colors mode, where the fill is not drawn. -->
-                        <SplitterResizeHandle
-                            :aria-label="t(TEXT, 'splitter.aria')"
-                            class="group relative h-(--pane-splitter-width) flex-none border-y border-boundary transition-colors hover:bg-separator focus-visible:bg-focus-ring focus-visible:outline-hidden data-[state=drag]:bg-separator"
+                 between the two parts is for screen readers, which would otherwise run them together. The head takes the
+                 grey of the list beside it and of the table's column headers under it, so the dialog has one grey. -->
+            <section :aria-label="t(TEXT, 'preview.aria')" class="relative flex min-h-0 min-w-0 flex-1 flex-col">
+                <!-- Head ─ The status, and on a wide screen the tabs that choose what is shown under it. The tabs stand the
+                     height of the head, so the bar under each lies on the line under the head. The last tab's bar ends
+                     20px from the dialog's edge, in line with the cross of the ✕ above it. The head is 40px high with
+                     its line, as the table's column headers under it are, and grows when a long status wraps. -->
+                <div class="flex min-h-10 flex-none items-stretch gap-x-4 border-b border-separator bg-backdrop pr-5 pl-4 text-sm">
+                    <p aria-live="polite" class="flex min-w-0 flex-1 flex-wrap content-center items-baseline gap-x-3 py-2">
+                        <span class="text-emphasis">{{ selectedOptionLabel }}</span>
+                        {{ ' ' }}
+                        <span :class="previewHasWarning ? 'text-warning-text' : 'text-muted'">{{ previewStatusText }}</span>
+                    </p>
+                    <div v-if="viewportIsWide" :aria-label="t(TEXT, 'previewTabs.aria')" class="flex flex-none gap-x-px" role="tablist">
+                        <ActionWrapper
+                            v-for="previewTab in PREVIEW_TABS"
+                            :id="createPreviewTabElementId(previewTab.id)"
+                            :key="previewTab.id"
+                            :aria-controls="`${elementIdPrefix}-panel`"
+                            :aria-selected="previewTab.id === currentPreviewTabId"
+                            class="flex items-center"
+                            :class="[TAB_CLASSES, previewTab.id === currentPreviewTabId ? TAB_SELECTED_CLASSES : TAB_UNSELECTED_CLASSES]"
+                            :disabled="previewTab.id === 'table' && !tableIsAvailable"
+                            role="tab"
+                            :tabindex="previewTab.id === currentPreviewTabId ? 0 : -1"
+                            @click="selectedPreviewTabId = previewTab.id"
+                            @keydown="handleNavigatePreviewTabs"
                         >
-                            <div aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 flex -translate-1/2 gap-0.75">
-                                <span
-                                    v-for="dot in GRIP_DOT_COUNT"
-                                    :key="dot"
-                                    class="size-0.75 rounded-full bg-boundary-hover transition-colors group-hover:bg-subtle group-focus-visible:bg-surface group-data-[state=drag]:bg-subtle"
-                                />
-                            </div>
-                        </SplitterResizeHandle>
-                        <SplitterPanel id="table" class="flex min-h-0 flex-col" :default-size="50" :min-size="20" :order="2">
-                            <Table
-                                class="min-h-0 flex-1"
-                                :column-definitions="tableColumnDefinitions"
-                                :data-source="tableDataSource"
-                                is-column-menu-hidden
-                                is-column-picker-hidden
-                                :label="t(TEXT, 'table.aria')"
-                                scroll-area-padding-bottom="var(--vertical-scroll-bottom-embedded-inset)"
-                            />
-                        </SplitterPanel>
-                    </template>
-                </SplitterGroup>
-            </section>
-        </div>
+                            <span :class="TAB_LABEL_CLASSES" :data-label="t(TEXT, previewTab.labelKey)">{{ t(TEXT, previewTab.labelKey) }}</span>
+                        </ActionWrapper>
+                    </div>
+                </div>
 
-        <!-- Actions ─ The dialog edits a reading choice, so it has its own button to keep it. The ✕ and Cancel leave the
-             encoding as it was. -->
-        <div class="flex flex-none justify-end gap-x-2 border-t border-separator p-4">
-            <RectangleButton variant="outline" @click="handleClose">{{ t(TEXT, 'cancel.label') }}</RectangleButton>
-            <RectangleButton :disabled="previewHasFailed" variant="primary" @click="handleChoose">{{ t(TEXT, 'use.label') }}</RectangleButton>
+                <!-- Text or Table ─ A tab panel only where there are tabs. -->
+                <div
+                    :id="`${elementIdPrefix}-panel`"
+                    :aria-labelledby="viewportIsWide ? createPreviewTabElementId(currentPreviewTabId) : undefined"
+                    class="flex min-h-0 flex-1 flex-col"
+                    :role="viewportIsWide ? 'tabpanel' : undefined"
+                >
+                    <Table
+                        v-if="currentPreviewTabId === 'table'"
+                        class="min-h-0 flex-1"
+                        :column-definitions="tableColumnDefinitions"
+                        :data-source="tableDataSource"
+                        is-column-menu-hidden
+                        is-column-picker-hidden
+                        :label="t(TEXT, 'table.aria')"
+                        scroll-area-padding-bottom="var(--vertical-scroll-bottom-embedded-inset)"
+                    />
+                    <TextViewer v-else class="min-h-0 flex-1" :text="preview?.text" />
+                </div>
+
+                <!-- Actions ─ The dialog edits a reading choice, so it has its own button to keep it. Cancel and the ✕
+                     leave the encoding as it was. The two are one pill that floats over the foot of the preview, as a
+                     page's Discard and Save do, so the list and the preview keep the height a row of buttons would
+                     take. The text and the table each end with the space that lets their last lines scroll clear of
+                     it. 24px from the foot, where a page's is 48px, because a dialog has no status bar under it, and
+                     20px from the side, in line with the cross of the ✕ and the last tab. The row lets presses through
+                     to the preview everywhere but on the pill. A narrow preview shows Cancel as its icon alone. -->
+                <div class="@container pointer-events-none absolute inset-x-0 bottom-6 flex justify-end pr-5">
+                    <!-- '-ml-px' moves the first segment's dividing line under the pill's border. -->
+                    <div :aria-label="t(TEXT, 'actions.aria')" class="pointer-events-auto h-10 overflow-hidden shadow-md" :class="PILL_CLASSES" role="group">
+                        <div class="-ml-px flex h-full">
+                            <PillSegment :icon="XIcon" :label="t(TEXT, 'cancel.label')" @click="handleClose" />
+                            <PillSegment
+                                :disabled="useIsDisabled"
+                                :disabled-reason="t(TEXT, previewHasFailed ? 'preview.failed.error' : 'use.unchanged.text')"
+                                :icon="CheckIcon"
+                                icon-is-leading
+                                is-step-action
+                                :label="t(TEXT, 'use.label')"
+                                @click="handleChoose"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </Dialog>
 </template>

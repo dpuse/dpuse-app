@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ── DPUse Framework
-import type { Tool as D3Tool, TreeDiagramNode } from '@dpuse/dpuse-tool-d3-visualiser';
+import type { TreeDiagramNode, TreeDiagramVisualiserInterface } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { t } from '@/state/locale';
@@ -37,7 +37,7 @@ const DIMENSION_TREE: TreeDiagramNode = {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function renderTreeDiagram(d3Tool: D3Tool, element: HTMLElement): Promise<unknown> {
+function renderTreeDiagram(d3Tool: TreeDiagramVisualiserInterface, element: HTMLElement): Promise<unknown> {
     return d3Tool.renderTreeDiagram(DIMENSION_TREE, element);
 }
 </script>

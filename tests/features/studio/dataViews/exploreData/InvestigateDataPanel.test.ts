@@ -44,7 +44,6 @@ interface TableProperties {
     constructCellClass: (columnId: string) => string | undefined;
     dataSource: { getRows: (startRow: number, endRow: number) => Promise<{ rows: Record<string, string>[]; totalCount: number }> };
     isColumnPickerDisabled: boolean;
-    isToolbarLineShown: boolean;
 }
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -127,8 +126,7 @@ const TableStub = defineComponent({
         bodyAttributes: { type: Object, default: undefined },
         constructCellClass: { type: Function, required: true },
         dataSource: { type: Object, required: true },
-        isColumnPickerDisabled: { type: Boolean, default: false },
-        isToolbarLineShown: { type: Boolean, default: false }
+        isColumnPickerDisabled: { type: Boolean, default: false }
     },
     setup:
         (properties, { slots }) =>
@@ -776,21 +774,18 @@ describe('InvestigateDataPanel', () => {
         expect(wrapper.findComponent(DataViewDocument).props('currentStepId')).toBe('data');
         expect(wrapper.get('[aria-controls="dpuse-transform-panel"]').attributes('disabled')).toBeDefined();
         expect(wrapper.findComponent(TableStub).props('isColumnPickerDisabled')).toBe(true);
-        expect(wrapper.findComponent(TableStub).props('isToolbarLineShown')).toBe(true); // The details have no grey tab row under the toolbar.
         expect(wrapper.findComponent(TableStub).props('bodyAttributes')).toMatchObject({ inert: true, role: 'tabpanel' }); // Nothing covered can be reached.
         expect(findStoreSelect(wrapper).element.disabled).toBe(false); // The details name the store, so a change shows there.
     });
 
-    it('draws the toolbar’s bottom line while Transform covers the column names, and dims the columns, store and view tabs', async () => {
+    it('dims the columns, store and view tabs while Transform covers the column names', async () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
         const wrapper = mountPanel();
         await settle();
-        expect(wrapper.findComponent(TableStub).props('isToolbarLineShown')).toBe(false); // The grey tab row marks the toolbar's edge.
 
         await wrapper.get('[aria-controls="dpuse-transform-panel"]').trigger('click');
 
-        expect(wrapper.findComponent(TableStub).props('isToolbarLineShown')).toBe(true);
         expect(wrapper.findComponent(TableStub).props('isColumnPickerDisabled')).toBe(true);
         expect(wrapper.findAll('[role="tab"]').map((tab) => tab.attributes('disabled'))).toEqual(['', '']); // Transform is closed before changing view.
         expect(findStoreSelect(wrapper).element.disabled).toBe(true); // A new store would load the records again under the open query.

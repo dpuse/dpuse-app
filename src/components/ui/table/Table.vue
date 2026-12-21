@@ -43,7 +43,6 @@ interface Properties {
     isColumnPickerHidden?: boolean; // Leaves out the toolbar that shows and hides columns, for a table that only previews data.
     isCollapsedToPinned?: boolean; // Shows only the pinned columns, for a table sharing its space with a detail panel. The rest stay defined, so they return as they were.
     isHeaderTabbed?: boolean; // Draws each column's header as a tab, for a table whose headers also choose the column a detail panel shows.
-    isToolbarLineShown?: boolean; // Draws the toolbar's bottom line over a tabbed header too, while something else covers the header and rows.
     label?: string; // Names the table for screen readers.
     hiddenColumnIds?: string[]; // Columns hidden from the start. The column picker can show them.
     pinnedColumnIds?: string[]; // Columns pinned to the left from the start.
@@ -65,7 +64,6 @@ const {
     isColumnPickerDisabled,
     isColumnPickerHidden,
     isHeaderTabbed,
-    isToolbarLineShown,
     label,
     hiddenColumnIds = [],
     pinnedColumnIds = [],
@@ -197,9 +195,6 @@ const totalWidth = computed(() => leftPinnedWidth.value + totalCenterWidth.value
 // scrolls sideways.
 const contentMinWidth = computed(() => (isCollapsedToPinned ? '100%' : `${String(totalWidth.value)}px`));
 const virtualColumns = computed(() => (columnVirtualisationIsRequired.value ? columnVirtualizer.value.getVirtualItems() : []));
-// A tabbed header is a step darker, so its white selected tab stands out. Pinned headers set it too, to hide the
-// columns that scroll under them.
-const headerBackgroundClass = computed(() => (isHeaderTabbed ? 'bg-tab-bar' : 'bg-backdrop'));
 // A column's detail covers the rows while a tab is selected, so a resize there would change nothing the user can see.
 const columnResizeIsHidden = computed(() => isCollapsedToPinned || (isHeaderTabbed && selectedColumnId != null));
 
@@ -304,34 +299,33 @@ async function fitToolbar(): Promise<void> {
     if (fitId === toolbarFitId.value) toolbarIsFitting.value = false;
 }
 
-// A tabbed header row has no gap above its tabs, so the selected tab's top border meets the top of the row, as in VS
-// Code's panel tabs. The row is as tall as a data row, so the header and the rows below form one even grid.
+// A header row is 40px high, as the toolbars are, whether or not its columns are tabs.
 function constructHeaderRowHeightClass(hasDetail: boolean): string {
-    if (isHeaderTabbed) return hasDetail ? 'h-16' : 'h-9';
     return hasDetail ? 'h-17' : 'h-10';
 }
 
 // A tabbed header's cell is the tab, padded in from its column so the gap either side, where the resize handle sits,
-// shows the header row behind it.
+// shows the header row behind it. A 4px gap above shows it too, so the tab's rounded top stands clear of the line over
+// the row and reads as a tab.
 function constructHeaderClass(columnId: string): string | undefined {
-    if (isHeaderTabbed) return 'px-1';
+    if (isHeaderTabbed) return 'px-1 pt-1';
     return columnId === selectedColumnId ? 'state-selected' : undefined;
 }
 </script>
 
 <template>
     <div class="relative flex h-full flex-col overflow-y-hidden" data-region="Table">
-        <!-- Toolbar ─ 40px high, as the other toolbars on the data view screens are. Positioned, so a control in it can
-             open over the whole row. Clipped, so on a screen too narrow even for its icons it is cut off rather than
-             pushing past the page's edge. No bottom line over a tabbed header, whose grey row already marks where the
-             table starts, unless something else covers the header. That line is an inset shadow rather than a border,
-             because a border takes 1px from the toolbar's 40px, which would move its controls and tabs as it comes and
-             goes. The tabs' bars then sit on it. -->
+        <!-- Toolbar ─ 40px high and the grey of the column headers under it, as the other toolbars on the data view
+             screens are. Positioned, so a control in it can open over the whole row. Clipped, so on a screen too narrow
+             even for its icons it is cut off rather than pushing past the page's edge. The bottom line divides it from
+             the column headers, which are the same grey. Over a tabbed header the line is an inset shadow rather than a
+             border, because a border takes 1px from the toolbar's 40px, and the bars of the toolbar's tabs then sit on
+             the line. -->
         <div
             v-if="!isColumnPickerHidden"
             ref="toolbar"
-            class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip px-page text-sm"
-            :class="{ 'border-b border-separator': !isHeaderTabbed, 'shadow-[inset_0_-1px_0_var(--color-separator)]': isHeaderTabbed && isToolbarLineShown }"
+            class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip bg-backdrop px-page text-sm"
+            :class="isHeaderTabbed ? 'shadow-[inset_0_-1px_0_var(--color-separator)]' : 'border-b border-separator'"
         >
             <slot name="toolbar-start" :labels-are-hidden="toolbarLabelsAreHidden" />
             <span aria-hidden="true" class="flex-1" />
@@ -352,15 +346,13 @@ function constructHeaderClass(columnId: string): string | undefined {
                 >
                     <div :style="{ minWidth: contentMinWidth }">
                         <!-- Header ─ Sticky inside the one scroller, so the browser moves it sideways with the columns in the same frame
-                     and keeps it at the top as the rows scroll. Above the rows, whose pinned cells are sticky too. -->
+                     and keeps it at the top as the rows scroll. Above the rows, whose pinned cells are sticky too. The line
+                     under it divides the headers from the records, so it takes the colour of a line between regions, not
+                     the paler one between rows. -->
                         <div ref="header" class="sticky top-0 z-3" role="rowgroup">
                             <div
-                                class="flex border-b"
-                                :class="[
-                                    constructHeaderRowHeightClass($slots['header-detail'] != null),
-                                    headerBackgroundClass,
-                                    isHeaderTabbed ? 'border-separator' : 'border-boundary'
-                                ]"
+                                class="flex border-b border-separator bg-backdrop"
+                                :class="constructHeaderRowHeightClass($slots['header-detail'] != null)"
                                 :style="{ minWidth: contentMinWidth }"
                                 role="row"
                             >
@@ -370,9 +362,8 @@ function constructHeaderClass(columnId: string): string | undefined {
                                 <div
                                     v-for="leftLeafHeader in leftLeafHeaders"
                                     :key="leftLeafHeader.id"
-                                    class="sticky"
+                                    class="sticky bg-backdrop"
                                     :class="[
-                                        headerBackgroundClass,
                                         isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
                                         constructHeaderClass(leftLeafHeader.column.id)
                                     ]"
@@ -472,8 +463,8 @@ function constructHeaderClass(columnId: string): string | undefined {
                                 <div
                                     v-for="rightLeafHeader in rightLeafHeaders"
                                     :key="rightLeafHeader.id"
-                                    class="sticky shrink-0 border-l border-boundary"
-                                    :class="[headerBackgroundClass, constructHeaderClass(rightLeafHeader.column.id)]"
+                                    class="sticky shrink-0 border-l border-boundary bg-backdrop"
+                                    :class="constructHeaderClass(rightLeafHeader.column.id)"
                                     role="columnheader"
                                     :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 2 }"
                                 >

@@ -35,7 +35,7 @@ function handleSelect(): void {
     <!-- The label lines up under the section's name, clear of its icon. -->
     <button
         :aria-current="isCurrent ? 'true' : undefined"
-        class="group mx-2 flex items-baseline gap-x-3 rounded py-1 pr-2 pl-9 text-left text-base focus-visible:-outline-offset-2 disabled:opacity-50"
+        class="group mx-2 flex items-baseline gap-x-3 rounded py-1 pr-2 pl-9 text-left text-sm/6 focus-visible:-outline-offset-2 disabled:opacity-50"
         :class="[
             isCurrent ? 'state-selected hover:state-selected-hover' : 'not-disabled:hover:state-hover-row',
             isDestructive ? 'text-danger-text' : isCurrent ? 'text-emphasis' : ''

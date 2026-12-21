@@ -21,7 +21,7 @@ import {
 } from './previewColumnRows';
 import { type ColumnType, constructColumnTypeId, type SavedItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { localeId, t } from '@/state/locale';
-import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
+import { TAB_CLASSES, TAB_LABEL_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -642,8 +642,10 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                     @keydown="handleNavigateTabs($event, tabIndex)"
                 >
                     <component :is="tab.icon" v-if="tab.icon" aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-                    {{ tab.icon ? '' : tab.label }}
-                    <span v-if="tab.invalidCountText" class="ml-1 text-danger-text">{{ tab.invalidCountText }}</span>
+                    <span v-else :class="TAB_LABEL_CLASSES" :data-label="tab.label">{{ tab.label }}</span>
+                    <!-- Count ─ At the normal weight on a selected tab too, so the tab keeps its width. The leading space
+                         is for screen readers, which would otherwise run the label and the count together. -->
+                    <span v-if="tab.invalidCountText" class="ml-1 font-normal text-danger-text">{{ ' ' }}{{ tab.invalidCountText }}</span>
                 </ActionWrapper>
             </div>
 

@@ -155,8 +155,12 @@ defineOptions({ inheritAttrs: false });
 
                 <!-- Label ─ Medium weight above details, so it still leads the details text just below it. A selected
                      compact row has its label in the darker emphasis colour, not blue, because blue text means a link. The
-                     weight stays the same, so a selected name never widens or truncates at a different point. -->
-                <div class="min-w-0 truncate leading-tight" :class="compactRowIsSelected ? 'text-emphasis' : ['text-content', { 'font-medium': $slots.details }]">
+                     weight stays the same, so a selected name never widens or truncates at a different point. A compact
+                     row's label is 14px, as every list row's is. A card's stays 16px, because it is the card's title. -->
+                <div
+                    class="min-w-0 truncate leading-tight"
+                    :class="[{ 'text-sm': isCompact }, compactRowIsSelected ? 'text-emphasis' : ['text-content', { 'font-medium': $slots.details }]]"
+                >
                     {{ config.label }}
                 </div>
 

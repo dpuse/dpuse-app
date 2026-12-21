@@ -85,9 +85,10 @@ describe('EncodingDialog', () => {
         expect(readStatus(wrapper)).toBe('windows-1252 3 unreadable characters');
     });
 
-    it('shows the records under the text, with the names and values as the selected encoding reads them', async () => {
+    it('shows the records on the table tab, with the names and values as the selected encoding reads them', async () => {
         const { wrapper } = mountDialog('auto');
         await flushPromises();
+        await findTab(wrapper, 'Table').trigger('click');
         expect(readTableLabels(wrapper)).toEqual(['Имя']);
         expect(await readTableRows(wrapper)).toEqual([{ 0: 'Анна' }]);
 
@@ -103,24 +104,69 @@ describe('EncodingDialog', () => {
         await flushPromises();
 
         expect(wrapper.findComponent(Table).exists()).toBe(false);
-        expect(wrapper.find('[role="separator"]').exists()).toBe(false);
+        expect(wrapper.find('[role="tablist"]').exists()).toBe(false);
+        expect(wrapper.find('[role="tabpanel"]').exists()).toBe(false);
         expect(readText(wrapper)).toBe('Name\nZoë\n');
     });
 
-    it('shows the text alone for an item that is not a table', async () => {
+    it('shows the text alone for an item that is not a table, with the table tab disabled', async () => {
         const { wrapper } = mountDialog('auto', () => Promise.resolve({ columnLabels: [], replacementCharacterCount: 0, rows: [], text: '# Title\n' }));
         await flushPromises();
 
+        expect(findTab(wrapper, 'Table').attributes('disabled')).toBeDefined();
+        expect(findTab(wrapper, 'Text').attributes('aria-selected')).toBe('true');
         expect(wrapper.findComponent(Table).exists()).toBe(false);
-        expect(wrapper.find('[role="separator"]').exists()).toBe(false);
         expect(readText(wrapper)).toBe('# Title\n');
     });
 
-    it('puts a named bar between the text and the records, to give either more room', async () => {
+    it('shows the text or the table, one at a time, and opens on the text', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+        expect(findTab(wrapper, 'Text').attributes('aria-selected')).toBe('true');
+        expect(wrapper.findComponent(TextViewer).exists()).toBe(true);
+        expect(wrapper.findComponent(Table).exists()).toBe(false);
+
+        await findTab(wrapper, 'Table').trigger('click');
+
+        expect(findTab(wrapper, 'Table').attributes('aria-selected')).toBe('true');
+        expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe(findTab(wrapper, 'Table').attributes('id'));
+        expect(wrapper.findComponent(Table).exists()).toBe(true);
+        expect(wrapper.findComponent(TextViewer).exists()).toBe(false);
+    });
+
+    it('moves between the tabs with the arrow keys, Home and End, and takes focus along', async () => {
         const { wrapper } = mountDialog('auto');
         await flushPromises();
 
-        expect(wrapper.find('[role="separator"]').attributes('aria-label')).toBe('Resize the text and the records');
+        await findTab(wrapper, 'Text').trigger('keydown', { key: 'ArrowLeft' });
+        expect(findTab(wrapper, 'Table').attributes('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(findTab(wrapper, 'Table').element);
+
+        await findTab(wrapper, 'Table').trigger('keydown', { key: 'End' });
+        expect(findTab(wrapper, 'Text').attributes('aria-selected')).toBe('true');
+        expect(findTab(wrapper, 'Text').attributes('tabindex')).toBe('0');
+        expect(findTab(wrapper, 'Table').attributes('tabindex')).toBe('-1');
+    });
+
+    // The table comes back by itself once an encoding that reads as a table is selected again.
+    it('falls back to the text while the selected encoding gives no table', async () => {
+        const { wrapper } = mountDialog('auto', (optionId) => (optionId === 'windows-1252' ? Promise.reject(new Error('No decoder.')) : Promise.resolve(PREVIEWS[optionId])));
+        await flushPromises();
+        await findTab(wrapper, 'Table').trigger('click');
+
+        await selectOption(wrapper, 'windows-1252');
+        expect(wrapper.findComponent(Table).exists()).toBe(false);
+        expect(findTab(wrapper, 'Table').attributes('disabled')).toBeDefined();
+
+        await selectOption(wrapper, 'windows-1251');
+        expect(wrapper.findComponent(Table).exists()).toBe(true);
+    });
+
+    it('names its tabs for screen readers', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+
+        expect(wrapper.get('[role="tablist"]').attributes('aria-label')).toBe('View the preview as');
     });
 
     it('keeps the last text on show while the next encoding is read', async () => {
@@ -237,14 +283,32 @@ describe('EncodingDialog', () => {
         expect(wrapper.emitted('choose')).toEqual([['windows-1251'], ['windows-1251']]);
     });
 
-    it('closes without choosing on Cancel', async () => {
+    // Using the encoding the item is already read with would change nothing.
+    it('uses an encoding only once the selection has changed, by the button or by Enter in the list', async () => {
+        const { wrapper } = mountDialog('auto');
+        await flushPromises();
+
+        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeDefined();
+        expect(findButton(wrapper, 'Use encoding').attributes('title')).toBe('Select another encoding to use it.');
+        findOption(wrapper, 'Auto').element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+        expect(wrapper.emitted('choose')).toBeUndefined();
+
+        await selectOption(wrapper, 'windows-1251');
+        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeUndefined();
+
+        await selectOption(wrapper, 'Auto');
+        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeDefined();
+    });
+
+    it('closes without choosing on Cancel and on the ✕', async () => {
         const { wrapper } = mountDialog('auto');
         await flushPromises();
         await selectOption(wrapper, 'windows-1251');
 
         await findButton(wrapper, 'Cancel').trigger('click');
+        await wrapper.get('[data-region="CloseButton"]').trigger('click');
 
-        expect(wrapper.emitted('close')).toHaveLength(1);
+        expect(wrapper.emitted('close')).toHaveLength(2);
         expect(wrapper.emitted('choose')).toBeUndefined();
     });
 });
@@ -266,11 +330,8 @@ function mountDialog(
 }
 
 function holdRead(): HeldRead {
-    const heldRead: Partial<HeldRead> = {};
-    heldRead.promise = new Promise<EncodingPreview>((resolve) => {
-        heldRead.finish = resolve;
-    });
-    return heldRead as HeldRead;
+    const { promise, resolve } = Promise.withResolvers<EncodingPreview>();
+    return { finish: resolve, promise };
 }
 
 function findOption(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
@@ -297,6 +358,12 @@ async function selectOption(wrapper: VueWrapper, label: string): Promise<void> {
 }
 
 // The text handed to the viewer, which has its own tests.
+function findTab(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
+    const tab = wrapper.findAll('[role="tab"]').find((candidate) => candidate.text() === label);
+    if (!tab) throw new Error(`No '${label}' tab.`);
+    return tab;
+}
+
 function readText(wrapper: VueWrapper): string | undefined {
     return wrapper.findComponent(TextViewer).props('text');
 }

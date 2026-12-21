@@ -8,7 +8,7 @@ import { assertDefined } from '@/utilities/index.ts';
 import type { LocalisedEntity } from './_context';
 import { t } from '@/state/locale';
 import { TEXT } from './ContextEntityList_.json';
-import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
+import { TAB_CLASSES, TAB_LABEL_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -114,7 +114,7 @@ function createEntityTabPanelElementId(entityId: string): string {
                         @click="expandedEntityTabId = entityTab.id"
                         @keydown="handleNavigateEntityTabs($event, entityTabIndex)"
                     >
-                        <div>{{ t(TEXT, entityTab.labelKey) }}</div>
+                        <div :class="TAB_LABEL_CLASSES" :data-label="t(TEXT, entityTab.labelKey)">{{ t(TEXT, entityTab.labelKey) }}</div>
                     </ActionWrapper>
                 </template>
             </div>

@@ -11,8 +11,10 @@ const { icon, title } = defineProps<{
 </script>
 
 <template>
-    <!-- Title ─ The size, weight and colour of a pane's title on a wide display, because it names a bar, not a page. -->
-    <div class="flex items-start justify-start gap-x-2 border-b border-separator p-4 text-lg leading-snug font-medium text-content" data-region="DialogHeader">
+    <!-- Title ─ The size, weight and colour of a pane's title on a wide display, because it names a bar, not a page. A
+         one-line title makes the header 55px high over its line, as the Studio's header is, and the padding above and
+         below is what centres that one line, so a title that wraps still grows the header. -->
+    <div class="flex min-h-14 items-start justify-start gap-x-2 border-b border-separator px-4 py-[calc((3.4375rem-1lh)/2)] text-lg leading-snug font-medium text-content" data-region="DialogHeader">
         <!-- The icon is centred on the title's first line, so it stays beside the first words when a long title wraps. -->
         <component :is="icon" v-if="icon" aria-hidden="true" class="mt-[calc((1lh-1.25rem)/2)] size-5 flex-none text-muted" :stroke-width="1.5" />
         {{ title }}

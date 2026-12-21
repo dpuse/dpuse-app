@@ -612,6 +612,89 @@
     }
 }
 
+/* Stuck Line ─ A group's label that stays at the top of a scrolling list once its group has reached it needs a line
+   under it only while it is held there, to mark the edge the rows pass under. At rest a line would part the label
+   from its own rows. CSS cannot ask whether a sticky element is stuck, and a sticky label's own position says
+   nothing, because it stops moving. So the line follows the row after the label through a view timeline: it fades in
+   over the first 8px after that row's top edge has passed under the label, so it does not snap on.
+   'stuck-line-scope' goes on the group, which lets the label read its neighbour's timeline, and 'stuck-line' on the
+   sticky label. '--stuck-line-offset' is the label's height. No script is needed, and a browser without view
+   timelines gets no line.
+
+   The label itself cross-fades into place on the same timeline. A label that has reached the top stays there, and the
+   next label would slide over it, which draws the eye. So a label fades out over the 8px before it reaches the held
+   one, travels the held label's height unseen, as a row does when it passes under, and fades in over the first 8px
+   after it is held. The held label is directly under it, so the old name is seen to fade into the new one. The
+   fade-in fills forwards only, so that before the label is held the fade-out is what applies. A browser without view
+   timelines shows the label sliding over the held one. */
+@utility stuck-line-scope {
+    timeline-scope: --stuck-line; /* A browser without view timelines ignores it and gets no line. */
+
+    & > .stuck-line + * {
+        view-timeline: --stuck-line block; /* eslint-disable-line css/use-baseline -- A browser without it gets no line. */
+        view-timeline-inset: var(--stuck-line-offset, 0px) auto; /* eslint-disable-line css/use-baseline -- A browser without it gets no line. */
+    }
+}
+@utility stuck-line {
+    animation-duration: 1ms; /* The duration does nothing on a view timeline, but Firefox ignores an animation without one. */
+    animation-fill-mode: both, forwards;
+    animation-name: var(--stuck-label-animation, none);
+    animation-range:
+        exit calc(var(--stuck-line-offset, 0px) * -1 - --spacing(2)) exit calc(var(--stuck-line-offset, 0px) * -1),
+        exit 0% exit --spacing(2);
+    animation-timeline: --stuck-line, --stuck-line;
+    animation-timing-function: linear;
+
+    &::after {
+        animation: 1ms linear both; /* The duration does nothing on a view timeline, but Firefox ignores an animation without one. */
+        animation-name: var(--stuck-line-animation, none);
+        animation-range: exit 0% exit --spacing(2); /* eslint-disable-line css/use-baseline -- A browser without it gets no line. */
+        animation-timeline: --stuck-line; /* eslint-disable-line css/use-baseline -- A browser without it gets no line. */
+        background-color: var(--color-separator);
+        bottom: 0;
+        content: '';
+        height: 1px;
+        left: 0;
+        opacity: 0;
+        pointer-events: none;
+        position: absolute;
+        right: 0;
+    }
+}
+/* The animations are named only in a browser with view timelines. Without one an animation would run once on the
+   page's own clock and leave the line showing. Outside the utility, because the lint's CSS parser rejects rules nested
+   in '@supports' there. */
+@supports (animation-timeline: view()) {
+    :root {
+        --stuck-label-animation: stuck-label-out, stuck-label-in;
+        --stuck-line-animation: stuck-line;
+    }
+}
+@keyframes stuck-label-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+@keyframes stuck-label-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+@keyframes stuck-line {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
 /* Darker than the items and underlined, because the items are not indented under it and the label must still stand
    apart from them. The same look as a group label in 'OptionList'. */
 @utility menu-group-label {

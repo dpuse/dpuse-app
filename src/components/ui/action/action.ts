@@ -45,17 +45,22 @@ export const SELECTED_CLASSES = 'state-selected hover:state-selected-hover';
 // not a choice from a set, and darker than hover, because the fill alone tells the two apart.
 export const TOGGLED_CLASSES = 'bg-black/6 hover:bg-black/12 active:bg-black/18 dark:bg-white/14 dark:hover:bg-white/18 dark:active:bg-white/26';
 
-// An underline tab, as text or as an icon alone. Every tab has a bar under it, so a row of them reads as one set of
-// tabs and not as separate buttons: faint at rest, grey on hover, and in the studio option's colour when selected,
-// with darker text or icon. The tabs sit side by side with a 1px gap ('gap-x-px' on the row), so their bars read as one
-// line of segments, as the parts of a column's value bar do. Hover and press also fill a rounded shape behind the
-// label, as on a button, because a bar alone can be hard to see. The fill is 28px tall, as the toolbar's buttons are,
-// and centred, so it stays clear of the bar, and it is drawn behind the label by 'isolate'. Every tab keeps a
-// transparent top border as thick as its bar, so its label stays centred. A disabled tab shows no hover.
+// An underline tab, as text or as an icon alone. Only the selected tab has a bar under it, in the studio option's
+// colour, as in most design systems, because a bar under every tab leaves the selected one hard to pick out. Its text
+// or icon is darker and its label a weight heavier, because the bar alone is a small mark. An unselected tab shows a
+// grey bar on hover. Hover and press also fill a rounded shape behind the label, as on a button, because a bar alone
+// can be hard to see. The fill is 28px tall, as the toolbar's buttons are, and centred, so it stays clear of the bar,
+// and it is drawn behind the label by 'isolate'. Every tab keeps a clear bar at rest and a transparent top border as
+// thick as its bar, so its label stays centred and nothing moves as the bar shows. A disabled tab shows no hover.
 export const TAB_CLASSES =
     'relative isolate border-y-2 border-t-transparent px-1.5 before:absolute before:inset-x-0 before:top-1/2 before:-z-1 before:h-7 before:-translate-y-1/2 before:rounded-md focus-visible:-outline-offset-2 not-disabled:hover:before:state-hover not-disabled:active:before:state-press';
-export const TAB_SELECTED_CLASSES = 'border-b-option-mark text-emphasis';
-export const TAB_UNSELECTED_CLASSES = 'border-b-boundary-hover text-muted not-disabled:hover:border-b-subtle not-disabled:hover:text-content';
+export const TAB_SELECTED_CLASSES = 'border-b-option-mark font-medium text-emphasis';
+export const TAB_UNSELECTED_CLASSES = 'border-b-transparent text-muted not-disabled:hover:border-b-subtle not-disabled:hover:text-content';
+
+// A text tab's label. Heavier text is wider, so selecting a tab would move every tab after it. The label, given again
+// in 'data-label', is also drawn unseen at the selected weight with no height, so every tab is always as wide as it is
+// when selected. Hidden content is left out of the tab's name, so a screen reader reads the label once.
+export const TAB_LABEL_CLASSES = 'inline-flex flex-col after:invisible after:h-0 after:overflow-hidden after:font-medium after:content-[attr(data-label)]';
 
 // The selected option inside a grey pill track: a raised white segment, as in a segmented control. The track is
 // already grey, so a grey fill would barely show there.

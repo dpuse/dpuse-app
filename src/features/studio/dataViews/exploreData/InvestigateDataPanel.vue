@@ -924,9 +924,8 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
             </div>
 
             <div v-if="investigateState.typeId === 'ready' && columnConfigs.length > 0" class="relative flex min-h-0 flex-1 flex-col">
-                <!-- The toolbar draws its bottom line while Transform or the details cover the grey tab row that marks it
-                     otherwise. The rows are the Table tab's panel. They stay mounted under the details, so they come back where they were,
-                     and are inert meanwhile, so neither the keyboard nor a screen reader reaches what is covered. -->
+                <!-- The rows are the Table tab's panel. They stay mounted under the details, so they come back where they
+                     were, and are inert meanwhile, so neither the keyboard nor a screen reader reaches what is covered. -->
                 <Table
                     ref="table"
                     :body-attributes="{
@@ -942,7 +941,6 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                     is-column-fit-to-visible-rows
                     :is-column-picker-disabled="recordsAreCovered"
                     is-header-tabbed
-                    :is-toolbar-line-shown="recordsAreCovered"
                     :scroll-area-padding-bottom="SCROLL_PADDING_BOTTOM"
                     :selected-column-id="selectedColumnIndex == null ? undefined : constructColumnKey(selectedColumnIndex)"
                 >
@@ -1111,7 +1109,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                             :aria-label="t(TEXT, 'transform.title')"
                             class="pointer-events-auto absolute inset-0 flex flex-col bg-surface shadow-md"
                         >
-                            <header class="flex h-10 flex-none items-center gap-x-3 border-b border-separator px-page text-sm">
+                            <header class="flex h-10 flex-none items-center gap-x-3 border-b border-separator bg-backdrop px-page text-sm">
                                 <h2 class="m-0 mr-auto text-sm font-medium text-emphasis">{{ t(TEXT, 'transform.title') }}</h2>
                                 <!-- TODO: Apply stays dimmed until the query is wired up, because there is no change to apply yet. -->
                                 <ActionWrapper class="text-accent enabled:hover:underline" disabled>{{ t(TEXT, 'transform.apply.label') }}</ActionWrapper>
@@ -1126,9 +1124,9 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                         </section>
                     </Transition>
                 </div>
-                <!-- Column Detail ─ Slides down from under the column names, 76px down past the 40px toolbar and the 36px
+                <!-- Column Detail ─ Slides down from under the column names, 80px down past the 40px toolbar and the 40px
                      tab row, so the tabs stay in reach and another one can be chosen, as on the item step. -->
-                <div class="pointer-events-none absolute inset-x-0 top-19 bottom-0 z-10 overflow-hidden">
+                <div class="pointer-events-none absolute inset-x-0 top-20 bottom-0 z-10 overflow-hidden">
                     <Transition name="dpuse-slide-down">
                         <ColumnDetail
                             v-if="selectedColumnIndex != null && itemReading != null"

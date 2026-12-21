@@ -63,8 +63,7 @@
 @theme inline {
     --color-backdrop: var(--backdrop); /* Sidebar (secondary) background */
     --color-surface: var(--surface); /* Content (primary) background */
-    --color-surface-muted: var(--surface-muted); /* The one light grey for what is set apart: column headers, a preview's head and empty cells */
-    --color-tab-bar: var(--tab-bar); /* Row behind a table's column tabs */
+    --color-surface-muted: var(--surface-muted); /* The one light grey for what is set apart, such as empty cells */
     --color-card: var(--card); /* ConfigCard background */
     --color-card-hover: var(--card-hover); /* ConfigCard background (hover) */
     --color-boundary: var(--boundary); /* Border/outline */
@@ -159,7 +158,6 @@
     --menu-surface: var(--surface);
     --menu-border: var(--color-zinc-300); /* A step darker than the separator, so a menu's edge shows over a table's row lines. */
     --surface-muted: var(--color-zinc-100); /* A step darker than the backdrop. */
-    --tab-bar: var(--surface-muted); /* So the white selected tab stands out. */
     --overlay: color-mix(in srgb, var(--color-zinc-200) 75%, transparent);
     /* Primary text dark grey (about 10:1 on white), two steps below emphasis so headings stand out; muted is the
        secondary step down. */
@@ -214,7 +212,7 @@
     --blank-value: var(--color-amber-500);
     --null-value: var(--color-violet-400);
     --blank-tint: color-mix(in srgb, var(--blank-value) 18%, transparent);
-    --empty-tint: var(--surface-muted); /* The same grey as the column headers. */
+    --empty-tint: var(--surface-muted);
     --invalid-tint: color-mix(in srgb, var(--danger-text) 10%, transparent);
     --null-tint: color-mix(in srgb, var(--null-value) 15%, transparent);
     --series-1: #2a78d6;
@@ -332,7 +330,6 @@
     --menu-surface: var(--color-zinc-900); /* A step lighter than the page, because a shadow hardly shows on near-black. */
     --menu-border: var(--color-zinc-600);
     --surface-muted: var(--color-zinc-800); /* A step lighter than the backdrop. */
-    --tab-bar: var(--surface-muted); /* So the near-black selected tab stands out. */
     --overlay: color-mix(in srgb, black 60%, transparent); /* Dims the near-black page; a grey scrim lightened it. */
     --content: var(--color-zinc-300); /* NOTE: Also 'index.html'. */
     --muted: var(--color-zinc-400);

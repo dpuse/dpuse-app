@@ -29,6 +29,33 @@ describe('OptionList', () => {
         expect(groups.map((group) => document.querySelector(`#${CSS.escape(group.attributes('aria-labelledby') ?? '')}`)?.textContent.trim())).toEqual(['Western', 'Cyrillic']);
     });
 
+    it('shows a tag alone when it has no load state', () => {
+        const wrapper = mountTaggedOptionList([{ id: 'cp850', label: 'cp850', tag: 'Extended' }]);
+        const tag = wrapper.find('[data-region="OptionListTag"]');
+
+        expect(tag.text()).toBe('Extended');
+        expect(tag.find('svg').exists()).toBe(false);
+        expect(tag.attributes('title')).toBeUndefined();
+    });
+
+    it.each([
+        { iconClass: 'lucide-download', isTurning: false, tagLoadStateId: 'notLoaded', tagTitle: 'Extended, loads when first used' },
+        { iconClass: 'lucide-loader-circle', isTurning: true, tagLoadStateId: 'loading', tagTitle: 'Extended, loading…' },
+        { iconClass: 'lucide-check', isTurning: false, tagLoadStateId: 'loaded', tagTitle: 'Extended, loaded' }
+    ] as const)('marks a tag whose load state is $tagLoadStateId, and says so in words', ({ iconClass, isTurning, tagLoadStateId, tagTitle }) => {
+        const wrapper = mountTaggedOptionList([{ id: 'cp850', label: 'cp850', tag: 'Extended', tagLoadStateId, tagTitle }]);
+        const tag = wrapper.find('[data-region="OptionListTag"]');
+        const icons = tag.findAll('svg');
+
+        expect(icons).toHaveLength(1);
+        expect(icons[0].classes()).toContain(iconClass);
+        expect(icons[0].classes().includes('animate-spin')).toBe(isTurning);
+        expect(icons[0].attributes('aria-hidden')).toBe('true');
+        expect(tag.attributes('title')).toBe(tagTitle);
+        expect(tag.find('[aria-hidden="true"]:not(svg)').text()).toBe('Extended');
+        expect(tag.find('.sr-only').text()).toBe(tagTitle);
+    });
+
     it('marks the selected option, and an option that cannot be chosen', () => {
         const wrapper = mountOptionList('macintosh');
 
@@ -110,6 +137,10 @@ describe('OptionList', () => {
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function mountTaggedOptionList(options: SelectOption[]): VueWrapper {
+    return mount(OptionList, { attachTo: document.body, props: { label: 'Encodings', modelValue: options[0]?.id ?? '', options } });
+}
 
 // The model is written back, as a parent's 'v-model' does, so the list shows what was selected.
 function mountOptionList(selectedOptionId: string): VueWrapper {
