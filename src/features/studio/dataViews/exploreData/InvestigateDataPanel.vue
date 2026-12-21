@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
+import { BAR_CELL_CLASSES, SEGMENT_GROUP_CLASSES, TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
 import { type Component, computed, markRaw, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { DatabaseSearchIcon, InfoIcon, SheetIcon, TriangleAlertIcon } from '@lucide/vue';
 import { useConfirmDialog, useIntervalFn } from '@vueuse/core';
@@ -65,7 +66,6 @@ import { dateLocaleId, localeId, t } from '@/state/locale';
 import { findAccessNeededFolderName, requestLocalFolderAccessByName } from '@/features/studio/dataViews/_localFolders';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
-import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES, TOGGLED_CLASSES, UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -82,6 +82,7 @@ import DataViewDocument from '@/features/studio/dataViews/_components/DataViewDo
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import ItemChangedNotice from '@/features/studio/dataViews/_components/ItemChangedNotice.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
+import SegmentButton from '@/components/ui/action/SegmentButton.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import StatusBar from '@/features/studio/dataViews/_components/StatusBar.vue';
@@ -954,13 +955,12 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                          store stays enabled on the details, which name it, so a change shows there. -->
                     <template #toolbar-start="{ labelsAreHidden }">
                         <!-- Transform ─ A control like the column picker, not a link, because it opens and closes a
-                             panel. Shown pressed while the panel is open. '-ml-1.5' cancels the button's padding, so
-                             its icon lines up with the page edge. -->
+                             panel. Shown pressed while the panel is open. A cell as high as the toolbar. -->
                         <ActionWrapper
                             aria-controls="dpuse-transform-panel"
                             :aria-expanded="transformIsOpen"
-                            class="-ml-1.5 flex h-7 flex-none items-center gap-x-1 rounded-md px-1.5 text-muted"
-                            :class="transformIsOpen ? TOGGLED_CLASSES : { [UNSELECTED_CLASSES]: currentViewId !== 'details' }"
+                            class="gap-x-1 text-muted"
+                            :class="[BAR_CELL_CLASSES, transformIsOpen ? TOGGLED_CLASSES : { [UNSELECTED_CLASSES]: currentViewId !== 'details' }]"
                             :disabled="currentViewId === 'details'"
                             :title="labelsAreHidden ? t(TEXT, 'transform.label') : undefined"
                             @click="handleToggleTransform"
@@ -976,6 +976,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                             v-if="storeIsChoosable"
                             class="flex-none"
                             :disabled="transformIsOpen"
+                            is-bar-cell
                             is-compact
                             :is-default="storeIsAuto"
                             :is-value-hidden="labelsAreHidden"
@@ -1005,7 +1006,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                         <!-- With one store there is no choice, so it only shows where the records are. -->
                         <span
                             v-else-if="currentStoreConfig"
-                            class="inline-flex flex-none items-center gap-x-1 text-muted"
+                            class="inline-flex flex-none items-center gap-x-1 px-2.5 text-muted"
                             :title="labelsAreHidden ? currentStoreConfig.label : undefined"
                         >
                             <span class="flex size-5 flex-none">
@@ -1017,31 +1018,27 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                     <template #toolbar-end>
                         <!-- Column Search ─ Opens over the whole toolbar, as on the item step. -->
                         <ColumnSearch v-if="columnSearchOptions.length > 1" :disabled="recordsAreCovered" :options="columnSearchOptions" @select="handleSelectColumn" />
-                        <!-- Divider ─ Between the controls and the view tabs, which choose a different view rather than act
-                             on this one, as on the item step. -->
-                        <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
-                        <!-- Views ─ Icons rather than words, as on the item step, at every width, because two icons
-                             take little more room than a menu would. '-mr-1.5' centres the last icon 30px from the
-                             edge, under the assistant toggle. -->
-                        <div :aria-label="t(TEXT, 'views.aria')" class="-mr-1.5 flex flex-none items-center gap-x-px self-stretch" role="tablist">
-                            <ActionWrapper
+                        <!-- Views ─ A segmented control, as on the item step, at every width, because two icons take
+                             little more room than a menu would. The line before the group divides the views from the
+                             controls, which act on this view. The last segment meets the toolbar's edge. -->
+                        <div :aria-label="t(TEXT, 'views.aria')" :class="SEGMENT_GROUP_CLASSES" role="tablist">
+                            <SegmentButton
                                 v-for="(view, viewIndex) in EXPLORE_VIEWS"
                                 :id="createViewElementId(view.id)"
                                 :key="view.id"
+                                :accessible-label="t(TEXT, view.labelKey)"
                                 :aria-controls="createViewPanelId(view.id)"
-                                :aria-label="t(TEXT, view.labelKey)"
                                 :aria-selected="view.id === currentViewId"
-                                class="flex h-full items-center"
                                 :disabled="transformIsOpen"
-                                :class="[TAB_CLASSES, view.id === currentViewId ? TAB_SELECTED_CLASSES : TAB_UNSELECTED_CLASSES]"
+                                :is-selected="view.id === currentViewId"
                                 role="tab"
                                 :tabindex="view.id === currentViewId ? 0 : -1"
                                 :title="t(TEXT, view.labelKey)"
                                 @click="handleSelectView(view.id)"
                                 @keydown="handleNavigateViews($event, viewIndex)"
                             >
-                                <component :is="view.icon" aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-                            </ActionWrapper>
+                                <component :is="view.icon" aria-hidden="true" :stroke-width="1.5" />
+                            </SegmentButton>
                         </div>
                     </template>
                     <!-- Column Name ─ Opens the column's detail over the records, or closes it on the selected tab, as on the

@@ -47,15 +47,16 @@ export const TOGGLED_CLASSES = 'bg-black/6 hover:bg-black/12 active:bg-black/18 
 
 // An underline tab, as text or as an icon alone. Only the selected tab has a bar under it, in the studio option's
 // colour, as in most design systems, because a bar under every tab leaves the selected one hard to pick out. Its text
-// or icon is darker and its label a weight heavier, because the bar alone is a small mark. An unselected tab shows a
-// grey bar on hover. Hover and press also fill a rounded shape behind the label, as on a button, because a bar alone
-// can be hard to see. The fill is 28px tall, as the toolbar's buttons are, and centred, so it stays clear of the bar,
-// and it is drawn behind the label by 'isolate'. Every tab keeps a clear bar at rest and a transparent top border as
-// thick as its bar, so its label stays centred and nothing moves as the bar shows. A disabled tab shows no hover.
-export const TAB_CLASSES =
-    'relative isolate border-y-2 border-t-transparent px-1.5 before:absolute before:inset-x-0 before:top-1/2 before:-z-1 before:h-7 before:-translate-y-1/2 before:rounded-md focus-visible:-outline-offset-2 not-disabled:hover:before:state-hover not-disabled:active:before:state-press';
-export const TAB_SELECTED_CLASSES = 'border-b-option-mark font-medium text-emphasis';
-export const TAB_UNSELECTED_CLASSES = 'border-b-transparent text-muted not-disabled:hover:border-b-subtle not-disabled:hover:text-content';
+// or icon is darker and its label a weight heavier, because the bar alone is a small mark. On hover an unselected tab
+// shows a grey bar and its text darkens, as in most design systems. The grey bar is the text colour at 45%, so it is
+// never stronger than the selected bar. A tab has no hover background, because a background and a bar are two marks
+// for one thing, and a background has no frame to sit in on a row with no line above it. The bar is drawn under the
+// label only, not the tab's 6px of padding at each side, so it lines up with the text and the bars of two tabs side
+// by side sit 12px apart. It is drawn over the tab's bottom border, which is clear and is matched by a top border, so
+// the label stays centred. A disabled tab shows no hover.
+export const TAB_CLASSES = 'relative border-y-2 border-transparent px-1.5 before:absolute before:inset-x-1.5 before:-bottom-0.5 before:h-0.5 focus-visible:-outline-offset-2';
+export const TAB_SELECTED_CLASSES = 'font-medium text-emphasis before:bg-option-mark';
+export const TAB_UNSELECTED_CLASSES = 'text-muted not-disabled:hover:text-content not-disabled:hover:before:bg-content/45';
 
 // A text tab's label. Heavier text is wider, so selecting a tab would move every tab after it. The label, given again
 // in 'data-label', is also drawn unseen at the selected weight with no height, so every tab is always as wide as it is
@@ -65,6 +66,21 @@ export const TAB_LABEL_CLASSES = 'inline-flex flex-col after:invisible after:h-0
 // The selected option inside a grey pill track: a raised white segment, as in a segmented control. The track is
 // already grey, so a grey fill would barely show there.
 export const SEGMENT_SELECTED_CLASSES = 'bg-white shadow-xs inset-ring inset-ring-black/8 hover:state-hover active:state-press dark:bg-white/14 dark:inset-ring-white/8';
+
+// The group that holds a row of 'SegmentButton's at the end of a bar, so the row reads as one control that picks one of
+// its views. The segments stand the full height of the bar and the last one meets the bar's edge. One line before the
+// group divides the views from the commands, which act on the view on screen.
+export const SEGMENT_GROUP_CLASSES = 'flex flex-none items-stretch self-stretch border-l border-separator';
+
+// A grey command bar whose commands are cells: each stands the full height of the bar with no gap between them, so a
+// hover fill is never squeezed into the bar's height. The bar has no padding of its own. Its first cell takes the
+// page's 16px before its icon instead, so the icon lines up with the page and the fill still reaches the bar's edge.
+// The first cell may sit inside a wrapper with no box of its own ('contents').
+export const BAR_CLASSES = '[&>:first-child:not(.contents)]:[--bar-cell-start:1rem] [&>.contents:first-child>:first-child]:[--bar-cell-start:1rem]';
+
+// One command in a bar that takes 'BAR_CLASSES'. 10px of padding each side, so an icon alone is 40px square. The focus
+// ring is drawn inside, because the bar clips a ring outside its edge.
+export const BAR_CELL_CLASSES = 'flex flex-none items-center self-stretch pr-2.5 pl-(--bar-cell-start,0.625rem) focus-visible:-outline-offset-2';
 
 // The blue pill of a page's floating primary action — open, select, add. Fill kept apart so a host can swap it.
 export const PILL_CLASSES = 'rounded-full border border-pill-border text-selected-text';

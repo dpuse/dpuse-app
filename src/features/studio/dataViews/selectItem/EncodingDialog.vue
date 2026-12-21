@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
-import { ArrowUpDownIcon, CheckIcon, XIcon } from '@lucide/vue';
-import { computed, onBeforeUnmount, ref, shallowReactive, shallowRef, useId, watch } from 'vue';
+import { ArrowUpDownIcon, CheckIcon, SheetIcon, TextIcon, XIcon } from '@lucide/vue';
+import { type Component, computed, markRaw, onBeforeUnmount, ref, shallowReactive, shallowRef, useId, watch } from 'vue';
 
 // ── DPUse Framework
 import { formatNumberAsDecimalNumber } from '@dpuse/dpuse-shared';
@@ -15,13 +15,13 @@ import type { TableFeatureSet } from '@/components/ui/table/tableFeatures.ts';
 import { TEXT } from './EncodingDialog_.json';
 import { viewportIsWide } from '@/state/device';
 import { localeId, t } from '@/state/locale';
-import { PILL_CLASSES, TAB_CLASSES, TAB_LABEL_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
+import { PILL_CLASSES, SEGMENT_GROUP_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
-import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import Dialog from '@/components/ui/dialog/Dialog.vue';
 import OptionList from '@/components/ui/OptionList.vue';
 import PillSegment from '@/components/ui/action/PillSegment.vue';
+import SegmentButton from '@/components/ui/action/SegmentButton.vue';
 import Table from '@/components/ui/table/Table.vue';
 import TextViewer from '@/components/ui/text/TextViewer.vue';
 
@@ -44,10 +44,10 @@ export type EncodingPreviewRow = Record<string, string | null>; // A record's va
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const PREVIEW_TABS: { id: PreviewTabId; labelKey: 'tab.table.label' | 'tab.text.label' }[] = [
-    { id: 'table', labelKey: 'tab.table.label' },
-    { id: 'text', labelKey: 'tab.text.label' }
-]; // In the order of the item's own preview tabs.
+const PREVIEW_TABS: { icon: Component; id: PreviewTabId; labelKey: 'tab.table.label' | 'tab.text.label' }[] = [
+    { icon: markRaw(SheetIcon), id: 'table', labelKey: 'tab.table.label' },
+    { icon: markRaw(TextIcon), id: 'text', labelKey: 'tab.text.label' }
+]; // In the order, and with the icons, of the item's own preview tabs.
 const MINIMUM_COLUMN_WIDTH_PX = 72; // As in the preview table, so a column of short values keeps its label in view.
 const CHARACTER_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const SAMPLE_CHARACTER_LIMIT = 40; // About what fits on one line of the list.
@@ -262,7 +262,7 @@ function segmentCharacters(text: string): string[] {
         <div class="flex min-h-0 flex-1 flex-col md:flex-row">
             <OptionList
                 v-model="selectedOptionId"
-                class="max-h-3/5 flex-none border-b border-separator bg-backdrop [--scroll-fade-color:var(--backdrop)] md:max-h-none md:w-master-list md:border-r md:border-b-0"
+                class="max-h-3/5 flex-none border-b border-separator md:max-h-none md:w-master-list md:border-r md:border-b-0"
                 :label="t(TEXT, 'encodings.aria')"
                 :options="options"
                 @confirm="handleChoose"
@@ -286,35 +286,37 @@ function segmentCharacters(text: string): string[] {
 
             <!-- Preview ─ Names the encoding and how cleanly it read, and is read out as the selection moves. The space
                  between the two parts is for screen readers, which would otherwise run them together. The head takes the
-                 grey of the list beside it and of the table's column headers under it, so the dialog has one grey. -->
+                 grey of the table's column headers under it, as a toolbar over a table does. -->
             <section :aria-label="t(TEXT, 'preview.aria')" class="relative flex min-h-0 min-w-0 flex-1 flex-col">
-                <!-- Head ─ The status, and on a wide screen the tabs that choose what is shown under it. The tabs stand the
-                     height of the head, so the bar under each lies on the line under the head. The last tab's bar ends
-                     20px from the dialog's edge, in line with the cross of the ✕ above it. The head is 40px high with
-                     its line, as the table's column headers under it are, and grows when a long status wraps. -->
-                <div class="flex min-h-10 flex-none items-stretch gap-x-4 border-b border-separator bg-backdrop pr-5 pl-4 text-sm">
+                <!-- Head ─ The status, and on a wide screen the tabs that choose what is shown under it, as icon
+                     buttons with the item's own preview icons, in a segmented control, because a head bar is not the
+                     top edge of what it switches. The head has no padding at its end, so the last segment meets the
+                     dialog's edge. The head is 40px high with its line, as the table's column headers under it are, and
+                     grows when a long status wraps. -->
+                <div class="flex min-h-10 flex-none items-stretch gap-x-4 border-b border-separator bg-backdrop pl-4 text-sm" :class="{ 'pr-5': !viewportIsWide }">
                     <p aria-live="polite" class="flex min-w-0 flex-1 flex-wrap content-center items-baseline gap-x-3 py-2">
                         <span class="text-emphasis">{{ selectedOptionLabel }}</span>
                         {{ ' ' }}
                         <span :class="previewHasWarning ? 'text-warning-text' : 'text-muted'">{{ previewStatusText }}</span>
                     </p>
-                    <div v-if="viewportIsWide" :aria-label="t(TEXT, 'previewTabs.aria')" class="flex flex-none gap-x-px" role="tablist">
-                        <ActionWrapper
+                    <div v-if="viewportIsWide" :aria-label="t(TEXT, 'previewTabs.aria')" :class="SEGMENT_GROUP_CLASSES" role="tablist">
+                        <SegmentButton
                             v-for="previewTab in PREVIEW_TABS"
                             :id="createPreviewTabElementId(previewTab.id)"
                             :key="previewTab.id"
+                            :accessible-label="t(TEXT, previewTab.labelKey)"
                             :aria-controls="`${elementIdPrefix}-panel`"
                             :aria-selected="previewTab.id === currentPreviewTabId"
-                            class="flex items-center"
-                            :class="[TAB_CLASSES, previewTab.id === currentPreviewTabId ? TAB_SELECTED_CLASSES : TAB_UNSELECTED_CLASSES]"
                             :disabled="previewTab.id === 'table' && !tableIsAvailable"
+                            :is-selected="previewTab.id === currentPreviewTabId"
                             role="tab"
                             :tabindex="previewTab.id === currentPreviewTabId ? 0 : -1"
+                            :title="t(TEXT, previewTab.labelKey)"
                             @click="selectedPreviewTabId = previewTab.id"
                             @keydown="handleNavigatePreviewTabs"
                         >
-                            <span :class="TAB_LABEL_CLASSES" :data-label="t(TEXT, previewTab.labelKey)">{{ t(TEXT, previewTab.labelKey) }}</span>
-                        </ActionWrapper>
+                            <component :is="previewTab.icon" aria-hidden="true" :stroke-width="1.5" />
+                        </SegmentButton>
                     </div>
                 </div>
 

@@ -72,7 +72,7 @@ function handleClose(): void {
             :id="buttonId"
             :aria-expanded="fieldIsOpen"
             :aria-label="t(TEXT, 'search.aria')"
-            class="flex h-7 flex-none items-center rounded-md px-1 not-disabled:hover:state-hover not-disabled:active:state-press"
+            class="flex flex-none items-center self-stretch px-2.5 not-disabled:hover:state-hover focus-visible:-outline-offset-2 not-disabled:active:state-press"
             :disabled="disabled"
             :title="t(TEXT, 'search.aria')"
             @click="handleOpen"

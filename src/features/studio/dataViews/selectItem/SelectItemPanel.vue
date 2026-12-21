@@ -33,6 +33,7 @@ import {
     TextIcon,
     TriangleAlertIcon
 } from '@lucide/vue';
+import { BAR_CELL_CLASSES, BAR_CLASSES, SEGMENT_GROUP_CLASSES } from '@/components/ui/action/action';
 import { type Component, computed, type CSSProperties, markRaw, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { until, useConfirmDialog, useElementSize, useEventListener } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
@@ -165,7 +166,6 @@ import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/servic
 import { isDataViewLoaded, listDataViewStoreConfigs, parseDataViewSampleRecords, resolveStoreConnectorId } from '@/features/studio/dataViews/_state/dataViewStore';
 import { localeId, t } from '@/state/locale';
 import { renameConnectionNode, writeConnectionFile } from './_fileActions';
-import { TAB_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
 import { useItemChange, wasItemRefreshRequested } from '@/features/studio/dataViews/_components/itemChange';
 
 // ── Static Components
@@ -192,6 +192,7 @@ import PillSegment from '@/components/ui/action/PillSegment.vue';
 import RenameNodeDialog from './RenameNodeDialog.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import ScrollEndButtons from '@/components/ui/scroll/ScrollEndButtons.vue';
+import SegmentButton from '@/components/ui/action/SegmentButton.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import SelectPlaceholder from '@/components/ui/placeholder/SelectPlaceholder.vue';
@@ -869,6 +870,7 @@ const readChoicesAreFolded = computed(() => previewToolbarStage.value.readChoice
 const readChoiceValuesAreHidden = computed(() => previewToolbarStage.value.readChoiceValuesAreHidden);
 const auditLabelIsHidden = computed(() => readChoiceValuesAreHidden.value || readChoicesAreFolded.value); // Audit stays in the row when the read choices fold, so it shows its icon alone there too.
 const previewTabsAreFolded = computed(() => previewToolbarStage.value.previewTabsAreFolded);
+const readChoiceButtonClass = computed(() => (readChoicesAreFolded.value ? 'flex h-7 flex-none items-center rounded px-2.5' : BAR_CELL_CLASSES)); // A button among the read choices is a cell as high as the toolbar in the row, and a rounded button in the folded popover, which is a list, not a bar.
 const formatChoiceClass = computed(() => (readChoicesAreFolded.value || readChoiceValuesAreHidden.value ? 'flex-none' : 'min-w-22')); // Only the format's name truncates, because its long names still say something when cut short. Every other value and label shows whole or not at all.
 const readChoicesPopoverId = `${elementIdPrefix}-read-choices`;
 
@@ -2734,12 +2736,13 @@ const infoString = ref('');
             <!-- Preview Toolbar ─ One row over the preview only, so the breadcrumbs keep the whole header row. Clipped, so
                  on a screen too narrow even for its last stage it is cut off rather than pushing past the page's edge. The
                  grey of the table's column headers, so the bottom line divides it from them. The line is an inset shadow
-                 rather than a border, because a border takes 1px from the toolbar's 40px. The tabs' bars then sit on
-                 it. -->
+                 rather than a border, because a border takes 1px from the toolbar's 40px. Its commands are cells as
+                 high as the toolbar ('BAR_CLASSES'), so it has no padding or gaps of its own. -->
             <div
                 v-if="itemFailure == null"
                 ref="previewToolbar"
-                class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip bg-backdrop px-page text-sm text-muted shadow-[inset_0_-1px_0_var(--color-separator)]"
+                class="relative flex h-10 flex-none items-center overflow-x-clip bg-backdrop text-sm text-muted shadow-[inset_0_-1px_0_var(--color-separator)]"
+                :class="BAR_CLASSES"
             >
                 <!-- Read Choices ─ How the item is read and where it loads. Only the format's name truncates as the row
                      narrows, and only to 'min-w-22', a few letters, because less says nothing. The other values are too
@@ -2749,7 +2752,8 @@ const infoString = ref('');
                 <ActionWrapper
                     v-if="previewFormatText && readChoicesAreFolded"
                     :aria-label="t(TEXT, 'readChoices.aria', { label: item.label })"
-                    class="-ml-1.5 flex h-7 flex-none items-center gap-x-0.5 rounded-md px-1.5 hover:state-hover active:state-press"
+                    class="gap-x-0.5 hover:state-hover active:state-press"
+                    :class="BAR_CELL_CLASSES"
                     :popovertarget="readChoicesPopoverId"
                     :title="t(TEXT, 'readChoices.aria', { label: item.label })"
                 >
@@ -2766,15 +2770,16 @@ const infoString = ref('');
                              decides shows read only, in the same place, so the order never changes. Choosing format, encoding,
                              parser or value delimiter reads the item again. A binary file has no encoding, a format without a parser
                              has no parser select, and only delimited text has a value delimiter and headers. -->
-                        <!-- '-ml-1.75' cancels the first select's own padding and border, so its icon lines up with the page edge. Only in
-                             the row, because in the folded popover it would put this icon out of line with the icons below it. -->
+                        <!-- Each select is a cell as high as the toolbar in the row, and a compact select with its own
+                             hover shape in the folded popover, which is a list, not a bar. -->
                         <SelectInput
                             v-if="previewFormatText && !readingIsFixed"
                             v-model="previewDataFormatId"
                             :is-default="selectedDataFormatId == null"
-                            :class="[formatChoiceClass, { '-ml-1.75': !readChoicesAreFolded }]"
+                            :class="formatChoiceClass"
                             :description="previewFormatSupport ? t(TEXT, previewFormatSupport.ariaKey) : undefined"
                             :disabled="readChoicesAreLocked"
+                            :is-bar-cell="!readChoicesAreFolded"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :label="t(TEXT, 'format.label')"
@@ -2819,8 +2824,8 @@ const infoString = ref('');
                             v-model="previewEncodingId"
                             :is-default="selectedEncodingId == null"
                             class="flex-none"
-                            :class="{ '-ml-1.75': !readChoicesAreFolded && !previewFormatText }"
                             :disabled="readChoicesAreLocked"
+                            :is-bar-cell="!readChoicesAreFolded"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :label="t(TEXT, 'encoding.label')"
@@ -2835,7 +2840,8 @@ const infoString = ref('');
                              title. Its label shows only in the folded read choices, which have the room. -->
                         <ActionWrapper
                             v-if="activeItemReading?.encodingId != null && !readingIsFixed"
-                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                            class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                            :class="readChoiceButtonClass"
                             :disabled="readChoicesAreLocked"
                             :title="readChoicesAreFolded ? undefined : t(TEXT, 'encoding.compare.label')"
                             @click="handleOpenEncodingDialog"
@@ -2849,7 +2855,7 @@ const infoString = ref('');
                         <span
                             v-for="setting in fixedReadSettingsBeforeParser"
                             :key="setting.id"
-                            class="flex h-7 max-w-full min-w-0 items-center gap-x-1 px-1.5 text-sm text-content"
+                            class="flex h-7 max-w-full min-w-0 items-center gap-x-1 pr-2.5 pl-(--bar-cell-start,0.625rem) text-sm text-content"
                             :class="setting.id === 'format' ? formatChoiceClass : 'flex-none'"
                             :title="t(TEXT, 'readSetting.declared.text')"
                         >
@@ -2862,6 +2868,7 @@ const infoString = ref('');
                             v-model="previewParserId"
                             class="flex-none"
                             :disabled="readChoicesAreLocked"
+                            :is-bar-cell="!readChoicesAreFolded"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :is-default="selectedParserId == null"
@@ -2896,6 +2903,7 @@ const infoString = ref('');
                             :is-default="selectedValueDelimiterId == null"
                             class="flex-none"
                             :disabled="readChoicesAreLocked"
+                            :is-bar-cell="!readChoicesAreFolded"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :label="t(TEXT, 'valueDelimiter.label')"
@@ -2924,6 +2932,7 @@ const infoString = ref('');
                             v-model="previewHeadersId"
                             class="flex-none"
                             :disabled="readChoicesAreLocked"
+                            :is-bar-cell="!readChoicesAreFolded"
                             is-compact
                             :is-value-hidden="readChoiceValuesAreHidden"
                             :is-default="selectedHasHeaders == null"
@@ -2944,7 +2953,7 @@ const infoString = ref('');
                         <span
                             v-for="setting in fixedReadSettingsAfterParser"
                             :key="setting.id"
-                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 px-1.5 text-sm text-content"
+                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 pr-2.5 pl-(--bar-cell-start,0.625rem) text-sm text-content"
                             :title="t(TEXT, 'readSetting.declared.text')"
                         >
                             <component :is="setting.icon" v-bind="setting.iconProps" aria-hidden="true" class="size-5 flex-none text-muted" />
@@ -2957,7 +2966,8 @@ const infoString = ref('');
                              the item's source says how it is read, such as a table. -->
                         <ActionWrapper
                             v-if="!auditIsRunning && !readingIsFixed && savedItemChangeId === 'unknown'"
-                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                            class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                            :class="readChoiceButtonClass"
                             :disabled="readChoicesAreLocked || previewIsPending"
                             :title="readChoiceValuesAreHidden ? t(TEXT, 'previewAgain.label') : undefined"
                             @click="handlePreviewAgain"
@@ -2971,6 +2981,7 @@ const infoString = ref('');
                             v-model="previewStoreConnectorId"
                             class="flex-none"
                             :disabled="readChoicesAreLocked"
+                            :is-bar-cell="!readChoicesAreFolded"
                             is-compact
                             :is-default="dataViewConfig?.storeConnectorId == null"
                             :is-value-hidden="readChoiceValuesAreHidden"
@@ -3010,12 +3021,13 @@ const infoString = ref('');
                      amount audited shows in the status bar, because a button there would sit where a phone's own
                      swipes start. -->
                 <template v-if="previewFormatText && (auditIsRunning || (auditStatus && auditActionIsShown))">
-                    <!-- Divider ─ Between the read choices and Audit, where the toolbar turns from settings to an action. The
-                         same divider as between the view icons and the steps in the heading row. -->
-                    <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
+                    <!-- Divider ─ Between the read choices and Audit, where the toolbar turns from settings to an action. As
+                         high as the toolbar, as the cells beside it are. -->
+                    <span aria-hidden="true" class="w-px flex-none self-stretch bg-separator" />
                     <ActionWrapper
                         v-if="auditIsRunning"
-                        class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press"
+                        class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press"
+                        :class="BAR_CELL_CLASSES"
                         :title="auditLabelIsHidden ? t(TEXT, 'audit.stop.label') : undefined"
                         @click="stopAudit"
                     >
@@ -3024,7 +3036,8 @@ const infoString = ref('');
                     </ActionWrapper>
                     <ActionWrapper
                         v-else-if="auditStatus?.isComplete"
-                        class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                        class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                        :class="BAR_CELL_CLASSES"
                         :disabled="readChoicesAreLocked"
                         :title="auditLabelIsHidden ? t(TEXT, 'audit.again.label') : undefined"
                         @click="handleStartAudit(undefined)"
@@ -3074,46 +3087,43 @@ const infoString = ref('');
                 <!-- Column Search ─ Opens over the whole toolbar, because the row has no room for both. -->
                 <ColumnSearch v-if="columnSearchIsShown" :options="columnSearchOptions" @select="handleSelectColumn" />
 
-                <!-- Divider ─ Between the controls and the view tabs, or their menu, which choose a different view rather
-                     than act on this one. The same divider as before Audit. -->
-                <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
+                <!-- Divider ─ Between the controls and the view menu, which chooses a different view rather than acts
+                     on this one. The same divider as before Audit. The view tabs need none, because their group has its
+                     own line. -->
+                <span v-if="previewTabsAreFolded" aria-hidden="true" class="w-px flex-none self-stretch bg-separator" />
 
-                <!-- Preview Tabs ─ Icons rather than words, to leave the toolbar room. '-mr-1.5' centres the last icon 30px
-                     from the edge, under the assistant toggle. -->
-                <div
-                    v-if="!previewTabsAreFolded"
-                    :aria-label="t(TEXT, 'previewTabs.aria', { label: item.label })"
-                    class="-mr-1.5 flex flex-none items-center gap-x-px self-stretch"
-                    role="tablist"
-                >
-                    <ActionWrapper
+                <!-- Preview Tabs ─ A segmented control, not underline tabs, because a toolbar is not the top edge of
+                     the content it switches. It keeps the tab roles and arrow keys. The last segment meets the toolbar's
+                     edge. -->
+                <div v-if="!previewTabsAreFolded" :aria-label="t(TEXT, 'previewTabs.aria', { label: item.label })" :class="SEGMENT_GROUP_CLASSES" role="tablist">
+                    <SegmentButton
                         v-for="(previewTab, previewTabIndex) in previewTabs"
                         :id="createPreviewTabElementId(previewTab.id)"
                         :key="previewTab.id"
+                        :accessible-label="t(TEXT, previewTab.labelKey)"
                         :aria-controls="`${elementIdPrefix}-panel`"
-                        :aria-label="t(TEXT, previewTab.labelKey)"
                         :aria-selected="previewTab.id === currentPreviewTabId"
-                        class="flex h-full items-center"
-                        :class="[TAB_CLASSES, previewTab.id === currentPreviewTabId ? TAB_SELECTED_CLASSES : TAB_UNSELECTED_CLASSES]"
                         :disabled="isPreviewTabDisabled(previewTab.id)"
+                        :is-selected="previewTab.id === currentPreviewTabId"
                         role="tab"
                         :tabindex="previewTab.id === currentPreviewTabId ? 0 : -1"
                         :title="t(TEXT, previewTab.labelKey)"
                         @click="currentPreviewTabId = previewTab.id"
                         @keydown="handleNavigatePreviewTabs($event, previewTabIndex)"
                     >
-                        <component :is="previewTab.icon" aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-                    </ActionWrapper>
+                        <component :is="previewTab.icon" aria-hidden="true" :stroke-width="1.5" />
+                    </SegmentButton>
                 </div>
 
                 <!-- Preview Tab Menu ─ The tabs in a narrow toolbar, showing only the current view's icon, so the toolbar
-                     keeps room for the rest. '-mr-3' centres the button 30px from the edge, under the assistant toggle. -->
-                <Menu.Root v-else class="-mr-3 flex-none">
+                     keeps room for the rest. A cell as high as the toolbar. 'pr-3.5' centres its content 30px from the edge,
+                     under the assistant toggle. -->
+                <Menu.Root v-else class="flex flex-none self-stretch">
                     <template #trigger="{ triggerAttributes }">
                         <ActionWrapper
                             v-bind="triggerAttributes"
                             :aria-label="t(TEXT, 'previewTabMenu.aria', { label: item.label, view: t(TEXT, currentPreviewTab.labelKey) })"
-                            class="flex h-7 items-center gap-x-0.5 rounded-md px-1 text-accent hover:state-hover active:state-press"
+                            class="flex items-center gap-x-0.5 pr-3.5 pl-2.5 text-accent hover:state-hover focus-visible:-outline-offset-2 active:state-press"
                             :title="t(TEXT, currentPreviewTab.labelKey)"
                         >
                             <component :is="currentPreviewTab.icon" aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />

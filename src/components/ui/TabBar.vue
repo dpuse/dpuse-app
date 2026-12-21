@@ -28,12 +28,12 @@ defineEmits<{ select: [item: T] }>();
 
 <template>
     <!-- Links in a 'nav' rather than ARIA tabs, because each item opens its own URL. The caller names the 'nav' with
-         'aria-label'. '-mt-1.5' pulls the bar up into the empty space at the bottom of the header above it. Each tab pads its
-         label by 6px for its hover fill, so the tabs need no gap, and the first is pulled back to the page edge. A tab
-         that starts a group draws a short line in a wider gap before it. The line is part of the tab, not an element of
-         its own, because the row scrolls one child element at a time. -->
+         'aria-label'. '-mt-1.5' pulls the bar up into the empty space at the bottom of the header above it. Each tab
+         pads its label by 6px and draws its bar under the label only, so the tabs need no gap, and the first is pulled
+         back to the page edge. A tab that starts a group draws a short line in a wider gap before it. The line is part
+         of the tab, not an element of its own, because the row scrolls one child element at a time. -->
     <nav class="-mt-1.5 flex-none" data-region="TabBar">
-        <ScrollRow :is-borderless="isBorderless" keep-active-item-in-view row-class="items-center gap-x-px">
+        <ScrollRow :is-borderless="isBorderless" keep-active-item-in-view row-class="items-center">
             <ActionWrapper
                 v-for="item in items"
                 :key="item.id"

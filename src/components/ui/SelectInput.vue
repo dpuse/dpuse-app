@@ -30,6 +30,7 @@ const TONE_DOT_CLASSES = { info: 'bg-muted', warning: 'bg-warning-mark' };
 const {
     description,
     disabled,
+    isBarCell,
     isCompact,
     isDefault,
     isValueHidden,
@@ -40,6 +41,7 @@ const {
 } = defineProps<{
     description?: string; // Read out after the value, for what the value alone does not say.
     disabled?: boolean;
+    isBarCell?: boolean; // Compact only: a cell in a bar that takes 'BAR_CLASSES'. As high as the bar, with square corners and its focus ring inside.
     isCompact?: boolean; // Sized and framed for a toolbar: no border until hovered, as wide as its value. Its text is the size of the data and of the open list, so the value reads the same closed and open.
     isDefault?: boolean; // The value is a default the user has not chosen, so it shows in muted italics. The option's text must say so too.
     isValueHidden?: boolean; // Compact only: shows just the icon and arrow, for a toolbar short of room. The value is still read out, and shows as a tooltip.
@@ -122,7 +124,8 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
             <span
                 v-if="isCompact"
                 aria-hidden="true"
-                class="flex h-7 max-w-full items-center gap-x-1 rounded-md border border-transparent pr-6 pl-1.5 text-sm leading-6.5 transition-[color,background-color,border-color,opacity] peer-focus-visible:outline-2 peer-focus-visible:outline-focus-ring peer-hover:peer-enabled:state-hover peer-disabled:opacity-50 peer-disabled:delay-200"
+                class="flex max-w-full items-center gap-x-1 pr-7 text-sm leading-6.5 transition-[color,background-color,border-color,opacity] peer-focus-visible:outline-2 peer-focus-visible:outline-focus-ring peer-hover:peer-enabled:state-hover peer-disabled:opacity-50 peer-disabled:delay-200"
+                :class="isBarCell ? 'h-10 pl-(--bar-cell-start,0.625rem) peer-focus-visible:-outline-offset-2' : 'h-7 rounded border border-transparent pl-2.5'"
             >
                 <!-- A dot rather than a tint, so a row of compact selects stays quiet. It sits outside the layout, so a
                      select keeps its width when the dot appears. -->
@@ -137,7 +140,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
             <ChevronDownIcon
                 aria-hidden="true"
                 class="pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted"
-                :class="isCompact ? 'right-1.5 size-3.5' : 'right-2.5 size-4'"
+                :class="isCompact ? 'right-2.5 size-3.5' : 'right-2.5 size-4'"
                 :stroke-width="2"
             />
         </div>

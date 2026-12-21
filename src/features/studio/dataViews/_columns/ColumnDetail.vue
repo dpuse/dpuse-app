@@ -16,7 +16,6 @@ import {
     constructPreviewColumnHeaders,
     constructPreviewColumnRows,
     countChosenTypeMisfits,
-    formatYesNo,
     type PreviewColumnRow
 } from './previewColumnRows';
 import { type ColumnType, constructColumnTypeId, type SavedItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
@@ -38,6 +37,7 @@ import type { ValueHistogramBar } from './ValueHistogram.vue';
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type DetailTabId = 'formats' | 'overview' | 'values';
+type FactStateId = 'appears' | 'is' | 'isNot' | 'unknown'; // How sure a statement about the column is.
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -56,6 +56,12 @@ const DAY_MILLISECONDS = 86_400_000;
 const EDGE_VALUE_COUNT = 20; // Values listed at each end, all the engine keeps.
 const VALUE_READERS: Partial<Record<string, (value: string) => number>> = { numeric: Number, temporal: Date.parse }; // How a valid value of each type is read for sorting.
 const FORMAT_ROW_COUNT = 50; // Bars on the Formats tab. A rare format is often the one worth finding, so the list is long before the rest are summed.
+const CODED_TEXT_KEYS: Record<Exclude<FactStateId, 'is'>, keyof typeof TEXT> = { appears: 'coded.appears.label', isNot: 'coded.isNot.label', unknown: 'coded.unknown.label' }; // No 'is', because holding codes is a guess the values support and is never proved.
+const FACT_TEXT_KEYS: Record<'key' | 'mandatory' | 'unique', Record<FactStateId, keyof typeof TEXT>> = {
+    key: { appears: 'key.appears.label', is: 'key.is.label', isNot: 'key.isNot.label', unknown: 'key.unknown.label' },
+    mandatory: { appears: 'mandatory.appears.label', is: 'mandatory.is.label', isNot: 'mandatory.isNot.label', unknown: 'mandatory.unknown.label' },
+    unique: { appears: 'unique.appears.label', is: 'unique.is.label', isNot: 'unique.isNot.label', unknown: 'unique.unknown.label' }
+};
 const FORMAT_ISSUE_TEXT_KEYS: Record<FormatIssueId, keyof typeof TEXT> = {
     booleanPairMixed: 'formatIssue.booleanPairMixed.text',
     currencyMixed: 'formatIssue.currencyMixed.text',
@@ -387,21 +393,24 @@ const seenOnceText = computed(() => {
 const validCountText = computed(() => constructValueCountText(columnConfig.value?.validValueCount ?? 0, validDistinctValueCount.value, countsAreEstimated.value));
 const invalidCountText = computed(() => constructValueCountText(columnConfig.value?.invalidValueCount ?? 0, columnConfig.value?.invalidDistinctValueCount));
 
-// ── Overview ─ What the values suggest about the column, as a guess the data supports rather than a rule the source
-// states. Every fact is always listed, as unknown when it cannot be settled. The key comes first, as the conclusion the
-// other two facts explain. 'constructColumnFacts' holds the rules, which the column's tab icons share.
-const overviewFacts = computed(() => {
+// ── Overview ─ What the values say about the column, each as one statement beside the icon its column's tab shows for
+// it. Every statement is always listed, as unknown when it cannot be settled. The key comes first, as the conclusion
+// the next two explain. 'constructColumnFacts' holds the rules, which the column's tab icons share. It is asked for the
+// facts of the records audited so far, because a statement says how sure it is, where a tab icon waits for the whole
+// item.
+const overviewStatements = computed(() => {
     if (columnConfig.value == null) return [];
-    const facts = constructColumnFacts(itemReading, columnIndex, detectedColumnType, isAuditComplete);
-    const unitFacts = columnConfig.value.dataTypeId === 'numeric' ? [{ icon: RulerIcon, id: 'unit', label: t(TEXT, 'unit.label'), value: unitText.value }] : []; // Only a number has a unit.
+    const facts = constructColumnFacts(itemReading, columnIndex, detectedColumnType, true);
     return [
-        { icon: KeyRoundIcon, id: 'key', label: t(TEXT, 'key.label'), value: formatYesNo(facts.isKey) },
-        { icon: FingerprintPatternIcon, id: 'unique', label: headers.value.uniqueText, value: formatYesNo(facts.isUnique) },
-        { icon: AsteriskIcon, id: 'mandatory', label: t(TEXT, 'mandatory.label'), value: formatYesNo(facts.isMandatory) },
-        { icon: TagsIcon, id: 'coded', label: t(TEXT, 'coded.label'), value: formatYesNo(isAuditComplete ? columnConfig.value.isCoded === true : undefined) }, // The engine marks a column of codes and leaves any other unmarked.
-        ...unitFacts
+        { icon: KeyRoundIcon, id: 'key', text: t(TEXT, FACT_TEXT_KEYS.key[resolveFactState(facts.isKey)]) },
+        { icon: FingerprintPatternIcon, id: 'unique', text: t(TEXT, FACT_TEXT_KEYS.unique[resolveFactState(facts.isUnique)]) },
+        { icon: AsteriskIcon, id: 'mandatory', text: t(TEXT, FACT_TEXT_KEYS.mandatory[resolveFactState(facts.isMandatory)]) },
+        { icon: TagsIcon, id: 'coded', text: t(TEXT, CODED_TEXT_KEYS[resolveCodedState(columnConfig.value.isCoded)]) }
     ];
 });
+
+// Facts with a value of their own, listed under the statements. Only a number has a unit.
+const overviewFacts = computed(() => (columnConfig.value?.dataTypeId === 'numeric' ? [{ icon: RulerIcon, id: 'unit', label: t(TEXT, 'unit.label'), value: unitText.value }] : []));
 
 // The unit a column's numbers are written with, which they load without. One unit is kept on the column itself. More
 // than one are listed in the unit column the audit adds for the column, where each number's own unit is. A column with
@@ -447,6 +456,25 @@ async function handleNavigateTabs(event: KeyboardEvent, tabIndex: number): Promi
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// How sure the statement about codes is. The engine guesses from the values, so a column it marks only ever 'appears'
+// to hold codes, however much is audited. A column it marks as not holding them only appears not to, once every record
+// is audited, because later records could still change the guess. A column it leaves unmarked has too few values to
+// tell.
+function resolveCodedState(isCoded: boolean | undefined): Exclude<FactStateId, 'is'> {
+    if (isCoded == null) return 'unknown';
+    if (isCoded) return 'appears';
+    return isAuditComplete ? 'isNot' : 'unknown';
+}
+
+// How sure a statement about a key, a unique or a mandatory column is. Once every record is audited it 'is' or 'isNot'.
+// Before that a fact that holds so far only 'appears' to, because a later record could still break it. A fact that
+// already fails is settled, because one repeated or missing value is enough to break it.
+function resolveFactState(isTrue: boolean | undefined): FactStateId {
+    if (isTrue == null) return 'unknown';
+    if (isTrue) return isAuditComplete ? 'is' : 'appears';
+    return 'isNot';
+}
 
 // The first and last value a range holds. Whole numbers and dates end one short of where the next range starts, so
 // '50 to 59' and '2024-01' rather than '50 to 60' and '2024-01-01 to 2024-02-01'. A range of whole months or years is
@@ -625,7 +653,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
             <div
                 ref="tabList"
                 :aria-label="t(TEXT, 'tabs.aria')"
-                class="-mb-px -ml-1.5 flex min-w-0 flex-1 gap-x-px overflow-x-auto overscroll-none focus-visible:-outline-offset-2"
+                class="-mb-px -ml-1.5 flex min-w-0 flex-1 overflow-x-auto overscroll-none focus-visible:-outline-offset-2"
                 role="tablist"
             >
                 <ActionWrapper
@@ -696,13 +724,20 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                         </ul>
                     </div>
 
+                    <!-- Statements ─ Each has the icon its column's tab shows for it, so the tab's icons are explained here. -->
+                    <ul v-if="overviewStatements.length > 0" class="m-0 list-none p-0 *:border-b *:border-separator *:py-1">
+                        <li v-for="statement in overviewStatements" :key="statement.id" class="flex items-start gap-x-1.5">
+                            <component :is="statement.icon" aria-hidden="true" class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none text-muted" :stroke-width="2" />
+                            {{ statement.text }}
+                        </li>
+                    </ul>
+
                     <!-- Facts ─ The answers never get narrower than their longest word, so a narrow panel wraps the labels
-                         instead of breaking 'No' into one letter per line. -->
+                         instead of breaking a short answer into one letter per line. -->
                     <dl
                         v-if="overviewFacts.length > 0"
                         class="m-0 grid grid-cols-[minmax(7.5rem,max-content)_minmax(min-content,1fr)] *:border-b *:border-separator *:py-1 [&>dt]:pr-4"
                     >
-                        <!-- Each fact has the icon its column's tab shows for it, so the tab's icons are explained here. -->
                         <template v-for="fact in overviewFacts" :key="fact.id">
                             <dt class="flex items-start gap-x-1.5 text-muted">
                                 <component :is="fact.icon" aria-hidden="true" class="mt-[calc((1lh-0.875rem)/2)] size-3.5 flex-none" :stroke-width="2" />

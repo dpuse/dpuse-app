@@ -244,8 +244,8 @@
     --info-border: var(--color-blue-200);
 
     /* Light mode states. Translucent, so one value reads the same over white panes, the grey rail and tinted cards. */
-    --hover: color-mix(in srgb, black 5%, transparent);
-    --press: color-mix(in srgb, black 10%, transparent);
+    --hover: color-mix(in srgb, black 8%, transparent); /* 5% was too faint to see on the grey bars. */
+    --press: color-mix(in srgb, black 14%, transparent);
     /* A selection is a tint of the colour of the studio option on screen, which 'useStudioOptionTint' sets as
        '--option-color' on the page's root: blue in Data Views, gold in Contextualise Data, teal in Presentations and Data
        Apps. Grey wherever no option is on screen. Grey has no '--option-color', which leaves each '-tint' value
@@ -253,8 +253,8 @@
     --selected-tint: color-mix(in srgb, var(--option-color) 14%, transparent);
     --selected-hover-tint: color-mix(in srgb, var(--option-color) 19%, transparent);
     --selected-border-tint: color-mix(in srgb, var(--option-color) 40%, var(--surface));
-    --selected: var(--selected-tint, color-mix(in srgb, black 6%, transparent));
-    --selected-hover: var(--selected-hover-tint, color-mix(in srgb, black 9%, transparent));
+    --selected: var(--selected-tint, color-mix(in srgb, black 10%, transparent));
+    --selected-hover: var(--selected-hover-tint, color-mix(in srgb, black 13%, transparent));
     --hover-row: color-mix(in srgb, black 3%, transparent); /* A light grey for rail options and list rows, so a hovered row never looks like the tinted selection. */
     /* Marks where the user is at full strength, as the selected tint does faintly: the studio option's colour, or the
        text colour where it has none. Follows dark mode through '--content'. */
@@ -281,8 +281,8 @@
 [data-option-neutral] {
     --accent: var(--accent-blue);
     --accent-hover: var(--accent-blue-hover);
-    --selected: color-mix(in srgb, black 6%, transparent);
-    --selected-hover: color-mix(in srgb, black 9%, transparent);
+    --selected: color-mix(in srgb, black 10%, transparent);
+    --selected-hover: color-mix(in srgb, black 13%, transparent);
     --selected-border: var(--color-zinc-300);
     --option-mark: var(--content);
     --pill: var(--pill-blue);

@@ -37,12 +37,13 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <!-- Looks like the toolbar's compact selects beside it: an icon, a label that truncates, and an arrow. -->
-    <Menu.Root class="flex">
+    <!-- Looks like the toolbar's compact selects beside it: an icon, a label that truncates, and an arrow. A cell as
+         high as the toolbar, as they are. -->
+    <Menu.Root class="flex self-stretch">
         <template #trigger="{ triggerAttributes }">
             <ActionWrapper
                 v-bind="triggerAttributes"
-                class="flex h-7 max-w-full min-w-0 items-center gap-x-1 rounded-md px-1.5 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                class="flex max-w-full min-w-0 items-center gap-x-1 px-2.5 text-sm text-content hover:state-hover focus-visible:-outline-offset-2 active:state-press disabled:opacity-50"
                 :disabled="disabled"
                 :title="isLabelHidden ? t(TEXT, 'audit.label') : undefined"
             >

@@ -61,12 +61,12 @@ function handlePlaceList(event: ToggleEvent): void {
 </script>
 
 <template>
-    <div class="flex items-center" data-region="TableColumnPicker">
+    <div class="flex self-stretch" data-region="TableColumnPicker">
         <button
             :id="triggerId"
             ref="trigger"
             :aria-expanded="listIsOpen"
-            class="relative flex h-7 items-center gap-x-1 rounded-md px-1.5 text-sm text-muted not-disabled:hover:state-hover disabled:opacity-50"
+            class="relative flex items-center gap-x-1 px-2.5 text-sm text-muted not-disabled:hover:state-hover focus-visible:-outline-offset-2 disabled:opacity-50"
             :disabled="isDisabled"
             :popovertarget="listId"
             :title="isLabelHidden ? t(TEXT, 'columns.label') : undefined"

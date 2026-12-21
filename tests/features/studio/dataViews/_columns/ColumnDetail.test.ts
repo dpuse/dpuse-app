@@ -8,7 +8,6 @@ import type { ColumnAuditConfig } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import ColumnDetail from '@/features/studio/dataViews/_columns/ColumnDetail.vue';
 import type { ItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
-import { TEXT as ROW_TEXT } from '@/features/studio/dataViews/_columns/previewColumnRows_.json';
 import { t } from '@/state/locale';
 import { TEXT } from '@/features/studio/dataViews/_columns/ColumnDetail_.json';
 
@@ -94,7 +93,13 @@ describe('ColumnDetail', () => {
     });
 
     it('lists the invalid examples before the values', async () => {
-        const column = buildColumn({ validDistinctValueCount: 2, validFrequentValues: { '12': 2, 'n/a': 1 }, invalidValueCount: 1, invalidValues: { 'n/a': 'string' }, validValueCount: 2 });
+        const column = buildColumn({
+            validDistinctValueCount: 2,
+            validFrequentValues: { '12': 2, 'n/a': 1 },
+            invalidValueCount: 1,
+            invalidValues: { 'n/a': 'string' },
+            validValueCount: 2
+        });
         const wrapper = await openTab(mountPanel([column]), `${t(TEXT, 'tab.values.label')} ${t(TEXT, 'tab.invalidCount.label', { count: '1' })}`);
 
         expect(findHeadings(wrapper)).toStrictEqual([
@@ -439,14 +444,18 @@ describe('ColumnDetail', () => {
         expect(panelText).not.toContain(t(TEXT, 'tooManyValues.text', { limit: '1,000' }));
     });
 
-    it('says whether the column appears to hold codes, on the Overview', () => {
+    it('states only that the column appears to hold codes or not, because the engine guesses from the values', () => {
         const codedText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: true })], { isAuditComplete: true }).text();
-        const plainText = mountPanel([buildColumn({ dataTypeId: 'string' })], { isAuditComplete: true }).text();
-        const partialText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: true })], { isAuditComplete: false }).text();
+        const plainText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: false })], { isAuditComplete: true }).text();
+        const tooFewText = mountPanel([buildColumn({ dataTypeId: 'string' })], { isAuditComplete: true }).text();
+        const partialCodedText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: true })], { isAuditComplete: false }).text();
+        const partialPlainText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: false })], { isAuditComplete: false }).text();
 
-        expect(codedText).toContain(`${t(TEXT, 'coded.label')}${t(ROW_TEXT, 'answer.yes.label')}`);
-        expect(plainText).toContain(`${t(TEXT, 'coded.label')}${t(ROW_TEXT, 'answer.no.label')}`);
-        expect(partialText).toContain(`${t(TEXT, 'coded.label')}${t(ROW_TEXT, 'answer.unknown.label')}`);
+        expect(codedText).toContain(t(TEXT, 'coded.appears.label'));
+        expect(plainText).toContain(t(TEXT, 'coded.isNot.label'));
+        expect(tooFewText).toContain(t(TEXT, 'coded.unknown.label')); // The engine leaves a column unmarked when it has too few values to tell.
+        expect(partialCodedText).toContain(t(TEXT, 'coded.appears.label'));
+        expect(partialPlainText).toContain(t(TEXT, 'coded.unknown.label')); // Later records could still hold codes.
     });
 
     it('says which unit a column of numbers is written with, on the Overview', () => {
@@ -487,7 +496,15 @@ describe('ColumnDetail', () => {
     });
 
     it('notes how many whole digits and decimal places numbers have, under Formats rather than the Overview', async () => {
-        const rangeColumn = buildColumn({ validFormats: { '9.99': 2 }, validMaxDecimals: 2, validMaxSize: 7, validMaxWholeDigits: 4, validMinDecimals: 0, validMinSize: 1, validMinWholeDigits: 1 });
+        const rangeColumn = buildColumn({
+            validFormats: { '9.99': 2 },
+            validMaxDecimals: 2,
+            validMaxSize: 7,
+            validMaxWholeDigits: 4,
+            validMinDecimals: 0,
+            validMinSize: 1,
+            validMinWholeDigits: 1
+        });
         const fixedColumn = buildColumn({ validFormats: { '9999': 2 }, validMaxDecimals: 0, validMaxWholeDigits: 4, validMinDecimals: 0, validMinWholeDigits: 4 });
 
         const rangeWrapper = mountPanel([rangeColumn]);
@@ -546,38 +563,52 @@ describe('ColumnDetail', () => {
     it('shows a date order that cannot change as disabled', () => {
         const properties = { dateOrderOptions: [{ id: 'auto', label: 'Auto' }], dateOrderValue: 'auto' };
 
-        expect(mountPanel([buildColumn({ dataTypeId: 'temporal' })], properties).findAll('select-input-stub')[1]?.attributes('disabled')).toBe('false');
-        expect(mountPanel([buildColumn({ dataTypeId: 'temporal' })], { ...properties, isDateOrderDisabled: true }).findAll('select-input-stub')[1]?.attributes('disabled')).toBe('true');
+        expect(
+            mountPanel([buildColumn({ dataTypeId: 'temporal' })], properties)
+                .findAll('select-input-stub')[1]
+                ?.attributes('disabled')
+        ).toBe('false');
+        expect(
+            mountPanel([buildColumn({ dataTypeId: 'temporal' })], { ...properties, isDateOrderDisabled: true })
+                .findAll('select-input-stub')[1]
+                ?.attributes('disabled')
+        ).toBe('true');
     });
 
-    it('lists whether the column appears to be unique, and to be mandatory, as unknown until the whole item is read', () => {
+    it('states whether the column is unique and mandatory, and only that it appears to be until the whole item is audited', () => {
         const columnConfig = buildColumn({ hasMissingValues: false, validIsUnique: true });
-        const partialText = mountPanel([columnConfig]).get('dl').text();
-        const completeText = mountPanel([columnConfig], { isAuditComplete: true }).get('dl').text();
-        const unsettledColumnConfig = buildColumn({});
-        const unsettledText = mountPanel([unsettledColumnConfig]).get('dl').text();
-        const missingColumnConfig = buildColumn({ hasMissingValues: true });
-        const missingText = mountPanel([missingColumnConfig], { isAuditComplete: true }).get('dl').text();
-        const unknownText = t(ROW_TEXT, 'answer.unknown.label');
+        const partialText = mountPanel([columnConfig]).get('ul').text();
+        const completeText = mountPanel([columnConfig], { isAuditComplete: true }).get('ul').text();
+        const unsettledText = mountPanel([buildColumn({})])
+            .get('ul')
+            .text();
+        const missingColumnConfig = buildColumn({ hasMissingValues: true, validIsUnique: false });
+        const missingText = mountPanel([missingColumnConfig], { isAuditComplete: true }).get('ul').text();
+        const partialMissingText = mountPanel([missingColumnConfig]).get('ul').text();
 
-        expect(partialText).toContain(`${t(ROW_TEXT, 'column.unique.label')}${unknownText}`);
-        expect(completeText).toContain(`${t(ROW_TEXT, 'column.unique.label')}${t(ROW_TEXT, 'answer.yes.label')}`);
-        expect(partialText).toContain(`${t(TEXT, 'mandatory.label')}${unknownText}`);
-        expect(completeText).toContain(`${t(TEXT, 'mandatory.label')}${t(ROW_TEXT, 'answer.yes.label')}`);
-        expect(missingText).toContain(`${t(TEXT, 'mandatory.label')}${t(ROW_TEXT, 'answer.no.label')}`);
-        expect(unsettledText).toContain(`${t(ROW_TEXT, 'column.unique.label')}${unknownText}`);
+        expect(partialText).toContain(t(TEXT, 'unique.appears.label'));
+        expect(partialText).toContain(t(TEXT, 'mandatory.appears.label'));
+        expect(completeText).toContain(t(TEXT, 'unique.is.label'));
+        expect(completeText).toContain(t(TEXT, 'mandatory.is.label'));
+        expect(missingText).toContain(t(TEXT, 'unique.isNot.label'));
+        expect(missingText).toContain(t(TEXT, 'mandatory.isNot.label'));
+        expect(unsettledText).toContain(t(TEXT, 'unique.unknown.label'));
+
+        // One repeated or missing value already settles it, however little of the item is audited.
+        expect(partialMissingText).toContain(t(TEXT, 'unique.isNot.label'));
+        expect(partialMissingText).toContain(t(TEXT, 'mandatory.isNot.label'));
     });
 
-    it('lists whether the column appears to be a key, which needs it unique with a value that loads in every record', () => {
+    it('states whether the column is a key, which needs it unique with a value that loads in every record', () => {
         const keyColumnConfig = buildColumn({ hasMissingValues: false, inferenceCounts: { 'numeric.integer': 2 }, validIsUnique: true });
         const uniqueColumnConfig = buildColumn({ hasMissingValues: true, inferenceCounts: { 'numeric.integer': 2 }, validIsUnique: true });
-        const keyText = mountPanel([keyColumnConfig], { isAuditComplete: true }).get('dl').text();
-        const uniqueText = mountPanel([uniqueColumnConfig], { isAuditComplete: true }).get('dl').text();
-        const partialText = mountPanel([keyColumnConfig]).get('dl').text();
+        const keyText = mountPanel([keyColumnConfig], { isAuditComplete: true }).get('ul').text();
+        const uniqueText = mountPanel([uniqueColumnConfig], { isAuditComplete: true }).get('ul').text();
+        const partialText = mountPanel([keyColumnConfig]).get('ul').text();
 
-        expect(keyText).toContain(`${t(TEXT, 'key.label')}${t(ROW_TEXT, 'answer.yes.label')}`);
-        expect(uniqueText).toContain(`${t(TEXT, 'key.label')}${t(ROW_TEXT, 'answer.no.label')}`);
-        expect(partialText).toContain(`${t(TEXT, 'key.label')}${t(ROW_TEXT, 'answer.unknown.label')}`);
+        expect(keyText).toContain(t(TEXT, 'key.is.label'));
+        expect(uniqueText).toContain(t(TEXT, 'key.isNot.label'));
+        expect(partialText).toContain(t(TEXT, 'key.appears.label'));
     });
 
     it('notes under the valid values how many are seen once, only when the engine counted some', async () => {
@@ -667,21 +698,21 @@ describe('ColumnDetail', () => {
     });
 });
 
-    it('says every value appears once when the values are too long to list', async () => {
-        const column = buildColumn({ dataTypeId: 'string', validDistinctValueCount: 2, validSingleValueCount: 2, validValueCount: 2 });
-        const wrapper = await openTab(mountPanel([column]), t(TEXT, 'tab.values.label'));
+it('says every value appears once when the values are too long to list', async () => {
+    const column = buildColumn({ dataTypeId: 'string', validDistinctValueCount: 2, validSingleValueCount: 2, validValueCount: 2 });
+    const wrapper = await openTab(mountPanel([column]), t(TEXT, 'tab.values.label'));
 
-        expect(wrapper.find('[role="tabpanel"] p').text()).toBe(t(TEXT, 'uniformCount.one.text'));
-        expect(wrapper.find('[role="tabpanel"]').text()).not.toContain(t(TEXT, 'seenOnce.other.text', { count: '2' }));
-        expect(wrapper.findAll('[role="tabpanel"] li')).toHaveLength(0);
-    });
+    expect(wrapper.find('[role="tabpanel"] p').text()).toBe(t(TEXT, 'uniformCount.one.text'));
+    expect(wrapper.find('[role="tabpanel"]').text()).not.toContain(t(TEXT, 'seenOnce.other.text', { count: '2' }));
+    expect(wrapper.findAll('[role="tabpanel"] li')).toHaveLength(0);
+});
 
-    it('does not call the values other when none are listed above them', async () => {
-        const column = buildColumn({ dataTypeId: 'string', validDistinctValueCount: 2, validSingleValueCount: 1, validValueCount: 3 });
-        const wrapper = await openTab(mountPanel([column]), t(TEXT, 'tab.values.label'));
+it('does not call the values other when none are listed above them', async () => {
+    const column = buildColumn({ dataTypeId: 'string', validDistinctValueCount: 2, validSingleValueCount: 1, validValueCount: 3 });
+    const wrapper = await openTab(mountPanel([column]), t(TEXT, 'tab.values.label'));
 
-        expect(wrapper.findAll('[role="tabpanel"] li').map((row) => row.text())).toStrictEqual([`${t(TEXT, 'valueCount.other.text', { count: '2' })}3`]);
-    });
+    expect(wrapper.findAll('[role="tabpanel"] li').map((row) => row.text())).toStrictEqual([`${t(TEXT, 'valueCount.other.text', { count: '2' })}3`]);
+});
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

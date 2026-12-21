@@ -31,7 +31,7 @@ const stateClasses = computed(() => {
     if (isActive) return SELECTED_CLASSES;
     return isPressed === true ? TOGGLED_CLASSES : UNSELECTED_CLASSES;
 });
-const classes = computed(() => [shape === 'square' ? 'rounded-lg' : 'rounded-full', ICON_SIZE_CLASSES[size], PRESS_CLASSES, 'dark:text-content', stateClasses.value]);
+const classes = computed(() => [shape === 'square' ? 'rounded' : 'rounded-full', ICON_SIZE_CLASSES[size], PRESS_CLASSES, 'dark:text-content', stateClasses.value]);
 </script>
 
 <template>

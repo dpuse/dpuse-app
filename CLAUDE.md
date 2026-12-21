@@ -326,6 +326,16 @@ Toolbars are 40px high. Their icons are 20px (`size-5`) and their text is 14px (
 breadcrumb rows above them, so every row of controls reads at one size. An icon in a toolbar's open list or menu is the
 same size as the closed control it belongs to. Chevrons on menu buttons stay smaller (`size-3.5`).
 
+A command in a grey command bar (a button, a menu button or a compact select) is a cell: it stands the full 40px of
+the bar, with 10px of padding at each side, square corners and no gap before the next, so an icon alone is 40px square
+and a hover fill is never squeezed into the bar's height. The bar takes `BAR_CLASSES` and has no padding of its own.
+Its first cell takes the page's 16px before its icon instead, so the fill reaches the bar's edge. A button is a cell
+through `BAR_CELL_CLASSES` and a compact select through `is-bar-cell`. A divider between groups of cells is a line the
+full height of the bar, in the separator colour. A cell's focus ring is drawn inside it. The same control in a menu or
+a popover, such as the folded read choices, is not in a bar: it is 28px high with 4px corners (`rounded`). An icon
+button (`IconButton`) has 4px corners everywhere too, as rail options and list rows do. Larger corners are for
+containers: menus, cards, dialogs and text fields.
+
 A trail (`TaskTrail`) too narrow for every name keeps its first and last crumbs and shows the ones between them as one
 `…`, never as a row of clipped names. The `…` opens a menu of the crumbs it stands for, or is text named by its
 tooltip when none of them goes anywhere. An icon-only first crumb, such as the library's house, always shows. The last
@@ -466,7 +476,11 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   header that holds commands is `bg-backdrop` and 40px high with its line, as the head and the table of the encoding
   dialog are. A toolbar always draws the line under it, which divides it from the column headers below. The header of
   a panel that a column tab opens (`ColumnDetail`) is the exception: it keeps the selected tab's white, so the tab and
-  its panel are one shape.
+  its panel are one shape. The status bar under a table (`StatusBar`) is `bg-backdrop` too, at its own height, so the
+  records are framed by grey bars above and below.
+- **Lists are white** ─ a list the user picks from to see an item beside it is `bg-surface`, whatever its rows are:
+  files, connections, or the options for a setting, as in the encoding dialog. Grey is for bars and navigation only:
+  toolbars, column headers, the studio's option rail and the session sidebar.
 - **Disabled** ─ `opacity-50` over the element's normal look, for every disabled control, link, menu item, step and
   breadcrumb, so icons, borders and text fade together in both appearances. Never a grey text colour instead. Where the
   element's own opacity does another job, such as showing the splitter's buttons, or its fill must stay solid, as the
@@ -484,11 +498,27 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   never the light grey, which marks what is set apart.
 - **Tabs** ─ underline tabs, as text or as an icon alone, share `TAB_CLASSES`, `TAB_SELECTED_CLASSES` and
   `TAB_UNSELECTED_CLASSES` from `action.ts`. Only the selected tab has a bar under it, as in most design systems: in
-  the studio option's colour (`border-b-option-mark`, the text colour where the option has none), with `text-emphasis`
-  and a medium-weight label. An unselected tab has no bar at rest and a grey one on hover. One line under the whole row
-  separates the tabs from their content. A text tab's label takes `TAB_LABEL_CLASSES` and `data-label`, which keep the
-  tab as wide as it is when selected, so selecting a tab never moves the others. Hover and press also fill a rounded
-  shape behind the label, 28px tall as the toolbar's buttons are, and the text darkens. The fill stays clear of the bar.
+  the studio option's colour (`--option-mark`, the text colour where the option has none), with `text-emphasis` and a
+  medium-weight label. An unselected tab has no bar at rest and a grey one on hover: the text colour at 45%, so it is
+  never stronger than the selected bar. On hover the text darkens too. A tab has no hover background, as in most design
+  systems, because a background and a bar are two marks for one thing. A bar is drawn under its label only, not the
+  tab's padding, so it lines up with the text and the bars of two tabs side by side sit 12px apart. The tabs
+  themselves have no gap between them. One line under the whole row separates the tabs from their content. A text
+  tab's label takes `TAB_LABEL_CLASSES` and `data-label`, which keep the tab as wide as it is when selected, so
+  selecting a tab never moves the others.
+- **No tabs in a command bar** ─ underline tabs sit on the top edge of the content they switch. A view switcher in a
+  toolbar or a head bar is a segmented control: `SegmentButton`s in a group with `SEGMENT_GROUP_CLASSES`, at the end of
+  the bar. The segments stand the full height of the bar, as its commands do, and the last one meets the bar's edge. One
+  line before the group divides the views from the commands, and there are no lines between the segments. The selected
+  segment is a tint of the accent, with a 2px bar of the accent at 45% strength along its top and its icon in the
+  accent. The bar is there because the tint alone is too pale to carry the selection. At 45% it shows without being
+  louder than the pill: the pill's border colour is too pale to see against the tint, and 65% is too strong. Hover is
+  the grey of every other control with a grey bar along its top, as an underline tab shows a grey bar on hover. The
+  grey bar is the text colour at the same 45%, so it is never stronger than the selected bar. It keeps the tab roles
+  and arrow keys. The
+  website's appearance switch (dpuse-kb `AppearanceSwitch.vue`) has its segments inside a border of its own, with
+  lines between them and no bar, because its navigation bar is too tall for full-height segments. A detail panel's own
+  tabs (`ColumnDetail`) stay underline tabs, under the column tabs.
 - **Column tabs** ─ a table's tabbed header (`Table` `is-header-tabbed`) follows VS Code's panel tabs instead. A 4px gap
   above the tabs shows their rounded tops, and a label is exactly where it is in a header without tabs. The selected tab
   is white with no hover. An unselected tab turns white, as the selected tab is, and shows its border on hover, with

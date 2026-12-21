@@ -6,6 +6,7 @@ import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } fro
 import { useElementSize, useEventListener, useMutationObserver, useResizeObserver } from '@vueuse/core';
 
 // ── Local Framework
+import { BAR_CLASSES } from '@/components/ui/action/action';
 import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX } from './tableColumnWidth';
 import { type DataSource, useDataWindow } from '@/composables/useDataWindow';
 
@@ -319,13 +320,13 @@ function constructHeaderClass(columnId: string): string | undefined {
              screens are. Positioned, so a control in it can open over the whole row. Clipped, so on a screen too narrow
              even for its icons it is cut off rather than pushing past the page's edge. The bottom line divides it from
              the column headers, which are the same grey. Over a tabbed header the line is an inset shadow rather than a
-             border, because a border takes 1px from the toolbar's 40px, and the bars of the toolbar's tabs then sit on
-             the line. -->
+             border, because a border takes 1px from the toolbar's 40px. Its commands are cells as high as the toolbar
+             ('BAR_CLASSES'), so it has no padding or gaps of its own. -->
         <div
             v-if="!isColumnPickerHidden"
             ref="toolbar"
-            class="relative flex h-10 flex-none items-center gap-x-2 overflow-x-clip bg-backdrop px-page text-sm"
-            :class="isHeaderTabbed ? 'shadow-[inset_0_-1px_0_var(--color-separator)]' : 'border-b border-separator'"
+            class="relative flex h-10 flex-none items-center overflow-x-clip bg-backdrop text-sm"
+            :class="[BAR_CLASSES, isHeaderTabbed ? 'shadow-[inset_0_-1px_0_var(--color-separator)]' : 'border-b border-separator']"
         >
             <slot name="toolbar-start" :labels-are-hidden="toolbarLabelsAreHidden" />
             <span aria-hidden="true" class="flex-1" />
@@ -363,10 +364,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                     v-for="leftLeafHeader in leftLeafHeaders"
                                     :key="leftLeafHeader.id"
                                     class="sticky bg-backdrop"
-                                    :class="[
-                                        isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
-                                        constructHeaderClass(leftLeafHeader.column.id)
-                                    ]"
+                                    :class="[isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary', constructHeaderClass(leftLeafHeader.column.id)]"
                                     role="columnheader"
                                     :style="{
                                         left: leftLeafHeader.column.getStart('start') + 'px',

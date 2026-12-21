@@ -63,7 +63,7 @@ async function fitEnd(): Promise<void> {
          because a phone's own swipes start at its bottom edge. -->
     <div
         ref="container"
-        class="relative mt-auto flex h-(--status-bar-height) w-full flex-none items-center justify-between gap-x-4 overflow-hidden border-t border-separator bg-card px-page pt-0.75 text-xs text-muted"
+        class="relative mt-auto flex h-(--status-bar-height) w-full flex-none items-center justify-between gap-x-4 overflow-hidden border-t border-separator bg-backdrop px-page pt-0.75 text-xs text-muted"
         data-region="StatusBar"
     >
         <!-- Progress Bar ─ Along the top edge. Green when the whole item was read, the same green as valid values in the

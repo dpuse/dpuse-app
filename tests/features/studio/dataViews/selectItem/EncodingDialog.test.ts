@@ -359,7 +359,7 @@ async function selectOption(wrapper: VueWrapper, label: string): Promise<void> {
 
 // The text handed to the viewer, which has its own tests.
 function findTab(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
-    const tab = wrapper.findAll('[role="tab"]').find((candidate) => candidate.text() === label);
+    const tab = wrapper.findAll('[role="tab"]').find((candidate) => candidate.attributes('aria-label') === label); // Icon buttons, named by their label.
     if (!tab) throw new Error(`No '${label}' tab.`);
     return tab;
 }
