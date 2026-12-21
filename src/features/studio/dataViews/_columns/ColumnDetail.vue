@@ -56,7 +56,11 @@ const DAY_MILLISECONDS = 86_400_000;
 const EDGE_VALUE_COUNT = 20; // Values listed at each end, all the engine keeps.
 const VALUE_READERS: Partial<Record<string, (value: string) => number>> = { numeric: Number, temporal: Date.parse }; // How a valid value of each type is read for sorting.
 const FORMAT_ROW_COUNT = 50; // Bars on the Formats tab. A rare format is often the one worth finding, so the list is long before the rest are summed.
-const CODED_TEXT_KEYS: Record<Exclude<FactStateId, 'is'>, keyof typeof TEXT> = { appears: 'coded.appears.label', isNot: 'coded.isNot.label', unknown: 'coded.unknown.label' }; // No 'is', because holding codes is a guess the values support and is never proved.
+const CATEGORICAL_TEXT_KEYS: Record<Exclude<FactStateId, 'is'>, keyof typeof TEXT> = {
+    appears: 'categorical.appears.label',
+    isNot: 'categorical.isNot.label',
+    unknown: 'categorical.unknown.label'
+}; // No 'is', because holding categories is a guess the values support and is never proved.
 const FACT_TEXT_KEYS: Record<'key' | 'mandatory' | 'unique', Record<FactStateId, keyof typeof TEXT>> = {
     key: { appears: 'key.appears.label', is: 'key.is.label', isNot: 'key.isNot.label', unknown: 'key.unknown.label' },
     mandatory: { appears: 'mandatory.appears.label', is: 'mandatory.is.label', isNot: 'mandatory.isNot.label', unknown: 'mandatory.unknown.label' },
@@ -405,7 +409,7 @@ const overviewStatements = computed(() => {
         { icon: KeyRoundIcon, id: 'key', text: t(TEXT, FACT_TEXT_KEYS.key[resolveFactState(facts.isKey)]) },
         { icon: FingerprintPatternIcon, id: 'unique', text: t(TEXT, FACT_TEXT_KEYS.unique[resolveFactState(facts.isUnique)]) },
         { icon: AsteriskIcon, id: 'mandatory', text: t(TEXT, FACT_TEXT_KEYS.mandatory[resolveFactState(facts.isMandatory)]) },
-        { icon: TagsIcon, id: 'coded', text: t(TEXT, CODED_TEXT_KEYS[resolveCodedState(columnConfig.value.isCoded)]) }
+        { icon: TagsIcon, id: 'categorical', text: t(TEXT, CATEGORICAL_TEXT_KEYS[resolveCategoricalState(columnConfig.value.isCategorical)]) }
     ];
 });
 
@@ -457,13 +461,13 @@ async function handleNavigateTabs(event: KeyboardEvent, tabIndex: number): Promi
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// How sure the statement about codes is. The engine guesses from the values, so a column it marks only ever 'appears'
-// to hold codes, however much is audited. A column it marks as not holding them only appears not to, once every record
-// is audited, because later records could still change the guess. A column it leaves unmarked has too few values to
-// tell.
-function resolveCodedState(isCoded: boolean | undefined): Exclude<FactStateId, 'is'> {
-    if (isCoded == null) return 'unknown';
-    if (isCoded) return 'appears';
+// How sure the statement about categories is. The engine guesses from the values, so a column it marks only ever
+// 'appears' to hold categories, however much is audited. A column it marks as not holding them only appears not to,
+// once every record is audited, because later records could still change the guess. A column it leaves unmarked has
+// too few values to tell.
+function resolveCategoricalState(isCategorical: boolean | undefined): Exclude<FactStateId, 'is'> {
+    if (isCategorical == null) return 'unknown';
+    if (isCategorical) return 'appears';
     return isAuditComplete ? 'isNot' : 'unknown';
 }
 

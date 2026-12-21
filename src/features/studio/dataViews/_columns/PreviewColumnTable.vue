@@ -42,7 +42,7 @@ const OTHER_FORMAT_COLOR_CLASS = findSegmentColorClass('emptyCount');
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 const { isAuditComplete, isLabelShown, itemReading, rowLimit } = defineProps<{
-    isAuditComplete?: boolean; // The whole item has been audited, so whether a column is a key, unique, mandatory or coded is settled.
+    isAuditComplete?: boolean; // The whole item has been audited, so whether a column is a key, unique, mandatory or holds categories is settled.
     isLabelShown?: boolean; // Shows the table's title above it. Leave it off where a heading already names the table.
     itemReading: Pick<ItemReading, 'columnConfigs' | 'hasHeaders'>;
     rowLimit?: number; // The first rows to show. Every row when undefined.
@@ -70,7 +70,7 @@ const columnRows = computed(() => {
             decimalLengthParts: columnConfig == null ? undefined : constructDecimalLengthParts(columnConfig),
             mostCommonFormat: constructMostCommonFormat(columnConfig?.validFormats),
             isDistinctEstimated: columnConfig?.validCountsAreEstimated === true, // The engine stops counting exactly once a column holds too many distinct values.
-            isCoded: isAuditComplete && columnConfig?.isCoded === true, // The engine marks a column of codes and leaves any other unmarked.
+            isCategorical: isAuditComplete && columnConfig?.isCategorical === true, // The engine's guess from the values. Only a column it marks as holding categories has the icon.
             isKey: facts.isKey === true,
             isMandatory: facts.isMandatory === true,
             isUnique: facts.isUnique === true,
@@ -163,7 +163,7 @@ function constructValueKindLabel(valueKindId: ValueKindId): string {
                                     <span v-if="columnRow.isMandatory" :aria-label="t(TEXT, 'mandatory.aria')" role="img" :title="t(TEXT, 'mandatory.aria')">
                                         <AsteriskIcon aria-hidden="true" class="size-3.5" :stroke-width="2" />
                                     </span>
-                                    <span v-if="columnRow.isCoded" :aria-label="t(TEXT, 'coded.aria')" role="img" :title="t(TEXT, 'coded.aria')">
+                                    <span v-if="columnRow.isCategorical" :aria-label="t(TEXT, 'categorical.aria')" role="img" :title="t(TEXT, 'categorical.aria')">
                                         <TagsIcon aria-hidden="true" class="size-3.5" :stroke-width="2" />
                                     </span>
                                 </span>

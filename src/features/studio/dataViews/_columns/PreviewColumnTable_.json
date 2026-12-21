@@ -1,8 +1,8 @@
 {
     "TEXT": {
-        "coded.aria": {
-            "en": "A few distinct values cover many records, or every value is written to one shape, so this column appears to hold codes",
-            "es": "Unos pocos valores distintos cubren muchos registros, o todos los valores siguen una misma forma, por lo que esta columna parece contener códigos"
+        "categorical.aria": {
+            "en": "A few distinct values cover many records, so this column appears to hold categories",
+            "es": "Unos pocos valores distintos cubren muchos registros, por lo que esta columna parece contener categorías"
         },
         "columnTable.title": { "en": "Columns", "es": "Columnas" },
         "distinct.estimated.aria": { "en": "Estimated", "es": "Estimado" },

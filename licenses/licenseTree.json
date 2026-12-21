@@ -1,5 +1,5 @@
 {
-  "version": "1.1.134",
+  "version": "1.1.135",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -361,7 +361,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.286"
+          "version": "1.0.287"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -437,8 +437,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.286",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.286.tgz",
+      "version": "1.0.287",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.287.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -2152,7 +2152,7 @@
           "version": "8.76.0"
         },
         "eslint-plugin-vue": {
-          "version": "10.13.0"
+          "version": "10.14.0"
         },
         "eslint": {
           "version": "10.17.0"
@@ -2270,8 +2270,8 @@
           "version": "6.0.3"
         },
         "vue-eslint-parser": {
-          "version": "10.4.2",
-          "resolved": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.2.tgz",
+          "version": "10.5.1",
+          "resolved": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.5.1.tgz",
           "overridden": false,
           "dependencies": {
             "debug": {
@@ -2827,8 +2827,8 @@
       }
     },
     "eslint-plugin-vue": {
-      "version": "10.13.0",
-      "resolved": "https://registry.npmjs.org/eslint-plugin-vue/-/eslint-plugin-vue-10.13.0.tgz",
+      "version": "10.14.0",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-vue/-/eslint-plugin-vue-10.14.0.tgz",
       "overridden": false,
       "dependencies": {
         "@eslint-community/eslint-utils": {
@@ -2909,7 +2909,7 @@
           "version": "7.8.6"
         },
         "vue-eslint-parser": {
-          "version": "10.4.2"
+          "version": "10.5.1"
         },
         "xml-name-validator": {
           "version": "5.0.0",
@@ -2935,7 +2935,7 @@
           "version": "17.15.0"
         },
         "vue-eslint-parser": {
-          "version": "10.4.2"
+          "version": "10.5.1"
         }
       }
     },

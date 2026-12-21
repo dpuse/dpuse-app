@@ -444,18 +444,18 @@ describe('ColumnDetail', () => {
         expect(panelText).not.toContain(t(TEXT, 'tooManyValues.text', { limit: '1,000' }));
     });
 
-    it('states only that the column appears to hold codes or not, because the engine guesses from the values', () => {
-        const codedText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: true })], { isAuditComplete: true }).text();
-        const plainText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: false })], { isAuditComplete: true }).text();
+    it('states only that the column appears to hold categories or not, because the engine guesses from the values', () => {
+        const categoricalText = mountPanel([buildColumn({ dataTypeId: 'string', isCategorical: true })], { isAuditComplete: true }).text();
+        const plainText = mountPanel([buildColumn({ dataTypeId: 'string', isCategorical: false })], { isAuditComplete: true }).text();
         const tooFewText = mountPanel([buildColumn({ dataTypeId: 'string' })], { isAuditComplete: true }).text();
-        const partialCodedText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: true })], { isAuditComplete: false }).text();
-        const partialPlainText = mountPanel([buildColumn({ dataTypeId: 'string', isCoded: false })], { isAuditComplete: false }).text();
+        const partialCategoricalText = mountPanel([buildColumn({ dataTypeId: 'string', isCategorical: true })], { isAuditComplete: false }).text();
+        const partialPlainText = mountPanel([buildColumn({ dataTypeId: 'string', isCategorical: false })], { isAuditComplete: false }).text();
 
-        expect(codedText).toContain(t(TEXT, 'coded.appears.label'));
-        expect(plainText).toContain(t(TEXT, 'coded.isNot.label'));
-        expect(tooFewText).toContain(t(TEXT, 'coded.unknown.label')); // The engine leaves a column unmarked when it has too few values to tell.
-        expect(partialCodedText).toContain(t(TEXT, 'coded.appears.label'));
-        expect(partialPlainText).toContain(t(TEXT, 'coded.unknown.label')); // Later records could still hold codes.
+        expect(categoricalText).toContain(t(TEXT, 'categorical.appears.label'));
+        expect(plainText).toContain(t(TEXT, 'categorical.isNot.label'));
+        expect(tooFewText).toContain(t(TEXT, 'categorical.unknown.label')); // The engine leaves a column unmarked when it has too few values to tell.
+        expect(partialCategoricalText).toContain(t(TEXT, 'categorical.appears.label'));
+        expect(partialPlainText).toContain(t(TEXT, 'categorical.unknown.label')); // Later records could still hold categories.
     });
 
     it('says which unit a column of numbers is written with, on the Overview', () => {

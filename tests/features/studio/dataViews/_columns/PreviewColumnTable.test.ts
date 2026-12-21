@@ -37,13 +37,13 @@ describe('PreviewColumnTable', () => {
         expect(wrapper.text()).not.toContain('Amount unit');
     });
 
-    it('marks a key, a mandatory and a coded column once the whole item is audited', () => {
-        const column = buildColumn({ hasMissingValues: false, invalidValueCount: 0, isCoded: true, validIsUnique: true });
+    it('marks a key, a mandatory and a column of categories once the whole item is audited', () => {
+        const column = buildColumn({ hasMissingValues: false, invalidValueCount: 0, isCategorical: true, validIsUnique: true });
 
         expect(readMarks(mountTable([column], true))).toEqual([
             'Every value is unique, none is missing and none is invalid, so this column appears to be a key',
             'Every record has a value in this column, so it appears to be mandatory',
-            'A few distinct values cover many records, or every value is written to one shape, so this column appears to hold codes'
+            'A few distinct values cover many records, so this column appears to hold categories'
         ]);
         expect(readMarks(mountTable([column], false))).toEqual([]);
     });
