@@ -362,7 +362,7 @@ function constructEncodingCandidatesText(): string | undefined {
     return t(TEXT, 'detail.encodingCandidates.text', { candidates });
 }
 
-// An encoding only the decoder tool reads says it is extended, as the item step's encoding list tags it, because the
+// An encoding only the decoder tool reads says it is Iconv, as the item step's encoding list tags it, because the
 // encoding's own tag can say a better one was passed over for being one of them.
 function constructEncodingCandidateText(id: string, confidenceLevel: number | undefined): string {
     let kindId: 'candidate' | 'extended' | 'undecodable' = 'candidate';

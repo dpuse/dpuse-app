@@ -75,7 +75,7 @@ function constructOptionStateClass(optionId: string): string {
                     <ActionWrapper
                         :aria-current="selectedOptionId === 'home' ? 'page' : undefined"
                         :aria-label="t(TEXT, 'home.aria')"
-                        class="flex w-full justify-center rounded p-2.25 dark:text-content [&_svg]:size-5.5"
+                        class="flex w-full justify-center rounded-md p-2.25 dark:text-content [&_svg]:size-5.5"
                         :class="constructOptionStateClass('home')"
                         :to="{ name: 'studio', query: route.query }"
                         @click="handleComplete"
@@ -88,7 +88,7 @@ function constructOptionStateClass(optionId: string): string {
                     <ActionWrapper
                         :aria-current="selectedOptionId === config.id ? 'page' : undefined"
                         :aria-label="config.label"
-                        class="flex w-full justify-center rounded p-2.25 dark:text-content [&_svg]:size-5.5"
+                        class="flex w-full justify-center rounded-md p-2.25 dark:text-content [&_svg]:size-5.5"
                         :class="constructOptionStateClass(config.id)"
                         :to="{ name: config.id, query: route.query }"
                         @click="handleComplete"

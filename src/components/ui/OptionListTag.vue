@@ -11,9 +11,11 @@ const LOAD_STATE_ICONS = { loaded: CheckIcon, loading: LoaderCircleIcon, notLoad
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-// An option's tag in 'OptionList', at the right end of its label line, with a mark before it when the option says
-// whether what the tag names is loaded.
-const { option } = defineProps<{
+// An option's tag in 'OptionList' and in the open list of 'SelectInput', at the right end of its label line, with a
+// mark before it when the option says whether what the tag names is loaded. One component, so the tag looks the same
+// in both lists.
+const { isInSelect, option } = defineProps<{
+    isInSelect?: boolean; // Inside a select's option. Leaves out the phrase for screen readers, because a browser that draws its own list shows all of an option's text, and would show the tag twice.
     option: SelectOption;
 }>();
 </script>
@@ -22,7 +24,7 @@ const { option } = defineProps<{
     <!-- Small and pale, and darker on a hovered or selected row, because the paler grey is too faint over a row's fill.
          The tag's text keeps the label's baseline, and the mark is centred on the line. -->
     <span
-        class="flex flex-none items-baseline gap-x-1 text-xs text-subtle in-data-[state=checked]:text-muted in-[[role=option]:hover]:text-muted"
+        class="flex flex-none items-baseline gap-x-1 text-xs text-subtle in-data-[state=checked]:text-muted in-[[role=option]:hover]:text-muted in-[option:checked]:text-muted in-[option:hover]:text-muted"
         data-region="OptionListTag"
         :title="option.tagTitle"
     >
@@ -48,8 +50,9 @@ const { option } = defineProps<{
             </Transition>
         </span>
 
-        <!-- A screen reader reads the title's whole phrase in place of the tag, so it hears the load state too. -->
-        <span :aria-hidden="option.tagTitle ? 'true' : undefined">{{ option.tag }}</span>
-        <span v-if="option.tagTitle" class="sr-only">{{ option.tagTitle }}</span>
+        <!-- A screen reader reads the title's whole phrase in place of the tag, so it hears the load state too. In a
+             select it reads the tag alone, as the tag is all a browser's own list can show. -->
+        <span :aria-hidden="option.tagTitle && !isInSelect ? 'true' : undefined">{{ option.tag }}</span>
+        <span v-if="option.tagTitle && !isInSelect" class="sr-only">{{ option.tagTitle }}</span>
     </span>
 </template>

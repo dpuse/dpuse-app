@@ -217,7 +217,7 @@ describe('DataViewDocument', () => {
             { confidenceLevel: undefined, id: 'iso-8859-1' as const }
         ];
         expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8, AutoDetected: utf-8 (87%), windows-1252 (40%), iso-8859-1']);
-        expect(readReading({ encodingCandidates: [{ confidenceLevel: undefined, id: 'cp850' as const }] })).toContainEqual(['Encoding', 'utf-8, AutoDetected: cp850 (extended)']); // Only the decoder tool reads 'cp850'.
+        expect(readReading({ encodingCandidates: [{ confidenceLevel: undefined, id: 'cp850' as const }] })).toContainEqual(['Encoding', 'utf-8, AutoDetected: cp850 (Iconv)']); // Only the decoder tool reads 'cp850'.
         expect(readReading({ encodingCandidates: [] })).toContainEqual(['Encoding', 'utf-8, Auto']);
         expect(readReading({})).toContainEqual(['Encoding', 'utf-8, Auto']);
     });
@@ -225,7 +225,7 @@ describe('DataViewDocument', () => {
     it('lists only the best few encodings detected, as the item step’s encoding list does', () => {
         const encodingCandidates = ['big5', 'gb18030', 'ibm866', 'cp1125', 'koi8-u', 'ibm855'].map((id) => ({ confidenceLevel: 0.01, id }) as EncodingDetectionConfig);
 
-        expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8, AutoDetected: big5 (1%), gb18030 (1%), ibm866 (1%), cp1125 (1%, extended), koi8-u (1%)']);
+        expect(readReading({ encodingCandidates })).toContainEqual(['Encoding', 'utf-8, AutoDetected: big5 (1%), gb18030 (1%), ibm866 (1%), cp1125 (1%, Iconv), koi8-u (1%)']);
     });
 
     it('says the encoding used is the highest the browser decodes, and which of those detected cannot be decoded', () => {
@@ -244,7 +244,7 @@ describe('DataViewDocument', () => {
 
         expect(readDetails(wrapper, 'Format')).toContainEqual([
             'Encoding',
-            "macroman, Auto, 29% confidence, highest the browser decodesDetected: cp500 (31%, can't be decoded), cp850 (30%, extended), macroman (29%)"
+            "macroman, Auto, 29% confidence, highest the browser decodesDetected: cp500 (31%, can't be decoded), cp850 (30%, Iconv), macroman (29%)"
         ]);
     });
 
@@ -262,7 +262,7 @@ describe('DataViewDocument', () => {
 
         expect(readDetails(wrapper, 'Format')).toContainEqual([
             'Encoding',
-            "cp850, Auto, 30% confidence, highest that can be decodedDetected: cp500 (31%, can't be decoded), cp850 (30%, extended)"
+            "cp850, Auto, 30% confidence, highest that can be decodedDetected: cp500 (31%, can't be decoded), cp850 (30%, Iconv)"
         ]);
     });
 

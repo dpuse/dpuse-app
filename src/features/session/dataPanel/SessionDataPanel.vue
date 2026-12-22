@@ -759,7 +759,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                 v-for="entry in currentEntries"
                                 :key="entry.name"
                                 :aria-current="selectedEntryName === entry.name ? 'true' : undefined"
-                                class="mx-2 flex flex-col gap-y-0.5 rounded px-2 py-1 text-left focus-visible:-outline-offset-2"
+                                class="mx-2 flex flex-col gap-y-0.5 rounded-md px-2 py-1 text-left focus-visible:-outline-offset-2"
                                 :class="selectedEntryName === entry.name ? 'state-selected text-emphasis hover:state-selected-hover' : 'hover:state-hover-row'"
                                 type="button"
                                 @click="handleSelectEntry(entry.name)"

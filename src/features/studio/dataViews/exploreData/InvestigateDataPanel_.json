@@ -30,12 +30,18 @@
         "load.partialAuditTypes.short.text": { "en": "Partial audit", "es": "Auditoría parcial" },
         "load.partialAuditTypes.text": { "en": "Column types based on a partial audit", "es": "Tipos de columna basados en una auditoría parcial" },
         "load.required.text": { "en": "This data has not been loaded yet.", "es": "Estos datos aún no se han cargado." },
-        "load.running.percentage.text": { "en": "Loading {records} · {percentage}% · {duration}", "es": "Cargando {records} · {percentage} % · {duration}" },
+        "load.running.percentage.text": {
+            "en": "Loading {records} ({percentage}% of the item) · {duration}",
+            "es": "Cargando {records} ({percentage} % del elemento) · {duration}"
+        },
         "load.running.text": { "en": "Loading {records} · {duration}", "es": "Cargando {records} · {duration}" },
         "load.short.complete.text": { "en": "All {records}", "es": "Todos los {records}" },
         "load.short.text": { "en": "{percentage}% · {records}", "es": "{percentage} % · {records}" },
         "load.stop.label": { "en": "Stop", "es": "Detener" },
-        "load.stop.percentage.text": { "en": "Stopped after {records} · {percentage}% in {duration}", "es": "Detenido tras {records} · {percentage} % en {duration}" },
+        "load.stop.percentage.text": {
+            "en": "Stopped after {records} ({percentage}% of the item) in {duration}",
+            "es": "Detenido tras {records} ({percentage} % del elemento) en {duration}"
+        },
         "load.stop.text": { "en": "Stopped after {records} in {duration}", "es": "Detenido tras {records} en {duration}" },
         "load.stopped.text": {
             "en": "Loading stopped. The records loaded before, if any, are kept.",

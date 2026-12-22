@@ -108,7 +108,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                                     :aria-controls="constructSectionListId(section.id)"
                                     :aria-disabled="section.id === currentSection?.id"
                                     :aria-expanded="section.id === currentSection?.id"
-                                    class="flex min-w-0 flex-1 items-center gap-x-2 rounded p-2 text-left font-medium focus-visible:-outline-offset-2 disabled:opacity-50"
+                                    class="flex min-w-0 flex-1 items-center gap-x-2 rounded-md p-2 text-left font-medium focus-visible:-outline-offset-2 disabled:opacity-50"
                                     :class="section.id === currentSection?.id ? 'cursor-default text-emphasis' : 'not-disabled:hover:state-hover-row'"
                                     :disabled="section.isDisabled"
                                     type="button"

@@ -17,7 +17,7 @@ import OptionListTag from './OptionListTag.vue';
 // page's own text, so a row keeps its height. 'scroll-mt-7' stops a row the arrow keys bring into view 28px short of the
 // list's top, clear of the group label that stays there.
 const OPTION_CLASSES =
-    'mx-2 cursor-pointer scroll-mt-7 rounded px-2 py-1 text-sm/6 select-none hover:state-hover-row focus-visible:-outline-offset-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent data-[state=checked]:text-emphasis data-[state=checked]:state-selected data-[state=checked]:hover:state-selected-hover';
+    'mx-2 cursor-pointer scroll-mt-7 rounded-md px-2 py-1 text-sm/6 select-none hover:state-hover-row focus-visible:-outline-offset-2 data-disabled:cursor-default data-disabled:opacity-50 data-disabled:hover:bg-transparent data-[state=checked]:text-emphasis data-[state=checked]:state-selected data-[state=checked]:hover:state-selected-hover';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 

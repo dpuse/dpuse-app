@@ -545,7 +545,7 @@ function countDocuments(entry: KnowledgeBaseEntry): number {
                         <ActionWrapper
                             v-for="entry in indexEntries"
                             :key="entry.id"
-                            class="-mx-2 flex h-8.5 w-[calc(100%+1rem)] items-center gap-x-2 rounded px-2 text-left first:mt-2 hover:state-hover-row active:state-press"
+                            class="-mx-2 flex h-8.5 w-[calc(100%+1rem)] items-center gap-x-2 rounded-md px-2 text-left first:mt-2 hover:state-hover-row active:state-press"
                             @click="handleOpenEntry(entry)"
                         >
                             <!-- The icon tells a folder, which opens a list, from a page. -->

@@ -66,6 +66,24 @@ describe('SelectInput', () => {
         expect(options[1]?.find('span').classes()).toContain('ml-auto');
         expect(options[1]?.text().replaceAll(/\s+/gu, ' ')).toBe('cp850 iconv'); // What a browser that draws its own list shows.
     });
+
+    it('marks a tag that has a load state, as an option list does, and shows the tag once', () => {
+        const wrapper = mount(SelectInput, {
+            props: {
+                label: 'Encoding',
+                modelValue: 'a',
+                options: [
+                    { id: 'a', label: 'utf-8' },
+                    { id: 'b', label: 'cp850', tag: 'Iconv', tagLoadStateId: 'notLoaded', tagTitle: 'Iconv, loads when first used' }
+                ]
+            }
+        });
+        const tag = wrapper.findAll('option')[1]?.find('[data-region="OptionListTag"]');
+
+        expect(tag.find('svg').classes()).toContain('lucide-download');
+        expect(tag.attributes('title')).toBe('Iconv, loads when first used');
+        expect(wrapper.findAll('option')[1]?.text().replaceAll(/\s+/gu, ' ')).toBe('cp850 Iconv'); // What a browser that draws its own list shows.
+    });
 });
 
 // Grouping is in 'selectInput.ts', shared with 'OptionList'. Its tests are here because a test file named for it would

@@ -121,7 +121,6 @@ const nullWordsLabel = computed(() => t(TEXT, 'nullWords.label', { count: new In
 
             <!-- Decimal Separator ─ Only for a column of numbers. -->
             <template v-if="decimalSeparatorOptions.length > 0">
-                <Menu.Separator />
                 <Menu.Group :label="t(TEXT, 'decimalSeparator.label')">
                     <Menu.Item
                         v-for="option in decimalSeparatorOptions"

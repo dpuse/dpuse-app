@@ -544,7 +544,7 @@
     &:is([aria-disabled='true'], :disabled) {
         background-image: none;
         opacity: 50%;
-        cursor: not-allowed;
+        cursor: default;
     }
 }
 /* Scroll Fades ─ A list in a short box, such as a menu, can end exactly at the box's edge, and the scroll bars stay
@@ -695,15 +695,26 @@
     }
 }
 
-/* Darker than the items and underlined, because the items are not indented under it and the label must still stand
-   apart from them. The same look as a group label in 'OptionList'. */
+/* A group of items under a label, in a menu or a select's open list. One line above the group divides it from what
+   comes before, so the label sits directly on its own items. Nothing is drawn under the label. The first thing in a
+   list needs no line, and neither does a group that follows a separator or its parent group's label. */
+@utility menu-group {
+    &:not(:first-child) {
+        border-top: 1px solid var(--color-separator);
+        margin-top: --spacing(1);
+    }
+    :is(.menu-separator, .menu-group-label) + & {
+        border-top-width: 0;
+        margin-top: 0;
+    }
+}
+/* Small, muted and medium weight, so the items lead and the label only names their group. The same look as a group
+   label in 'OptionList'. */
 @utility menu-group-label {
-    border-bottom: 1px solid var(--color-separator);
-    color: var(--color-emphasis);
+    color: var(--color-muted);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     line-height: var(--text-xs--line-height);
-    margin-bottom: --spacing(1);
     padding: --spacing(2) --spacing(2) --spacing(1);
 }
 @utility menu-separator {
@@ -763,6 +774,15 @@
        by itself. The group around it only keeps the label's colour and size from reaching nothing else. */
     .select-picker optgroup > legend {
         @apply menu-group-label;
+    }
+    /* A line above each group but the first, as a menu's groups have. A group after a separator already has its line. */
+    .select-picker optgroup:not(:first-child) {
+        border-top: 1px solid var(--color-separator);
+        margin-top: --spacing(1);
+    }
+    .select-picker hr + optgroup {
+        border-top-width: 0;
+        margin-top: 0;
     }
     .select-picker option {
         @apply menu-item;
@@ -1010,4 +1030,13 @@
 }
 @utility state-selected-hover {
     background-image: linear-gradient(var(--selected-hover), var(--selected-hover));
+}
+/* A control inside a selected row, such as a list row's action. The row under it already takes the selected hover fill
+   while the pointer is on it, so the control adds a light wash of the accent on top, which shows as a darker shade of
+   the selection rather than a grey that muddies it. */
+@utility state-hover-on-selected {
+    background-image: linear-gradient(color-mix(in srgb, var(--color-accent) 12%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent));
+}
+@utility state-press-on-selected {
+    background-image: linear-gradient(color-mix(in srgb, var(--color-accent) 20%, transparent), color-mix(in srgb, var(--color-accent) 20%, transparent));
 }

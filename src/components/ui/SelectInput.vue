@@ -6,6 +6,9 @@ import { computed, useId } from 'vue';
 // ── Local Framework
 import { groupSelectOptions } from './selectInput';
 
+// ── Static Components
+import OptionListTag from './OptionListTag.vue';
+
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface SelectOption {
@@ -16,7 +19,7 @@ export interface SelectOption {
     isDisabled?: boolean;
     label: string;
     tag?: string; // A short note at the right end of the option in the open list, e.g. the tool that reads it. A browser that draws its own list shows it after the label.
-    tagLoadStateId?: 'notLoaded' | 'loading' | 'loaded'; // Whether what the tag names is loaded, e.g. a tool. 'OptionList' draws a mark for it before the tag. A select shows the tag alone, because a browser that draws its own list shows only an option's text.
+    tagLoadStateId?: 'notLoaded' | 'loading' | 'loaded'; // Whether what the tag names is loaded, e.g. a tool. A mark for it is drawn before the tag, in 'OptionList' and in a select's open list alike. A browser that draws its own list shows the tag alone, because it shows only an option's text.
     tagTitle?: string; // The tag and its load state as one phrase, for the tag's tooltip and for screen readers, which cannot see the mark.
 }
 
@@ -89,7 +92,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                 :id="selectId"
                 v-model="selectedOptionId"
                 :aria-describedby="description ? descriptionId : undefined"
-                class="cursor-pointer select-picker disabled:cursor-not-allowed"
+                class="cursor-pointer select-picker disabled:cursor-default"
                 :class="
                     isCompact
                         ? 'peer absolute inset-0 size-full opacity-0'
@@ -109,13 +112,13 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                         <legend>{{ optionGroup.label }}</legend>
                         <option v-for="option in optionGroup.options" :key="option.id" :disabled="option.isDisabled" :value="option.id">
                             <slot name="option-icon" :option="option" />{{ option.label }}
-                            <span v-if="option.tag" class="ml-auto pl-4 text-xs text-muted">{{ option.tag }}</span>
+                            <OptionListTag v-if="option.tag" class="ml-auto pl-4" is-in-select :option="option" />
                         </option>
                     </optgroup>
                     <template v-for="option in optionGroup.options" v-else :key="option.id">
                         <option :disabled="option.isDisabled" :value="option.id">
                             <slot name="option-icon" :option="option" />{{ option.label }}
-                            <span v-if="option.tag" class="ml-auto pl-4 text-xs text-muted">{{ option.tag }}</span>
+                            <OptionListTag v-if="option.tag" class="ml-auto pl-4" is-in-select :option="option" />
                         </option>
                         <hr v-if="option.hasSeparatorAfter" />
                     </template>

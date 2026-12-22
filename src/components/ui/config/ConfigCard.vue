@@ -24,6 +24,12 @@ import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 const ACTION_CLASSES = 'flex h-7 items-center justify-center rounded-full border border-zinc-300 bg-surface hover:state-hover pointer-coarse:h-8.5 dark:border-zinc-600';
 const ROUND_ACTION_CLASSES = `${ACTION_CLASSES} w-7 pointer-coarse:w-8.5`;
 
+// A compact row's actions are cells, as a toolbar's commands are: plain icon buttons with the grey hover fill, the full
+// height of the row, 34px wide and with no gap between them, so a hover fill is part of the row rather than a button
+// squeezed into it. The actions' group takes the row's right corners, so the last fill follows the row's curve. Its
+// ring is drawn inside, because the list scrolls and would clip one outside.
+const COMPACT_ACTION_CLASSES = 'flex w-8.5 items-center justify-center focus-visible:-outline-offset-2';
+
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 interface Properties<T extends BaseConfig> {
@@ -87,6 +93,19 @@ const compactRowClass = computed((): string => {
     return 'border-transparent hover:state-hover-row active:state-press';
 });
 
+// On a selected row the grey hover fill would muddy the row's tint, so an action darkens the tint instead.
+const actionClasses = computed(() => {
+    if (!isCompact) return ROUND_ACTION_CLASSES;
+    return `${COMPACT_ACTION_CLASSES} ${compactRowIsSelected.value ? 'hover:state-hover-on-selected active:state-press-on-selected' : 'hover:state-hover active:state-press'}`;
+});
+
+// A compact row shows its actions only while it is hovered, holds focus or is selected, as list rows in most design
+// systems do, so the list reads as plain names. A touch screen has no hover, so it always shows them. They are hidden
+// with opacity, not removed, so the keyboard still reaches them and focusing one shows them.
+const actionsRowClass = computed(() =>
+    isCompact && !compactRowIsSelected.value ? 'opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 pointer-coarse:opacity-100' : undefined
+);
+
 const iconIsPresent = computed(() => !hidesIcon && [icon ?? config.icon, iconDark ?? config.iconDark].some((svg) => svg != null && svg !== ''));
 
 // Listeners like '@click' from the host land on the card-activation button below rather than on the root, which
@@ -100,9 +119,9 @@ defineOptions({ inheritAttrs: false });
          second line, and details grow it to fit their lines below the label, 68px for two. 'useCardRowHeight' in './configCard'
          states the same numbers, except the overline's, which no virtualised grid uses. Compact is a single plain list row. -->
     <div
-        class="relative flex size-full border"
+        class="group/card relative flex size-full border"
         :class="[
-            isCompact ? 'items-center gap-x-2 rounded pr-2 pl-1.75' : 'flex-col gap-y-3 rounded-lg p-3', // 'pl-1.75' with the 1px border puts the icon on the 8px the row is inset by.
+            isCompact ? ['items-center gap-x-2 rounded-md pl-1.75', actions.length > 0 ? 'pr-0' : 'pr-2'] : 'flex-col gap-y-3 rounded-lg p-3', // 'pl-1.75' with the 1px border puts the icon on the 8px the row is inset by.
             // Compact is a plain list row rather than a boxed card: no border, and no fill until hovered or selected, as
             // 'compactRowClass' says. The border stays, transparent, so a row is the same size in every state. Hover and
             // press are layers over the card's own fill, as everywhere else in the app.
@@ -211,14 +230,19 @@ defineOptions({ inheritAttrs: false });
             <span v-if="!isCompact && $slots.note" class="min-w-0 truncate text-xs text-muted"><slot name="note" /></span>
 
             <!-- Actions, raised above the card-activation button by stacking order rather than nested inside it, so each
-                 keeps its own click instead of the card's. -->
-            <div v-if="actions.length > 0" class="relative z-20 ml-auto flex flex-none items-center gap-x-1">
+                 keeps its own click instead of the card's. A compact row's actions reach over its 1px transparent border
+                 to its outer edge, so they stand its full height and take its right corners. -->
+            <div
+                v-if="actions.length > 0"
+                class="relative z-20 ml-auto flex flex-none"
+                :class="[isCompact ? '-my-px -mr-px self-stretch overflow-hidden rounded-r-md' : 'items-center gap-x-1', actionsRowClass]"
+            >
                 <template v-for="action in actions" :key="action.typeId">
                     <ActionWrapper
                         v-if="action.typeId === 'rename'"
                         :aria-describedby="action.description ? `${cardId}-${action.typeId}` : undefined"
                         :aria-label="action.label ?? t(TEXT, 'rename.aria')"
-                        :class="ROUND_ACTION_CLASSES"
+                        :class="actionClasses"
                         @click="action.onClick(config)"
                     >
                         <PencilIcon aria-hidden="true" class="size-4 pointer-coarse:size-5" :stroke-width="1.75" />
@@ -228,7 +252,7 @@ defineOptions({ inheritAttrs: false });
                         v-if="action.typeId === 'delete'"
                         :aria-describedby="action.description ? `${cardId}-${action.typeId}` : undefined"
                         :aria-label="action.label ?? 'Delete'"
-                        :class="ROUND_ACTION_CLASSES"
+                        :class="actionClasses"
                         @click="action.onClick(config)"
                     >
                         <TrashIcon aria-hidden="true" class="size-4 pointer-coarse:size-5" :stroke-width="1.75" />
@@ -240,7 +264,7 @@ defineOptions({ inheritAttrs: false });
                         v-if="action.typeId === 'open'"
                         :aria-describedby="action.description ? `${cardId}-${action.typeId}` : undefined"
                         :aria-label="action.label ?? 'Open'"
-                        :class="ROUND_ACTION_CLASSES"
+                        :class="actionClasses"
                         @click="action.onClick(config)"
                     >
                         <MoveRightIcon aria-hidden="true" class="size-4 text-accent pointer-coarse:size-5" :stroke-width="1.75" />
@@ -250,7 +274,7 @@ defineOptions({ inheritAttrs: false });
                         v-if="action.typeId === 'info'"
                         :aria-describedby="action.description ? `${cardId}-${action.typeId}` : undefined"
                         :aria-label="action.label ?? 'Information'"
-                        :class="ROUND_ACTION_CLASSES"
+                        :class="actionClasses"
                         @click="action.onClick(config)"
                     >
                         <InfoIcon aria-hidden="true" class="size-4 pointer-coarse:size-5" :stroke-width="1.75" />

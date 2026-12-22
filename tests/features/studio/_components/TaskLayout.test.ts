@@ -38,7 +38,7 @@ describe('TaskLayout', () => {
     it('marks a locked task as disabled, so it is not read as one that can be opened', async () => {
         const wrapper = await mountLayout({ currentTaskId: 'connection', taskItems: TASK_ITEMS });
 
-        const steps = wrapper.get('[data-region="TaskBar"]').findAll('li > *');
+        const steps = wrapper.get('[data-region="TaskBar"]').findAll('li > :first-child');
         expect(steps.map((step) => step.attributes('aria-disabled'))).toStrictEqual([undefined, 'true']);
     });
 

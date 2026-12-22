@@ -134,6 +134,32 @@ describe('dataViewStore', () => {
         expect(processRequest.mock.calls[1]?.[2]).toMatchObject({ isComplete: false });
     });
 
+    it.each([
+        ['LF', 'Name\nAda', 'Name\nAda\n'],
+        ['CRLF', 'Name\r\nAda', 'Name\r\nAda\r\n'],
+        ['CR', 'Name\rAda', 'Name\rAda\r'],
+        ['already ending in a line break', 'Name\nAda\n', 'Name\nAda\n'],
+        ['with no line break', 'Name,Ad', 'Name,Ad']
+    ])('gives back the last line break the previewer cut from part of an item (%s), so its last line stays a record', async (_case, text, parsedText) => {
+        processRequest.mockResolvedValue([]);
+        const sampleConfig = { dataFormatId: 'dtv', issues: [], parserId: 'parser1', size: 9, structurePath: undefined, text, valueDelimiterId: ',' };
+        const partOfItem = { ...DATA_VIEW, connectionNodeConfig: { ...DATA_VIEW.connectionNodeConfig, size: 500 }, sampleConfig } as unknown as DataViewConfig;
+
+        await parseDataViewSampleRecords(partOfItem);
+
+        expect(processRequest.mock.calls[0]?.[2]).toMatchObject({ isComplete: false, sampleConfig: { text: parsedText } });
+    });
+
+    it('parses the whole item’s text as it is', async () => {
+        processRequest.mockResolvedValue([]);
+        const sampleConfig = { dataFormatId: 'dtv', issues: [], parserId: 'parser1', size: 8, structurePath: undefined, text: 'Name\nAda', valueDelimiterId: ',' };
+        const wholeItem = { ...DATA_VIEW, connectionNodeConfig: { ...DATA_VIEW.connectionNodeConfig, size: 8 }, sampleConfig } as unknown as DataViewConfig;
+
+        await parseDataViewSampleRecords(wholeItem);
+
+        expect(processRequest.mock.calls[0]?.[2]).toMatchObject({ isComplete: true, sampleConfig: { text: 'Name\nAda' } });
+    });
+
     it('has no records for a data view with no sample', async () => {
         expect(await parseDataViewSampleRecords({ ...DATA_VIEW, sampleConfig: undefined })).toEqual([]);
     });

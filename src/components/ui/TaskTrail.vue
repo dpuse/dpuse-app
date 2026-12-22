@@ -81,7 +81,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
         classes.push(
             'cursor-pointer transition-colors focus-visible:rounded-sm',
             isLabelHidden
-                ? '-m-1.75 rounded p-1.75 hover:state-hover focus-visible:-outline-offset-2 active:state-press'
+                ? '-m-1.75 rounded-md p-1.75 hover:state-hover focus-visible:-outline-offset-2 active:state-press'
                 : isLast && !lastItemLeadsBack
                   ? 'text-content hover:underline hover:decoration-content/40 hover:underline-offset-2'
                   : 'text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2'
@@ -98,7 +98,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
         ref="nav"
         :aria-hidden="hasLinks ? undefined : 'true'"
         :aria-label="label"
-        class="relative -mx-1.75 flex h-full min-w-0 items-center overflow-hidden px-1.75"
+        class="relative -mx-1.75 flex h-full min-w-0 cursor-default items-center overflow-hidden px-1.75"
         data-region="TaskTrail"
         :title="tooltip"
     >
@@ -131,7 +131,7 @@ function constructItemClasses(item: TaskTrailItem, isLast: boolean): string[] {
                         <ActionWrapper
                             v-bind="triggerAttributes"
                             :aria-label="t(TEXT, 'hidden.aria')"
-                            class="-m-1.75 flex flex-none cursor-pointer items-center rounded p-1.75 hover:state-hover focus-visible:-outline-offset-2 active:state-press"
+                            class="-m-1.75 flex flex-none cursor-pointer items-center rounded-md p-1.75 hover:state-hover focus-visible:-outline-offset-2 active:state-press"
                             data-region="TaskTrailHiddenToggle"
                             :title="middleItemsLabel"
                         >

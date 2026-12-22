@@ -27,7 +27,9 @@ const { activityId } = defineProps<{ activityId: ActivityId }>();
     <div class="flex flex-col gap-y-5" data-region="ActivityDetail">
         <template v-if="activityId === 'performance'">
             <WebVitalSummary />
-            <h3 class="border-b border-separator pb-1 text-sm font-semibold text-emphasis">{{ t(TEXT, 'measurements.label') }}</h3>
+            <!-- Group Label ─ The line is above it, so it sits on the measurements it names. '-mb-3' takes back most
+                 of the column's gap for the same reason. -->
+            <h3 class="-mb-3 border-t border-separator pt-2 text-xs font-medium text-muted">{{ t(TEXT, 'measurements.label') }}</h3>
         </template>
         <ActivityEventList :type-ids="EVENT_TYPE_IDS[activityId]" />
     </div>

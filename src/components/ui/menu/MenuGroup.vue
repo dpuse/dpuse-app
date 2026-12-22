@@ -10,7 +10,7 @@ defineSlots<{
 
 <template>
     <!-- Group ─ The label is shown for sighted users and given to the group for screen readers, so it is not read twice. -->
-    <div :aria-label="label" data-region="MenuGroup" role="group">
+    <div :aria-label="label" class="menu-group" data-region="MenuGroup" role="group">
         <div aria-hidden="true" class="menu-group-label">{{ label }}</div>
         <slot />
     </div>

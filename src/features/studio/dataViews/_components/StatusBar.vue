@@ -77,7 +77,7 @@ async function fitEnd(): Promise<void> {
             aria-valuemin="0"
             :aria-valuenow="Math.round(progress.percentage)"
             :aria-valuetext="progress.valueText"
-            class="absolute inset-x-0 top-0 h-0.75 bg-separator/50"
+            class="absolute inset-x-0 top-0 h-0.75 bg-separator"
             :role="progress.isRunning ? 'progressbar' : 'meter'"
         >
             <div

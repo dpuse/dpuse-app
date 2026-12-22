@@ -233,9 +233,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     <div class="flex flex-1 flex-col">
                         <div class="flex flex-col">
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
-                            <div class="text-sm font-semibold text-muted">{{ t(TEXT, 'appearance.label') }}</div>
+                            <div class="mb-2 text-xs font-medium text-muted">{{ t(TEXT, 'appearance.label') }}</div>
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
-                            <Separator class="mt-1 mb-2.25 flex-none" />
                         </div>
                         <div class="flex gap-x-2">
                             <IconButton
@@ -274,8 +273,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
 
                     <div v-if="isFullScreenSupported" class="flex flex-none flex-col">
-                        <div class="text-sm font-semibold text-muted">{{ t(TEXT, 'fullScreen.label') }}</div>
-                        <Separator class="mt-1 mb-2.25 flex-none" />
+                        <div class="mb-2 text-xs font-medium text-muted">{{ t(TEXT, 'fullScreen.label') }}</div>
                         <IconButton
                             :accessible-label="t(TEXT, screenIsFullscreen ? 'collapse.label' : 'expand.label')"
                             :label="t(TEXT, screenIsFullscreen ? 'collapse.label' : 'expand.label')"
@@ -289,8 +287,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 </div>
 
                 <!-- Languages -->
-                <div class="mt-4 text-sm font-semibold text-muted">{{ t(TEXT, 'language.label') }}</div>
-                <Separator class="mt-1 mb-1.25" />
+                <Separator class="mt-4" />
+                <div class="mt-2 text-xs font-medium text-muted">{{ t(TEXT, 'language.label') }}</div>
                 <ItemButton
                     v-for="lang in SUPPORTED_LANGUAGES"
                     :key="lang.id"
@@ -313,8 +311,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 </template> -->
 
                 <!-- Workspace -->
-                <div class="mt-4 text-sm font-semibold text-muted">{{ t(TEXT, 'workspace.label') }}</div>
-                <Separator class="mt-1 mb-1.25" />
+                <Separator class="mt-4" />
+                <div class="mt-2 text-xs font-medium text-muted">{{ t(TEXT, 'workspace.label') }}</div>
 
                 <!-- Manage Account -->
                 <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManageAccount">

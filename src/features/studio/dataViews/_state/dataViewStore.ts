@@ -281,9 +281,10 @@ export async function parseDataViewSampleRecords(dataViewConfig: Pick<DataViewCo
     if (sampleConfig.parsedRecords != null) return sampleConfig.parsedRecords;
     const connectionConfig = assertDefined(findConnectionLocalisedConfig(dataViewConfig.connectionId), 'No connection for this data view.');
     const { dataFormatId, parserId, structurePath, text, valueDelimiterId } = sampleConfig;
+    const isComplete = sampleConfig.size != null && sampleConfig.size === connectionNodeConfig?.size; // The sample holds the whole item, so a quote left open at its end is an error.
     const options: ParseSampleRecordsOptions = {
-        isComplete: sampleConfig.size != null && sampleConfig.size === connectionNodeConfig?.size, // The sample holds the whole item, so a quote left open at its end is an error.
-        sampleConfig: { dataFormatId, parserId, structurePath, text, valueDelimiterId }
+        isComplete,
+        sampleConfig: { dataFormatId, parserId, structurePath, text: text == null || isComplete ? text : restoreLastLineBreak(text), valueDelimiterId }
     };
     const { processRequest } = await establishEngineWorker();
     return (await processRequest('parseSampleRecords', connectionConfig, options)) as ParsedRecord[];
@@ -414,6 +415,18 @@ export function resolveStoreConnectorId(dataViewConfig: Pick<DataViewConfig, 'st
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// A sample that is not the whole item is cut by the file previewer just before the line break that ends its last whole
+// line. It is parsed again as a sample cut short, and a parser leaves out a last line with no line break, because it
+// takes it for one it stopped part way through. The line break goes back, in the form the text uses, so the last whole
+// line stays a record and the saved sample has as many records as when it was first read. Text with no line break at
+// all is a single line the previewer could not cut, so it is left as it is.
+function restoreLastLineBreak(text: string): string {
+    if (text.endsWith('\n') || text.endsWith('\r')) return text;
+    if (text.includes('\r\n')) return `${text}\r\n`;
+    if (text.includes('\n')) return `${text}\n`;
+    return text.includes('\r') ? `${text}\r` : text;
+}
 
 function constructDataViewLoadKey(dataViewConfig: Pick<DataViewConfig, 'id' | 'storeConnectorId'>, isDraft: boolean): string {
     return constructLoadKey(resolveStoreConnectorId(dataViewConfig), dataViewConfig.id, isDraft);

@@ -183,8 +183,8 @@
     --accent-blue: #3451b2;
     --accent-blue-hover: #2a4290;
     /* The pill and a selection where the accent is the website's link colour: pale tints of it over the surface. */
-    --pill-blue: color-mix(in srgb, var(--accent-blue) 8%, var(--surface));
-    --pill-blue-hover: color-mix(in srgb, var(--accent-blue) 13%, var(--surface));
+    --pill-blue: color-mix(in srgb, var(--accent-blue) 14%, var(--surface));
+    --pill-blue-hover: color-mix(in srgb, var(--accent-blue) 19%, var(--surface));
     --pill-blue-border: color-mix(in srgb, var(--accent-blue) 28%, var(--surface));
     --accent-tint: color-mix(in srgb, var(--option-color) 65%, black);
     --accent-hover-tint: color-mix(in srgb, var(--option-color) 50%, black);

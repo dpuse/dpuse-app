@@ -8,8 +8,8 @@
 
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
+import { BAR_CELL_CLASSES, BAR_CLASSES, SEGMENT_GROUP_CLASSES } from '@/components/ui/action/action';
 import {
-    ArrowUpDownIcon,
     BracesIcon,
     CheckIcon,
     ChevronDownIcon,
@@ -20,6 +20,7 @@ import {
     FileIcon,
     FileTextIcon,
     FolderIcon,
+    GitCompareArrowsIcon,
     InfoIcon,
     LanguagesIcon,
     ListTreeIcon,
@@ -33,7 +34,6 @@ import {
     TextIcon,
     TriangleAlertIcon
 } from '@lucide/vue';
-import { BAR_CELL_CLASSES, BAR_CLASSES, SEGMENT_GROUP_CLASSES } from '@/components/ui/action/action';
 import { type Component, computed, type CSSProperties, markRaw, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { until, useConfirmDialog, useElementSize, useEventListener } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
@@ -896,7 +896,9 @@ const auditStatus = computed(() => {
     const records = constructRecordsText(recordCount);
     const percentageText = partPercentage == null ? undefined : formatStatusPercentage(partPercentage);
     const text = isRunning ? constructRunningAuditText(records, percentageText, auditElapsedDuration.value) : constructDoneAuditText(contentAuditConfig, records, percentageText);
-    return { isComplete, percentage, shortText: constructShortStatusText(recordCount, isComplete ? undefined : percentageText, isComplete), text };
+    const shortRecords = constructShortRecordsText(recordCount);
+    const shortText = isRunning ? constructShortRunningAuditText(shortRecords, percentageText) : constructShortDoneAuditText(contentAuditConfig, shortRecords, percentageText);
+    return { isComplete, percentage, shortText, text };
 });
 const auditProgress = computed(() => {
     const status = auditStatus.value;
@@ -2550,6 +2552,10 @@ function constructRecordsText(recordCount: number): string {
     return t(TEXT, recordCount === 1 ? 'record.one.text' : 'record.other.text', { count: formatCount(recordCount) });
 }
 
+function constructShortRecordsText(recordCount: number): string {
+    return t(TEXT, recordCount === 1 ? 'record.short.one.text' : 'record.short.other.text', { count: formatCount(recordCount) });
+}
+
 function constructRunningAuditText(records: string, percentageText: string | undefined, elapsedDuration: number): string {
     const duration = formatElapsedDuration(elapsedDuration);
     return percentageText == null
@@ -2576,11 +2582,18 @@ function constructAuditedText(contentAuditConfig: ContentAuditConfig, records: s
     return percentageText == null ? t(TEXT, 'audit.done.text', { duration, records }) : t(TEXT, 'audit.done.percentage.text', { duration, percentage: percentageText, records });
 }
 
-// For a narrow screen: the records, with the percentage for part of an item, or 'all' for a whole one.
-function constructShortStatusText(recordCount: number, percentageText: string | undefined, isComplete: boolean): string {
-    const records = constructRecordsText(recordCount);
-    if (isComplete && recordCount > 1) return t(TEXT, 'audit.short.complete.text', { records });
-    return percentageText == null ? records : t(TEXT, 'audit.short.text', { percentage: percentageText, records });
+// For a narrow screen, a running audit leaves out its time, because a time that changes every second would make the
+// toolbar fit itself again every second. Both forms say 'recs' for records.
+function constructShortRunningAuditText(records: string, percentageText: string | undefined): string {
+    return percentageText == null ? t(TEXT, 'audit.running.short.text', { records }) : t(TEXT, 'audit.running.short.percentage.text', { percentage: percentageText, records });
+}
+
+// A finished audit of part of an item, for a narrow screen, gives the percentage alone. Any other finished audit uses its
+// full status, without the issue count.
+function constructShortDoneAuditText(contentAuditConfig: ContentAuditConfig, records: string, percentageText: string | undefined): string {
+    return percentageText == null || contentAuditConfig.isComplete
+        ? constructAuditedText(contentAuditConfig, records, percentageText)
+        : t(TEXT, 'audit.done.short.percentage.text', { duration: formatFinishedDuration(contentAuditConfig.duration), percentage: percentageText, records });
 }
 
 function constructChildCountText(childCount: number): string {
@@ -2593,8 +2606,6 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
     if (connectionConfig == null) return;
     currentFolderPath.value = folderPath;
 }
-
-const infoString = ref('');
 </script>
 
 <template>
@@ -2846,7 +2857,7 @@ const infoString = ref('');
                             :title="readChoicesAreFolded ? undefined : t(TEXT, 'encoding.compare.label')"
                             @click="handleOpenEncodingDialog"
                         >
-                            <ArrowUpDownIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                            <GitCompareArrowsIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                             <span class="min-w-0 truncate" :class="{ 'sr-only': !readChoicesAreFolded }">{{ t(TEXT, 'encoding.compare.label') }}</span>
                         </ActionWrapper>
                         <!-- Fixed Read Settings ─ In place of the selects, for an item whose source says how it is read, and
@@ -3411,7 +3422,6 @@ const infoString = ref('');
         </template>
 
         <template #no-selection>
-            {{ infoString }}
             <SelectPlaceholder :message="t(TEXT, `${itemSubject}.select.text`)" />
         </template>
     </GridDetailPanel>

@@ -30,20 +30,20 @@ describe('OptionList', () => {
     });
 
     it('shows a tag alone when it has no load state', () => {
-        const wrapper = mountTaggedOptionList([{ id: 'cp850', label: 'cp850', tag: 'Extended' }]);
+        const wrapper = mountTaggedOptionList([{ id: 'cp850', label: 'cp850', tag: 'Iconv' }]);
         const tag = wrapper.find('[data-region="OptionListTag"]');
 
-        expect(tag.text()).toBe('Extended');
+        expect(tag.text()).toBe('Iconv');
         expect(tag.find('svg').exists()).toBe(false);
         expect(tag.attributes('title')).toBeUndefined();
     });
 
     it.each([
-        { iconClass: 'lucide-download', isTurning: false, tagLoadStateId: 'notLoaded', tagTitle: 'Extended, loads when first used' },
-        { iconClass: 'lucide-loader-circle', isTurning: true, tagLoadStateId: 'loading', tagTitle: 'Extended, loading…' },
-        { iconClass: 'lucide-check', isTurning: false, tagLoadStateId: 'loaded', tagTitle: 'Extended, loaded' }
+        { iconClass: 'lucide-download', isTurning: false, tagLoadStateId: 'notLoaded', tagTitle: 'Iconv, loads when first used' },
+        { iconClass: 'lucide-loader-circle', isTurning: true, tagLoadStateId: 'loading', tagTitle: 'Iconv, loading…' },
+        { iconClass: 'lucide-check', isTurning: false, tagLoadStateId: 'loaded', tagTitle: 'Iconv, loaded' }
     ] as const)('marks a tag whose load state is $tagLoadStateId, and says so in words', ({ iconClass, isTurning, tagLoadStateId, tagTitle }) => {
-        const wrapper = mountTaggedOptionList([{ id: 'cp850', label: 'cp850', tag: 'Extended', tagLoadStateId, tagTitle }]);
+        const wrapper = mountTaggedOptionList([{ id: 'cp850', label: 'cp850', tag: 'Iconv', tagLoadStateId, tagTitle }]);
         const tag = wrapper.find('[data-region="OptionListTag"]');
         const icons = tag.findAll('svg');
 
@@ -52,7 +52,7 @@ describe('OptionList', () => {
         expect(icons[0].classes().includes('animate-spin')).toBe(isTurning);
         expect(icons[0].attributes('aria-hidden')).toBe('true');
         expect(tag.attributes('title')).toBe(tagTitle);
-        expect(tag.find('[aria-hidden="true"]:not(svg)').text()).toBe('Extended');
+        expect(tag.find('[aria-hidden="true"]:not(svg)').text()).toBe('Iconv');
         expect(tag.find('.sr-only').text()).toBe(tagTitle);
     });
 

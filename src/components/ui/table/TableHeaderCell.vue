@@ -188,7 +188,9 @@ function handleToggleMenu(): void {
              it reaches 5px further to stay on the edge. It reaches 5px up as well, over the gap above the tab and the
              tab's top border, so it spans the whole header row, as it does in a header without tabs.
              A double click fits the column to its content. The handle fades in and out as a column's detail closes and
-             opens. -->
+             opens. At rest its mark is a 1px line a step darker than the separators, as the divider beside the task
+             bar is, so it does not outweigh every other line. It darkens and widens to the full height on hover and
+             while dragging. -->
         <Transition name="dpuse-action-fade">
             <div
                 v-if="!isResizeHidden && header.column.getCanResize()"
@@ -201,8 +203,10 @@ function handleToggleMenu(): void {
                 @touchstart.stop.passive="header.getResizeHandler()($event)"
             >
                 <div
-                    class="w-0.5 rounded-full transition-all"
-                    :class="columnIsResizing ? 'h-full bg-muted' : 'h-4 bg-subtle group-hover/resize:h-full group-hover/resize:bg-muted'"
+                    class="rounded-full transition-all"
+                    :class="
+                        columnIsResizing ? 'h-full w-0.5 bg-muted' : 'h-5 w-px bg-boundary-hover group-hover/resize:h-full group-hover/resize:w-0.5 group-hover/resize:bg-muted'
+                    "
                     :data-column-id="header.column.id"
                     data-region="TableResizeHandle"
                 />

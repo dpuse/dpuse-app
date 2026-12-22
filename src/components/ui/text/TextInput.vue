@@ -73,7 +73,7 @@ function describeValidity(element: HTMLInputElement | null | undefined): string 
             ref="inputReference"
             v-model="textValue"
             v-bind="{ ...attributes, class: undefined, style: undefined }"
-            class="w-full rounded border bg-surface px-2.5 py-1.5 text-sm text-content transition-colors placeholder:text-subtle disabled:cursor-not-allowed disabled:opacity-50"
+            class="w-full rounded border bg-surface px-2.5 py-1.5 text-sm text-content transition-colors placeholder:text-subtle disabled:cursor-default disabled:opacity-50"
             :class="valueHasErrors ? 'border-danger-ring' : 'border-boundary'"
             :type="type"
             @blur="handleBlur"

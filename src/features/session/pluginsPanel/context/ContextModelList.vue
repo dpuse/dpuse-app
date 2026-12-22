@@ -91,7 +91,15 @@ function handleSelectModel(modelReference: GridListItem<LocalisedConfig<Componen
             :max-grid-width="GRID_DETAIL_MASTER_LIST_WIDTH"
         >
             <template #item="{ item }">
-                <div v-if="item.isHeader" class="flex h-full items-end pl-2 text-left text-xs font-bold text-muted uppercase">{{ item.label }}</div>
+                <!-- Area Label ─ A group label, as in the app's option lists: small and muted, with a line above it that
+                     divides its models from the area before. The first area has no line. -->
+                <div
+                    v-if="item.isHeader"
+                    class="mt-1.5 flex h-[calc(100%-0.375rem)] items-end pb-0.5 pl-2 text-left text-xs font-medium text-muted"
+                    :class="{ 'border-t border-separator': item.id !== modelReferencesByArea[0]?.id }"
+                >
+                    {{ item.label }}
+                </div>
                 <ConfigCard v-else :is-compact="true" :config="item" :selected="item.id === activeModelReference?.id" @click="handleSelectModel(item)" />
             </template>
 

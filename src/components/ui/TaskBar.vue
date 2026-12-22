@@ -41,10 +41,24 @@ function constructMarkerClass(item: TaskBarItem): string {
     return classes[constructStepStateId(item)];
 }
 
-// A step that can be opened underlines on hover, as every link does. The current step is already open.
 function constructLabelClass(item: TaskBarItem): string {
-    const classes = { available: 'text-content group-hover:underline', current: 'text-emphasis', done: 'text-content group-hover:underline', locked: 'text-content opacity-50' };
+    const classes = { available: 'text-content', current: 'text-emphasis', done: 'text-content', locked: 'text-content opacity-50' };
     return classes[constructStepStateId(item)];
+}
+
+// A step that can be opened takes the grey hover fill, as the view buttons beside the bar do, because the bar is a
+// control like tabs, not a row of links. The current step is already open and a locked one cannot be, so neither
+// fills, and the current step shows the arrow. The fill has the view buttons' 7px padding, so it is as high as they are.
+// A matching negative margin above and below keeps the row's height. Its ring is drawn inside, because the row scrolls
+// and would clip one outside.
+function constructStepClass(item: TaskBarItem): string {
+    const classes = {
+        available: 'hover:state-hover active:state-press',
+        current: 'cursor-default',
+        done: 'hover:state-hover active:state-press',
+        locked: ''
+    };
+    return `group -my-1.75 flex items-start gap-x-1.5 rounded-md p-1.75 text-sm focus-visible:-outline-offset-2 ${classes[constructStepStateId(item)]}`;
 }
 
 // The line turns blue once the step before it is done, so the row fills in from the left as progress does. Fainter
@@ -70,17 +84,19 @@ function localiseLine(line: LocaleLabel): string {
          marked 'data-scroll-item' for the host's 'ScrollRow' to scroll to. The label length follows the nearest
          '@container' around the bar, which the host sets on the scrolling row, because the bar's own width is its
          content's. -->
-    <nav :aria-label="t(TEXT, 'steps.aria')" class="flex-none" data-region="TaskBar">
+    <nav :aria-label="t(TEXT, 'steps.aria')" class="flex-none cursor-default" data-region="TaskBar">
         <ol class="m-0 flex list-none items-center p-0">
             <!-- 'relative' keeps each step's screen-reader text inside the scrolling row. Without it that text, which is
                  positioned absolutely, belongs to an ancestor outside the row instead, escapes the row's clipping, and
                  iOS Safari scrolls the whole page sideways to reach the steps past the right edge. -->
-            <li v-for="(item, index) in items" :key="item.id" class="relative" data-scroll-item>
+            <li v-for="(item, index) in items" :key="item.id" class="relative flex items-start" data-scroll-item>
+                <!-- The current step stays a link, so it keeps its place in the tab order, but shows the arrow, because
+                     selecting it opens the step already on screen and does nothing. -->
                 <component
                     :is="item.disabled ? 'div' : ActionWrapper"
                     :aria-current="currentId === item.id ? 'step' : undefined"
                     :aria-disabled="item.disabled ? 'true' : undefined"
-                    class="group flex items-start gap-x-1.5 text-sm"
+                    :class="constructStepClass(item)"
                     :to="item.to"
                 >
                     <!-- Marker beside the label rather than above it, which keeps the bar to two lines. Solid blue for the
@@ -100,18 +116,18 @@ function localiseLine(line: LocaleLabel): string {
                          wide: the bar sits in an app pane the splitter resizes. Narrower, the verb is dropped and only the
                          noun stays. Screen readers get the whole step from the hidden text instead, so they hear the
                          number and whether it is locked. -->
-                    <span aria-hidden="true" class="flex flex-col">
-                        <span class="flex items-center">
-                            <span class="leading-5 whitespace-nowrap decoration-current/40 underline-offset-2" :class="constructLabelClass(item)">
-                                <span class="hidden @min-[40rem]:inline">{{ item.label }}</span>
-                                <span class="@min-[40rem]:hidden">{{ localiseLine(item.labelLine2) }}</span>
-                            </span>
-                            <!-- The connector leads to the next step, and the last step has none. -->
-                            <span v-if="index < items.length - 1" class="mx-0.5 h-[1.5px] w-8 flex-none rounded-full" :class="constructConnectorClass(item, items[index + 1])" />
-                        </span>
+                    <span aria-hidden="true" class="leading-5 whitespace-nowrap" :class="constructLabelClass(item)">
+                        <span class="hidden @min-[40rem]:inline">{{ item.label }}</span>
+                        <span class="@min-[40rem]:hidden">{{ localiseLine(item.labelLine2) }}</span>
                     </span>
                     <span class="sr-only">{{ describeStep(item) }}</span>
                 </component>
+                <!-- The connector leads to the next step, and the last step has none. It sits 4px from the label before it
+                     and the circle after it, so the steps read as one sequence. The step's hover fill reaches 3px over its
+                     end, and is translucent, so the line shows through. -->
+                <span v-if="index < items.length - 1" aria-hidden="true" class="flex h-5 flex-none items-center">
+                    <span class="-mx-0.75 h-[1.5px] w-8 rounded-full" :class="constructConnectorClass(item, items[index + 1])" />
+                </span>
             </li>
         </ol>
     </nav>

@@ -333,8 +333,8 @@ Its first cell takes the page's 16px before its icon instead, so the fill reache
 through `BAR_CELL_CLASSES` and a compact select through `is-bar-cell`. A divider between groups of cells is a line the
 full height of the bar, in the separator colour. A cell's focus ring is drawn inside it. The same control in a menu or
 a popover, such as the folded read choices, is not in a bar: it is 28px high with 4px corners (`rounded`). An icon
-button (`IconButton`) has 4px corners everywhere too, as rail options and list rows do. Larger corners are for
-containers: menus, cards, dialogs and text fields.
+button (`IconButton`) outside a bar has 6px corners (`rounded-md`), as steps, icon-only breadcrumbs, rail options, list
+rows and menu items do. Larger corners are for containers: menus, cards, dialogs and text fields.
 
 A trail (`TaskTrail`) too narrow for every name keeps its first and last crumbs and shows the ones between them as one
 `…`, never as a row of clipped names. The `…` opens a menu of the crumbs it stands for, or is text named by its
@@ -420,7 +420,10 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 - **Steps** ─ the task bar is a control, like tabs, not a row of links, so its labels are neutral text: the darkest
   colour for the current step, the text colour for the others, dimmed as any disabled control is for a locked one. Each
   step's state is in its circle and the line after it, in the accent colour for the current and done steps and grey for
-  the rest. A step that can be opened underlines on hover, as a link does.
+  the rest. A step that can be opened takes the grey hover fill (`hover:state-hover active:state-press`), as the view
+  buttons beside the bar do, on its circle and label. The line between two steps sits 4px from the label before it and
+  the circle after it, and the translucent fill reaches just over its end. The current step stays a link,
+  so it keeps its place in the tab order, but shows the arrow and no fill, because selecting it does nothing.
 - **Icons on hover** ─ an icon-only control, including a breadcrumb shown as its icon alone, takes the grey hover fill
   (`hover:state-hover active:state-press`). Its icon is in the colour of the text around it, never the accent, because
   the fill already shows it can be selected. An icon-only tab, such as a home tab, takes the tab's own colours. An icon beside text in a link belongs to the link, so it underlines with it
@@ -467,9 +470,16 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   mark a selected nav item. A selected compact list row (`ConfigCard` `is-compact`) also has a `text-emphasis` label, not
   blue, because blue text means a link. Its weight stays the same, so selecting a row never moves its text. Not
   selected, `hover:state-hover-row`, a light grey, so a hovered row never looks like the selection. Each row and rail
-  option is inset 8px from both sides with a small radius (`rounded`), so its fill never runs into the panes and
+  option is inset 8px from both sides with 6px corners (`rounded-md`), so its fill never runs into the panes and
   headers around it. No bar. A list row's text is 14px (`text-sm`), as a table's is, in `OptionList`, `ManageListItem`
-  and a compact `ConfigCard`. A card's title stays 16px.
+  and a compact `ConfigCard`. A card's title stays 16px. A list row's actions are cells, as a toolbar's commands are: plain
+  icon buttons with the grey hover fill, the full height of the row, 34px wide, with no padding around them and no gap
+  between them. The last one takes the row's right corners. They show while the row is hovered, holds focus or is
+  selected, and always on a touch screen. They are hidden with opacity, so the keyboard still reaches them. On a
+  selected row an action's hover is a darker shade of the selection (`state-hover-on-selected`), never the grey.
+- **Column resize marks** ─ at rest a 1px line in `boundary-hover`, a step darker than the separators, so it never
+  outweighs the lines around it. On hover and while dragging it widens to 2px, darkens to `muted` and runs the full
+  height of the header.
 - **One light grey** ─ `surface-muted` is the single light grey for what is set apart, such as empty value cells
   (`empty-tint`). Never a near-match: point a new use at `surface-muted`.
 - **Column headers and command bars** ─ every table's column header row, tabbed or not, and every toolbar or panel
@@ -481,10 +491,20 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 - **Lists are white** ─ a list the user picks from to see an item beside it is `bg-surface`, whatever its rows are:
   files, connections, or the options for a setting, as in the encoding dialog. Grey is for bars and navigation only:
   toolbars, column headers, the studio's option rail and the session sidebar.
+- **Group labels** ─ a label that names a group of rows in a list, a menu, a select's open list or a sidebar has one
+  look. The line goes above the group, between it and the group before, and never under the label, so the label sits
+  directly on its own rows and no group is boxed between two lines. The first group has no line, and neither does a
+  group that follows a separator. The label is 12px, medium weight and muted (`text-xs font-medium text-muted`), in
+  sentence case and never capitals, and starts where its rows' text does. The line is as wide as a row's fill. A label
+  held at the top of a scrolling list shows a line under it only while it is held (`stuck-line`). `OptionList` is the
+  worked example. A menu uses `Menu.Group`, which draws the line itself (`menu-group`, `menu-group-label`), so no
+  `Menu.Separator` goes before a group.
 - **Disabled** ─ `opacity-50` over the element's normal look, for every disabled control, link, menu item, step and
   breadcrumb, so icons, borders and text fade together in both appearances. Never a grey text colour instead. Where the
   element's own opacity does another job, such as showing the splitter's buttons, or its fill must stay solid, as the
-  pill's does, the opacity goes on its content (`disabled:*:opacity-50`).
+  pill's does, the opacity goes on its content (`disabled:*:opacity-50`). A disabled control shows the arrow
+  (`cursor-default`), as native controls do, never the `not-allowed` cursor, which reads as an error. Text that is not a
+  link, such as a breadcrumb that does not lead anywhere, shows the arrow too, never the text cursor.
 - **On/off toggles** ─ a darker grey (`IconButton` `is-pressed`, which sets `aria-pressed`), e.g. bold, because they
   are not a choice from a set.
 - **Floating pill** ─ solid `bg-pill`, because a translucent fill would show the content it floats over. Its fill,
@@ -510,9 +530,11 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   toolbar or a head bar is a segmented control: `SegmentButton`s in a group with `SEGMENT_GROUP_CLASSES`, at the end of
   the bar. The segments stand the full height of the bar, as its commands do, and the last one meets the bar's edge. One
   line before the group divides the views from the commands, and there are no lines between the segments. The selected
-  segment is a tint of the accent, with a 2px bar of the accent at 45% strength along its top and its icon in the
-  accent. The bar is there because the tint alone is too pale to carry the selection. At 45% it shows without being
-  louder than the pill: the pill's border colour is too pale to see against the tint, and 65% is too strong. Hover is
+  segment takes the floating pill's own colours in both appearances: its fill (`bg-pill`, `hover:bg-pill-hover`) and,
+  for its icon, its text colour (`text-selected-text`). Never a separate tint of the accent, which drifts from the
+  pill. A 2px bar of the accent at 45% strength runs along its top, because the fill alone is too pale to carry the
+  selection. At 45% it shows without being louder than the pill: the pill's border colour is too pale to see against
+  the fill, and 65% is too strong. Hover is
   the grey of every other control with a grey bar along its top, as an underline tab shows a grey bar on hover. The
   grey bar is the text colour at the same 45%, so it is never stronger than the selected bar. It keeps the tab roles
   and arrow keys. The

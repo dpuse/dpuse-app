@@ -104,9 +104,9 @@ const viewsAreIcons = computed(() => viewItems.length > 0 && viewItems.every((it
                 <template v-if="taskItems.length > 0">
                     <!-- Divider ─ A step darker than the separator lines, so it stands out between the view icons and the steps. -->
                     <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
-                    <!-- The view icons sit 7px inside their buttons, so the gap before the divider looks wider than its 8px.
-                         'pl-3' gives the steps 4px more, so the gaps either side of the divider look even. -->
-                    <TaskBar class="pl-3" :class="{ invisible: tasksArePending }" :current-id="currentTaskId" :items="taskItems" />
+                    <!-- 'pl-2' matches the views' 'pr-2', so the divider is 8px from the fill of the button before it and
+                         of the step after it, and 15px from their icons, because both keep their icons 7px inside. -->
+                    <TaskBar class="pl-2" :class="{ invisible: tasksArePending }" :current-id="currentTaskId" :items="taskItems" />
                 </template>
             </ScrollRow>
         </div>
