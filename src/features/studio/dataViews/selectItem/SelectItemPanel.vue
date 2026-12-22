@@ -925,8 +925,8 @@ const auditChoices = computed<AuditChoice[]>(() => {
 
 // What the preview shows, beside what was audited, so the two are never taken for each other. The records and text only
 // hold the start of the item, however much of it has been audited. A nested item shows nothing until one of its tables
-// is chosen. Where the status bar is narrow, the records alone stand for the preview's amount. A message has no shorter
-// form.
+// is chosen. On a narrow screen the records are shortened to 'recs', as the audit status is. Where the status bar is
+// narrow, the records alone stand for the preview's amount. A message has no shorter form.
 const previewStatus = computed(() => {
     const itemReading = activeItemReading.value;
     if (itemReading == null || currentPreviewTabId.value === 'details') return;
@@ -941,7 +941,7 @@ const previewStatus = computed(() => {
         return { shortText: text, text };
     }
     const isWhole = itemReading.size != null && itemReading.size === activeConnectionObjectConfig.value?.size;
-    const records = constructRecordsText(recordCount);
+    const records = auditStatusIsShort.value ? constructShortRecordsText(recordCount) : constructRecordsText(recordCount); // Says 'recs' when the audit status beside it does.
     if (recordCount === 1) return { shortText: records, text: t(TEXT, isWhole ? 'preview.whole.one.text' : 'preview.part.one.text') };
     return { shortText: records, text: t(TEXT, isWhole ? 'preview.whole.other.text' : 'preview.part.other.text', { records }) };
 });

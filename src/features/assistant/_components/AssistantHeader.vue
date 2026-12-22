@@ -18,9 +18,10 @@ const { overline, title, to } = defineProps<{ overline?: string; title: string; 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Indented to clear the app's fixed toggles: the studio's on the left, and the assistant's and library's on the right
-// unless the library pane holds them. NOTE: If the width of the toggles changes, these need adjusting.
+// unless the library pane holds them. A narrow display left-aligns the title, so each side clears only its own toggles.
+// NOTE: If the width of the toggles changes, these need adjusting.
 const paddingClasses = computed(() => {
-    if (!viewportIsWide.value) return ['pl-22', 'pr-22'];
+    if (!viewportIsWide.value) return ['pl-11', 'pr-22'];
     return [studioPaneIsVisible.value ? 'pl-0' : 'pl-11', libraryPaneIsVisible.value ? 'pr-0' : 'pr-22'];
 });
 </script>
@@ -32,7 +33,6 @@ const paddingClasses = computed(() => {
                 :is="to ? 'RouterLink' : 'div'"
                 class="min-w-0 flex-1"
                 :class="{
-                    'text-center': !viewportIsWide,
                     'cursor-pointer text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2': to
                 }"
                 :to="to"

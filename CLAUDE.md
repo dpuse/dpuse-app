@@ -343,10 +343,11 @@ crumb is cut last, with an ellipsis, so as much of its name as fits stays in vie
 
 A pane's title (the Studio's, the Assistant's and the Library's) is 18px on a wide display in a pane at least 20rem
 wide, and 16px otherwise. Each header is a container (`@container`) and its title takes `@xs:text-lg`, so the size
-follows the pane's own width, not the display's. A narrow display keeps 16px at any width, because its title is centred
-between the toggles and has the least room. A pane title is medium weight (`font-medium`) at every width, so it reads
-as a title beside body text. It stays smaller and lighter than a section heading (20px, semibold), because it names a
-bar, not a page.
+follows the pane's own width, not the display's. A narrow display keeps 16px at any width, because its title sits
+between the toggles and has the least room. There the title is left-aligned, as Material's standard top app bar is, so
+each side clears only its own toggles and the title gets the room between them. A pane title is medium weight
+(`font-medium`) at every width, so it reads as a title beside body text. It stays smaller and lighter than a section
+heading (20px, semibold), because it names a bar, not a page.
 
 ### Documents
 

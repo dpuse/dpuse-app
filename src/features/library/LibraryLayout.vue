@@ -21,12 +21,12 @@ const { isMainContent } = defineProps<{ isMainContent: boolean }>(); // The libr
              so its width is the pane's, which is what the title's size follows. -->
         <header class="@container mt-[env(safe-area-inset-top)] -mb-1.5 flex-none" data-region="LibraryHeader">
             <!-- Title Row ─ Indented on the right to clear the app's fixed assistant and library toggles, which sit over
-                 this pane's corner on a wide display. A narrow display centres the title, so both sides take the same
-                 indent, which also clears the studio toggle. NOTE: If the width of the toggles changes, these need
+                 this pane's corner on a wide display. A narrow display also indents the left to clear the studio
+                 toggle, and keeps the title left-aligned. NOTE: If the width of the toggles changes, these need
                  adjusting. -->
-            <div class="flex h-13.75 items-center" :class="viewportIsWide ? 'pr-26 pl-page' : 'px-26'">
+            <div class="flex h-13.75 items-center" :class="viewportIsWide ? 'pr-26 pl-page' : 'pr-26 pl-15'">
                 <!-- Title ─ 18px on a wide display in a pane at least 20rem wide, and 16px otherwise. -->
-                <component :is="isMainContent ? 'h1' : 'h2'" class="min-w-0 flex-1 truncate leading-snug font-medium" :class="viewportIsWide ? '@xs:text-lg' : 'text-center'">
+                <component :is="isMainContent ? 'h1' : 'h2'" class="min-w-0 flex-1 truncate leading-snug font-medium" :class="{ '@xs:text-lg': viewportIsWide }">
                     {{ t(TEXT, 'library.title') }}
                 </component>
             </div>
