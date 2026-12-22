@@ -3,7 +3,7 @@
 import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
 import { CableIcon, ExpandIcon, HardDriveIcon, MonitorIcon, MoonIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
-import { computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
+import { type Component, computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
 import { useConfirmDialog, useEventListener, useFullscreen } from '@vueuse/core';
 
 // ── DPUse Framework
@@ -22,9 +22,9 @@ import { isPWA, viewportIsWide } from '@/state/device';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
+import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import CloseButton from '@/components/ui/action/CloseButton.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
-import IconButton from '@/components/ui/action/IconButton.vue';
 import ItemButton from '@/components/ui/action/ItemButton.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollAreaFit from '@/components/ui/scroll/ScrollArea.vue';
@@ -61,6 +61,13 @@ const TEXT = {
     'system.label': { en: 'System', es: 'Sistema' },
     'workspace.label': { en: 'Workspace', es: 'Espacio de trabajo' }
 };
+
+// The appearance choices, in the order the chooser shows them.
+const APPEARANCE_OPTIONS: { icon: Component; id: 'auto' | 'dark' | 'light'; textKey: keyof typeof TEXT }[] = [
+    { icon: MonitorIcon, id: 'auto', textKey: 'system.label' },
+    { icon: SunIcon, id: 'light', textKey: 'light.label' },
+    { icon: MoonIcon, id: 'dark', textKey: 'dark.label' }
+];
 
 // Each flag is imported by name, so the build ships only these from 'flag-icons' and not all of its flags.
 const FLAG_URLS: Record<(typeof SUPPORTED_LANGUAGES)[number]['flag'], string> = { es: esFlagURL, gb: gbFlagURL };
@@ -236,53 +243,38 @@ async function handleToggleWindowExpansion(): Promise<void> {
                             <div class="mb-2 text-xs font-medium text-muted">{{ t(TEXT, 'appearance.label') }}</div>
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
                         </div>
-                        <div class="flex gap-x-2">
-                            <IconButton
-                                :accessible-label="t(TEXT, 'system.label')"
-                                class="flex-1"
-                                :is-active="currentAppearance === 'auto'"
-                                :label="t(TEXT, 'system.label')"
-                                size="sm"
-                                @click="handleSetAppearance('auto')"
+                        <!-- Appearance Choices ─ One bordered group with a line between its segments, as the website's appearance
+                             switch is, so the three read as one choice. The chosen segment takes the floating pill's
+                             colours, as the selected view in a toolbar does. Each is a toggle button, not a radio button,
+                             because choosing one closes the menu, which arrow keys in a radio group must not do. -->
+                        <div :aria-label="t(TEXT, 'appearance.label')" class="flex overflow-hidden rounded-md border border-separator" role="group">
+                            <ActionWrapper
+                                v-for="option in APPEARANCE_OPTIONS"
+                                :key="option.id"
+                                :aria-pressed="currentAppearance === option.id"
+                                class="flex flex-1 flex-col items-center justify-center p-1.75 not-first:border-l not-first:border-separator focus-visible:-outline-offset-2"
+                                :class="
+                                    currentAppearance === option.id ? 'bg-pill text-selected-text hover:bg-pill-hover' : 'hover:state-hover active:state-press dark:text-content'
+                                "
+                                @click="handleSetAppearance(option.id)"
                             >
-                                <MonitorIcon class="size-4.5!" :stroke-width="1.6" />
-                            </IconButton>
-
-                            <IconButton
-                                :accessible-label="t(TEXT, 'light.label')"
-                                class="flex-1"
-                                :is-active="currentAppearance === 'light'"
-                                :label="t(TEXT, 'light.label')"
-                                size="sm"
-                                @click="handleSetAppearance('light')"
-                            >
-                                <SunIcon class="size-4.5!" :stroke-width="1.6" />
-                            </IconButton>
-
-                            <IconButton
-                                :accessible-label="t(TEXT, 'dark.label')"
-                                class="flex-1"
-                                :is-active="currentAppearance === 'dark'"
-                                :label="t(TEXT, 'dark.label')"
-                                size="sm"
-                                @click="handleSetAppearance('dark')"
-                            >
-                                <MoonIcon class="size-4.5!" :stroke-width="1.6" />
-                            </IconButton>
+                                <component :is="option.icon" aria-hidden="true" class="size-4.5" :stroke-width="1.6" />
+                                <span class="mt-0.5 max-w-full truncate text-xs">{{ t(TEXT, option.textKey) }}</span>
+                            </ActionWrapper>
                         </div>
                     </div>
 
                     <div v-if="isFullScreenSupported" class="flex flex-none flex-col">
                         <div class="mb-2 text-xs font-medium text-muted">{{ t(TEXT, 'fullScreen.label') }}</div>
-                        <IconButton
-                            :accessible-label="t(TEXT, screenIsFullscreen ? 'collapse.label' : 'expand.label')"
-                            :label="t(TEXT, screenIsFullscreen ? 'collapse.label' : 'expand.label')"
-                            size="sm"
+                        <!-- Full Screen ─ Bordered as the appearance choices are, so the two controls on the row match. -->
+                        <ActionWrapper
+                            class="flex flex-col items-center justify-center rounded-md border border-separator px-3 py-1.75 hover:state-hover active:state-press dark:text-content"
                             @click="handleToggleWindowExpansion"
                         >
-                            <ShrinkIcon v-if="screenIsFullscreen" class="size-4.5!" :stroke-width="1.6" />
-                            <ExpandIcon v-else class="size-4.5!" :stroke-width="1.6" />
-                        </IconButton>
+                            <ShrinkIcon v-if="screenIsFullscreen" aria-hidden="true" class="size-4.5" :stroke-width="1.6" />
+                            <ExpandIcon v-else aria-hidden="true" class="size-4.5" :stroke-width="1.6" />
+                            <span class="mt-0.5 text-xs">{{ t(TEXT, screenIsFullscreen ? 'collapse.label' : 'expand.label') }}</span>
+                        </ActionWrapper>
                     </div>
                 </div>
 

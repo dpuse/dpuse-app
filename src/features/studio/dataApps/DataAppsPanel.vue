@@ -12,7 +12,7 @@ import StudioLayout from '@/features/studio/_components/StudioLayout.vue';
 
 <template>
     <StudioLayout>
-        <StudioHeader class="flex-none px-page" :title="t(TEXT, 'buildDataApps.title')" />
+        <StudioHeader class="flex-none" :title="t(TEXT, 'buildDataApps.title')" />
 
         <Separator />
 

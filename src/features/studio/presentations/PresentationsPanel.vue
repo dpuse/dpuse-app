@@ -139,7 +139,7 @@ async function loadPresenters(): Promise<void> {
 <template>
     <StudioLayout>
         <!-- Header -->
-        <StudioHeader class="flex-none px-page" :title="t(TEXT, 'explorePresentations.title')" />
+        <StudioHeader class="flex-none" :title="t(TEXT, 'explorePresentations.title')" />
 
         <!-- Body -->
         <Separator />

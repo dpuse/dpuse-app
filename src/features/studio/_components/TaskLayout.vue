@@ -65,7 +65,7 @@ const viewsAreIcons = computed(() => viewItems.length > 0 && viewItems.every((it
 <template>
     <StudioLayout class="relative">
         <!-- Header -->
-        <StudioHeader class="flex-none px-page" :overline="overline" :title="title" :title-is-pending="titleIsPending" />
+        <StudioHeader class="flex-none" :overline="overline" :title="title" :title-is-pending="titleIsPending" />
 
         <!-- Views and Tasks ─ One row, so a view is one click from any task and the way back is in plain sight. 34px
              high, the height of the view buttons, so nothing in the row overflows and scrolls. The trail below it has a

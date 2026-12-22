@@ -2582,18 +2582,14 @@ function constructAuditedText(contentAuditConfig: ContentAuditConfig, records: s
     return percentageText == null ? t(TEXT, 'audit.done.text', { duration, records }) : t(TEXT, 'audit.done.percentage.text', { duration, percentage: percentageText, records });
 }
 
-// For a narrow screen, a running audit leaves out its time, because a time that changes every second would make the
-// toolbar fit itself again every second. Both forms say 'recs' for records.
+// For a narrow screen: the records and the percentage, without the time or the issue count. They say 'recs' for records.
 function constructShortRunningAuditText(records: string, percentageText: string | undefined): string {
     return percentageText == null ? t(TEXT, 'audit.running.short.text', { records }) : t(TEXT, 'audit.running.short.percentage.text', { percentage: percentageText, records });
 }
 
-// A finished audit of part of an item, for a narrow screen, gives the percentage alone. Any other finished audit uses its
-// full status, without the issue count.
 function constructShortDoneAuditText(contentAuditConfig: ContentAuditConfig, records: string, percentageText: string | undefined): string {
-    return percentageText == null || contentAuditConfig.isComplete
-        ? constructAuditedText(contentAuditConfig, records, percentageText)
-        : t(TEXT, 'audit.done.short.percentage.text', { duration: formatFinishedDuration(contentAuditConfig.duration), percentage: percentageText, records });
+    if (contentAuditConfig.isComplete && contentAuditConfig.recordCount > 1) return t(TEXT, 'audit.done.short.complete.text', { records });
+    return percentageText == null ? t(TEXT, 'audit.done.short.text', { records }) : t(TEXT, 'audit.done.short.percentage.text', { percentage: percentageText, records });
 }
 
 function constructChildCountText(childCount: number): string {

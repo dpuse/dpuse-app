@@ -539,8 +539,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   grey bar is the text colour at the same 45%, so it is never stronger than the selected bar. It keeps the tab roles
   and arrow keys. The
   website's appearance switch (dpuse-kb `AppearanceSwitch.vue`) has its segments inside a border of its own, with
-  lines between them and no bar, because its navigation bar is too tall for full-height segments. A detail panel's own
-  tabs (`ColumnDetail`) stay underline tabs, under the column tabs.
+  lines between them and no bar, because its navigation bar is too tall for full-height segments. The session menu's
+  appearance chooser (`SessionMenu`) has the same bordered group, with a label under each icon, because it is in a
+  menu, not a bar. A detail panel's own tabs (`ColumnDetail`) stay underline tabs, under the column tabs.
 - **Column tabs** ─ a table's tabbed header (`Table` `is-header-tabbed`) follows VS Code's panel tabs instead. A 4px gap
   above the tabs shows their rounded tops, and a label is exactly where it is in a header without tabs. The selected tab
   is white with no hover. An unselected tab turns white, as the selected tab is, and shows its border on hover, with

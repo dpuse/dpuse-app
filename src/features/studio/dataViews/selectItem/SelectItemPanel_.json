@@ -14,7 +14,9 @@
             "en": "Audited {records} ({percentage}% of the item) in {duration}",
             "es": "Auditados {records} ({percentage} % del elemento) en {duration}"
         },
-        "audit.done.short.percentage.text": { "en": "Audited {records} ({percentage}%) {duration}", "es": "Auditados {records} ({percentage} %) {duration}" },
+        "audit.done.short.complete.text": { "en": "Audited all {records}", "es": "Auditados todos los {records}" },
+        "audit.done.short.percentage.text": { "en": "Audited {records} ({percentage}%)", "es": "Auditados {records} ({percentage} %)" },
+        "audit.done.short.text": { "en": "Audited {records}", "es": "Auditados {records}" },
         "audit.done.text": { "en": "Audited {records} in {duration}", "es": "Auditados {records} en {duration}" },
         "audit.issues.one.text": { "en": "{status} · {count} issue", "es": "{status} · {count} problema" },
         "audit.issues.other.text": { "en": "{status} · {count} issues", "es": "{status} · {count} problemas" },

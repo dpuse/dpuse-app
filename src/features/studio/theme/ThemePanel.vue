@@ -41,7 +41,7 @@ const STATE_SURFACES = [
 
 <template>
     <StudioLayout>
-        <StudioHeader class="flex-none px-page" :title="t(TEXT, 'theme.title')" />
+        <StudioHeader class="flex-none" :title="t(TEXT, 'theme.title')" />
 
         <Separator />
 

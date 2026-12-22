@@ -89,7 +89,7 @@ async function renderDiagram(): Promise<void> {
 
 <template>
     <StudioLayout>
-        <StudioHeader class="flex-none px-page" :title="t(TEXT, 'contextualiseData.title')" />
+        <StudioHeader class="flex-none" :title="t(TEXT, 'contextualiseData.title')" />
 
         <Separator />
 

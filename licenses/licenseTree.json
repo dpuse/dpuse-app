@@ -1,5 +1,5 @@
 {
-  "version": "1.1.136",
+  "version": "1.1.137",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -20,8 +20,8 @@
       }
     },
     "@cloudflare/vite-plugin": {
-      "version": "2.2.2",
-      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.2.2.tgz",
+      "version": "2.2.3",
+      "resolved": "https://registry.npmjs.org/@cloudflare/vite-plugin/-/vite-plugin-2.2.3.tgz",
       "overridden": false,
       "dependencies": {
         "@cloudflare/build-output-utils": {

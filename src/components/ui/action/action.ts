@@ -43,7 +43,7 @@ export const SELECTED_CLASSES = 'state-selected hover:state-selected-hover';
 
 // An on/off toggle that is on, e.g. bold in a text editor. Grey, not the tint of a selected icon button, because it is
 // not a choice from a set, and darker than hover, because the fill alone tells the two apart.
-export const TOGGLED_CLASSES = 'bg-black/6 hover:bg-black/12 active:bg-black/18 dark:bg-white/14 dark:hover:bg-white/18 dark:active:bg-white/26';
+export const TOGGLED_CLASSES = 'bg-black/12 hover:bg-black/16 active:bg-black/22 dark:bg-white/14 dark:hover:bg-white/18 dark:active:bg-white/26';
 
 // An underline tab, as text or as an icon alone. Only the selected tab has a bar under it, in the studio option's
 // colour, as in most design systems, because a bar under every tab leaves the selected one hard to pick out. Its text
