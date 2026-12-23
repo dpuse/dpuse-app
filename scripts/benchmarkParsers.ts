@@ -30,6 +30,7 @@ const FOLDER_NAMES = ['World Bank Data'];
 const FILE_NAME = 'WDICSV.csv';
 const PARSERS: Parser[] = [
     { id: 'dpuse-tool-adaltas-csv-parser', label: 'Adaltas CSV Parser' },
+    { id: 'dpuse-tool-papaparse-csv-parser', label: 'Papa Parse CSV Parser' },
     { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust CSV Core Parser' }
 ];
 const RESULTS_DIRECTORY = path.join(import.meta.dirname, '../benchmark-results');
