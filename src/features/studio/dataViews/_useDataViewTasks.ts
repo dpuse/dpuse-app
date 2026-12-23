@@ -4,7 +4,7 @@ import { computed, type ComputedRef, type Ref, ref, watch } from 'vue';
 
 // ── DPUse Framework
 import { localiseConfigs } from '@dpuse/dpuse-shared';
-import type { ConnectionConfig, ConnectorItemTypeId, DataViewConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
+import type { ConnectionConfig, DataViewConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
@@ -53,8 +53,6 @@ export function useDataViewTasks({ currentDataViewId, dataViewConfig, dataViewCo
     // where the load starts.
     const dataViewCanBeExplored = computed(() => dataViewConfig.value?.sampleConfig != null && (routeIsTask.value || isDataViewLoaded(dataViewConfig.value, false)));
 
-    const itemTypeId = computed(() => dataViewConnectionLocalisedConfig.value?.connectorConfig.itemTypeId); // The connector's kind of item, which names the item task.
-
     // Each task's choice, which screen readers hear with the task. A task with one shows a tick. Explore Data has one
     // while its records are loaded and still match the columns, so a change on an earlier task that needs a new load
     // takes the tick away.
@@ -79,7 +77,6 @@ export function useDataViewTasks({ currentDataViewId, dataViewConfig, dataViewCo
                 (taskLocalisedConfig.id === 'data' && !dataViewCanBeExplored.value);
             return {
                 ...taskLocalisedConfig,
-                ...constructItemTaskLabels(taskLocalisedConfig.id, itemTypeId.value),
                 detail: taskDetails.value[taskLocalisedConfig.id],
                 disabled: isDisabled,
                 to: isDisabled ? undefined : { name: taskLocalisedConfig.id, params: { dataViewId: linkedDataViewId.value }, query: route.query } // On the diagram or list, the selected data view.
@@ -115,16 +112,7 @@ export function isDataViewTaskRoute(routeName: unknown): boolean {
     return TASK_CONFIGS.some((config) => config.id === routeName);
 }
 
-// A task's name as the task bar shows it, such as 'Select File', for a link that goes to the task.
-export function constructDataViewTaskLabel(taskId: string, itemTypeId: ConnectorItemTypeId | undefined): string {
-    const taskLocalisedConfig = assertDefined(localiseConfigs<TaskConfig>(TASK_CONFIGS, localeId.value).find((config) => config.id === taskId));
-    return constructItemTaskLabels(taskId, itemTypeId).label ?? taskLocalisedConfig.label;
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-// The item task is named for the connector's kind of item, e.g. 'Select File', once a connection that says which is
-// chosen. Otherwise it keeps its own 'Select Item'.
-function constructItemTaskLabels(taskId: string, itemTypeId: ConnectorItemTypeId | undefined): Partial<Pick<LocalisedConfig<TaskConfig>, 'label' | 'labelLine2'>> {
-    return taskId === 'item' && itemTypeId != null ? { label: t(TEXT, `itemTask.${itemTypeId}.label`), labelLine2: TEXT[`itemTask.${itemTypeId}.short.label`] } : {};
+// A task's name as the task bar shows it, such as 'Select Item', for a link that goes to the task.
+export function constructDataViewTaskLabel(taskId: string): string {
+    return assertDefined(localiseConfigs<TaskConfig>(TASK_CONFIGS, localeId.value).find((config) => config.id === taskId)).label;
 }

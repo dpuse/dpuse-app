@@ -508,13 +508,13 @@
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-menu);
     --scroll-fade-color: var(--menu-surface);
-    --scroll-fade-inset: --spacing(1);
+    --scroll-fade-inset: --spacing(2); /* The fade starts at the padding's edge. */
     @apply scroll-fade-y;
     color: var(--color-content);
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     max-inline-size: min(24rem, 100vw - --spacing(8));
-    padding: --spacing(1);
+    padding: --spacing(2); /* Rows and lines inset 8px from every edge, as in 'OptionList'. */
 }
 @utility menu-item {
     align-items: flex-start; /* An icon stays beside the first line of a label that wraps. */
@@ -787,14 +787,12 @@
     .select-picker optgroup > legend {
         @apply menu-group-label;
     }
-    /* A line above each group but the first, as a menu's groups have. A group after a separator already has its line. */
-    .select-picker optgroup:not(:first-child) {
+    /* A line above each group but the first, as a menu's groups have. A group after a separator already has its line,
+       so it takes none. One selector, because a second rule to take the line away would lose to this one on
+       specificity. */
+    .select-picker :not(hr) + optgroup {
         border-top: 1px solid var(--color-separator);
         margin-top: --spacing(1);
-    }
-    .select-picker hr + optgroup {
-        border-top-width: 0;
-        margin-top: 0;
     }
     .select-picker option {
         @apply menu-item;

@@ -84,7 +84,8 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
              centres the value, because a 'base-select' select is a flex box that otherwise puts it at the top.
              Compact ─ iOS Safari zooms into a form field whose text is under 16px, so 'main.css' sets every field to 16px
              there. A compact select shows its value in a span instead, and lies over it unseen, so a tap still opens
-             the select and nothing zooms. The span also sizes it to its value.
+             the select and nothing zooms. The span also sizes it to its value. The span ignores the pointer, because an
+             icon positioned inside it would otherwise sit above the select and take its hover and click.
              It takes the select's hover, focus ring and disabled look through 'peer-*'. The disabled look waits 200ms, so
              a read that finishes quickly does not blink the whole toolbar. -->
         <div class="relative">
@@ -127,7 +128,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
             <span
                 v-if="isCompact"
                 aria-hidden="true"
-                class="flex max-w-full items-center gap-x-1 pr-7 text-sm leading-6.5 transition-[color,background-color,border-color,opacity] peer-focus-visible:outline-2 peer-focus-visible:outline-focus-ring peer-hover:peer-enabled:state-hover peer-disabled:opacity-50 peer-disabled:delay-200"
+                class="pointer-events-none flex max-w-full items-center gap-x-1 pr-7 text-sm leading-6.5 transition-[color,background-color,border-color,opacity] peer-focus-visible:outline-2 peer-focus-visible:outline-focus-ring peer-hover:peer-enabled:state-hover peer-disabled:opacity-50 peer-disabled:delay-200"
                 :class="isBarCell ? 'h-10 pl-(--bar-cell-start,0.625rem) peer-focus-visible:-outline-offset-2' : 'h-7 rounded border border-transparent pl-2.5'"
             >
                 <!-- A dot rather than a tint, so a row of compact selects stays quiet. It sits outside the layout, so a

@@ -5,13 +5,15 @@ import { computed } from 'vue';
 import { ArrowRightToLineIcon, SeparatorVerticalIcon, SpaceIcon } from '@lucide/vue';
 
 // ── DPUse Framework
-import type { ValueDelimiterId } from '@dpuse/dpuse-shared';
+import { getValueDelimiterCharacter, isOtherValueDelimiterId } from '@dpuse/dpuse-shared';
+import type { OfferedValueDelimiterId, ValueDelimiterId } from '@dpuse/dpuse-shared';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A delimiter that can be seen shows as its own character. Space and tab cannot be seen, so they take an icon, and
-// the unit separator, a control character, shows its standard abbreviation. 'Other' has no character of its own.
-const VALUE_DELIMITER_MARKS: Record<ValueDelimiterId, Component | string> = {
+// the unit separator, a control character, shows its standard abbreviation. The '' placeholder has no character of its
+// own.
+const VALUE_DELIMITER_MARKS: Record<OfferedValueDelimiterId | '', Component | string> = {
     '': SeparatorVerticalIcon,
     ':': ':',
     ',': ',',
@@ -33,7 +35,14 @@ const { isKeyCap, valueDelimiterId } = defineProps<{
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const mark = computed(() => (valueDelimiterId == null ? undefined : VALUE_DELIMITER_MARKS[valueDelimiterId]));
+// A typed delimiter shows as itself when it fits the square, as the unit separator's two letters do, and otherwise as
+// the generic mark.
+const mark = computed(() => {
+    if (valueDelimiterId == null) return;
+    if (!isOtherValueDelimiterId(valueDelimiterId)) return VALUE_DELIMITER_MARKS[valueDelimiterId];
+    const text = getValueDelimiterCharacter(valueDelimiterId);
+    return text.trim().length > 0 && text.length <= 2 ? text : SeparatorVerticalIcon;
+});
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

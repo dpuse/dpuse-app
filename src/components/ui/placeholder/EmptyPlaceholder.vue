@@ -33,12 +33,15 @@ defineEmits<{ add: [] }>();
              between them. -->
         <h2 class="mt-2 text-sm font-semibold text-content">{{ t(TEXT, 'empty.title', { label: messageItemLabel }) }}</h2>
         <p class="mt-1 text-sm text-muted">{{ t(TEXT, 'empty.text', { label: descriptionItemLabel }) }}</p>
-        <div class="mt-6">
+        <!-- 'contain-inline-size' keeps the label's full width out of the width the scroll area grows to fit, so the
+             button can only be as wide as the pane. -->
+        <div class="mt-6 contain-inline-size">
             <!-- Add ─ The same action as the page's floating add pill, with its icon, but styled as a button in the page
-                 because nothing floats here. -->
-            <RectangleButton class="inline-flex items-center gap-x-1.5" variant="primary" @click="$emit('add')">
-                <PlusIcon aria-hidden="true" class="-ml-0.5 size-5" :stroke-width="1.5" />
-                {{ t(TEXT, 'create.label', { label: actionItemLabel }) }}
+                 because nothing floats here. Its label stays on one line, because a short label split over two lines
+                 reads badly, and a label too long for the pane ends in an ellipsis. -->
+            <RectangleButton class="inline-flex max-w-full items-center gap-x-1.5" variant="primary" @click="$emit('add')">
+                <PlusIcon aria-hidden="true" class="-ml-0.5 size-5 flex-none" :stroke-width="1.5" />
+                <span class="min-w-0 truncate">{{ t(TEXT, 'create.label', { label: actionItemLabel }) }}</span>
             </RectangleButton>
         </div>
     </div>

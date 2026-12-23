@@ -118,13 +118,13 @@ describe('useDataViewTasks', () => {
     });
 
     describe('labels and links', () => {
-        it('names the item task for the connector’s kind of item once a connection is chosen', async () => {
+        it('keeps the item task’s name whatever kind of item the connection holds', async () => {
             const { tasks } = await mountTasks('/dataViews/a/items', { dataView: ITEM_CHOSEN_DATA_VIEW });
-            expect(findTask(tasks, 'item')).toMatchObject({ label: 'Select Item' });
+            expect(findTask(tasks, 'item')).toMatchObject({ label: 'Select Item', labelLine2: { en: 'Item' } });
 
             dataViewConnectionLocalisedConfig.value = FILE_CONNECTION;
             await settle();
-            expect(findTask(tasks, 'item')).toMatchObject({ label: 'Select File', labelLine2: TEXT['itemTask.file.short.label'] });
+            expect(findTask(tasks, 'item')).toMatchObject({ label: 'Select Item', labelLine2: { en: 'Item' } });
         });
 
         it('gives each task the choice made in it, for screen readers', async () => {

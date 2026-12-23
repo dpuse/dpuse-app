@@ -1,5 +1,5 @@
 {
-  "version": "1.1.139",
+  "version": "1.1.140",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -361,7 +361,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.287"
+          "version": "1.0.288"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -437,8 +437,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.287",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.287.tgz",
+      "version": "1.0.288",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.288.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {

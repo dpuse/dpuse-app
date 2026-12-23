@@ -1,5 +1,6 @@
 // ── DPUse Framework
-import type { DataFormatId, RecordDelimiterId, ValueDelimiterId } from '@dpuse/dpuse-shared';
+import type { DataFormatId, OfferedValueDelimiterId, RecordDelimiterId, ValueDelimiterId } from '@dpuse/dpuse-shared';
+import { getValueDelimiterCharacter, isOtherValueDelimiterId } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { t } from '@/state/locale';
@@ -29,7 +30,7 @@ const RECORD_DELIMITER_LABEL_KEYS: Record<RecordDelimiterId, keyof typeof TEXT> 
     '\r\n': 'recordDelimiter.carriageReturnNewline.label'
 };
 
-const VALUE_DELIMITER_LABEL_KEYS: Record<ValueDelimiterId, keyof typeof TEXT> = {
+const VALUE_DELIMITER_LABEL_KEYS: Record<OfferedValueDelimiterId | '', keyof typeof TEXT> = {
     '': 'valueDelimiter.other.label',
     ':': 'valueDelimiter.colon.label',
     ',': 'valueDelimiter.comma.label',
@@ -52,6 +53,9 @@ export function constructRecordDelimiterLabel(recordDelimiterId: RecordDelimiter
     return t(TEXT, RECORD_DELIMITER_LABEL_KEYS[recordDelimiterId]);
 }
 
+// A delimiter the user typed shows what they typed.
 export function constructValueDelimiterLabel(valueDelimiterId: ValueDelimiterId): string {
-    return t(TEXT, VALUE_DELIMITER_LABEL_KEYS[valueDelimiterId]);
+    return isOtherValueDelimiterId(valueDelimiterId)
+        ? t(TEXT, 'valueDelimiter.typed.label', { text: getValueDelimiterCharacter(valueDelimiterId) })
+        : t(TEXT, VALUE_DELIMITER_LABEL_KEYS[valueDelimiterId]);
 }

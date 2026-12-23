@@ -51,7 +51,7 @@ import ValueDelimiterIcon from '@/features/studio/dataViews/selectItem/ValueDeli
 // A link at the end of one of the heading's lines, to the step that changes what the line names.
 interface StepLink {
     label: string;
-    stepLabel: string; // The step's name as the task bar shows it, such as 'Select File'.
+    stepLabel: string; // The step's name as the task bar shows it, such as 'Select Item'.
     stepNumber: number;
     to: RouteLocationRaw | undefined; // Undefined for a step that cannot be opened from here, which shows the link disabled.
 }
@@ -297,7 +297,7 @@ function constructStepLink(stepId: DataViewStepId, labelKey: keyof typeof TEXT, 
     const stepNumber = assertDefined(TASK_CONFIGS.find((taskConfig) => taskConfig.id === stepId)).number;
     const isLinked = canBeOpened && stepId !== currentStepId && linkedDataViewId.value != null;
     const to: RouteLocationRaw | undefined = isLinked ? { name: stepId, params: { dataViewId: linkedDataViewId.value }, query: route.query } : undefined;
-    const stepLabel = constructDataViewTaskLabel(stepId, dataViewConnection?.itemTypeId);
+    const stepLabel = constructDataViewTaskLabel(stepId);
     return { label: t(TEXT, labelKey, { number: String(stepNumber) }), stepLabel, stepNumber, to };
 }
 

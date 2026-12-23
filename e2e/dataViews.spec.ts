@@ -185,14 +185,37 @@ test.describe('Data views', () => {
         await page.getByRole('button', { name: /cp850_names\.csv/ }).click();
         await page.setViewportSize({ width: 390, height: 820 });
 
-        // The read choices close as the dialog opens, and must not hide it with them.
-        await page.getByRole('button', { name: 'How to read cp850_names.csv' }).click();
+        // The more options panel closes as the dialog opens, and must not hide it with it.
+        await page.getByRole('button', { name: 'More options for cp850_names.csv' }).click();
         await page.getByRole('button', { name: 'Compare encodings…' }).click();
         const encodingDialog = page.getByRole('dialog', { name: 'Compare Encodings' });
         await expect(encodingDialog.getByRole('listbox')).toBeVisible();
 
         await encodingDialog.getByRole('button', { name: 'Cancel' }).click();
         await expect(encodingDialog).toBeHidden();
+    });
+
+    test('reads a file with a value delimiter the user types', async ({ browserName, page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.
+        test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
+
+        await page.goto('/dataViews/list');
+        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.getByRole('button', { name: 'DPUse File Store Emulator', exact: true }).click();
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await page.getByRole('button', { name: 'Folder: Encoding Samples' }).click();
+        await page.getByRole('button', { name: 'Folder: dpuse' }).click();
+        await page.getByRole('button', { name: /cp850_names\.csv/ }).click();
+
+        // 'Other…' shows a field and reads nothing until a delimiter is typed in it.
+        await page.getByLabel('Value delimiter').selectOption('other');
+        const field = page.getByRole('textbox', { name: 'Your value delimiter' });
+        await expect(field).toBeFocused();
+        await field.fill(';');
+        await field.press('Enter');
+
+        await expect(page.getByLabel('Value delimiter')).toHaveValue('other');
+        await expect(page.locator('[data-region="DataViewPill"]').getByRole('button', { name: 'Discard' })).toBeEnabled();
     });
 
     // Browser Files keeps the files in this browser, and each test starts in a fresh browser context, so its list starts empty.

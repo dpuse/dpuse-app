@@ -17,6 +17,7 @@ import {
     CircleOffIcon,
     CircleStopIcon,
     DatabaseIcon,
+    EllipsisIcon,
     FileIcon,
     FileTextIcon,
     FolderIcon,
@@ -30,23 +31,26 @@ import {
     ScanTextIcon,
     SeparatorVerticalIcon,
     SheetIcon,
-    SlidersHorizontalIcon,
     TextIcon,
-    TriangleAlertIcon
+    TriangleAlertIcon,
+    WrapTextIcon
 } from '@lucide/vue';
-import { type Component, computed, type CSSProperties, markRaw, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { type Component, type ComponentPublicInstance, computed, type CSSProperties, markRaw, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { until, useConfirmDialog, useElementSize, useEventListener } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 
 // ── DPUse Framework
 import {
     AppError,
+    constructOtherValueDelimiterId,
     DATA_FORMAT_CONFIGS,
     findStoreErrorId,
     formatNumberAsDecimalNumber,
     formatNumberAsStorageSize,
     getEncodingTypeConfigs,
+    getValueDelimiterCharacter,
     isLocalFolderAccessSupported,
+    isOtherValueDelimiterId,
     listParserToolConfigs,
     localiseConfigs,
     removeLocalFolder,
@@ -153,7 +157,7 @@ import {
     PREVIEW_COLUMN_MARKS_WIDTH_PX
 } from '@/features/studio/dataViews/_columns/previewColumnRows';
 import { combineIssues, constructIssueLabels } from '@/features/studio/dataViews/_components/issueLabels';
-import { constructDataFormatLabel, constructValueDelimiterLabel } from '@/features/studio/dataViews/_components/readingLabels';
+import { constructDataFormatLabel, constructRecordDelimiterLabel, constructValueDelimiterLabel } from '@/features/studio/dataViews/_components/readingLabels';
 import { constructDataViewConnection, constructItemPath } from '@/features/studio/dataViews/_state/dataViewSummary';
 import { constructFittedColumnWidth, HEADER_TAB_INSET_PX } from '@/components/ui/table/tableColumnWidth';
 import { DATA_FORMAT_ICON_CONFIGS, type DataFormatIconConfig } from '@/features/studio/dataViews/_components/dataFormatIcons';
@@ -189,6 +193,7 @@ import HeadersIcon from './HeadersIcon.vue';
 import ItemChangedNotice from '@/features/studio/dataViews/_components/ItemChangedNotice.vue';
 import { Menu } from '@/components/ui/menu';
 import PillSegment from '@/components/ui/action/PillSegment.vue';
+import RecordDelimiterIcon from '@/features/studio/dataViews/_components/RecordDelimiterIcon.vue';
 import RenameNodeDialog from './RenameNodeDialog.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import ScrollEndButtons from '@/components/ui/scroll/ScrollEndButtons.vue';
@@ -201,6 +206,7 @@ import StructureTree from './StructureTree.vue';
 import Table from '@/components/ui/table/Table.vue';
 import type { TableFeatureSet } from '@/components/ui/table/tableFeatures';
 import type { TaskConfig } from '@/components/ui/taskBar';
+import TextInput from '@/components/ui/text/TextInput.vue';
 import ValueDelimiterIcon from './ValueDelimiterIcon.vue';
 import TextViewer, { type LineHighlightId } from '@/components/ui/text/TextViewer.vue';
 
@@ -312,6 +318,7 @@ const SAMPLE_ISSUE_SEVERITIES: Record<SampleIssueSeverityId, { bandClass: string
 const SAMPLE_ISSUE_SEVERITY_IDS: SampleIssueSeverityId[] = ['error', 'warning', 'info']; // Most serious first.
 
 const AUTO_OPTION_ID = 'auto'; // The selects' value for 'read it as detected'. No format, encoding or value delimiter has this id.
+const OTHER_OPTION_ID = 'other'; // The value delimiter select's value for a delimiter the user types. No offered delimiter has this id.
 const ICONV_ENCODING_IDS = new Set<string>(
     getEncodingTypeConfigs()
         .filter(({ iconvLiteDecoderId, textDecoderId }) => textDecoderId == null && iconvLiteDecoderId != null)
@@ -343,7 +350,7 @@ const PREVIEW_SCROLL_PADDING_BOTTOM = 'calc(var(--vertical-scroll-bottom-screen-
 
 // ── Toolbar Stages ─ The toolbar is one row, so as it runs short of room it gives some up, a step at a time. First
 // the format's name truncates, down to a few letters. Then the values go, leaving the icons, the audit status
-// shortens, the tabs fold into a menu, and last the read choices fold into one button. The first stage that fits is
+// shortens, the tabs fold into a menu, and last the read choices fold into the settings button's panel. The first stage that fits is
 // shown, measured rather than set by width, because what fits depends on the values and the language.
 const PREVIEW_TOOLBAR_STAGES: PreviewToolbarStage[] = [
     { auditStatusIsShort: false, previewTabsAreFolded: false, readChoicesAreFolded: false, readChoiceValuesAreHidden: false },
@@ -352,6 +359,9 @@ const PREVIEW_TOOLBAR_STAGES: PreviewToolbarStage[] = [
     { auditStatusIsShort: true, previewTabsAreFolded: true, readChoicesAreFolded: false, readChoiceValuesAreHidden: true },
     { auditStatusIsShort: true, previewTabsAreFolded: true, readChoicesAreFolded: true, readChoiceValuesAreHidden: false } // The folded choices have room to show their values.
 ];
+// A button in the read choices panel, which is a list, not a bar. Its clear border matches a compact select's, so their
+// icons line up.
+const READ_CHOICES_PANEL_BUTTON_CLASSES = 'flex h-7 flex-none items-center rounded border border-transparent px-2.5';
 const READ_CHOICES_GAP_PX = 4; // Between the toolbar and the folded read choices below it.
 const VIEWPORT_MARGIN_PX = 16; // Keeps the folded read choices clear of the window's edges.
 
@@ -432,6 +442,8 @@ const selectedEncodingId = ref<string>();
 const encodingDialogIsOpen = ref(false);
 const selectedParserId = ref<string>(); // The config id of the tool chosen to read the item.
 const selectedValueDelimiterId = ref<ValueDelimiterId>();
+const draftOtherValueDelimiter = ref(''); // The delimiter being typed, applied on Enter or on leaving the field.
+const otherValueDelimiterIsShown = ref(false); // 'Other…' was chosen, so its field shows before anything is typed.
 const selectedHasHeaders = ref<boolean>();
 const selectedStructurePath = shallowRef<StructurePath>(); // The part of a nested item the user chose to read as the table.
 const detectedDataFormatId = ref<DataFormatId>();
@@ -462,6 +474,8 @@ const textViewerComponent = useTemplateRef<InstanceType<typeof TextViewer>>('tex
 // ── Toolbar ─ Folds by its own width rather than the screen's, because the panel beside the list can be narrow on any
 // screen.
 const previewToolbarElement = useTemplateRef<HTMLDivElement>('previewToolbar');
+const otherValueDelimiterComponent = useTemplateRef<ComponentPublicInstance>('otherValueDelimiter');
+const readChoicesButtonComponent = useTemplateRef<ComponentPublicInstance>('readChoicesButton');
 const readChoicesPopoverElement = useTemplateRef<HTMLDivElement>('readChoicesPopover');
 const readChoicesPopoverPosition = ref<CSSProperties>({});
 const { width: previewToolbarWidth } = useElementSize(previewToolbarElement);
@@ -729,14 +743,42 @@ const encodingSelectTone = computed(() => {
     return detectedEncodingIsAssumed.value ? 'warning' : undefined;
 });
 
-// Delimited text is the only format split by a value delimiter. Auto names the one detected.
+// Delimited text is the only format split by a value delimiter. Auto names the one detected. 'Other…' lets the user type
+// one, and once typed it shows what they typed.
 const valueDelimiterOptions = computed<SelectOption[]>(() => {
     const detectedId = detectedValueDelimiterId.value;
+    const selectedId = selectedValueDelimiterId.value;
     const options: SelectOption[] = VALUE_DELIMITER_CONFIGS.map(({ id }) => ({ id, label: constructValueDelimiterLabel(id) }));
-    return [constructAutoOption(detectedId == null ? undefined : constructValueDelimiterLabel(detectedId)), ...options];
+    const otherOption: SelectOption = {
+        closedLabel: selectedId != null && isOtherValueDelimiterId(selectedId) ? constructValueDelimiterLabel(selectedId) : undefined,
+        id: OTHER_OPTION_ID,
+        label: t(TEXT, 'valueDelimiter.option.other.label')
+    };
+    return [constructAutoOption(detectedId == null ? undefined : constructValueDelimiterLabel(detectedId)), ...options, otherOption];
 });
 const valueDelimiterIsChoosable = computed(() => !readingIsFixed.value && activeItemReading.value?.dataFormatId === 'dtv');
+const otherValueDelimiterFieldIsShown = computed(
+    () => valueDelimiterIsChoosable.value && (otherValueDelimiterIsShown.value || (selectedValueDelimiterId.value != null && isOtherValueDelimiterId(selectedValueDelimiterId.value)))
+);
+
+// Each parser declares the longest value delimiter it can read, and has no limit when it declares none. A typed delimiter
+// longer than the parser in use allows is not read, and the field says why.
+const maxValueDelimiterLength = computed(() => findParserToolConfig(resolvedParserId.value)?.parser?.maxValueDelimiterLength);
+const otherValueDelimiterError = computed(() => {
+    const selectedId = selectedValueDelimiterId.value;
+    const maxLength = maxValueDelimiterLength.value;
+    if (maxLength == null || selectedId == null || !isOtherValueDelimiterId(selectedId) || getValueDelimiterCharacter(selectedId).length <= maxLength) return;
+    const parameters = { count: formatCount(maxLength), parser: findParserToolConfig(resolvedParserId.value)?.label ?? '' };
+    return t(TEXT, maxLength === 1 ? 'valueDelimiter.otherText.tooLong.one.error' : 'valueDelimiter.otherText.tooLong.other.error', parameters);
+});
 const previewHeadersAreChoosable = computed(() => !readingIsFixed.value && activeItemReading.value?.dataFormatId === 'dtv' && activeItemReading.value.parsedRecords.length > 0);
+
+// The record delimiter can only be detected today, so the read choices panel shows it read only, for delimited text.
+const recordDelimiterIsShown = computed(() => activeItemReading.value?.dataFormatId === 'dtv');
+const recordDelimiterText = computed(() => {
+    const recordDelimiterId = activeItemReading.value?.recordDelimiterId;
+    return recordDelimiterId == null ? t(TEXT, 'recordDelimiter.notDetected.text') : constructRecordDelimiterLabel(recordDelimiterId);
+});
 
 // The format, encoding, value delimiter and headers, in the order of their choices, with the same icons. Only delimited
 // text has a value delimiter and headers. Only a file shows them, because a table or an API endpoint is not read as a file.
@@ -788,6 +830,7 @@ const previewDataFormatId = computed({
         selectedParserId.value = undefined;
         selectedStructurePath.value = undefined;
         selectedValueDelimiterId.value = undefined;
+        otherValueDelimiterIsShown.value = false;
     }
 });
 const previewHasHeaders = computed({
@@ -813,9 +856,16 @@ const previewHeadersId = computed({
         if (isAuto) selectedHasHeaders.value = undefined;
     }
 });
+// 'Other…' only shows its field. Nothing is read until a delimiter is typed in it.
 const previewValueDelimiterId = computed({
-    get: () => selectedValueDelimiterId.value ?? AUTO_OPTION_ID,
+    get: () => (otherValueDelimiterFieldIsShown.value ? OTHER_OPTION_ID : (selectedValueDelimiterId.value ?? AUTO_OPTION_ID)),
     set: (valueDelimiterId: string) => {
+        if (valueDelimiterId === OTHER_OPTION_ID) {
+            otherValueDelimiterIsShown.value = true;
+            void focusOtherValueDelimiter();
+            return;
+        }
+        otherValueDelimiterIsShown.value = false;
         readingIsChanged.value = true;
         selectedValueDelimiterId.value = valueDelimiterId === AUTO_OPTION_ID ? undefined : (valueDelimiterId as ValueDelimiterId); // The other options are all value delimiter ids.
     }
@@ -854,6 +904,12 @@ const storeOptions = computed<SelectOption[]>(() => [
     ...storeConfigs.value.map(({ id, isPlanned, label }) => ({ id, isDisabled: isPlanned, label }))
 ]);
 const storeIsChoosable = computed(() => storeConfigs.value.filter((storeConfig) => !storeConfig.isPlanned).length > 1);
+
+// Whether the read choices panel has anything of its own, beside what folds into it from the toolbar. The settings
+// button is dimmed when it has not, rather than hidden, so the toolbar keeps its shape.
+const readChoicesPanelHasOwnChoices = computed(
+    () => (activeItemReading.value?.encodingId != null && !readingIsFixed.value) || parserIsChoosable.value || recordDelimiterIsShown.value || storeIsChoosable.value
+);
 const storeConnectorId = computed(() => resolveStoreConnectorId(dataViewConfig.value)); // On Auto, the default store, for its icon.
 const previewStoreConnectorId = computed({
     get: () => dataViewConfig.value?.storeConnectorId ?? AUTO_OPTION_ID,
@@ -870,9 +926,10 @@ const readChoicesAreFolded = computed(() => previewToolbarStage.value.readChoice
 const readChoiceValuesAreHidden = computed(() => previewToolbarStage.value.readChoiceValuesAreHidden);
 const auditLabelIsHidden = computed(() => readChoiceValuesAreHidden.value || readChoicesAreFolded.value); // Audit stays in the row when the read choices fold, so it shows its icon alone there too.
 const previewTabsAreFolded = computed(() => previewToolbarStage.value.previewTabsAreFolded);
-const readChoiceButtonClass = computed(() => (readChoicesAreFolded.value ? 'flex h-7 flex-none items-center rounded px-2.5' : BAR_CELL_CLASSES)); // A button among the read choices is a cell as high as the toolbar in the row, and a rounded button in the folded popover, which is a list, not a bar.
+const readChoiceButtonClass = computed(() => (readChoicesAreFolded.value ? READ_CHOICES_PANEL_BUTTON_CLASSES : BAR_CELL_CLASSES)); // A button among the read choices is a cell as high as the toolbar in the row, and a rounded button in the panel.
 const formatChoiceClass = computed(() => (readChoicesAreFolded.value || readChoiceValuesAreHidden.value ? 'flex-none' : 'min-w-22')); // Only the format's name truncates, because its long names still say something when cut short. Every other value and label shows whole or not at all.
 const readChoicesPopoverId = `${elementIdPrefix}-read-choices`;
+const readChoicesFoldedId = `${elementIdPrefix}-read-choices-folded`; // Where the toolbar's read choices go in the panel when they fold.
 
 // How much of the item has been audited, in one form at every stage, with the running figures and time while an audit
 // runs. The time counts up in whole seconds, then shows the audit's own total. A whole item says 'all' rather than a
@@ -1096,6 +1153,7 @@ watch(
             detectedHasHeaders.value = undefined;
         }
         if (newActiveItem == null) return;
+        if (isNewReadChoice && otherValueDelimiterError.value != null) return; // The parser in use cannot read the typed delimiter, which the field says.
 
         previewIsPending.value = true;
         try {
@@ -1184,7 +1242,7 @@ watch(
 // button, as a menu does.
 useEventListener(globalThis, 'resize', closeReadChoices);
 
-// Widening the toolbar puts the read choices back in its row, which would leave their popover open and empty.
+// Widening the toolbar takes the folded read choices back into its row, so the panel closes rather than change under the user.
 watch(readChoicesAreFolded, (areFolded) => {
     if (!areFolded && readChoicesPopoverElement.value?.matches(':popover-open') === true) readChoicesPopoverElement.value.hidePopover();
 });
@@ -1590,24 +1648,40 @@ function handleSelectColumn(columnIndex: number): void {
     if (currentPreviewTabId.value === 'table') previewTableComponent.value?.scrollColumnIntoView(String(columnIndex));
 }
 
-// The folded read choices open below the toolbar, lined up with its start, where their button is. Placed before they
-// show, so they never appear in the wrong place first.
+// The read choices panel opens below the toolbar, lined up with the more options button. Beside the row's choices, its
+// right edge meets the button's, as a menu from a button at the end of a bar does. Folded, the button leads the row, so
+// the panel starts at its left edge. Placed before it shows, so it never appears in the wrong place first. Its width is
+// capped at the room on its side of the button, so it stays in the window without being measured.
 function handlePlaceReadChoices(event: ToggleEvent): void {
     const toolbarBounds = previewToolbarElement.value?.getBoundingClientRect();
-    if (toolbarBounds == null || event.newState !== 'open') return;
+    const buttonBounds = (readChoicesButtonComponent.value?.$el as HTMLElement | undefined)?.getBoundingClientRect();
+    if (toolbarBounds == null || buttonBounds == null || event.newState !== 'open') return;
     const top = toolbarBounds.bottom + READ_CHOICES_GAP_PX;
-    readChoicesPopoverPosition.value = {
-        left: `${String(Math.max(VIEWPORT_MARGIN_PX, toolbarBounds.left))}px`,
-        maxHeight: `${String(innerHeight - top - VIEWPORT_MARGIN_PX)}px`,
-        maxWidth: `${String(document.documentElement.clientWidth - 2 * VIEWPORT_MARGIN_PX)}px`,
-        top: `${String(top)}px`
-    };
+    const viewportWidth = document.documentElement.clientWidth;
+    const verticalPosition: CSSProperties = { maxHeight: `${String(innerHeight - top - VIEWPORT_MARGIN_PX)}px`, top: `${String(top)}px` };
+    if (readChoicesAreFolded.value) {
+        const left = Math.max(VIEWPORT_MARGIN_PX, buttonBounds.left);
+        readChoicesPopoverPosition.value = { ...verticalPosition, left: `${String(left)}px`, maxWidth: `${String(viewportWidth - left - VIEWPORT_MARGIN_PX)}px` };
+        return;
+    }
+    const right = Math.max(VIEWPORT_MARGIN_PX, viewportWidth - buttonBounds.right);
+    readChoicesPopoverPosition.value = { ...verticalPosition, maxWidth: `${String(viewportWidth - right - VIEWPORT_MARGIN_PX)}px`, right: `${String(right)}px` };
 }
 
 // The folded read choices exist only because the toolbar is short of room, and they cover the preview a choice changes,
 // so a choice closes them, as a menu closes on a choice. The browser puts focus back on their button.
 function handleCloseReadChoices(): void {
     closeReadChoices();
+}
+
+// A typed delimiter is read once it is applied, never on each key. An empty field leaves the delimiter as it was.
+function handleApplyOtherValueDelimiter(): void {
+    const text = draftOtherValueDelimiter.value;
+    if (text === '') return;
+    const valueDelimiterId = constructOtherValueDelimiterId(text);
+    if (valueDelimiterId === selectedValueDelimiterId.value) return;
+    readingIsChanged.value = true;
+    selectedValueDelimiterId.value = valueDelimiterId;
 }
 
 // Closes the folded read choices first, as a choice in them does, so the new preview is in view.
@@ -1790,6 +1864,9 @@ function restoreReadChoices(readingChoiceConfig: ReadingChoiceConfig | undefined
     selectedEncodingId.value = readingChoiceConfig?.encodingId;
     selectedParserId.value = readingChoiceConfig?.parserId;
     selectedValueDelimiterId.value = readingChoiceConfig?.valueDelimiterId;
+    otherValueDelimiterIsShown.value = false;
+    draftOtherValueDelimiter.value =
+        readingChoiceConfig?.valueDelimiterId != null && isOtherValueDelimiterId(readingChoiceConfig.valueDelimiterId) ? getValueDelimiterCharacter(readingChoiceConfig.valueDelimiterId) : '';
     selectedHasHeaders.value = readingChoiceConfig?.hasHeaders;
     selectedStructurePath.value = readingChoiceConfig?.structurePath;
 }
@@ -2197,9 +2274,18 @@ function resolveOptionStoreConnectorId(optionId: string): string {
     return optionId === AUTO_OPTION_ID ? INVESTIGATE_STORE_CONNECTOR_ID : optionId;
 }
 
-// The delimiter an option in the value delimiter select stands for. Auto stands for the one detected.
+// The delimiter an option in the value delimiter select stands for. Auto stands for the one detected, and 'Other…' for
+// the one typed, once there is one.
 function resolveValueDelimiterId(optionId: string): ValueDelimiterId | undefined {
-    return optionId === AUTO_OPTION_ID ? detectedValueDelimiterId.value : VALUE_DELIMITER_CONFIGS.find(({ id }) => id === optionId)?.id;
+    if (optionId === AUTO_OPTION_ID) return detectedValueDelimiterId.value;
+    if (optionId === OTHER_OPTION_ID) return selectedValueDelimiterId.value != null && isOtherValueDelimiterId(selectedValueDelimiterId.value) ? selectedValueDelimiterId.value : undefined;
+    return VALUE_DELIMITER_CONFIGS.find(({ id }) => id === optionId)?.id;
+}
+
+// The field takes focus as it appears, so the user can type straight after choosing 'Other…'.
+async function focusOtherValueDelimiter(): Promise<void> {
+    await nextTick();
+    (otherValueDelimiterComponent.value?.$el as HTMLElement | undefined)?.querySelector('input')?.focus();
 }
 
 // Sorted by label in the current language, because translation changes the order.
@@ -2754,25 +2840,14 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                 <!-- Read Choices ─ How the item is read and where it loads. Only the format's name truncates as the row
                      narrows, and only to 'min-w-22', a few letters, because less says nothing. The other values are too
                      short to say anything once cut, so the toolbar's next stage hides them all instead, and in the last
-                     the selects fold into a popover below one button. 'Teleport'
-                     moves the same selects there, so they keep their state. -->
-                <ActionWrapper
-                    v-if="previewFormatText && readChoicesAreFolded"
-                    :aria-label="t(TEXT, 'readChoices.aria', { label: item.label })"
-                    class="gap-x-0.5 hover:state-hover active:state-press"
-                    :class="BAR_CELL_CLASSES"
-                    :popovertarget="readChoicesPopoverId"
-                    :title="t(TEXT, 'readChoices.aria', { label: item.label })"
-                >
-                    <SlidersHorizontalIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
-                    <ChevronDownIcon aria-hidden="true" class="size-3.5" :stroke-width="2" />
-                </ActionWrapper>
-                <Teleport v-if="previewFormatText" defer :disabled="!readChoicesAreFolded" :to="`#${readChoicesPopoverId}`">
+                     the row's selects fold into the more options panel. 'Teleport' moves the same selects there, so they
+                     keep their state. -->
+                <Teleport v-if="previewFormatText" defer :disabled="!readChoicesAreFolded" :to="`#${readChoicesFoldedId}`">
                     <!-- In the row the wrapper takes no box of its own ('contents'), so each select is one of the toolbar's
                          own items, and the toolbar overflows, and moves to its next stage, once they can shrink no more.
-                         Folded, each choice is at most as wide as the popover and cuts its value short, so a narrow window
-                         never makes the popover scroll sideways. -->
-                    <div :class="readChoicesAreFolded ? 'flex flex-col items-start gap-y-1 *:max-w-full' : 'contents'">
+                         Folded, each choice spans the panel, as a menu's items do, and cuts its value short, so a narrow
+                         window never makes the panel scroll sideways. -->
+                    <div :class="readChoicesAreFolded ? 'flex flex-col items-stretch gap-y-1 *:max-w-full' : 'contents'">
                         <!-- Read Order ─ The format first, because it decides which of the other choices apply, so the start of the
                              row stays put. Then its encoding, the parser for that format, the value delimiter that splits each line,
                              whether the first record is headers, and the store the records go into. A setting the item's source
@@ -2844,20 +2919,6 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                         >
                             <template #icon><LanguagesIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" /></template>
                         </SelectInput>
-                        <!-- Compare Encodings ─ A button beside the encoding select, not an entry in it, because a select
-                             holds values and choosing one must not open a dialog. The icon is the one in the dialog's
-                             title. Its label shows only in the folded read choices, which have the room. -->
-                        <ActionWrapper
-                            v-if="activeItemReading?.encodingId != null && !readingIsFixed"
-                            class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
-                            :class="readChoiceButtonClass"
-                            :disabled="readChoicesAreLocked"
-                            :title="readChoicesAreFolded ? undefined : t(TEXT, 'encoding.compare.label')"
-                            @click="handleOpenEncodingDialog"
-                        >
-                            <GitCompareArrowsIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
-                            <span class="min-w-0 truncate" :class="{ 'sr-only': !readChoicesAreFolded }">{{ t(TEXT, 'encoding.compare.label') }}</span>
-                        </ActionWrapper>
                         <!-- Fixed Read Settings ─ In place of the selects, for an item whose source says how it is read, and
                              in their places: format and encoding before the parser, value delimiter and headers after it.
                              The title says why they cannot be changed. -->
@@ -2873,40 +2934,6 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                             <span class="min-w-0 truncate" :class="{ 'sr-only': readChoiceValuesAreHidden }">{{ setting.value }}</span>
                         </span>
                         <SelectInput
-                            v-if="parserIsChoosable"
-                            v-model="previewParserId"
-                            class="flex-none"
-                            :disabled="readChoicesAreLocked"
-                            :is-bar-cell="!readChoicesAreFolded"
-                            is-compact
-                            :is-value-hidden="readChoiceValuesAreHidden"
-                            :is-default="selectedParserId == null"
-                            :label="t(TEXT, 'parser.label')"
-                            label-hidden
-                            :options="parserOptions"
-                            :tone="selectedParserId == null ? undefined : 'info'"
-                        >
-                            <!-- Each parser shows its tool's own icon, closed and in the open list, because every tool has one. On
-                                 Auto the closed select shows the icon of the parser that read the preview. -->
-                            <template #icon>
-                                <ConfigIcon
-                                    class="size-5 flex-none"
-                                    :icon="findParserToolConfig(resolvedParserId)?.icon"
-                                    :icon-dark="findParserToolConfig(resolvedParserId)?.iconDark"
-                                />
-                            </template>
-                            <template #option-icon="{ option }">
-                                <span class="flex size-5 flex-none">
-                                    <ConfigIcon
-                                        class="size-full"
-                                        :class="{ 'opacity-60 grayscale': option.id !== AUTO_OPTION_ID && !isParserUsable(option.id) }"
-                                        :icon="findParserToolConfig(resolveOptionParserId(option.id))?.icon"
-                                        :icon-dark="findParserToolConfig(resolveOptionParserId(option.id))?.iconDark"
-                                    />
-                                </span>
-                            </template>
-                        </SelectInput>
-                        <SelectInput
                             v-if="valueDelimiterIsChoosable"
                             v-model="previewValueDelimiterId"
                             :is-default="selectedValueDelimiterId == null"
@@ -2918,7 +2945,7 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                             :label="t(TEXT, 'valueDelimiter.label')"
                             label-hidden
                             :options="valueDelimiterOptions"
-                            :tone="selectedValueDelimiterId == null ? undefined : 'info'"
+                            :tone="otherValueDelimiterError ? 'warning' : selectedValueDelimiterId == null ? undefined : 'info'"
                         >
                             <!-- The chosen delimiter's own mark, or the detected one's on Auto, as a key cap, because it can stand
                                  alone when the toolbar hides the value. The open list shows each mark plain, beside its name.
@@ -2933,6 +2960,25 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                             </template>
                             <template #option-icon="{ option }"><ValueDelimiterIcon :value-delimiter-id="resolveValueDelimiterId(option.id)" /></template>
                         </SelectInput>
+                        <!-- Other Value Delimiter ─ Beside its select, once 'Other…' is chosen. It holds no more characters
+                             than the parser in use reads. A delimiter the parser cannot read, such as one typed for another
+                             parser, is not read. The panel has room to say why under the field. The toolbar marks the select
+                             with a warning instead, and the field's tooltip says why. -->
+                        <TextInput
+                            v-if="otherValueDelimiterFieldIsShown"
+                            ref="otherValueDelimiter"
+                            v-model="draftOtherValueDelimiter"
+                            :aria-invalid="otherValueDelimiterError ? 'true' : undefined"
+                            :class="readChoicesAreFolded ? undefined : 'w-28 flex-none self-center px-2.5'"
+                            :disabled="readChoicesAreLocked"
+                            :errors="readChoicesAreFolded && otherValueDelimiterError ? [otherValueDelimiterError] : []"
+                            :label="t(TEXT, 'valueDelimiter.otherText.label')"
+                            label-hidden
+                            :maxlength="maxValueDelimiterLength"
+                            :placeholder="t(TEXT, 'valueDelimiter.otherText.placeholder')"
+                            :title="otherValueDelimiterError"
+                            @change="handleApplyOtherValueDelimiter"
+                        />
                         <!-- Headers ─ Changes how the records already read are shown and counted, so the item is not
                              read again. The icon shows the value too, because a narrow toolbar hides the value: a filled
                              top row for headers, an empty one for none. -->
@@ -2984,46 +3030,22 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                             <RefreshCwIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                             <span class="min-w-0 truncate" :class="{ 'sr-only': readChoiceValuesAreHidden }">{{ t(TEXT, 'previewAgain.label') }}</span>
                         </ActionWrapper>
-                        <!-- Store ─ Last of the read choices, because it is where the records go once they are read. -->
-                        <SelectInput
-                            v-if="storeIsChoosable"
-                            v-model="previewStoreConnectorId"
-                            class="flex-none"
-                            :disabled="readChoicesAreLocked"
-                            :is-bar-cell="!readChoicesAreFolded"
-                            is-compact
-                            :is-default="dataViewConfig?.storeConnectorId == null"
-                            :is-value-hidden="readChoiceValuesAreHidden"
-                            :label="t(TEXT, 'store.label')"
-                            label-hidden
-                            :options="storeOptions"
-                            :tone="dataViewConfig?.storeConnectorId == null ? undefined : 'info'"
-                        >
-                            <!-- Each store shows its connector's own icon, closed and in the open list, as the parser does. On Auto
-                                 the closed select shows the default store's icon. A connector without one falls back to a
-                                 generic icon when closed. -->
-                            <template #icon>
-                                <ConfigIcon
-                                    v-if="findStoreConfig(storeConnectorId)?.icon ?? findStoreConfig(storeConnectorId)?.iconDark"
-                                    class="size-5 flex-none"
-                                    :icon="findStoreConfig(storeConnectorId)?.icon"
-                                    :icon-dark="findStoreConfig(storeConnectorId)?.iconDark"
-                                />
-                                <DatabaseIcon v-else aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
-                            </template>
-                            <template #option-icon="{ option }">
-                                <span class="flex size-5 flex-none">
-                                    <ConfigIcon
-                                        class="size-full"
-                                        :class="{ 'opacity-60 grayscale': findStoreConfig(resolveOptionStoreConnectorId(option.id))?.isPlanned }"
-                                        :icon="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.icon"
-                                        :icon-dark="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.iconDark"
-                                    />
-                                </span>
-                            </template>
-                        </SelectInput>
                     </div>
                 </Teleport>
+                <!-- More Options ─ After the read choices, as a menu's more button is. It opens the panel that holds the
+                     choices changed less often, and on a narrow toolbar the row's choices too. -->
+                <ActionWrapper
+                    v-if="previewFormatText"
+                    ref="readChoicesButton"
+                    :aria-label="t(TEXT, 'moreReadChoices.aria', { label: item.label })"
+                    class="hover:state-hover active:state-press disabled:opacity-50"
+                    :class="BAR_CELL_CLASSES"
+                    :disabled="!readChoicesAreFolded && !readChoicesPanelHasOwnChoices"
+                    :popovertarget="readChoicesPopoverId"
+                    :title="t(TEXT, 'moreReadChoices.aria', { label: item.label })"
+                >
+                    <EllipsisIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
+                </ActionWrapper>
                 <!-- Audit ─ After the read choices, as it reads the item the way they set. An action rather than a choice,
                      so it stays in the row when the read choices fold, as an icon alone. Audits again for a whole
                      item, or offers a choice of sizes for part of one, and Stop replaces it while an audit runs. The
@@ -3065,8 +3087,8 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                         <ScanTextIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                     </AuditMenu>
                 </template>
-                <!-- Folded Read Choices ─ In the top layer, so the preview cannot cover them. The browser closes them on
-                     Escape or a click outside, and a choice closes them too. A select's change bubbles up to here, while
+                <!-- Read Choices Panel ─ Opened by the more options button. In the top layer, so the preview cannot cover it.
+                     The browser closes it on Escape or a click outside, and a choice closes it too. A select's change bubbles up to here, while
                      a click does not close them, because a click is also how a select opens. -->
                 <div
                     :id="readChoicesPopoverId"
@@ -3078,7 +3100,110 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                     :style="readChoicesPopoverPosition"
                     @beforetoggle="handlePlaceReadChoices"
                     @change="handleCloseReadChoices"
-                />
+                >
+                    <div class="flex flex-col items-stretch gap-y-1 *:max-w-full">
+                        <!-- The toolbar's read choices, moved here by 'Teleport' when the toolbar is too narrow for them. -->
+                        <div :id="readChoicesFoldedId" class="contents" />
+                        <hr v-if="readChoicesAreFolded && readChoicesPanelHasOwnChoices" aria-hidden="true" class="menu-separator" />
+                        <!-- Panel Choices ─ Only ever here, never in the toolbar, so the toolbar keeps room for the choices
+                             changed most. A setting that cannot be chosen yet shows read only. -->
+                        <!-- Compare Encodings ─ A button, not an entry in the encoding select, because a select holds
+                             values and choosing one must not open a dialog. The icon is the one in the dialog's title. -->
+                        <ActionWrapper
+                            v-if="activeItemReading?.encodingId != null && !readingIsFixed"
+                            class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
+                            :class="READ_CHOICES_PANEL_BUTTON_CLASSES"
+                            :disabled="readChoicesAreLocked"
+                            @click="handleOpenEncodingDialog"
+                        >
+                            <GitCompareArrowsIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                            <span class="min-w-0 truncate">{{ t(TEXT, 'encoding.compare.label') }}</span>
+                        </ActionWrapper>
+                        <SelectInput
+                            v-if="parserIsChoosable"
+                            v-model="previewParserId"
+                            class="flex-none"
+                            :disabled="readChoicesAreLocked"
+                            is-compact
+                            :is-default="selectedParserId == null"
+                            :label="t(TEXT, 'parser.label')"
+                            label-hidden
+                            :options="parserOptions"
+                            :tone="selectedParserId == null ? undefined : 'info'"
+                        >
+                            <!-- Each parser shows its tool's own icon, closed and in the open list, because every tool has one. On
+                                 Auto the closed select shows the icon of the parser that read the preview. -->
+                            <template #icon>
+                                <ConfigIcon
+                                    class="size-5 flex-none"
+                                    :icon="findParserToolConfig(resolvedParserId)?.icon"
+                                    :icon-dark="findParserToolConfig(resolvedParserId)?.iconDark"
+                                />
+                            </template>
+                            <template #option-icon="{ option }">
+                                <span class="flex size-5 flex-none">
+                                    <ConfigIcon
+                                        class="size-full"
+                                        :class="{ 'opacity-60 grayscale': option.id !== AUTO_OPTION_ID && !isParserUsable(option.id) }"
+                                        :icon="findParserToolConfig(resolveOptionParserId(option.id))?.icon"
+                                        :icon-dark="findParserToolConfig(resolveOptionParserId(option.id))?.iconDark"
+                                    />
+                                </span>
+                            </template>
+                        </SelectInput>
+                        <!-- Record Delimiter ─ Read only, because it can only be detected today. Shown for delimited text,
+                             and says so when nothing was detected. The icon box is 20px, as the selects' icons are, so
+                             the rows line up. -->
+                        <span
+                            v-if="recordDelimiterIsShown"
+                            class="flex h-7 max-w-full min-w-0 flex-none items-center gap-x-1 border border-transparent px-2.5 text-sm text-content"
+                            :title="t(TEXT, 'recordDelimiter.detected.text')"
+                        >
+                            <span aria-hidden="true" class="flex size-5 flex-none items-center justify-center">
+                                <RecordDelimiterIcon v-if="activeItemReading?.recordDelimiterId" :record-delimiter-id="activeItemReading.recordDelimiterId" />
+                                <WrapTextIcon v-else class="size-5 text-muted" :stroke-width="1.5" />
+                            </span>
+                            <span class="sr-only">{{ t(TEXT, 'recordDelimiter.label') }}</span>
+                            <span class="min-w-0 truncate">{{ recordDelimiterText }}</span>
+                        </span>
+                        <!-- Store ─ Last, because it is where the records go once they are read. -->
+                        <SelectInput
+                            v-if="storeIsChoosable"
+                            v-model="previewStoreConnectorId"
+                            class="flex-none"
+                            :disabled="readChoicesAreLocked"
+                            is-compact
+                            :is-default="dataViewConfig?.storeConnectorId == null"
+                            :label="t(TEXT, 'store.label')"
+                            label-hidden
+                            :options="storeOptions"
+                            :tone="dataViewConfig?.storeConnectorId == null ? undefined : 'info'"
+                        >
+                            <!-- Each store shows its connector's own icon, closed and in the open list, as the parser does. On Auto
+                                 the closed select shows the default store's icon. A connector without one falls back to a
+                                 generic icon when closed. -->
+                            <template #icon>
+                                <ConfigIcon
+                                    v-if="findStoreConfig(storeConnectorId)?.icon ?? findStoreConfig(storeConnectorId)?.iconDark"
+                                    class="size-5 flex-none"
+                                    :icon="findStoreConfig(storeConnectorId)?.icon"
+                                    :icon-dark="findStoreConfig(storeConnectorId)?.iconDark"
+                                />
+                                <DatabaseIcon v-else aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                            </template>
+                            <template #option-icon="{ option }">
+                                <span class="flex size-5 flex-none">
+                                    <ConfigIcon
+                                        class="size-full"
+                                        :class="{ 'opacity-60 grayscale': findStoreConfig(resolveOptionStoreConnectorId(option.id))?.isPlanned }"
+                                        :icon="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.icon"
+                                        :icon-dark="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.iconDark"
+                                    />
+                                </span>
+                            </template>
+                        </SelectInput>
+                    </div>
+                </div>
                 <!-- Compare Encodings Dialog ─ Opened by the button beside the encoding select. Mounted only while open,
                      so every opening starts on the encoding in use. Outside the folded read choices, because they close
                      as it opens and would hide it with them. -->

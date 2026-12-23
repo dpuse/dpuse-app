@@ -118,6 +118,7 @@
             "en": "Local Files works in Chrome and Edge. This browser can't open folders on your computer, so add copies of your files to Browser Files instead.",
             "es": "Archivos locales funciona en Chrome y Edge. Este navegador no puede abrir carpetas de tu ordenador, así que añade copias de tus archivos a Browser Files."
         },
+        "moreReadChoices.aria": { "en": "More options for {label}", "es": "Más opciones para {label}" },
         "node.delete.aria": { "en": "Delete {label}", "es": "Eliminar {label}" },
         "node.delete.file.text": { "en": "“{label}” will be deleted from {folder}. This can't be undone.", "es": "«{label}» se eliminará de {folder}. No se puede deshacer." },
         "node.delete.file.title": { "en": "Delete File?", "es": "¿Eliminar el archivo?" },
@@ -155,6 +156,12 @@
         "record.other.text": { "en": "{count} records", "es": "{count} registros" },
         "record.short.one.text": { "en": "{count} rec", "es": "{count} reg." },
         "record.short.other.text": { "en": "{count} recs", "es": "{count} regs." },
+        "recordDelimiter.detected.text": {
+            "en": "Record delimiter, detected from the item. It can't be changed yet.",
+            "es": "Delimitador de registros, detectado en el elemento. Todavía no se puede cambiar."
+        },
+        "recordDelimiter.label": { "en": "Record delimiter", "es": "Delimitador de registros" },
+        "recordDelimiter.notDetected.text": { "en": "Not detected", "es": "No detectado" },
         "skippedRecordIssues.one.text": { "en": "Record(s) ignored: {count} issue found", "es": "Registro(s) omitido(s): se encontró {count} problema" },
         "skippedRecordIssues.other.text": { "en": "Record(s) ignored: {count} issues found", "es": "Registro(s) omitido(s): se encontraron {count} problemas" },
         "skippedRecordIssues.show.label": { "en": "Show in text view", "es": "Ver en la vista de texto" },
@@ -181,6 +188,11 @@
         "value.invalid.aria": { "en": "Does not fit the column's type:", "es": "No se ajusta al tipo de la columna:" },
         "value.invalid.text": { "en": "Does not fit the column's type", "es": "No se ajusta al tipo de la columna" },
         "value.null.aria": { "en": "Null", "es": "Nulo" },
-        "valueDelimiter.label": { "en": "Value delimiter", "es": "Delimitador de valores" }
+        "valueDelimiter.label": { "en": "Value delimiter", "es": "Delimitador de valores" },
+        "valueDelimiter.option.other.label": { "en": "Other…", "es": "Otro…" },
+        "valueDelimiter.otherText.label": { "en": "Your value delimiter", "es": "Tu delimitador de valores" },
+        "valueDelimiter.otherText.placeholder": { "en": "Type it", "es": "Escríbelo" },
+        "valueDelimiter.otherText.tooLong.one.error": { "en": "{parser} reads a value delimiter of {count} character only", "es": "{parser} solo lee un delimitador de valores de {count} carácter" },
+        "valueDelimiter.otherText.tooLong.other.error": { "en": "{parser} reads a value delimiter of up to {count} characters", "es": "{parser} lee un delimitador de valores de hasta {count} caracteres" }
     }
 }
