@@ -2,10 +2,19 @@
 // file from the file store emulator. Each run audits the whole file and loads it, then copies the times the app shows in
 // its details. The script only clicks, so it times nothing itself. Run 'node scripts/benchmarkParsers.ts [runCount]'.
 // The results go in 'benchmark-results', as JSON with every run and Markdown with the medians.
+//
+// With '--memory', the script also samples memory while each audit and load runs, which adds a little work of its own:
+// the engine workers' memory, from Chrome's debugging protocol, and the tab's processes' memory, from the operating
+// system. The workers' memory is their JavaScript heap and the buffers it holds, WebAssembly memory included. The
+// tab's memory is every renderer process of the benchmark's Chrome, so it includes the rest of the app, which is the
+// same for every parser.
 
 // ── External Dependencies & Registrations
+import { setTimeout as delay } from 'node:timers/promises';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import process from 'node:process';
+import { promisify } from 'node:util';
 import { type Browser, chromium, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -19,7 +28,25 @@ interface Parser {
 interface Run {
     audit: Record<string, number | string>;
     load: Record<string, number | string>;
+    memory: { audit: StepMemory; load: StepMemory } | undefined;
     parserId: string;
+}
+
+// Memory in megabytes when a step starts and at its highest while it runs.
+interface StepMemory {
+    tabBaseline: number;
+    tabPeak: number;
+    workerBaseline: number;
+    workerPeak: number;
+}
+
+interface MemorySample {
+    tabBytes: number;
+    workerBytes: number;
+}
+
+interface MemorySampler {
+    measure: () => Promise<MemorySample>;
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -36,7 +63,11 @@ const PARSERS: Parser[] = [
     { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv Parser' }
 ];
 const RESULTS_DIRECTORY = path.join(import.meta.dirname, '../benchmark-results');
-const RUN_COUNT = Number(process.argv[2] ?? 5);
+const RUN_COUNT = Number(process.argv.slice(2).find((argument) => /^\d+$/.test(argument)) ?? 5);
+const IS_MEMORY_SAMPLED = process.argv.includes('--memory');
+const MEMORY_SAMPLE_INTERVAL = 250; // Milliseconds between samples. A peak shorter than this can be missed.
+const WORKER_REPLY_TIMEOUT = 1000; // A worker that ends while it is asked does not reply, so its memory counts as none.
+const BYTES_PER_MEGABYTE = 1_000_000;
 const READY_TIMEOUT = 60_000; // The first screen waits for the engine and the connector list to load.
 const READ_TIMEOUT = 120_000; // A whole audit or load of the file takes under 15 seconds, so a run that takes this long has stalled.
 const VIEWPORT = { width: 1600, height: 1000 }; // Wide enough for the toolbars to show every control.
@@ -53,9 +84,10 @@ const LOAD_LABELS = ['Records', 'Errors', 'Duration', 'Starting', 'Waiting for d
 const browser = await chromium.launch({ channel: 'chrome' });
 const runs: Run[] = [];
 try {
+    const memorySampler = IS_MEMORY_SAMPLED ? await constructMemorySampler(browser) : undefined;
     for (let runIndex = 0; runIndex < RUN_COUNT; runIndex++) {
         for (const parser of PARSERS) {
-            const run = await benchmarkRun(browser, parser);
+            const run = await benchmarkRun(browser, parser, memorySampler);
             runs.push(run);
             console.log(
                 `Run ${String(runIndex + 1)} of ${String(RUN_COUNT)}, ${parser.label}: parsing ${String(run.audit.Parsing)} s in the audit, ${String(run.load.Parsing)} s in the load`
@@ -71,7 +103,7 @@ try {
 
 // Takes a new data view from choosing the file to its loaded records, with the parser chosen before the audit, so the
 // audit and the load both read with it.
-async function benchmarkRun(currentBrowser: Browser, parser: Parser): Promise<Run> {
+async function benchmarkRun(currentBrowser: Browser, parser: Parser, memorySampler: MemorySampler | undefined): Promise<Run> {
     const context = await currentBrowser.newContext({ locale: 'en-GB', viewport: VIEWPORT });
     const page = await context.newPage();
     try {
@@ -91,23 +123,28 @@ async function benchmarkRun(currentBrowser: Browser, parser: Parser): Promise<Ru
         await page.getByText(/^Showing /).waitFor({ timeout: READY_TIMEOUT }); // The preview read again with the parser.
 
         await page.getByRole('button', { name: 'Audit', exact: true }).click();
-        await page.getByRole('menuitem').filter({ hasText: 'All' }).click();
-        await page
-            .getByText(/^Audited all /)
-            .first()
-            .waitFor({ timeout: READ_TIMEOUT });
+        const auditMemory = await measureStepMemory(memorySampler, async () => {
+            await page.getByRole('menuitem').filter({ hasText: 'All' }).click();
+            await page
+                .getByText(/^Audited all /)
+                .first()
+                .waitFor({ timeout: READ_TIMEOUT });
+        });
         await page.getByRole('tab', { name: 'Details', exact: true }).click();
         const audit = await readDetails(page, 'Audit', 'Last audited', AUDIT_LABELS);
 
-        await page.locator('[data-region="DataViewPill"]').getByRole('button', { name: 'Explore', exact: true }).click();
-        await page
-            .getByText(/^Loaded all /)
-            .first()
-            .waitFor({ timeout: READ_TIMEOUT });
+        const loadMemory = await measureStepMemory(memorySampler, async () => {
+            await page.locator('[data-region="DataViewPill"]').getByRole('button', { name: 'Explore', exact: true }).click();
+            await page
+                .getByText(/^Loaded all /)
+                .first()
+                .waitFor({ timeout: READ_TIMEOUT });
+        });
         await page.getByRole('tab').last().click(); // The details, an icon alone at the end of the view tabs.
         const load = await readDetails(page, 'Load', 'Last loaded', LOAD_LABELS);
 
-        return { audit, load, parserId: parser.id };
+        const memory = auditMemory === undefined || loadMemory === undefined ? undefined : { audit: auditMemory, load: loadMemory };
+        return { audit, load, memory, parserId: parser.id };
     } catch (error) {
         mkdirSync(RESULTS_DIRECTORY, { recursive: true });
         await page.screenshot({ path: path.join(RESULTS_DIRECTORY, 'failed.png') }); // Shows where the run stopped. Not committed.
@@ -132,6 +169,101 @@ async function selectConnection(page: Page): Promise<void> {
             if (attempt === 5) throw error;
         }
     }
+}
+
+// Measures memory before a step and then over and over while it runs, keeping the highest. Undefined when memory is not
+// sampled.
+async function measureStepMemory(memorySampler: MemorySampler | undefined, runStep: () => Promise<void>): Promise<StepMemory | undefined> {
+    if (memorySampler === undefined) {
+        await runStep();
+        return undefined;
+    }
+    const baseline = await memorySampler.measure();
+    const peak = { ...baseline };
+    const step = { isDone: false }; // An object, so the check in the loop reads the value the step's end sets.
+    const sampling = (async (): Promise<void> => {
+        while (!step.isDone) {
+            const sample = await memorySampler.measure();
+            peak.tabBytes = Math.max(peak.tabBytes, sample.tabBytes);
+            peak.workerBytes = Math.max(peak.workerBytes, sample.workerBytes);
+            await delay(MEMORY_SAMPLE_INTERVAL);
+        }
+    })();
+    try {
+        await runStep();
+    } finally {
+        step.isDone = true;
+        await sampling;
+    }
+    return {
+        tabBaseline: toMegabytes(baseline.tabBytes),
+        tabPeak: toMegabytes(peak.tabBytes),
+        workerBaseline: toMegabytes(baseline.workerBytes),
+        workerPeak: toMegabytes(peak.workerBytes)
+    };
+}
+
+// Measures the memory of every worker on the browser's pages, and of the browser's renderer processes. Playwright has no
+// way to send a debugging command to a worker, so each worker is reached through the browser's own session. The engine
+// may start more than one worker, and each new one is attached to as it appears.
+async function constructMemorySampler(currentBrowser: Browser): Promise<MemorySampler> {
+    const session = await currentBrowser.newBrowserCDPSession();
+    const workerSessionIds = new Map<string, string>(); // By target id.
+    const pendingReplies = new Map<number, (heapBytes: number) => void>();
+    let lastMessageId = 0;
+    session.on('Target.receivedMessageFromTarget', ({ message }) => {
+        const reply = JSON.parse(message) as { id?: number; result?: { backingStorageSize?: number; usedSize?: number } };
+        if (reply.id === undefined) return;
+        pendingReplies.get(reply.id)?.((reply.result?.usedSize ?? 0) + (reply.result?.backingStorageSize ?? 0));
+        pendingReplies.delete(reply.id);
+    });
+    const measureWorker = async (sessionId: string): Promise<number> => {
+        lastMessageId++;
+        const messageId = lastMessageId;
+        const reply = new Promise<number>((resolve) => {
+            pendingReplies.set(messageId, resolve);
+        });
+        try {
+            await session.send('Target.sendMessageToTarget', { message: JSON.stringify({ id: messageId, method: 'Runtime.getHeapUsage' }), sessionId });
+            return await Promise.race([reply, delay(WORKER_REPLY_TIMEOUT, 0)]);
+        } catch {
+            return 0; // The worker ended before it was asked.
+        } finally {
+            pendingReplies.delete(messageId);
+        }
+    };
+    return {
+        measure: async (): Promise<MemorySample> => {
+            const { targetInfos } = await session.send('Target.getTargets');
+            let workerBytes = 0;
+            for (const target of targetInfos) {
+                if (target.type !== 'worker') continue;
+                let sessionId = workerSessionIds.get(target.targetId);
+                if (sessionId === undefined) {
+                    const attachment = await session.send('Target.attachToTarget', { flatten: false, targetId: target.targetId });
+                    sessionId = attachment.sessionId;
+                    workerSessionIds.set(target.targetId, sessionId);
+                }
+                workerBytes += await measureWorker(sessionId);
+            }
+            return { tabBytes: await measureRendererBytes(), workerBytes };
+        }
+    };
+}
+
+// The resident memory of the renderer processes of every Chrome that Playwright started. 'ps' gives it in kilobytes.
+async function measureRendererBytes(): Promise<number> {
+    const { stdout } = await promisify(execFile)('ps', ['-A', '-o', 'rss=,command=']);
+    let kilobytes = 0;
+    for (const line of stdout.split('\n')) {
+        if (!line.includes('--type=renderer') || !line.includes('playwright')) continue;
+        kilobytes += Number(/^\d+/.exec(line.trim())?.[0] ?? 0);
+    }
+    return kilobytes * 1024;
+}
+
+function toMegabytes(bytes: number): number {
+    return Math.round(bytes / BYTES_PER_MEGABYTE);
 }
 
 // Copies the facts from one section of the details, from its title to its last label. The details after a load show
@@ -187,10 +319,41 @@ function writeResults(chromeVersion: string, allRuns: Run[]): void {
         '| Parser | Records | Audit parsing | Audit MB/s | Audit total | Load parsing | Load MB/s | Load total |',
         '| --- | --- | --- | --- | --- | --- | --- | --- |',
         ...rows.map((row) => `| ${row.join(' | ')} |`),
-        ''
+        '',
+        ...(IS_MEMORY_SAMPLED ? constructMemoryTable(allRuns) : [])
     ].join('\n');
     writeFileSync(`${baseName}.md`, markdown);
     console.log(`\n${markdown}\nResults written to ${baseName}.json and .md`);
+}
+
+// The highest memory while each step ran, with how much the step added to what was in use when it started, in brackets.
+function constructMemoryTable(allRuns: Run[]): string[] {
+    const formatMemory = (parserRuns: Run[], step: 'audit' | 'load', kind: 'tab' | 'worker'): string => {
+        const peaks = parserRuns.map((run) => run.memory?.[step][`${kind}Peak`] ?? 0);
+        const increases = parserRuns.map((run) => (run.memory?.[step][`${kind}Peak`] ?? 0) - (run.memory?.[step][`${kind}Baseline`] ?? 0));
+        return `${String(median(peaks))} MB (+${String(median(increases))})`;
+    };
+    const rows = PARSERS.map((parser) => {
+        const parserRuns = allRuns.filter((run) => run.parserId === parser.id);
+        return [
+            parser.label,
+            formatMemory(parserRuns, 'audit', 'worker'),
+            formatMemory(parserRuns, 'audit', 'tab'),
+            formatMemory(parserRuns, 'load', 'worker'),
+            formatMemory(parserRuns, 'load', 'tab')
+        ];
+    });
+    return [
+        '## Memory',
+        '',
+        `Highest while each step ran, sampled every ${String(MEMORY_SAMPLE_INTERVAL)} ms, with how much the step added in brackets. Medians in megabytes.`,
+        "Workers is the engine workers' JavaScript heap and buffers, WebAssembly memory included. Tab is the tab's processes, as the operating system counts them.",
+        '',
+        '| Parser | Audit workers | Audit tab | Load workers | Load tab |',
+        '| --- | --- | --- | --- | --- |',
+        ...rows.map((row) => `| ${row.join(' | ')} |`),
+        ''
+    ];
 }
 
 function median(values: number[]): number {
