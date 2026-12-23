@@ -1,0 +1,633 @@
+{
+    "appURL": "https://my.dpuse.app",
+    "chromeVersion": "159.0.8154.113",
+    "file": "WDICSV.csv",
+    "ranAt": "2026-12-23T15:27:07.629Z",
+    "runs": [
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.28,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 7.98,
+                "Auditing values": 5.19,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.48,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 8.23,
+                "Converting values": 0.54,
+                "Storing": 2.62,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 8.58,
+                "Starting": 0,
+                "Waiting for data": 0.15,
+                "Parsing": 2.85,
+                "Auditing values": 5.58,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.1,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 2.67,
+                "Converting values": 0.68,
+                "Storing": 2.64,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-d3-dsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.24,
+                "Starting": 0,
+                "Waiting for data": 0.28,
+                "Parsing": 1.4,
+                "Auditing values": 5.56,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.17,
+                "Starting": 0,
+                "Waiting for data": 0.57,
+                "Parsing": 1.21,
+                "Converting values": 0.72,
+                "Storing": 2.65,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.35,
+                "Starting": 0,
+                "Waiting for data": 0.16,
+                "Parsing": 1.42,
+                "Auditing values": 5.77,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.85,
+                "Starting": 0,
+                "Waiting for data": 0.24,
+                "Parsing": 1.21,
+                "Converting values": 0.76,
+                "Storing": 2.64,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.73,
+                "Starting": 0,
+                "Waiting for data": 0.15,
+                "Parsing": 0.77,
+                "Auditing values": 5.81,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.28,
+                "Starting": 0,
+                "Waiting for data": 0.25,
+                "Parsing": 0.59,
+                "Converting values": 0.76,
+                "Storing": 2.68,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 7.8,
+                "Auditing values": 5.1,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.57,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 8.34,
+                "Converting values": 0.55,
+                "Storing": 2.61,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 8.82,
+                "Starting": 0,
+                "Waiting for data": 0.2,
+                "Parsing": 2.91,
+                "Auditing values": 5.71,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.19,
+                "Starting": 0,
+                "Waiting for data": 0.08,
+                "Parsing": 2.73,
+                "Converting values": 0.7,
+                "Storing": 2.67,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-d3-dsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.45,
+                "Starting": 0,
+                "Waiting for data": 0.29,
+                "Parsing": 1.38,
+                "Auditing values": 5.77,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.86,
+                "Starting": 0,
+                "Waiting for data": 0.33,
+                "Parsing": 1.19,
+                "Converting values": 0.71,
+                "Storing": 2.62,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.4,
+                "Starting": 0,
+                "Waiting for data": 0.15,
+                "Parsing": 1.43,
+                "Auditing values": 5.81,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.03,
+                "Starting": 0,
+                "Waiting for data": 0.34,
+                "Parsing": 1.23,
+                "Converting values": 0.79,
+                "Storing": 2.67,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.17,
+                "Starting": 0,
+                "Waiting for data": 0.44,
+                "Parsing": 0.8,
+                "Auditing values": 5.93,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.27,
+                "Starting": 0,
+                "Waiting for data": 0.27,
+                "Parsing": 0.6,
+                "Converting values": 0.76,
+                "Storing": 2.63,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-supacsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.73,
+                "Starting": 0,
+                "Waiting for data": 0.08,
+                "Parsing": 8.15,
+                "Auditing values": 5.5,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.7,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 8.39,
+                "Converting values": 0.57,
+                "Storing": 2.68,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 8.85,
+                "Starting": 0,
+                "Waiting for data": 0.25,
+                "Parsing": 2.95,
+                "Auditing values": 5.65,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.14,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 2.75,
+                "Converting values": 0.72,
+                "Storing": 2.6,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-d3-dsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.53,
+                "Starting": 0,
+                "Waiting for data": 0.19,
+                "Parsing": 1.41,
+                "Auditing values": 5.93,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.63,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 1.19,
+                "Converting values": 0.69,
+                "Storing": 2.64,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.4,
+                "Starting": 0,
+                "Waiting for data": 0.22,
+                "Parsing": 1.43,
+                "Auditing values": 5.75,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.9,
+                "Starting": 0,
+                "Waiting for data": 0.28,
+                "Parsing": 1.24,
+                "Converting values": 0.76,
+                "Storing": 2.61,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.95,
+                "Starting": 0,
+                "Waiting for data": 0.29,
+                "Parsing": 0.79,
+                "Auditing values": 5.87,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.46,
+                "Starting": 0,
+                "Waiting for data": 0.43,
+                "Parsing": 0.61,
+                "Converting values": 0.76,
+                "Storing": 2.65,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.58,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 8.19,
+                "Auditing values": 5.31,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.93,
+                "Starting": 0,
+                "Waiting for data": 0.27,
+                "Parsing": 8.45,
+                "Converting values": 0.56,
+                "Storing": 2.65,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 9.07,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 3,
+                "Auditing values": 5.96,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.26,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 2.78,
+                "Converting values": 0.72,
+                "Storing": 2.68,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-d3-dsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.51,
+                "Starting": 0,
+                "Waiting for data": 0.16,
+                "Parsing": 1.44,
+                "Auditing values": 5.91,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.86,
+                "Starting": 0,
+                "Waiting for data": 0.29,
+                "Parsing": 1.2,
+                "Converting values": 0.71,
+                "Storing": 2.64,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.63,
+                "Starting": 0,
+                "Waiting for data": 0.13,
+                "Parsing": 1.46,
+                "Auditing values": 6.03,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5,
+                "Starting": 0,
+                "Waiting for data": 0.29,
+                "Parsing": 1.24,
+                "Converting values": 0.79,
+                "Storing": 2.67,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.04,
+                "Starting": 0,
+                "Waiting for data": 0.31,
+                "Parsing": 0.78,
+                "Auditing values": 5.94,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.56,
+                "Starting": 0,
+                "Waiting for data": 0.53,
+                "Parsing": 0.63,
+                "Converting values": 0.76,
+                "Storing": 2.64,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.56,
+                "Starting": 0,
+                "Waiting for data": 0.26,
+                "Parsing": 7.9,
+                "Auditing values": 5.4,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 12.6,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 8.9,
+                "Converting values": 0.58,
+                "Storing": 3.05,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 9.78,
+                "Starting": 0,
+                "Waiting for data": 0.11,
+                "Parsing": 3.15,
+                "Auditing values": 6.53,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.22,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 2.79,
+                "Converting values": 0.73,
+                "Storing": 2.63,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-d3-dsv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 8.19,
+                "Starting": 0,
+                "Waiting for data": 0.19,
+                "Parsing": 1.48,
+                "Auditing values": 6.51,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.09,
+                "Starting": 0,
+                "Waiting for data": 0.25,
+                "Parsing": 1.23,
+                "Converting values": 0.73,
+                "Storing": 2.87,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.58,
+                "Starting": 0,
+                "Waiting for data": 0.16,
+                "Parsing": 1.45,
+                "Auditing values": 5.97,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.75,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 1.24,
+                "Converting values": 0.77,
+                "Storing": 2.63,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.21,
+                "Starting": 0,
+                "Waiting for data": 0.4,
+                "Parsing": 0.79,
+                "Auditing values": 6.01,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.5,
+                "Starting": 0,
+                "Waiting for data": 0.52,
+                "Parsing": 0.62,
+                "Converting values": 0.74,
+                "Storing": 2.61,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser"
+        }
+    ]
+}
