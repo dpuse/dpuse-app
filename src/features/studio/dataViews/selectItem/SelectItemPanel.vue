@@ -341,8 +341,8 @@ const CONTAINER_FILE_TYPE_EXTENSIONS = new Set(['cfb']); // Detected types that 
 const ACTIVE_CONNECTION_CONFIG_WAIT_TIMEOUT_MS = 20_000;
 // The preview grows with the audit up to this size, because it is held in memory and saved with the data view. Anything
 // beyond it is only audited.
-const PREVIEW_BYTE_LIMIT = 65_536;
-const AUDIT_BYTE_LIMITS = [PREVIEW_BYTE_LIMIT, 1_048_576, 10_485_760, 104_857_600];
+const PREVIEW_BYTE_LIMIT = 64_000;
+const AUDIT_BYTE_LIMITS = [PREVIEW_BYTE_LIMIT, 1_000_000, 10_000_000, 100_000_000]; // Decimal, as sizes are shown, so each reads as a round number.
 const MINIMUM_FITTED_PREVIEW_COLUMN_WIDTH_PX = 72; // A column of short values with a short label stays wide enough to click its type icon and name.
 const MINIMUM_PREVIEW_COLUMN_WIDTH_PX = 72; // Keeps the header's type icon and the start of its name in view.
 const PREVIEW_INVALID_ICON_WIDTH_PX = 20; // The icon beside an invalid value: 14px and the cell's 'gap-x-1.5'.
@@ -1810,7 +1810,7 @@ function constructPreviewOptions(connectionNodeConfig: ConnectionNodeConfig, isN
     const savedPreviewSize = isOwnItem ? dataViewConfig.value?.sampleConfig?.size : undefined;
     return {
         canReuseBytes: isNewReadChoice, // Only a read choice changed, so the engine can read the bytes it already has. A first read or a retry fetches.
-        chunkSize: savedPreviewSize != null && savedPreviewSize > 0 ? savedPreviewSize : undefined, // A preview that grew reads as much again.
+        chunkSize: savedPreviewSize != null && savedPreviewSize > 0 ? savedPreviewSize : PREVIEW_BYTE_LIMIT, // A saved preview reads as much again. A new one reads the size the audit menu shows, not the previewer's own default.
         dataFormatId: selectedDataFormatId.value,
         encodingId: selectedEncodingId.value,
         extension: undefined,
@@ -3052,11 +3052,11 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                 >
                     <EllipsisIcon aria-hidden="true" class="size-5 flex-none" :stroke-width="1.5" />
                 </ActionWrapper>
-                <!-- Audit ─ After the read choices, as it reads the item the way they set. An action rather than a choice,
-                     so it stays in the row when the read choices fold, as an icon alone. Audits again for a whole
-                     item, or offers a choice of sizes for part of one, and Stop replaces it while an audit runs. The
-                     amount audited shows in the status bar, because a button there would sit where a phone's own
-                     swipes start. -->
+                <!-- Audit ─ After the read choices, as it reads the item the way they set. An action rather than a
+                     choice, so it stays in the row when the read choices fold, as an icon alone. Always offers the
+                     sizes and the whole item, even after a whole audit, so the user can audit less. Stop replaces it
+                     while an audit runs. The amount audited shows in the status bar, because a button there would sit
+                     where a phone's own swipes start. -->
                 <template v-if="previewFormatText && (auditIsRunning || (auditStatus && auditActionIsShown))">
                     <!-- Divider ─ Between the read choices and Audit, where the toolbar turns from settings to an action. As
                          high as the toolbar, as the cells beside it are. -->
@@ -3070,17 +3070,6 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                     >
                         <CircleStopIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                         <span class="min-w-0 truncate" :class="{ 'sr-only': auditLabelIsHidden }">{{ t(TEXT, 'audit.stop.label') }}</span>
-                    </ActionWrapper>
-                    <ActionWrapper
-                        v-else-if="auditStatus?.isComplete"
-                        class="max-w-full min-w-0 gap-x-1 text-sm text-content hover:state-hover active:state-press disabled:opacity-50"
-                        :class="BAR_CELL_CLASSES"
-                        :disabled="readChoicesAreLocked"
-                        :title="auditLabelIsHidden ? t(TEXT, 'audit.again.label') : undefined"
-                        @click="handleStartAudit(undefined)"
-                    >
-                        <ScanTextIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
-                        <span class="min-w-0 truncate" :class="{ 'sr-only': auditLabelIsHidden }">{{ t(TEXT, 'audit.again.label') }}</span>
                     </ActionWrapper>
                     <AuditMenu
                         v-else

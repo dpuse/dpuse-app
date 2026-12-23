@@ -208,13 +208,13 @@ test.describe('Data views', () => {
         await page.getByRole('button', { name: /cp850_names\.csv/ }).click();
 
         // 'Other…' shows a field and reads nothing until a delimiter is typed in it.
-        await page.getByLabel('Value delimiter').selectOption('other');
+        await page.getByLabel('Value delimiter', { exact: true }).selectOption('other');
         const field = page.getByRole('textbox', { name: 'Your value delimiter' });
         await expect(field).toBeFocused();
         await field.fill(';');
         await field.press('Enter');
 
-        await expect(page.getByLabel('Value delimiter')).toHaveValue('other');
+        await expect(page.getByLabel('Value delimiter', { exact: true })).toHaveValue('other');
         await expect(page.locator('[data-region="DataViewPill"]').getByRole('button', { name: 'Discard' })).toBeEnabled();
     });
 

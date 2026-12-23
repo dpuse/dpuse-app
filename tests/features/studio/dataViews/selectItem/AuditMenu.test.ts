@@ -8,8 +8,8 @@ import AuditMenu from '@/features/studio/dataViews/selectItem/AuditMenu.vue';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const AUDIT_CHOICES = [
-    { byteLimit: 1_048_576, id: '1048576', isDisabled: false, label: '1 MB' },
-    { byteLimit: 10_485_760, id: '10485760', isDisabled: true, label: '10 MB' },
+    { byteLimit: 1_000_000, id: '1000000', isDisabled: false, label: '1 MB' },
+    { byteLimit: 10_000_000, id: '10000000', isDisabled: true, label: '10 MB' },
     { byteLimit: undefined, id: 'all', isDisabled: false, label: 'All' }
 ];
 
@@ -36,7 +36,7 @@ describe('AuditMenu', () => {
 
         await items[0]?.trigger('click');
 
-        expect(wrapper.emitted('select')).toEqual([[1_048_576]]);
+        expect(wrapper.emitted('select')).toEqual([[1_000_000]]);
         expect(wrapper.find('[role="menu"]').exists()).toBe(false);
     });
 
