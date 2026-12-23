@@ -28,7 +28,7 @@ export interface DataViewLoadTiming extends LoadTiming {
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const DRAFT_LOAD_SUFFIX = '|draft';
-const LOAD_FORMAT_VERSION = 3; // Raised when stored values change meaning, so that what is already loaded is loaded again. 2 stores dates in UTC, as true dates and times. 3 keeps no column types in the store, because every query brings them.
+const LOAD_FORMAT_VERSION = 4; // Raised when stored values change meaning, so that what is already loaded is loaded again. 2 stores dates in UTC, as true dates and times. 3 keeps no column types in the store, because every query brings them. 4 reads a fraction of a second as a fraction, so '.5' is 500 milliseconds.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
