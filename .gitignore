@@ -30,3 +30,6 @@ playwright-report/
 site/kb/
 site/.vitepress/cache
 site/.vitepress/dist
+
+# Benchmarks
+benchmark-results/failed.png

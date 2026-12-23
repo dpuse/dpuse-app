@@ -1,0 +1,258 @@
+{
+    "appURL": "https://my.dpuse.app",
+    "chromeVersion": "159.0.8154.113",
+    "file": "WDICSV.csv",
+    "ranAt": "2026-12-23T13:17:05.119Z",
+    "runs": [
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.95,
+                "Starting": 0,
+                "Waiting for data": 0.2,
+                "Parsing": 7.72,
+                "Auditing values": 5.04,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.5,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 8.25,
+                "Converting values": 0.54,
+                "Storing": 2.65,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.34,
+                "Starting": 0,
+                "Waiting for data": 0.13,
+                "Parsing": 1.41,
+                "Auditing values": 5.79,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.84,
+                "Starting": 0,
+                "Waiting for data": 0.2,
+                "Parsing": 1.21,
+                "Converting values": 0.74,
+                "Storing": 2.68,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.75,
+                "Starting": 0,
+                "Waiting for data": 0.11,
+                "Parsing": 7.62,
+                "Auditing values": 5.02,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.54,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 8.3,
+                "Converting values": 0.54,
+                "Storing": 2.62,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.29,
+                "Starting": 0,
+                "Waiting for data": 0.13,
+                "Parsing": 1.43,
+                "Auditing values": 5.72,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.91,
+                "Starting": 0,
+                "Waiting for data": 0.29,
+                "Parsing": 1.22,
+                "Converting values": 0.75,
+                "Storing": 2.65,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.07,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 7.81,
+                "Auditing values": 5.19,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.51,
+                "Starting": 0,
+                "Waiting for data": 0.05,
+                "Parsing": 8.27,
+                "Converting values": 0.55,
+                "Storing": 2.63,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.4,
+                "Starting": 0,
+                "Waiting for data": 0.15,
+                "Parsing": 1.43,
+                "Auditing values": 5.82,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.99,
+                "Starting": 0,
+                "Waiting for data": 0.33,
+                "Parsing": 1.23,
+                "Converting values": 0.76,
+                "Storing": 2.66,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.34,
+                "Starting": 0,
+                "Waiting for data": 0.19,
+                "Parsing": 7.98,
+                "Auditing values": 5.17,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.65,
+                "Starting": 0,
+                "Waiting for data": 0.05,
+                "Parsing": 8.41,
+                "Converting values": 0.55,
+                "Storing": 2.64,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.53,
+                "Starting": 0,
+                "Waiting for data": 0.32,
+                "Parsing": 1.45,
+                "Auditing values": 5.76,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.76,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 1.23,
+                "Converting values": 0.76,
+                "Storing": 2.67,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.57,
+                "Starting": 0,
+                "Waiting for data": 0.08,
+                "Parsing": 8.18,
+                "Auditing values": 5.3,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.88,
+                "Starting": 0,
+                "Waiting for data": 0.26,
+                "Parsing": 8.39,
+                "Converting values": 0.56,
+                "Storing": 2.67,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.31,
+                "Starting": 0,
+                "Waiting for data": 0.13,
+                "Parsing": 1.41,
+                "Auditing values": 5.77,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.83,
+                "Starting": 0,
+                "Waiting for data": 0.19,
+                "Parsing": 1.23,
+                "Converting values": 0.76,
+                "Storing": 2.64,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser"
+        }
+    ]
+}
