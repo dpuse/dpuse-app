@@ -6,11 +6,7 @@ import { TEXT } from './ServiceDetail_.json';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { heldItems, serviceId } = defineProps<{
-    heldItems: { id: string; isDisabled: boolean; label: string }[]; // The items of the list whose data the service keeps. A disabled one is named but opens nothing.
-    serviceId: OtherServiceId;
-}>();
-defineEmits<{ select: [itemId: string] }>();
+const { serviceId } = defineProps<{ serviceId: OtherServiceId }>();
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -32,19 +28,5 @@ const RECEIVED_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
         <dd>{{ t(TEXT, PURPOSE_KEYS[serviceId]) }}</dd>
         <dt class="text-muted">{{ t(TEXT, 'received.label') }}</dt>
         <dd>{{ t(TEXT, RECEIVED_KEYS[serviceId]) }}</dd>
-        <dt class="text-muted">{{ t(TEXT, 'keeps.label') }}</dt>
-        <dd class="flex flex-col items-start gap-y-1">
-            <template v-for="item in heldItems" :key="item.id">
-                <span v-if="item.isDisabled" class="opacity-50">{{ item.label }}</span>
-                <button
-                    v-else
-                    class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
-                    type="button"
-                    @click="$emit('select', item.id)"
-                >
-                    {{ item.label }}
-                </button>
-            </template>
-        </dd>
     </dl>
 </template>

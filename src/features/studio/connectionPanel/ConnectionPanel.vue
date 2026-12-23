@@ -15,7 +15,7 @@ import { TEXT } from './ConnectionPanel_.json';
 import { useCardRowHeight } from '@/components/ui/config/configCard';
 import { useDialogs } from '@/state/dialogs';
 import { viewportIsWide } from '@/state/device';
-import { configStatus, connectorConfigs } from '@/state/configs';
+import { configStatus, connectorConfigs, isPlannedConnector } from '@/state/configs';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
@@ -91,7 +91,9 @@ function handleCommitDetail(): void {
     closeDialog();
 }
 
+// A planned connector cannot be selected, because it has no actions to connect with yet.
 function handleSelectConnector(connectorLocalisedConfig: LocalisedConfig<ConnectorConfig> | undefined): void {
+    if (connectorLocalisedConfig && isPlannedConnector(connectorLocalisedConfig)) return;
     console.log(111);
     activeConnectorConfig.value = connectorLocalisedConfig;
 }
@@ -122,8 +124,11 @@ function initialiseActiveOptionConfig(routeName: RouteRecordNameGeneric): Option
     <!-- Connectors ─ Waits for the configuration, because without it there is nothing to add a connection with. -->
     <RetrievalGate :status="configStatus">
         <GridDetailPanel :selected-item="activeConnectorConfig" class="flex-1" :data-source="connectorConfigsDataSource" :row-height="cardRowHeight">
+            <!-- A planned connector is dimmed with a note, because it has no actions yet. -->
             <template #item="{ item }">
-                <ConfigCard v-if="item" :config="item" @click="handleSelectConnector(item)" />
+                <ConfigCard v-if="item" :config="item" :is-disabled="isPlannedConnector(item)" @click="handleSelectConnector(item)">
+                    <template v-if="isPlannedConnector(item)" #note>{{ t(TEXT, 'planned.text') }}</template>
+                </ConfigCard>
             </template>
 
             <template #detail="{ item }">

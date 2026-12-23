@@ -138,6 +138,11 @@ export function findConnectionLocalisedConfig(connectionId: string | undefined):
     return connectionId == null ? undefined : connectionLocalisedConfigs.value.find((config) => config.id === connectionId);
 }
 
+// A connector released before any of its actions works lists none, so the app shows it but offers nothing from it yet.
+export function isPlannedConnector(connectorConfig: Pick<ConnectorConfig, 'actionNames'>): boolean {
+    return connectorConfig.actionNames.length === 0;
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A connector that needs no sign-in has one connection, known by the connector's own id.

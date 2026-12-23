@@ -17,7 +17,7 @@ import { ignoreReportedNavigationFailure } from '@/router';
 import { TEXT } from './SelectConnectionList_.json';
 import { useDialogs } from '@/state/dialogs';
 import { type Action, useCardRowHeight } from '@/components/ui/config/configCard';
-import { connectionLocalisedConfigs, findConnectionLocalisedConfig } from '@/state/configs';
+import { connectionLocalisedConfigs, findConnectionLocalisedConfig, isPlannedConnector } from '@/state/configs';
 import { constructNewDataViewConfig, DATA_VIEW_ADD_ACTION_ID } from '@/features/studio/dataViews/_state/dataViews';
 import { DATA_VIEW_STEP_ACTION_ID, dataViewActionLabelsAreHidden } from '@/features/studio/dataViews/_state/dataViews';
 import { localeId, t } from '@/state/locale';
@@ -172,7 +172,9 @@ function handleOpenConnection(connectionLocalisedConfig: LocalisedConfig<Connect
 
 // A card stays picked when tapped again, as in a select. On a narrow screen, coming back to the list hides the picked
 // card's detail, so the tap opens it again. Beside the list the detail is already showing, so the tap changes nothing.
+// A planned connection cannot be picked, because its connector has no actions to build a data view with.
 function handleSelectConnection(connectionLocalisedConfig: LocalisedConfig<ConnectionConfig>, openDetail: () => void): void {
+    if (isPlannedConnector(connectionLocalisedConfig.connectorConfig)) return;
     if (pickedConnectionId.value === connectionLocalisedConfig.id) openDetail();
     else pickConnection(connectionLocalisedConfig.id);
 }
@@ -237,17 +239,21 @@ function pickConnection(connectionId: string): void {
         </template>
 
         <!-- 'is-inert' ─ Beside the list, the picked card's detail is already showing, so a click on it does nothing and the
-             card does not look clickable. -->
+             card does not look clickable. A planned connection is dimmed with a note and has no Open action, because its
+             connector has no actions yet. -->
         <template #item="{ isSplit, item, openDetail }">
             <ConfigCard
                 v-if="item"
-                :actions="ACTION_CONFIGS"
+                :actions="isPlannedConnector(item.connectorConfig) ? [] : ACTION_CONFIGS"
                 :category-label="connectorCategoryLabelsById.get(item.id)"
                 :config="item"
+                :is-disabled="isPlannedConnector(item.connectorConfig)"
                 :is-inert="isSplit && item.id === pickedConnectionId"
                 :selected="item.id === pickedConnectionId"
                 @click="handleSelectConnection(item, openDetail)"
-            />
+            >
+                <template v-if="isPlannedConnector(item.connectorConfig)" #note>{{ t(TEXT, 'planned.text') }}</template>
+            </ConfigCard>
         </template>
 
         <template #detail="{ item, close }">

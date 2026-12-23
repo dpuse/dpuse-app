@@ -59,8 +59,8 @@ const PARSERS: Parser[] = [
     { id: 'dpuse-tool-adaltas-csv-parser', label: 'Adaltas CSV Parser' },
     { id: 'dpuse-tool-d3-dsv-parser', label: 'D3 DSV Parser' },
     { id: 'dpuse-tool-papaparse-csv-parser', label: 'Papa Parse CSV Parser' },
-    { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust CSV Core Parser' },
-    { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv Parser' }
+    { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust Core CSV Parser' },
+    { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv CSV Parser' }
 ];
 const RESULTS_DIRECTORY = path.join(import.meta.dirname, '../benchmark-results');
 const RUN_COUNT = Number(process.argv.slice(2).find((argument) => /^\d+$/.test(argument)) ?? 5);

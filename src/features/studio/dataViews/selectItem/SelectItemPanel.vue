@@ -712,11 +712,14 @@ const allParserToolConfigs = computed(() =>
         localeId.value
     )
 );
+const defaultParserId = computed(() => {
+    const dataFormatId = activeItemReading.value?.dataFormatId;
+    return dataFormatId == null || parserToolConfigs.value.length === 0 ? undefined : resolveParserToolConfig(toolConfigs.value, dataFormatId).id;
+});
 const parserOptions = computed<SelectOption[]>(() => {
     const dataFormatId = activeItemReading.value?.dataFormatId;
     if (dataFormatId == null || parserToolConfigs.value.length === 0) return [];
-    const defaultParserId = resolveParserToolConfig(toolConfigs.value, dataFormatId).id;
-    const defaultParserLabel = parserToolConfigs.value.find((parserToolConfig) => parserToolConfig.id === defaultParserId)?.label;
+    const defaultParserLabel = parserToolConfigs.value.find((parserToolConfig) => parserToolConfig.id === defaultParserId.value)?.label;
     const usableParserIds = new Set(parserToolConfigs.value.map(({ id }) => id));
     // Each parser goes under the first format, in the formats' own order, that it reads, so one that reads several is
     // listed once.
@@ -2269,9 +2272,10 @@ function resolveHasHeaders(optionId: string): boolean | undefined {
     return optionId === AUTO_OPTION_ID ? detectedHasHeaders.value : optionId === HEADERS_OPTION_IDS.yes;
 }
 
-// The parser an option in the parser select stands for. Auto stands for the one that read the preview.
+// The parser an option in the parser select stands for. Auto stands for the format's default parser, which its label
+// names, even while the user's own choice is reading the item.
 function resolveOptionParserId(optionId: string): string | undefined {
-    return optionId === AUTO_OPTION_ID ? resolvedParserId.value : optionId;
+    return optionId === AUTO_OPTION_ID ? defaultParserId.value : optionId;
 }
 
 // The store an option in the store select stands for. Auto stands for the default store.

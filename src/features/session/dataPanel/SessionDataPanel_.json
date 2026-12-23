@@ -2,15 +2,15 @@
     "TEXT": {
         "account.label": { "en": "Account", "es": "Cuenta" },
         "actions.label": { "en": "Actions and page views", "es": "Acciones y vistas de página" },
-        "browser.label": { "en": "In this browser", "es": "En este navegador" },
+        "browser.label": { "en": "This browser", "es": "Este navegador" },
         "browserFiles.label": { "en": "Files added to DPUse", "es": "Archivos añadidos a DPUse" },
         "clearAll.confirm.label": { "en": "Clear and reload", "es": "Borrar y recargar" },
         "clearAll.confirm.text": {
             "en": "Everything DPUse keeps in this browser will be removed, including data views that are not saved anywhere else. You may be signed out. The app then reloads.",
             "es": "Se eliminará todo lo que DPUse guarda en este navegador, incluidas las vistas de datos que no se guardan en ningún otro lugar. Es posible que se cierre tu sesión. Después, la aplicación se recarga."
         },
-        "clearAll.confirm.title": { "en": "Clear All Data?", "es": "¿Borrar todos los datos?" },
-        "clearAll.label": { "en": "Clear all data", "es": "Borrar todos los datos" },
+        "clearAll.confirm.title": { "en": "Clear Browser Data?", "es": "¿Borrar los datos del navegador?" },
+        "clearAll.label": { "en": "Clear browser data", "es": "Borrar los datos del navegador" },
         "clearCookies.confirm.label": { "en": "Clear", "es": "Borrar" },
         "clearCookies.confirm.text": {
             "en": "Cookies the app can read will be removed from this browser. You may be signed out.",
@@ -60,6 +60,7 @@
         "indexedDatabaseAndOther.label": { "en": "IndexedDB and other", "es": "IndexedDB y otros" },
         "itemCount.label": { "en": "Items", "es": "Elementos" },
         "keptBy.label": { "en": "Kept by", "es": "Guardado por" },
+        "keptBy.text": { "en": "Kept by {service}", "es": "Guardado por {service}" },
         "lastModified.label": { "en": "Last modified", "es": "Última modificación" },
         "localStorage.label": { "en": "Local storage", "es": "Almacenamiento local" },
         "notAvailableYet.text": { "en": "Not available yet", "es": "Aún no disponible" },
@@ -67,7 +68,7 @@
         "overview.label": { "en": "Overview", "es": "Resumen" },
         "path.label": { "en": "Path", "es": "Ruta" },
         "performance.label": { "en": "Performance", "es": "Rendimiento" },
-        "services.label": { "en": "Where it's kept", "es": "Dónde se guarda" },
+        "services.label": { "en": "Other services", "es": "Otros servicios" },
         "sessionStorage.label": { "en": "Session storage", "es": "Almacenamiento de sesión" },
         "sessionStorage.text": {
             "en": "Session storage belongs to this tab only, and the browser clears it when the tab closes.",

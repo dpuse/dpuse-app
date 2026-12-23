@@ -30,6 +30,7 @@
             "en": "{count} data views use this connection. Hiding it leaves those data views without a connection until it is shown again.",
             "es": "{count} vistas de datos usan esta conexión. Al ocultarla, esas vistas de datos se quedan sin conexión hasta que se vuelva a mostrar."
         },
-        "noSelection.text": { "en": "Select a connection from the list.", "es": "Selecciona una conexión de la lista." }
+        "noSelection.text": { "en": "Select a connection from the list.", "es": "Selecciona una conexión de la lista." },
+        "planned.text": { "en": "Planned", "es": "Previsto" }
     }
 }

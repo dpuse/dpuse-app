@@ -57,7 +57,12 @@ describe('SessionDataPanel usage bars', () => {
     it('lists the space allowed first, then every part of the chart in its order, with the OPFS total before its parts', async () => {
         const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
-        expect(wrapper.findAll('dt').map((term) => term.text())).toStrictEqual([
+        expect(
+            wrapper
+                .findAll('dt')
+                .map((term) => term.text())
+                .slice(0, 12)
+        ).toStrictEqual([
             'Space allowed',
             'Space used',
             'Free space',
@@ -88,7 +93,12 @@ describe('SessionDataPanel usage bars', () => {
     it('shows each size and share in the list, which is also the legend of both bars', async () => {
         const wrapper = await mountPanel({ fileSystemUsage: 50 * MEBIBYTE, indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
-        expect(wrapper.findAll('dd').map((value) => value.text())).toStrictEqual([
+        expect(
+            wrapper
+                .findAll('dd')
+                .map((value) => value.text())
+                .slice(0, 23)
+        ).toStrictEqual([
             formatSizeCell(1000 * MEBIBYTE),
             formatSizeCell(100 * MEBIBYTE),
             '10.0%',
@@ -161,10 +171,16 @@ describe('SessionDataPanel usage bars', () => {
         ]);
     });
 
-    it('shows the space used beside the overview in the list', async () => {
+    it('shows no size beside the overview in the list, because the overview covers more than this browser', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: 50 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
-        expect(findItemButton(wrapper, 'Overview')?.text()).toBe(`Overview${formatSize(100 * MEBIBYTE)}`);
+        expect(findItemButton(wrapper, 'Overview')?.text()).toBe('Overview');
+    });
+
+    it('names the button that clears everything for the browser, the only place it clears', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        expect(findButton(wrapper, 'Clear browser data')?.exists()).toBe(true);
     });
 
     it('lists the IndexedDB databases with their versions in the details', async () => {
@@ -240,15 +256,22 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = undefined;
     });
 
-    it('groups what is kept elsewhere by what it is, then lists the services that keep it', async () => {
+    it('lists the overview first, then a group for each place the data is kept', async () => {
         const wrapper = await mountPanel(undefined);
 
         expect(
             wrapper
                 .findAll('h4, [data-region="ManageListItem"]')
                 .map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
-                .slice(7)
+                .slice(0, 16)
         ).toStrictEqual([
+            'Overview',
+            'This browser',
+            'Cookies',
+            'Local storage',
+            'Session storage',
+            'IndexedDB',
+            'File system (OPFS)',
             'Your account',
             'Account',
             'Connections',
@@ -257,12 +280,9 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Actions and page views',
             'Errors',
             'Performance',
-            'Sign-in history',
-            "Where it's kept",
-            'Axiom',
-            'Cloudflare',
-            'Hanko'
+            'Sign-in history'
         ]);
+        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(13); // The other services are not items.
     });
 
     it('disables the parts of an account for a guest, and what the app cannot show yet for everyone', async () => {
@@ -282,18 +302,54 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(findItemButton(wrapper, 'Sign-in history')?.text()).toBe('Sign-in historyNot available yet');
     });
 
-    it('names the service that keeps an item, and opens that service, which lists what it keeps', async () => {
+    it('names the service that keeps an item in its details', async () => {
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
 
         await findItemButton(wrapper, 'Sign-in')?.trigger('click');
-        expect(wrapper.find('dl').text()).toBe('Kept byHanko');
-        await findButton(wrapper, 'Hanko')?.trigger('click');
 
-        expect(findItemButton(wrapper, 'Hanko')?.attributes('aria-current')).toBe('true');
-        const serviceDetail = wrapper.find('[data-region="ServiceDetail"]');
-        expect(serviceDetail.findAll('dd').at(-1)?.text()).toBe('Sign-inSign-in history');
-        expect(serviceDetail.findAll('button').map((button) => button.text())).toStrictEqual(['Sign-in']); // The history cannot be opened yet, so it is named only.
+        expect(wrapper.find('dl').text()).toBe('Kept byHanko');
+    });
+
+    it('groups the overview as the list is grouped, then names the other services', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your account', 'Your activity', 'Other services']);
+    });
+
+    it('names each part of the account and the activity in the overview with the service that keeps it', async () => {
+        sessionIsAuthenticated.value = true;
+        const wrapper = await mountPanel(undefined);
+
+        expect(wrapper.findAll('ul > li').map((item) => item.text())).toStrictEqual([
+            'AccountKept by Cloudflare',
+            'ConnectionsKept by Cloudflare',
+            'Sign-inKept by Hanko',
+            'Actions and page viewsKept by Axiom',
+            'ErrorsKept by Axiom',
+            'PerformanceKept by Axiom',
+            'Sign-in historyKept by Hanko'
+        ]);
+    });
+
+    it('opens a part from its name in the overview, and disables one that cannot be opened', async () => {
+        sessionIsAuthenticated.value = false;
+        const wrapper = await mountPanel(undefined);
+
+        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Actions and page views', 'Errors', 'Performance']);
+        vi.mocked(retrieveTelemetryPage).mockResolvedValue({ events: [], isLastPage: true });
+        await wrapper.find('ul > li button:not([disabled])').trigger('click');
+
+        expect(findItemButton(wrapper, 'Actions and page views')?.attributes('aria-current')).toBe('true');
+    });
+
+    it('says in the overview what each other service is used for and what it receives', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        const serviceDetails = wrapper.findAll('[data-region="ServiceDetail"]');
+        expect(wrapper.findAll('h4 + [data-region="ServiceDetail"]')).toHaveLength(3);
+        expect(serviceDetails.map((serviceDetail) => serviceDetail.findAll('dt').map((term) => term.text()))).toStrictEqual(Array.from({ length: 3 }, () => ['Used for', 'Receives']));
+        expect(serviceDetails[2]?.text()).toContain('Signs you in');
     });
 
     it.each([
