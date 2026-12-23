@@ -179,7 +179,15 @@ function getRowHeight(item: T | undefined): number {
                 <slot name="busy" />
             </div>
 
-            <ScrollArea v-else-if="state === 'empty'" class="flex-1" :scroll-area-padding-bottom="scrollAreaPaddingBottom" :scroll-area-padding-top="contentPaddingTop">
+            <!-- Empty ─ The left padding matches the scroll area's right gutter, so the centred placeholder sits in the
+                 middle of the pane and its text keeps clear of both edges. -->
+            <ScrollArea
+                v-else-if="state === 'empty'"
+                class="flex-1"
+                :scroll-area-padding-bottom="scrollAreaPaddingBottom"
+                scroll-area-padding-left="var(--spacing-page)"
+                :scroll-area-padding-top="contentPaddingTop"
+            >
                 <slot name="no-items" />
             </ScrollArea>
 

@@ -499,7 +499,9 @@
 /* Menus ─ One look for every list that opens from a button: the 'Menu' components and the open list of a select. A
    chosen row has a tick and the selected tint. An on/off item has the tick only, because it is not a choice from a
    set. Keyboard focus shows as hover, because focus moves row by row as it does in a native list, with the focus ring
-   inside the row, because the hover fill alone is too faint to find. */
+   inside the row, because the hover fill alone is too faint to find. A list is never wider than 24rem, or than the
+   window less 16px at each side, and a label too long for that wraps. A label is not cut short, because a select's
+   option has no tooltip to show the rest. */
 @utility menu-panel {
     background-color: var(--menu-surface);
     border: 1px solid var(--menu-border);
@@ -511,10 +513,11 @@
     color: var(--color-content);
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
+    max-inline-size: min(24rem, 100vw - --spacing(8));
     padding: --spacing(1);
 }
 @utility menu-item {
-    align-items: center;
+    align-items: flex-start; /* An icon stays beside the first line of a label that wraps. */
     background-color: transparent; /* Drops a select's own hover fill, which would darken the state layers. */
     border-radius: var(--radius-md);
     color: var(--color-content);
@@ -526,9 +529,15 @@
     font-weight: 400;
     line-height: var(--text-sm--line-height);
     padding: --spacing(1) --spacing(2);
+    overflow-wrap: anywhere; /* A word longer than the list is broken, so the list never scrolls sideways. */
     text-align: left;
+    white-space: normal; /* A menu inherits from the element it sits in, which may keep its text on one line. */
     width: 100%;
 
+    /* An icon is drawn in a box one line high, so it is centred on the label's first line whatever its size. */
+    & > svg {
+        block-size: 1lh;
+    }
     &:is(:hover, :focus-visible) {
         background-image: linear-gradient(var(--hover), var(--hover));
     }
@@ -745,13 +754,16 @@
        running off the screen. Below 10rem it stops shrinking and opens above instead, because WebKit ignores
        'position-try-order' and only tries another side when the list overflows. The page draws under the iPhone's
        status bar and home indicator ('viewport-fit=cover'), so the list keeps clear of the safe areas, and 16px from
-       the screen's edge. '100%' is the room on its side. */
+       the screen's edge. '100%' is the room on its side. The list is at least 12rem wide, so when a select is too near
+       the screen's edge, the list opens towards the other side instead of being squeezed into a narrow column. */
     /* eslint-disable-next-line css/use-baseline -- Guarded by '@supports', so older browsers keep the native list. */
     .select-picker::picker(select) {
         @apply menu-panel;
         appearance: base-select; /* eslint-disable-line css/no-invalid-properties -- The lint's property data predates 'base-select'. */
         margin-block: --spacing(1) calc(--spacing(4) + env(safe-area-inset-bottom));
+        margin-inline-end: --spacing(4);
         max-block-size: max(calc(100% - --spacing(5) - env(safe-area-inset-bottom)), 10rem);
+        min-inline-size: min(12rem, 100vw - --spacing(8));
         overflow-y: auto;
         overscroll-behavior: none; /* A list scrolled to its end neither bounces nor scrolls the page behind it. */
         position-area: block-end span-inline-end; /* eslint-disable-line css/use-baseline -- Guarded by '@supports', so older browsers keep the native list. */

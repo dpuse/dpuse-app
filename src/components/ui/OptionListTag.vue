@@ -22,9 +22,11 @@ const { isInSelect, option } = defineProps<{
 
 <template>
     <!-- Small and pale, and darker on a hovered or selected row, because the paler grey is too faint over a row's fill.
-         The tag's text keeps the label's baseline, and the mark is centred on the line. -->
+         The tag's text keeps the label's baseline, and the mark is centred on the line. In a select the tag is one
+         option line high, so it stays beside the first line of a label that wraps. -->
     <span
         class="flex flex-none items-baseline gap-x-1 text-xs text-subtle in-data-[state=checked]:text-muted in-[[role=option]:hover]:text-muted in-[option:checked]:text-muted in-[option:hover]:text-muted"
+        :class="{ 'leading-5': isInSelect }"
         data-region="OptionListTag"
         :title="option.tagTitle"
     >

@@ -61,6 +61,8 @@
         "localFolder.allowAccess.label": { "en": "Allow access", "es": "Permitir acceso" },
         "record.one.text": { "en": "{count} record", "es": "{count} registro" },
         "record.other.text": { "en": "{count} records", "es": "{count} registros" },
+        "record.short.one.text": { "en": "{count} rec", "es": "{count} reg." },
+        "record.short.other.text": { "en": "{count} recs", "es": "{count} regs." },
         "retry.label": { "en": "Try again", "es": "Reintentar" },
         "store.auto.label": { "en": "{label} (auto)", "es": "{label} (automático)" },
         "store.heldElsewhere.text": {

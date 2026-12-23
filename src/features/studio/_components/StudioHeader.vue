@@ -17,7 +17,7 @@ const { overline, title, titleIsPending } = defineProps<{
 </script>
 
 <template>
-    <header class="@container mt-[env(safe-area-inset-top)] flex-none" data-region="StudioHeader">
+    <header class="@container mt-[env(safe-area-inset-top)] flex-none overflow-x-clip" data-region="StudioHeader">
         <div
             v-bind="$attrs"
             class="flex h-13.75 flex-col justify-center"
@@ -25,7 +25,8 @@ const { overline, title, titleIsPending } = defineProps<{
         >
             <!-- Content indented on the right to clear the assistant and library toggles, unless a pane to the right holds
              them. A narrow display also indents the left to clear the studio toggle, and keeps the title left-aligned so
-             it has the room between the toggles rather than the same indent on both sides.
+             it has the room between the toggles rather than the same indent on both sides. The header clips what it
+             cannot fit sideways, so on a display narrower than the two indents they do not make the whole page scroll.
              NOTE: If width of logos changes, the above settings need to be adjusted accordingly. -->
 
             <!-- Overline ─ Names the part of the app a task belongs to, above the task's own title. Plain text, not a link:

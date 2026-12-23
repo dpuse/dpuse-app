@@ -2769,8 +2769,10 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                 </ActionWrapper>
                 <Teleport v-if="previewFormatText" defer :disabled="!readChoicesAreFolded" :to="`#${readChoicesPopoverId}`">
                     <!-- In the row the wrapper takes no box of its own ('contents'), so each select is one of the toolbar's
-                         own items, and the toolbar overflows, and moves to its next stage, once they can shrink no more. -->
-                    <div :class="readChoicesAreFolded ? 'flex flex-col items-start gap-y-1' : 'contents'">
+                         own items, and the toolbar overflows, and moves to its next stage, once they can shrink no more.
+                         Folded, each choice is at most as wide as the popover and cuts its value short, so a narrow window
+                         never makes the popover scroll sideways. -->
+                    <div :class="readChoicesAreFolded ? 'flex flex-col items-start gap-y-1 *:max-w-full' : 'contents'">
                         <!-- Read Order ─ The format first, because it decides which of the other choices apply, so the start of the
                              row stays put. Then its encoding, the parser for that format, the value delimiter that splits each line,
                              whether the first record is headers, and the store the records go into. A setting the item's source

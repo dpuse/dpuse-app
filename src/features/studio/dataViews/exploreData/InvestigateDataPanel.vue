@@ -271,12 +271,14 @@ const loadStatus = computed(() => {
         const records = constructRecordsText(loadedRecordCount.value);
         const percentageText = loadPercentage.value == null ? undefined : formatStatusPercentage(loadPercentage.value);
         const text = typeId === 'loading' ? constructRunningLoadText(records, percentageText) : constructStoppedLoadText(records, percentageText);
-        const shortText = percentageText == null ? records : t(TEXT, 'load.short.text', { percentage: percentageText, records });
+        const shortRecords = constructShortRecordsText(loadedRecordCount.value);
+        const shortText = percentageText == null ? shortRecords : t(TEXT, 'load.short.text', { percentage: percentageText, records: shortRecords });
         return { isComplete: false, percentage: loadPercentage.value, shortText, text };
     }
     if (typeId !== 'ready' || storedRecordCount.value == null) return;
     const recordCount = storedRecordCount.value;
-    const shortText = recordCount > 1 ? t(TEXT, 'load.short.complete.text', { records: constructRecordsText(recordCount) }) : constructRecordsText(recordCount);
+    const shortRecords = constructShortRecordsText(recordCount);
+    const shortText = recordCount > 1 ? t(TEXT, 'load.short.complete.text', { records: shortRecords }) : shortRecords;
     return { isComplete: true, percentage: 100, shortText, text: constructLoadedText(recordCount, loadTimingParts.value?.total ?? loadDuration.value) };
 });
 const loadProgress = computed(() => {
@@ -832,6 +834,10 @@ function formatStoreValue(value: StoreValue, columnConfig: ColumnAuditConfig, nu
 
 function constructRecordsText(recordCount: number): string {
     return t(TEXT, recordCount === 1 ? 'record.one.text' : 'record.other.text', { count: new Intl.NumberFormat(localeId.value).format(recordCount) });
+}
+
+function constructShortRecordsText(recordCount: number): string {
+    return t(TEXT, recordCount === 1 ? 'record.short.one.text' : 'record.short.other.text', { count: new Intl.NumberFormat(localeId.value).format(recordCount) });
 }
 
 function constructRunningLoadText(records: string, percentageText: string | undefined): string {

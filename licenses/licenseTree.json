@@ -1,5 +1,5 @@
 {
-  "version": "1.1.138",
+  "version": "1.1.139",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -1225,8 +1225,8 @@
       }
     },
     "@lucide/vue": {
-      "version": "1.95.0",
-      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.95.0.tgz",
+      "version": "1.96.0",
+      "resolved": "https://registry.npmjs.org/@lucide/vue/-/vue-1.96.0.tgz",
       "overridden": false,
       "dependencies": {
         "vue": {
@@ -1409,7 +1409,7 @@
           "overridden": false
         },
         "@tanstack/ai": {
-          "version": "1.15.0"
+          "version": "1.16.0"
         },
         "@tanstack/store": {
           "version": "0.11.3",
@@ -1419,8 +1419,8 @@
       }
     },
     "@tanstack/ai": {
-      "version": "1.15.0",
-      "resolved": "https://registry.npmjs.org/@tanstack/ai/-/ai-1.15.0.tgz",
+      "version": "1.16.0",
+      "resolved": "https://registry.npmjs.org/@tanstack/ai/-/ai-1.16.0.tgz",
       "overridden": false,
       "dependencies": {
         "@ag-ui/core": {
@@ -1505,16 +1505,16 @@
       }
     },
     "@tanstack/vue-table": {
-      "version": "9.3.6",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-table/-/vue-table-9.3.6.tgz",
+      "version": "9.3.7",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-table/-/vue-table-9.3.7.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/store": {
           "version": "0.11.3"
         },
         "@tanstack/table-core": {
-          "version": "9.3.6",
-          "resolved": "https://registry.npmjs.org/@tanstack/table-core/-/table-core-9.3.6.tgz",
+          "version": "9.3.7",
+          "resolved": "https://registry.npmjs.org/@tanstack/table-core/-/table-core-9.3.7.tgz",
           "overridden": false,
           "dependencies": {
             "@tanstack/store": {
@@ -3612,8 +3612,8 @@
       }
     },
     "minisearch": {
-      "version": "7.2.0",
-      "resolved": "https://registry.npmjs.org/minisearch/-/minisearch-7.2.0.tgz",
+      "version": "7.3.0",
+      "resolved": "https://registry.npmjs.org/minisearch/-/minisearch-7.3.0.tgz",
       "overridden": false
     },
     "npm-run-all2": {
