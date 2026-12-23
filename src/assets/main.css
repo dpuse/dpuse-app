@@ -800,6 +800,11 @@
     .select-picker hr {
         @apply menu-separator;
     }
+    /* A group label has its own space above it, so a separator before a group keeps no margin under it, as a group's
+       own line does. */
+    .select-picker hr:has(+ optgroup) {
+        margin-bottom: 0;
+    }
 }
 
 /* Hides the native scrollbar of an element that draws its own with 'ScrollThumb'. */

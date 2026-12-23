@@ -748,7 +748,12 @@ const encodingSelectTone = computed(() => {
 const valueDelimiterOptions = computed<SelectOption[]>(() => {
     const detectedId = detectedValueDelimiterId.value;
     const selectedId = selectedValueDelimiterId.value;
-    const options: SelectOption[] = VALUE_DELIMITER_CONFIGS.map(({ id }) => ({ id, label: constructValueDelimiterLabel(id) }));
+    // A line after the last offered delimiter sets 'Other…' apart, as one after Auto sets the offered ones apart.
+    const options: SelectOption[] = VALUE_DELIMITER_CONFIGS.map(({ id }, index) => ({
+        hasSeparatorAfter: index === VALUE_DELIMITER_CONFIGS.length - 1,
+        id,
+        label: constructValueDelimiterLabel(id)
+    }));
     const otherOption: SelectOption = {
         closedLabel: selectedId != null && isOtherValueDelimiterId(selectedId) ? constructValueDelimiterLabel(selectedId) : undefined,
         id: OTHER_OPTION_ID,
@@ -2963,13 +2968,14 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                         <!-- Other Value Delimiter ─ Beside its select, once 'Other…' is chosen. It holds no more characters
                              than the parser in use reads. A delimiter the parser cannot read, such as one typed for another
                              parser, is not read. The panel has room to say why under the field. The toolbar marks the select
-                             with a warning instead, and the field's tooltip says why. -->
+                             with a warning instead, and the field's tooltip says why. In the toolbar the field is 32px and
+                             sits 1px up, so the gaps above it and above the bar's bottom line match. -->
                         <TextInput
                             v-if="otherValueDelimiterFieldIsShown"
                             ref="otherValueDelimiter"
                             v-model="draftOtherValueDelimiter"
                             :aria-invalid="otherValueDelimiterError ? 'true' : undefined"
-                            :class="readChoicesAreFolded ? undefined : 'w-28 flex-none self-center px-2.5'"
+                            :class="readChoicesAreFolded ? undefined : 'mb-px w-28 flex-none self-center px-2.5 [&_input]:h-8 [&_input]:py-0'"
                             :disabled="readChoicesAreLocked"
                             :errors="readChoicesAreFolded && otherValueDelimiterError ? [otherValueDelimiterError] : []"
                             :label="t(TEXT, 'valueDelimiter.otherText.label')"

@@ -191,7 +191,7 @@
         "valueDelimiter.label": { "en": "Value delimiter", "es": "Delimitador de valores" },
         "valueDelimiter.option.other.label": { "en": "Other…", "es": "Otro…" },
         "valueDelimiter.otherText.label": { "en": "Your value delimiter", "es": "Tu delimitador de valores" },
-        "valueDelimiter.otherText.placeholder": { "en": "Type it", "es": "Escríbelo" },
+        "valueDelimiter.otherText.placeholder": { "en": "Delimiter", "es": "Delimitador" },
         "valueDelimiter.otherText.tooLong.one.error": { "en": "{parser} reads a value delimiter of {count} character only", "es": "{parser} solo lee un delimitador de valores de {count} carácter" },
         "valueDelimiter.otherText.tooLong.other.error": { "en": "{parser} reads a value delimiter of up to {count} characters", "es": "{parser} lee un delimitador de valores de hasta {count} caracteres" }
     }
