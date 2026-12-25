@@ -3,6 +3,9 @@
 // its details. The script only clicks, so it times nothing itself. Run 'node scripts/benchmarkParsers.ts [runCount]'.
 // The results go in 'benchmark-results', as JSON with every run and Markdown with the medians.
 //
+// With '--store=sqlite' or '--store=duckdb', each load goes into that store, and with both, every parser is run with
+// each store in turn. Without it, a load goes into the app's default store.
+//
 // With '--memory', the script also samples memory while each audit and load runs, which adds a little work of its own:
 // the engine workers' memory, from Chrome's debugging protocol, and the tab's processes' memory, from the operating
 // system. The workers' memory is their JavaScript heap and the buffers it holds, WebAssembly memory included. The
@@ -30,6 +33,12 @@ interface Run {
     load: Record<string, number | string>;
     memory: { audit: StepMemory; load: StepMemory } | undefined;
     parserId: string;
+    storeId: string | undefined; // Undefined for the app's default store.
+}
+
+interface Store {
+    id: string;
+    label: string;
 }
 
 // Memory in megabytes when a step starts and at its highest while it runs.
@@ -57,11 +66,15 @@ const FOLDER_NAMES = ['World Bank Data'];
 const FILE_NAME = 'WDICSV.csv';
 const PARSERS: Parser[] = [
     { id: 'dpuse-tool-adaltas-csv-parser', label: 'Adaltas CSV Parser' },
-    { id: 'dpuse-tool-d3-dsv-parser', label: 'D3 DSV Parser' },
     { id: 'dpuse-tool-papaparse-csv-parser', label: 'Papa Parse CSV Parser' },
     { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust Core CSV Parser' },
     { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv CSV Parser' }
 ];
+const STORES_BY_NAME = new Map<string, Store>([
+    ['duckdb', { id: 'dpuse-connector-duckdb-wasm', label: 'DuckDB' }],
+    ['sqlite', { id: 'dpuse-connector-sqlite-wasm', label: 'SQLite' }]
+]);
+const STORES: (Store | undefined)[] = listChosenStores(); // Undefined stands for the app's default store.
 const RESULTS_DIRECTORY = path.join(import.meta.dirname, '../benchmark-results');
 const RUN_COUNT = Number(process.argv.slice(2).find((argument) => /^\d+$/.test(argument)) ?? 5);
 const IS_MEMORY_SAMPLED = process.argv.includes('--memory');
@@ -87,11 +100,13 @@ try {
     const memorySampler = IS_MEMORY_SAMPLED ? await constructMemorySampler(browser) : undefined;
     for (let runIndex = 0; runIndex < RUN_COUNT; runIndex++) {
         for (const parser of PARSERS) {
-            const run = await benchmarkRun(browser, parser, memorySampler);
-            runs.push(run);
-            console.log(
-                `Run ${String(runIndex + 1)} of ${String(RUN_COUNT)}, ${parser.label}: parsing ${String(run.audit.Parsing)} s in the audit, ${String(run.load.Parsing)} s in the load`
-            );
+            for (const store of STORES) {
+                const run = await benchmarkRun(browser, parser, store, memorySampler);
+                runs.push(run);
+                console.log(
+                    `Run ${String(runIndex + 1)} of ${String(RUN_COUNT)}, ${parser.label}, ${store?.label ?? 'default store'}: parsing ${String(run.audit.Parsing)} s in the audit, ${String(run.load.Parsing)} s and storing ${String(run.load.Storing)} s in the load`
+                );
+            }
         }
     }
     writeResults(browser.version(), runs);
@@ -101,9 +116,20 @@ try {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// The stores named by '--store', in the order given. With none named, the app's default store alone.
+function listChosenStores(): (Store | undefined)[] {
+    const storeNames = process.argv.filter((argument) => argument.startsWith('--store=')).map((argument) => argument.slice('--store='.length));
+    if (storeNames.length === 0) return [undefined];
+    return storeNames.map((storeName) => {
+        const store = STORES_BY_NAME.get(storeName);
+        if (store === undefined) throw new Error(`'${storeName}' is not a store. Use ${STORES_BY_NAME.keys().toArray().join(' or ')}.`);
+        return store;
+    });
+}
+
 // Takes a new data view from choosing the file to its loaded records, with the parser chosen before the audit, so the
-// audit and the load both read with it.
-async function benchmarkRun(currentBrowser: Browser, parser: Parser, memorySampler: MemorySampler | undefined): Promise<Run> {
+// audit and the load both read with it, and the store chosen before the load.
+async function benchmarkRun(currentBrowser: Browser, parser: Parser, store: Store | undefined, memorySampler: MemorySampler | undefined): Promise<Run> {
     const context = await currentBrowser.newContext({ locale: 'en-GB', viewport: VIEWPORT });
     const page = await context.newPage();
     try {
@@ -115,7 +141,13 @@ async function benchmarkRun(currentBrowser: Browser, parser: Parser, memorySampl
         await page.getByRole('button', { name: `File: ${FILE_NAME}`, exact: true }).click({ timeout: READY_TIMEOUT });
         await page.getByText(/^Showing /).waitFor({ timeout: READY_TIMEOUT });
 
-        // The parser setting is in the panel of less used read choices.
+        // The store and parser settings are in the panel of less used read choices. The panel is opened for each,
+        // because choosing may close it.
+        if (store !== undefined) {
+            await page.getByRole('button', { name: `More options for ${FILE_NAME}`, exact: true }).click();
+            await page.getByRole('combobox', { name: 'Store', exact: true }).selectOption(store.id);
+            await page.keyboard.press('Escape'); // Closes the panel, if choosing did not.
+        }
         await page.getByRole('button', { name: `More options for ${FILE_NAME}`, exact: true }).click();
         const parserSelect = page.getByRole('combobox', { name: 'Parser', exact: true });
         await parserSelect.selectOption(parser.id);
@@ -144,7 +176,7 @@ async function benchmarkRun(currentBrowser: Browser, parser: Parser, memorySampl
         const load = await readDetails(page, 'Load', 'Last loaded', LOAD_LABELS);
 
         const memory = auditMemory === undefined || loadMemory === undefined ? undefined : { audit: auditMemory, load: loadMemory };
-        return { audit, load, memory, parserId: parser.id };
+        return { audit, load, memory, parserId: parser.id, storeId: store?.id };
     } catch (error) {
         mkdirSync(RESULTS_DIRECTORY, { recursive: true });
         await page.screenshot({ path: path.join(RESULTS_DIRECTORY, 'failed.png') }); // Shows where the run stopped. Not committed.
@@ -294,20 +326,22 @@ function writeResults(chromeVersion: string, allRuns: Run[]): void {
     mkdirSync(RESULTS_DIRECTORY, { recursive: true });
     writeFileSync(`${baseName}.json`, `${JSON.stringify({ appURL: APP_URL, chromeVersion, file: FILE_NAME, ranAt, runs: allRuns }, null, 4)}\n`);
 
-    const rows = PARSERS.map((parser) => {
-        const parserRuns = allRuns.filter((run) => run.parserId === parser.id);
+    const rows = PARSERS.flatMap((parser) => STORES.map((store) => ({ parser, store }))).map(({ parser, store }) => {
+        const parserRuns = allRuns.filter((run) => run.parserId === parser.id && run.storeId === store?.id);
         const auditParsing = median(parserRuns.map((run) => Number(run.audit.Parsing)));
         const loadParsing = median(parserRuns.map((run) => Number(run.load.Parsing)));
         const size = String(parserRuns[0]?.audit['Size audited'] ?? '');
         const megabytes = Number(/^([\d.]+) MB/.exec(size)?.[1] ?? NaN);
         return [
             parser.label,
+            store?.label ?? 'Default',
             String(parserRuns[0]?.audit['Record lines'] ?? ''),
             formatSeconds(auditParsing),
             formatRate(megabytes, auditParsing),
             formatSeconds(median(parserRuns.map((run) => Number(run.audit.Duration)))),
             formatSeconds(loadParsing),
             formatRate(megabytes, loadParsing),
+            formatSeconds(median(parserRuns.map((run) => Number(run.load.Storing)))),
             formatSeconds(median(parserRuns.map((run) => Number(run.load.Duration))))
         ];
     });
@@ -316,8 +350,8 @@ function writeResults(chromeVersion: string, allRuns: Run[]): void {
         '',
         `${FILE_NAME} from ${CONNECTION_LABEL}, in ${APP_URL} on Chrome ${chromeVersion}. Medians of ${String(RUN_COUNT)} runs, each a new guest.`,
         '',
-        '| Parser | Records | Audit parsing | Audit MB/s | Audit total | Load parsing | Load MB/s | Load total |',
-        '| --- | --- | --- | --- | --- | --- | --- | --- |',
+        '| Parser | Store | Records | Audit parsing | Audit MB/s | Audit total | Load parsing | Load MB/s | Load storing | Load total |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
         ...rows.map((row) => `| ${row.join(' | ')} |`),
         '',
         ...(IS_MEMORY_SAMPLED ? constructMemoryTable(allRuns) : [])
@@ -333,10 +367,11 @@ function constructMemoryTable(allRuns: Run[]): string[] {
         const increases = parserRuns.map((run) => (run.memory?.[step][`${kind}Peak`] ?? 0) - (run.memory?.[step][`${kind}Baseline`] ?? 0));
         return `${String(median(peaks))} MB (+${String(median(increases))})`;
     };
-    const rows = PARSERS.map((parser) => {
-        const parserRuns = allRuns.filter((run) => run.parserId === parser.id);
+    const rows = PARSERS.flatMap((parser) => STORES.map((store) => ({ parser, store }))).map(({ parser, store }) => {
+        const parserRuns = allRuns.filter((run) => run.parserId === parser.id && run.storeId === store?.id);
         return [
             parser.label,
+            store?.label ?? 'Default',
             formatMemory(parserRuns, 'audit', 'worker'),
             formatMemory(parserRuns, 'audit', 'tab'),
             formatMemory(parserRuns, 'load', 'worker'),
@@ -349,8 +384,8 @@ function constructMemoryTable(allRuns: Run[]): string[] {
         `Highest while each step ran, sampled every ${String(MEMORY_SAMPLE_INTERVAL)} ms, with how much the step added in brackets. Medians in megabytes.`,
         "Workers is the engine workers' JavaScript heap and buffers, WebAssembly memory included. Tab is the tab's processes, as the operating system counts them.",
         '',
-        '| Parser | Audit workers | Audit tab | Load workers | Load tab |',
-        '| --- | --- | --- | --- | --- |',
+        '| Parser | Store | Audit workers | Audit tab | Load workers | Load tab |',
+        '| --- | --- | --- | --- | --- | --- |',
         ...rows.map((row) => `| ${row.join(' | ')} |`),
         ''
     ];
