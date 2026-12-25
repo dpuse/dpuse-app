@@ -1,5 +1,5 @@
 {
-  "version": "1.1.147",
+  "version": "1.1.148",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -1463,8 +1463,8 @@
       }
     },
     "@tanstack/vue-query": {
-      "version": "5.108.9",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-query/-/vue-query-5.108.9.tgz",
+      "version": "5.108.10",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-query/-/vue-query-5.108.10.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/match-sorter-utils": {
@@ -1480,8 +1480,8 @@
           }
         },
         "@tanstack/query-core": {
-          "version": "5.108.9",
-          "resolved": "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.108.9.tgz",
+          "version": "5.108.10",
+          "resolved": "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.108.10.tgz",
           "overridden": false
         },
         "@vue/composition-api": {},
