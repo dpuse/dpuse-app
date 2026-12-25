@@ -118,6 +118,7 @@ const SUPACSV_TIDY = `                if (firstValueCount === undefined) firstVa
                 else if (values.length !== firstValueCount) nonUniformRecordCount++;
                 for (let index = 0; index < values.length; index++) if (values[index] === '') values[index] = null;
 `;
+const RUST_WEB_ASSEMBLY_PATH = 'dpuse-tool-rust-csv-core-parser/rust/dpuse_tool_rust_csv_core_parser/pkg/dpuse_tool_rust_csv_core_parser_bg.wasm';
 const RUST_MODULE_READY = '        await module.default();\n        return module;';
 // A clock around every call into WebAssembly.
 const RUST_MODULE_READY_TIMED = `        await module.default();
@@ -170,8 +171,9 @@ try {
         });
         const prepared = await call<Prepared>('prepare', tool, PIECE_BYTE_COUNT);
         console.log(`\n${tool}: loaded in ${formatSeconds(prepared.loadTime)} s, ${String(prepared.pieceCount)} pieces of about ${String(prepared.medianPieceByteCount)} bytes`);
-        // A load reads with the columns an audit settled, so one runs first when the modes start with a load.
-        if ((MODES.at(0) ?? '').startsWith('load')) await call('audit', tool);
+        // A load reads with the columns an audit settled, so one runs first when no audit comes before the first load.
+        const firstLoadIndex = MODES.findIndex((mode) => mode.startsWith('load'));
+        if (firstLoadIndex !== -1 && !MODES.slice(0, firstLoadIndex).includes('audit')) await call('audit', tool);
         const toolResult: ToolResult = { loadTime: prepared.loadTime, modes: {}, tool };
         for (const mode of MODES) {
             const modeResult = await benchmarkMode(mode, tool, call, measureWorkerBytes);
@@ -282,6 +284,11 @@ async function buildTimedTools(): Promise<void> {
 
     const rust = replaceOnce(readToolSource('dpuse-tool-rust-csv-core-parser'), RUST_MODULE_READY, RUST_MODULE_READY_TIMED);
     await buildToolVariant('dpuse-tool-rust-csv-core-parser', 'timed', rust);
+    // The built tool fetches its WebAssembly from a file beside it.
+    copyFileSync(
+        path.join(TOOLS_DIRECTORY, RUST_WEB_ASSEMBLY_PATH),
+        path.join(BUILD_DIRECTORY, 'variants/dpuse-tool-rust-csv-core-parser/timed', path.basename(RUST_WEB_ASSEMBLY_PATH))
+    );
 }
 
 function readToolSource(tool: string): string {
@@ -331,7 +338,8 @@ async function startServer(): Promise<Server> {
         }
         const size = statSync(filePath, { throwIfNoEntry: false })?.size;
         if (size === undefined) {
-            response.writeHead(404).end();
+            // Chrome asks for an icon the harness does not have. Any other missing file is an error worth seeing.
+            response.writeHead(urlPath === '/favicon.ico' ? 204 : 404).end();
             return;
         }
         const contentType = CONTENT_TYPES[path.extname(filePath)] ?? 'application/octet-stream';
