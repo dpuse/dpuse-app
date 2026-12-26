@@ -704,8 +704,9 @@ const sampledEncodingOptionIds = computed(() => {
 
 // The tools that read the previewed format, and every tool that parses any format. The select lists them all, so the
 // user sees what the app can parse, grouped by the format each reads. A parser that does not read the previewed format
-// cannot be chosen. Auto comes first and names the format's default parser, which reads the item until the user
-// chooses. The select shows for any format that has a parser, even a single one, so the parser in use is always seen.
+// cannot be chosen. The format's default parser is tagged as the default and reads the item until the user chooses
+// another. No parser is detected, so the select has no Auto. The select shows for any format that has a parser, even a
+// single one, so the parser in use is always seen.
 const parserToolConfigs = computed(() => {
     const dataFormatId = activeItemReading.value?.dataFormatId;
     return dataFormatId == null ? [] : localiseConfigs(listParserToolConfigs(toolConfigs.value, dataFormatId), localeId.value);
@@ -723,20 +724,21 @@ const defaultParserId = computed(() => {
 const parserOptions = computed<SelectOption[]>(() => {
     const dataFormatId = activeItemReading.value?.dataFormatId;
     if (dataFormatId == null || parserToolConfigs.value.length === 0) return [];
-    const defaultParserLabel = parserToolConfigs.value.find((parserToolConfig) => parserToolConfig.id === defaultParserId.value)?.label;
+    const defaultTag = t(TEXT, 'default.label');
     const usableParserIds = new Set(parserToolConfigs.value.map(({ id }) => id));
     // Each parser goes under the first format, in the formats' own order, that it reads, so one that reads several is
     // listed once.
     const groupedParserIds = new Set<string>();
-    const options = DATA_FORMAT_CONFIGS.flatMap(({ id: groupDataFormatId }) => {
+    return DATA_FORMAT_CONFIGS.flatMap(({ id: groupDataFormatId }) => {
         const groupToolConfigs = allParserToolConfigs.value.filter(
             (toolConfig) => !groupedParserIds.has(toolConfig.id) && toolConfig.parser?.dataFormatIds.some((id) => id === groupDataFormatId) === true
         );
         for (const { id } of groupToolConfigs) groupedParserIds.add(id);
         const groupLabel = constructDataFormatLabel(groupDataFormatId);
-        return sortOptionsByLabel(groupToolConfigs.map(({ id, label }): SelectOption => ({ groupLabel, id, isDisabled: !usableParserIds.has(id), label })));
+        return sortOptionsByLabel(
+            groupToolConfigs.map(({ id, label }): SelectOption => ({ groupLabel, id, isDisabled: !usableParserIds.has(id), label, tag: id === defaultParserId.value ? defaultTag : undefined }))
+        );
     });
-    return [constructAutoOption(defaultParserLabel), ...options];
 });
 const parserIsChoosable = computed(() => itemIsFile.value && parserToolConfigs.value.length > 0);
 
@@ -900,32 +902,32 @@ const previewEncodingId = computed({
     }
 });
 const previewParserId = computed({
-    get: () => selectedParserId.value ?? AUTO_OPTION_ID,
+    get: () => selectedParserId.value ?? defaultParserId.value ?? '',
     set: (parserId: string) => {
         readingIsChanged.value = true;
-        selectedParserId.value = parserId === AUTO_OPTION_ID ? undefined : parserId; // The other options are all parser ids.
+        selectedParserId.value = parserId === defaultParserId.value ? undefined : parserId; // The default is kept as no choice, so the data view follows the default if it changes.
     }
 });
-const resolvedParserId = computed(() => selectedParserId.value ?? activeItemReading.value?.parserId); // On Auto, the parser that read the preview, for its icon.
+const resolvedParserId = computed(() => selectedParserId.value ?? activeItemReading.value?.parserId); // With no choice, the parser that read the preview, for its icon.
 
-// ── Store ─ Where Explore loads the records. A change goes straight into the draft, because nothing is read again. Auto
-// comes first and names the app's default store, which a data view uses until the user chooses one.
+// ── Store ─ Where Explore loads the records. A change goes straight into the draft, because nothing is read again. The
+// app's default store is tagged as the default, and a data view uses it until the user chooses another.
 const storeConfigs = computed(() => listDataViewStoreConfigs()); // With the planned stores, which are listed but cannot be chosen yet.
-const storeOptions = computed<SelectOption[]>(() => [
-    constructAutoOption(findStoreConfig(INVESTIGATE_STORE_CONNECTOR_ID)?.label),
-    ...storeConfigs.value.map(({ id, isPlanned, label }) => ({ id, isDisabled: isPlanned, label }))
-]);
+const storeOptions = computed<SelectOption[]>(() => {
+    const defaultTag = t(TEXT, 'default.label');
+    return storeConfigs.value.map(({ id, isPlanned, label }) => ({ id, isDisabled: isPlanned, label, tag: id === INVESTIGATE_STORE_CONNECTOR_ID ? defaultTag : undefined }));
+});
 const storeIsChoosable = computed(() => storeConfigs.value.filter((storeConfig) => !storeConfig.isPlanned).length > 1);
 
 // Whether the read choices panel has anything of its own, beside what folds into it from the toolbar. The settings
 // button is dimmed when it has not, rather than hidden, so the toolbar keeps its shape.
 const readChoicesPanelHasOwnChoices = computed(() => parserIsChoosable.value || recordDelimiterIsShown.value || storeIsChoosable.value);
-const storeConnectorId = computed(() => resolveStoreConnectorId(dataViewConfig.value)); // On Auto, the default store, for its icon.
+const storeConnectorId = computed(() => resolveStoreConnectorId(dataViewConfig.value)); // With no choice, the default store.
 const previewStoreConnectorId = computed({
-    get: () => dataViewConfig.value?.storeConnectorId ?? AUTO_OPTION_ID,
+    get: () => storeConnectorId.value,
     set: (chosenStoreConnectorId: string) => {
         if (dataViewConfig.value == null) return;
-        changeDataView({ ...dataViewConfig.value, storeConnectorId: chosenStoreConnectorId === AUTO_OPTION_ID ? undefined : chosenStoreConnectorId }); // The other options are all store ids.
+        changeDataView({ ...dataViewConfig.value, storeConnectorId: chosenStoreConnectorId === INVESTIGATE_STORE_CONNECTOR_ID ? undefined : chosenStoreConnectorId }); // The default is kept as no choice, so the data view follows the default if it changes.
     }
 });
 
@@ -2299,17 +2301,6 @@ function resolveHasHeaders(optionId: string): boolean | undefined {
     return optionId === AUTO_OPTION_ID ? detectedHasHeaders.value : optionId === HEADERS_OPTION_IDS.yes;
 }
 
-// The parser an option in the parser select stands for. Auto stands for the format's default parser, which its label
-// names, even while the user's own choice is reading the item.
-function resolveOptionParserId(optionId: string): string | undefined {
-    return optionId === AUTO_OPTION_ID ? defaultParserId.value : optionId;
-}
-
-// The store an option in the store select stands for. Auto stands for the default store.
-function resolveOptionStoreConnectorId(optionId: string): string {
-    return optionId === AUTO_OPTION_ID ? INVESTIGATE_STORE_CONNECTOR_ID : optionId;
-}
-
 // The delimiter an option in the value delimiter select stands for. Auto stands for the one detected, and 'Other…' for
 // the one typed, once there is one.
 function resolveValueDelimiterId(optionId: string): ValueDelimiterId | undefined {
@@ -3195,13 +3186,11 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                             class="flex-none"
                             :disabled="readChoicesAreLocked"
                             is-compact
-                            :is-default="selectedParserId == null"
                             :label="t(TEXT, 'parser.label')"
                             label-hidden
                             :options="parserOptions"
                         >
-                            <!-- Each parser shows its tool's own icon, closed and in the open list, because every tool has one. On
-                                 Auto the closed select shows the icon of the parser that read the preview. -->
+                            <!-- Each parser shows its tool's own icon, closed and in the open list, because every tool has one. -->
                             <template #icon>
                                 <ConfigIcon
                                     class="size-5 flex-none"
@@ -3213,9 +3202,9 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                                 <span class="flex size-5 flex-none">
                                     <ConfigIcon
                                         class="size-full"
-                                        :class="{ 'opacity-60 grayscale': option.id !== AUTO_OPTION_ID && !isParserUsable(option.id) }"
-                                        :icon="findParserToolConfig(resolveOptionParserId(option.id))?.icon"
-                                        :icon-dark="findParserToolConfig(resolveOptionParserId(option.id))?.iconDark"
+                                        :class="{ 'opacity-60 grayscale': !isParserUsable(option.id) }"
+                                        :icon="findParserToolConfig(option.id)?.icon"
+                                        :icon-dark="findParserToolConfig(option.id)?.iconDark"
                                     />
                                 </span>
                             </template>
@@ -3227,14 +3216,12 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                             class="flex-none"
                             :disabled="readChoicesAreLocked"
                             is-compact
-                            :is-default="dataViewConfig?.storeConnectorId == null"
                             :label="t(TEXT, 'store.label')"
                             label-hidden
                             :options="storeOptions"
                         >
-                            <!-- Each store shows its connector's own icon, closed and in the open list, as the parser does. On Auto
-                                 the closed select shows the default store's icon. A connector without one falls back to a
-                                 generic icon when closed. -->
+                            <!-- Each store shows its connector's own icon, closed and in the open list, as the parser does. A
+                                 connector without one falls back to a generic icon when closed. -->
                             <template #icon>
                                 <ConfigIcon
                                     v-if="findStoreConfig(storeConnectorId)?.icon ?? findStoreConfig(storeConnectorId)?.iconDark"
@@ -3248,9 +3235,9 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                                 <span class="flex size-5 flex-none">
                                     <ConfigIcon
                                         class="size-full"
-                                        :class="{ 'opacity-60 grayscale': findStoreConfig(resolveOptionStoreConnectorId(option.id))?.isPlanned }"
-                                        :icon="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.icon"
-                                        :icon-dark="findStoreConfig(resolveOptionStoreConnectorId(option.id))?.iconDark"
+                                        :class="{ 'opacity-60 grayscale': findStoreConfig(option.id)?.isPlanned }"
+                                        :icon="findStoreConfig(option.id)?.icon"
+                                        :icon-dark="findStoreConfig(option.id)?.iconDark"
                                     />
                                 </span>
                             </template>

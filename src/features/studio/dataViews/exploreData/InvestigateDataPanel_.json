@@ -64,7 +64,7 @@
         "record.short.one.text": { "en": "{count} rec", "es": "{count} reg." },
         "record.short.other.text": { "en": "{count} recs", "es": "{count} regs." },
         "retry.label": { "en": "Try again", "es": "Reintentar" },
-        "store.auto.label": { "en": "{label} (auto)", "es": "{label} (automático)" },
+        "store.default.label": { "en": "Default", "es": "Predeterminado" },
         "store.heldElsewhere.text": {
             "en": "Investigate is open in another tab or window. Use it here to close it there.",
             "es": "Investigar está abierto en otra pestaña o ventana. Úsalo aquí para cerrarlo allí."

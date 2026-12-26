@@ -739,7 +739,7 @@ describe('InvestigateDataPanel', () => {
         await settle();
 
         const storeSelect = findStoreSelect(wrapper);
-        expect(storeSelect.element.selectedOptions.item(0)?.text).toBe(t(TEXT, 'store.auto.label', { label: 'SQLite' }));
+        expect(storeSelect.element.selectedOptions.item(0)?.text).toContain('SQLite');
         expect(wrapper.get('[data-region="SelectInput"] [aria-hidden="true"]').text()).toBe('SQLite'); // The closed select names the store alone.
         expect(wrapper.text()).not.toContain(t(TEXT, 'load.again.label'));
     });
@@ -808,7 +808,7 @@ describe('InvestigateDataPanel', () => {
         wrapper.unmount();
     });
 
-    it('lists Auto first in the store select, chosen while no store is chosen, naming the default store', async () => {
+    it('lists every store in the store select, with the default store tagged and selected while no store is chosen', async () => {
         dataView.config = AUDITED_DATA_VIEW;
         vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
         const wrapper = mountPanel();
@@ -816,9 +816,9 @@ describe('InvestigateDataPanel', () => {
 
         const storeOptions = findStoreSelect(wrapper).findAll('option');
 
-        expect(storeOptions.map((storeOption) => storeOption.text())).toEqual([t(TEXT, 'store.auto.label', { label: 'SQLite' }), 'DuckDB', 'PGlite', 'SQLite']);
-        expect(storeOptions.map((storeOption) => storeOption.element.selected)).toEqual([true, false, false, false]);
-        expect(storeOptions.map((storeOption) => storeOption.element.disabled)).toEqual([false, false, true, false]); // PGlite is planned.
+        expect(storeOptions.map((storeOption) => storeOption.text())).toEqual(['DuckDB', 'PGlite', `SQLite ${t(TEXT, 'store.default.label')}`]);
+        expect(storeOptions.map((storeOption) => storeOption.element.selected)).toEqual([false, false, true]);
+        expect(storeOptions.map((storeOption) => storeOption.element.disabled)).toEqual([false, true, false]); // PGlite is planned.
     });
 
     it('keeps a store choice in the data view, and loads only when the records move to another store', async () => {
@@ -831,13 +831,22 @@ describe('InvestigateDataPanel', () => {
             await settle();
         };
 
-        await chooseStore('dpuse-connector-sqlite-wasm'); // Auto already means SQLite, so the records stay where they are.
-        expect(changeDataView).toHaveBeenLastCalledWith(expect.objectContaining({ storeConnectorId: 'dpuse-connector-sqlite-wasm' }));
-        expect(loadDataViewRecords).not.toHaveBeenCalled();
-
         await chooseStore('dpuse-connector-duckdb-wasm');
         expect(changeDataView).toHaveBeenLastCalledWith(expect.objectContaining({ storeConnectorId: 'dpuse-connector-duckdb-wasm' }));
         expect(loadDataViewRecords).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the default store as no choice, so the data view follows the default', async () => {
+        dataView.config = { ...AUDITED_DATA_VIEW, storeConnectorId: 'dpuse-connector-duckdb-wasm' };
+        vi.mocked(listDataViewStoreConfigs).mockReturnValue(STORE_CONFIGS);
+        const wrapper = mountPanel();
+        await settle();
+
+        await findStoreSelect(wrapper).setValue('dpuse-connector-sqlite-wasm');
+        await settle();
+
+        expect(changeDataView).toHaveBeenLastCalledWith(expect.objectContaining({ storeConnectorId: undefined }));
+        expect(loadDataViewRecords).toHaveBeenCalledOnce(); // The records move to the default store.
     });
 
     it('says the data has not been loaded when the data view has never been loaded', async () => {

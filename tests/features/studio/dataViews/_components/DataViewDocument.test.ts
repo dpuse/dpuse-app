@@ -131,7 +131,7 @@ describe('DataViewDocument', () => {
         ]);
     });
 
-    it('lists the settings a file was read with, in the order of the item step’s toolbar, each found automatically until the user chooses it', () => {
+    it('lists the settings a file was read with, in the order of the item step’s toolbar, each found automatically, or the default for the parser, until the user chooses it', () => {
         toolConfigs.value = [
             {
                 description: { en: '' },
@@ -153,7 +153,7 @@ describe('DataViewDocument', () => {
         expect(readReading({ itemReading })).toEqual([
             ['Type', 'Delimited text (CSV, TSV…), Auto'],
             ['Encoding', 'utf-8, Auto'],
-            ['Parser', 'CSV Parser, Auto'],
+            ['Parser', 'CSV Parser, Default'], // No parser is detected, so one the user has not chosen is the format's default.
             ['Record delimiter', 'Newline (LF), Auto'],
             ['Value delimiter', 'Comma, Auto'],
             ['Headers', 'Yes, Auto']

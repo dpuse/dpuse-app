@@ -253,7 +253,7 @@ const sections = computed(() => {
                 },
                 {
                     labelKey: 'detail.parser.label',
-                    ...constructSettingValue(parserToolConfig.value?.label, readingChoiceConfig?.parserId != null),
+                    ...constructParserValue(),
                     valueIcon: constructConfigIcon(parserToolConfig.value)
                 },
                 {
@@ -316,6 +316,14 @@ function resolveShownDetails(section: DetailSection): DetailSection {
 
 function constructNoteSection(id: string, title: string, note: string): DetailSection {
     return { id, title, details: [], note };
+}
+
+// The parser, tagged as the user's choice or as the format's default. Never as found automatically, because no parser
+// is detected.
+function constructParserValue(): DetailValue {
+    const value = parserToolConfig.value?.label;
+    if (value == null || value === '') return { value };
+    return { value, valueTag: t(TEXT, readingChoiceConfig?.parserId == null ? 'detail.default.text' : 'detail.chosen.text') };
 }
 
 // A setting's value, tagged with whether the user chose it or it was found automatically, as the item step's toolbar

@@ -125,7 +125,6 @@ const DATE_FORMAT_OPTIONS: Partial<Record<DataSubtypeId, Intl.DateTimeFormatOpti
     date: { dateStyle: 'medium', timeZone: 'UTC' },
     time: { timeStyle: 'medium', timeZone: 'UTC' }
 };
-const AUTO_STORE_OPTION_ID = 'auto'; // The store select's value for 'use the default store'. No store has this id.
 const COLUMN_WIDTH_PX = 160; // Until the first records arrive.
 const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' };
 const MAX_FRACTION_DIGITS = 20;
@@ -201,25 +200,17 @@ const invalidValueCounts = computed(() => (dataViewConfig.value == null ? [] : (
 const storeConfigs = computed(() => listDataViewStoreConfigs()); // With the planned stores, which are listed but cannot be chosen yet.
 const storeIsChoosable = computed(() => storeConfigs.value.filter((storeConfig) => !storeConfig.isPlanned).length > 1);
 const currentStoreConfig = computed(() => storeConfigs.value.find((storeConfig) => storeConfig.id === storeConnectorId.value));
-const defaultStoreConfig = computed(() => storeConfigs.value.find((storeConfig) => storeConfig.id === INVESTIGATE_STORE_CONNECTOR_ID));
-const storeIsAuto = computed(() => dataViewConfig.value?.storeConnectorId == null); // No store chosen, so the data view uses the default one.
 const recordsAreCovered = computed(() => currentViewId.value === 'details' || transformIsOpen.value); // The details or Transform cover the column names and records.
 // The connection the details document names. Looked up again from the list, so it follows a change of language.
 const dataViewConnection = computed(() => {
     const connectionConfig = findConnectionLocalisedConfig(dataViewConfig.value?.connectionId);
     return connectionConfig == null ? undefined : constructDataViewConnection(connectionConfig, localeId.value);
 });
-// Auto comes first, set apart by a line, and names the default store, as on the item step.
-const storeOptions = computed((): SelectOption[] => [
-    {
-        closedLabel: defaultStoreConfig.value?.label,
-        hasSeparatorAfter: true,
-        id: AUTO_STORE_OPTION_ID,
-        label: t(TEXT, 'store.auto.label', { label: defaultStoreConfig.value?.label ?? '' })
-    },
-    ...storeConfigs.value.map(({ id, isPlanned, label }) => ({ id, isDisabled: isPlanned, label }))
-]);
-const selectedStoreOptionId = computed(() => dataViewConfig.value?.storeConnectorId ?? AUTO_STORE_OPTION_ID);
+// The default store is tagged as the default, as on the item step. No store is detected, so the select has no Auto.
+const storeOptions = computed((): SelectOption[] => {
+    const defaultTag = t(TEXT, 'store.default.label');
+    return storeConfigs.value.map(({ id, isPlanned, label }) => ({ id, isDisabled: isPlanned, label, tag: id === INVESTIGATE_STORE_CONNECTOR_ID ? defaultTag : undefined }));
+});
 
 const messageKey = computed(() => {
     return investigateState.value.typeId === 'notLoaded' && hasEarlierLoad.value ? 'load.changed.text' : MESSAGE_KEYS[investigateState.value.typeId];
@@ -601,12 +592,12 @@ function handleStepColumn(direction: -1 | 1): void {
     tableComponent.value?.scrollColumnIntoView(constructColumnKey(nextColumnIndex)); // Brings the tab into view, as on the item step.
 }
 
-// A choice becomes the data view's unsaved choice, as on the item step. Auto saves no store. A different store takes the
-// records, so they are loaded into it, and the panel lets go of the old store so another tab can use it. A choice that
-// leaves the records where they are, such as Auto while the default store already holds them, loads nothing.
+// A choice becomes the data view's unsaved choice, as on the item step. The default store is kept as no choice, so the
+// data view follows the default if it changes. A different store takes the records, so they are loaded into it, and
+// the panel lets go of the old store so another tab can use it.
 function handleSelectStore(storeOptionId: string): void {
     const config = dataViewConfig.value;
-    const chosenStoreConnectorId = storeOptionId === AUTO_STORE_OPTION_ID ? undefined : storeOptionId; // The other options are all store ids.
+    const chosenStoreConnectorId = storeOptionId === INVESTIGATE_STORE_CONNECTOR_ID ? undefined : storeOptionId;
     if (config == null || chosenStoreConnectorId === config.storeConnectorId) return;
     const storeIsChanged = resolveStoreConnectorId({ storeConnectorId: chosenStoreConnectorId }) !== storeConnectorId.value;
     changeDataView({ ...config, storeConnectorId: chosenStoreConnectorId });
@@ -719,10 +710,8 @@ function didShowStoreError(error: unknown): boolean {
     }
 }
 
-// The store an option in the store select stands for. Auto stands for the default store, so it shows that store's icon.
 function findStoreOptionConfig(storeOptionId: string): DataViewStoreConfig | undefined {
-    const optionStoreConnectorId = storeOptionId === AUTO_STORE_OPTION_ID ? INVESTIGATE_STORE_CONNECTOR_ID : storeOptionId;
-    return storeConfigs.value.find((storeConfig) => storeConfig.id === optionStoreConnectorId);
+    return storeConfigs.value.find((storeConfig) => storeConfig.id === storeOptionId);
 }
 
 function createViewElementId(viewId: ExploreViewId): string {
@@ -984,13 +973,11 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                             :disabled="transformIsOpen"
                             is-bar-cell
                             is-compact
-                            :is-default="storeIsAuto"
                             :is-value-hidden="labelsAreHidden"
                             :label="t(TEXT, 'load.again.store.aria')"
                             label-hidden
-                            :model-value="selectedStoreOptionId"
+                            :model-value="storeConnectorId"
                             :options="storeOptions"
-                            :tone="storeIsAuto ? undefined : 'info'"
                             @update:model-value="handleSelectStore"
                         >
                             <template #icon>
