@@ -1,0 +1,268 @@
+{
+    "downloadMegabytesPerSecond": 0,
+    "isSharedLocal": false,
+    "chromeVersion": "159.0.8154.113",
+    "fileName": "WDICSV.csv",
+    "isCodeGenerationAllowed": false,
+    "pieceByteCount": 2097152,
+    "runCount": 5,
+    "variant": "released",
+    "tools": [
+        {
+            "decoderLoadTime": 2.899999976158142,
+            "loadTime": 3.399999976158142,
+            "modes": {
+                "audit": {
+                    "medians": {
+                        "total": 11293.5,
+                        "start": 0.10000002384185791,
+                        "wait": 0.7999998927116394,
+                        "read": 7356.399999976158,
+                        "auditValues": 3936.1000000834465
+                    },
+                    "peakMegabytes": 430,
+                    "recordCount": 396970
+                },
+                "load:records": {
+                    "medians": {
+                        "total": 7779.199999988079,
+                        "start": 0,
+                        "wait": 0.5,
+                        "read": 7267.700000047684,
+                        "retrieve": 7268.399999976158,
+                        "convertAndShape": 508.0999999642372
+                    },
+                    "peakMegabytes": 408,
+                    "recordCount": 396970
+                },
+                "load:arrowColumns": {
+                    "medians": {
+                        "total": 7790.900000035763,
+                        "start": 0,
+                        "wait": 0.7000000476837158,
+                        "read": 7213.799999892712,
+                        "retrieve": 7214.999999940395,
+                        "convertAndShape": 576.2999997138977
+                    },
+                    "peakMegabytes": 491,
+                    "recordCount": 396970
+                },
+                "store:sqlite": {
+                    "medians": {
+                        "total": 10803.299999952316,
+                        "wait": 0.9999998807907104,
+                        "read": 7800.900000154972,
+                        "convertAndShape": 522.6999999880791,
+                        "store": 2475.4999998807907
+                    },
+                    "peakMegabytes": 439,
+                    "recordCount": 396970
+                },
+                "store:duckdb": {
+                    "medians": {
+                        "total": 9433.300000011921,
+                        "wait": 1.0000000596046448,
+                        "read": 7721.200000226498,
+                        "convertAndShape": 602,
+                        "store": 1103.6000000238419
+                    },
+                    "peakMegabytes": 402,
+                    "recordCount": 396970
+                }
+            },
+            "tool": "dpuse-tool-adaltas-csv-parser"
+        },
+        {
+            "decoderLoadTime": 3.400000035762787,
+            "loadTime": 2.699999988079071,
+            "modes": {
+                "audit": {
+                    "medians": {
+                        "total": 5745,
+                        "start": 0.10000002384185791,
+                        "wait": 0.5,
+                        "read": 1249.1999998092651,
+                        "auditValues": 4491.200000107288
+                    },
+                    "peakMegabytes": 836,
+                    "recordCount": 396970
+                },
+                "load:records": {
+                    "medians": {
+                        "total": 1818.6000000238419,
+                        "start": 0.10000002384185791,
+                        "wait": 0.2999999523162842,
+                        "read": 1161.1999996900558,
+                        "retrieve": 1161.6999998092651,
+                        "convertAndShape": 649.4999999403954
+                    },
+                    "peakMegabytes": 300,
+                    "recordCount": 396970
+                },
+                "load:arrowColumns": {
+                    "medians": {
+                        "total": 1851.199999988079,
+                        "start": 0.09999996423721313,
+                        "wait": 0.5,
+                        "read": 1146.8000002503395,
+                        "retrieve": 1147.4000002741814,
+                        "convertAndShape": 703.6999996900558
+                    },
+                    "peakMegabytes": 330,
+                    "recordCount": 396970
+                },
+                "store:sqlite": {
+                    "medians": {
+                        "total": 4312.099999964237,
+                        "wait": 0.6000000834465027,
+                        "read": 1170,
+                        "convertAndShape": 684.7000000476837,
+                        "store": 2462.8999999165535
+                    },
+                    "peakMegabytes": 295,
+                    "recordCount": 396970
+                },
+                "store:duckdb": {
+                    "medians": {
+                        "total": 3019,
+                        "wait": 0.40000003576278687,
+                        "read": 1134.5,
+                        "convertAndShape": 728.5000001788139,
+                        "store": 1147.1000001430511
+                    },
+                    "peakMegabytes": 283,
+                    "recordCount": 396970
+                }
+            },
+            "tool": "dpuse-tool-papaparse-csv-parser"
+        },
+        {
+            "decoderLoadTime": 3.399999976158142,
+            "loadTime": 2.399999976158142,
+            "modes": {
+                "audit": {
+                    "medians": {
+                        "total": 2876.599999964237,
+                        "start": 0.10000002384185791,
+                        "wait": 0.5000001192092896,
+                        "read": 2822.599999964237,
+                        "auditValues": 53.5
+                    },
+                    "peakMegabytes": 2,
+                    "recordCount": 396970
+                },
+                "load:records": {
+                    "medians": {
+                        "total": 1090.300000011921,
+                        "start": 0.09999996423721313,
+                        "wait": 0.3999999761581421,
+                        "read": 885.1000001430511,
+                        "retrieve": 885.4999997615814,
+                        "convertAndShape": 204.50000017881393
+                    },
+                    "peakMegabytes": 37,
+                    "recordCount": 396970
+                },
+                "load:arrowColumns": {
+                    "medians": {
+                        "total": 895.8000000119209,
+                        "start": 0,
+                        "wait": 0.19999998807907104,
+                        "read": 894.9999998211861,
+                        "retrieve": 895.5,
+                        "convertAndShape": 0.19999998807907104
+                    },
+                    "peakMegabytes": 40,
+                    "recordCount": 396970
+                },
+                "store:sqlite": {
+                    "medians": {
+                        "total": 3849.100000023842,
+                        "wait": 0.6000000238418579,
+                        "read": 890.0999999642372,
+                        "convertAndShape": 258.09999990463257,
+                        "store": 2693.100000023842
+                    },
+                    "peakMegabytes": 164,
+                    "recordCount": 396970
+                },
+                "store:duckdb": {
+                    "medians": {
+                        "total": 1873.1000000238419,
+                        "wait": 0.20000004768371582,
+                        "read": 900.4999998211861,
+                        "convertAndShape": 0.2999999523162842,
+                        "store": 968.9999999403954
+                    },
+                    "peakMegabytes": 198,
+                    "recordCount": 396970
+                }
+            },
+            "tool": "dpuse-tool-rust-csv-core-parser"
+        },
+        {
+            "decoderLoadTime": 3.400000035762787,
+            "loadTime": 5.299999952316284,
+            "modes": {
+                "audit": {
+                    "medians": {
+                        "total": 5203.400000035763,
+                        "start": 0.10000002384185791,
+                        "wait": 0.3999999761581421,
+                        "read": 510.99999982118607,
+                        "auditValues": 4691.900000214577
+                    },
+                    "peakMegabytes": 288,
+                    "recordCount": 396970
+                },
+                "load:records": {
+                    "medians": {
+                        "total": 1106.1000000238419,
+                        "start": 0.10000002384185791,
+                        "wait": 0.3999999761581421,
+                        "read": 400.30000030994415,
+                        "retrieve": 400.70000022649765,
+                        "convertAndShape": 704.3000000715256
+                    },
+                    "peakMegabytes": 151,
+                    "recordCount": 396970
+                },
+                "load:arrowColumns": {
+                    "medians": {
+                        "total": 1101.3999999761581,
+                        "start": 0.10000002384185791,
+                        "wait": 0.30000007152557373,
+                        "read": 379.70000022649765,
+                        "retrieve": 380.60000014305115,
+                        "convertAndShape": 721.1000000834465
+                    },
+                    "peakMegabytes": 193,
+                    "recordCount": 396970
+                },
+                "store:sqlite": {
+                    "medians": {
+                        "total": 3715.100000023842,
+                        "wait": 0.6000000238418579,
+                        "read": 430.0000001192093,
+                        "convertAndShape": 719.7999997735023,
+                        "store": 2567.4000000953674
+                    },
+                    "peakMegabytes": 207,
+                    "recordCount": 396970
+                },
+                "store:duckdb": {
+                    "medians": {
+                        "total": 2227.699999988079,
+                        "wait": 0.3999999761581421,
+                        "read": 393.9000000357628,
+                        "convertAndShape": 742.6999999880791,
+                        "store": 1086.0999999642372
+                    },
+                    "peakMegabytes": 242,
+                    "recordCount": 396970
+                }
+            },
+            "tool": "dpuse-tool-supacsv-parser"
+        }
+    ]
+}
