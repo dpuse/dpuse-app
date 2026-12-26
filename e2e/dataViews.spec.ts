@@ -172,7 +172,7 @@ test.describe('Data views', () => {
         await expect(page).toHaveURL(new RegExp(`/dataViews/${dataViewId}/items`));
     });
 
-    test('opens the encoding comparison from the folded read choices on a narrow screen', async ({ browserName, page }) => {
+    test('folds the read choices one at a time, and opens the encoding comparison from the folded ones, on a narrow screen', async ({ browserName, page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
@@ -183,11 +183,22 @@ test.describe('Data views', () => {
         await page.getByRole('button', { name: 'Folder: Encoding Samples' }).click();
         await page.getByRole('button', { name: 'Folder: dpuse' }).click();
         await page.getByRole('button', { name: /cp850_names\.csv/ }).click();
-        await page.setViewportSize({ width: 390, height: 820 });
 
-        // The more options panel closes as the dialog opens, and must not hide it with it.
-        await page.getByRole('button', { name: 'More options for cp850_names.csv' }).click();
-        await page.getByRole('button', { name: 'Compare encodings…' }).click();
+        // At 390px only the last read choices fold. The first ones stay in the toolbar.
+        await page.setViewportSize({ width: 390, height: 820 });
+        const moreOptionsButton = page.getByRole('button', { name: 'More options for cp850_names.csv' });
+        const readChoicesPanel = page.getByRole('group', { name: 'How to read cp850_names.csv' });
+        await moreOptionsButton.click();
+        await expect(readChoicesPanel.getByLabel('Value delimiter', { exact: true })).toBeVisible();
+        await expect(readChoicesPanel.getByLabel('Encoding', { exact: true })).toHaveCount(0);
+        await expect(page.getByLabel('Encoding', { exact: true })).toBeVisible();
+        await page.keyboard.press('Escape');
+
+        // At 320px the encoding folds too, and takes its compare button with it. The more options panel closes as the
+        // dialog opens, and must not hide it with it.
+        await page.setViewportSize({ width: 320, height: 820 });
+        await moreOptionsButton.click();
+        await readChoicesPanel.getByRole('button', { name: 'Compare encodings…' }).click();
         const encodingDialog = page.getByRole('dialog', { name: 'Compare Encodings' });
         await expect(encodingDialog.getByRole('listbox')).toBeVisible();
 

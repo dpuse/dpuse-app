@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
-import { CheckIcon, GitCompareArrowsIcon, SheetIcon, TextIcon, XIcon } from '@lucide/vue';
+import { ArrowLeftRightIcon, CheckIcon, SheetIcon, TextIcon, XIcon } from '@lucide/vue';
 import { type Component, computed, markRaw, onBeforeUnmount, ref, shallowReactive, shallowRef, useId, watch } from 'vue';
 
 // ── DPUse Framework
@@ -255,7 +255,7 @@ function segmentCharacters(text: string): string[] {
 
 <template>
     <!-- The same width as the Workspace dialog, because both are a list beside the detail of what is selected in it. -->
-    <Dialog :icon="GitCompareArrowsIcon" is-open max-width="72rem" sizing="full" :title="t(TEXT, 'compare.title')" @close="handleClose">
+    <Dialog :icon="ArrowLeftRightIcon" is-open max-width="72rem" sizing="full" :title="t(TEXT, 'compare.title')" @close="handleClose">
         <!-- Body ─ The encodings beside the text from 'md' up, and above it on a narrow screen, where the list takes at
              most three fifths of the height so the text is always in view. A narrow screen has no table, which leaves
              the list more room. -->

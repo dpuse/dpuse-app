@@ -86,6 +86,8 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
              there. A compact select shows its value in a span instead, and lies over it unseen, so a tap still opens
              the select and nothing zooms. The span also sizes it to its value. The span ignores the pointer, because an
              icon positioned inside it would otherwise sit above the select and take its hover and click.
+             The select clips its own value, because a value wider than the span, such as one behind an icon alone,
+             would otherwise reach over the control beside it and take its click.
              It takes the select's hover, focus ring and disabled look through 'peer-*'. The disabled look waits 200ms, so
              a read that finishes quickly does not blink the whole toolbar. -->
         <div class="relative">
@@ -96,7 +98,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                 class="cursor-pointer select-picker disabled:cursor-default"
                 :class="
                     isCompact
-                        ? 'peer absolute inset-0 size-full opacity-0'
+                        ? 'peer absolute inset-0 size-full overflow-hidden opacity-0'
                         : [
                               'h-9 w-full max-w-full min-w-0 items-center truncate rounded-md border pr-8 pl-2.5 text-sm transition-colors disabled:opacity-50',
                               toneClass ?? 'border-boundary bg-surface',
