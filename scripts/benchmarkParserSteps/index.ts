@@ -17,6 +17,8 @@
 // '--variant=timed' reads with a build of each tool that has clocks around its steps. '--variant=timedNoTidy' and
 // '--variant=splitOnly' leave one step out, so its cost shows as the difference. The default, 'released', is each
 // tool's own 'dist' folder. A mode ending in 'Direct' hands the tool the stream itself, without dpuse-shared's wrappers.
+// '--variant=simdCsv' is the Rust tool reading with its 'simd-csv' reader, to compare with 'released', which reads with
+// 'csv-core'.
 
 // ── External Dependencies & Registrations
 import { build } from 'rolldown';
@@ -152,6 +154,9 @@ const RUST_MODULE_READY_TIMED = `        await module.default();
             }
         }
         return module;`;
+// The reader a tool reads with unless it is told otherwise.
+const RUST_DEFAULT_READER = "readerId: ReaderId = 'csvCore'";
+const RUST_DEFAULT_READER_SIMD = "readerId: ReaderId = 'simdCsv'";
 
 // ── Initialisation ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -307,11 +312,15 @@ async function buildTimedTools(): Promise<void> {
 
     const rust = replaceOnce(readToolSource('dpuse-tool-rust-csv-core-parser'), RUST_MODULE_READY, RUST_MODULE_READY_TIMED);
     await buildToolVariant('dpuse-tool-rust-csv-core-parser', 'timed', rust);
+    const rustSimd = replaceOnce(readToolSource('dpuse-tool-rust-csv-core-parser'), RUST_DEFAULT_READER, RUST_DEFAULT_READER_SIMD);
+    await buildToolVariant('dpuse-tool-rust-csv-core-parser', 'simdCsv', rustSimd);
     // The built tool fetches its WebAssembly from a file beside it.
-    copyFileSync(
-        path.join(TOOLS_DIRECTORY, RUST_WEB_ASSEMBLY_PATH),
-        path.join(BUILD_DIRECTORY, 'variants/dpuse-tool-rust-csv-core-parser/timed', path.basename(RUST_WEB_ASSEMBLY_PATH))
-    );
+    for (const variant of ['timed', 'simdCsv']) {
+        copyFileSync(
+            path.join(TOOLS_DIRECTORY, RUST_WEB_ASSEMBLY_PATH),
+            path.join(BUILD_DIRECTORY, 'variants/dpuse-tool-rust-csv-core-parser', variant, path.basename(RUST_WEB_ASSEMBLY_PATH))
+        );
+    }
 }
 
 function readToolSource(tool: string): string {
