@@ -1,0 +1,62 @@
+{
+    "downloadMegabytesPerSecond": 0,
+    "isSharedLocal": false,
+    "chromeVersion": "159.0.8154.113",
+    "fileName": "WDICSV.csv",
+    "isCodeGenerationAllowed": false,
+    "pieceByteCount": 2097152,
+    "runCount": 5,
+    "variant": "released",
+    "tools": [
+        {
+            "decoderLoadTime": 3,
+            "loadTime": 2.199999988079071,
+            "modes": {
+                "parseDirect": {
+                    "medians": {
+                        "total": 707.1000000238419,
+                        "read": 707.1000000238419
+                    },
+                    "peakMegabytes": 177,
+                    "recordCount": 396971
+                },
+                "audit": {
+                    "medians": {
+                        "total": 2009.5,
+                        "start": 0.09999996423721313,
+                        "wait": 0.10000002384185791,
+                        "read": 383.6999999284744,
+                        "auditValues": 1627.1000005602837
+                    },
+                    "peakMegabytes": 6,
+                    "recordCount": 396970
+                },
+                "load:records": {
+                    "medians": {
+                        "total": 887.0999999642372,
+                        "start": 0.09999996423721313,
+                        "wait": 0.30000001192092896,
+                        "read": 277.4000001549721,
+                        "retrieve": 680.0999999046326,
+                        "convertAndShape": 608.2999993562698
+                    },
+                    "peakMegabytes": 33,
+                    "recordCount": 396970
+                },
+                "load:arrowColumns": {
+                    "medians": {
+                        "total": 659.3000000119209,
+                        "start": 0.10000002384185791,
+                        "wait": 0.19999998807907104,
+                        "read": 276.8000001311302,
+                        "retrieve": 659.1999999880791,
+                        "convertAndShape": 381.4999997615814
+                    },
+                    "peakMegabytes": 44,
+                    "recordCount": 396970
+                }
+            },
+            "tool": "dpuse-tool-rust-csv-core-parser"
+        }
+    ]
+}
