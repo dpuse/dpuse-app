@@ -6,6 +6,8 @@
 // With '--store=sqlite' or '--store=duckdb', each load goes into that store, and with both, every parser is run with
 // each store in turn. Without it, a load goes into the app's default store.
 //
+// With '--parser=rust', only the parsers whose id holds that text are run. Without it, every parser is.
+//
 // With '--memory', the script also samples memory while each audit and load runs, which adds a little work of its own:
 // the engine workers' memory, from Chrome's debugging protocol, and the tab's processes' memory, from the operating
 // system. The workers' memory is their JavaScript heap and the buffers it holds, WebAssembly memory included. The
@@ -64,12 +66,13 @@ const APP_URL = 'https://my.dpuse.app';
 const CONNECTION_LABEL = 'DPUse File Store Emulator';
 const FOLDER_NAMES = ['World Bank Data'];
 const FILE_NAME = 'WDICSV.csv';
-const PARSERS: Parser[] = [
+const ALL_PARSERS: Parser[] = [
     { id: 'dpuse-tool-adaltas-csv-parser', label: 'Adaltas CSV Parser' },
     { id: 'dpuse-tool-papaparse-csv-parser', label: 'Papa Parse CSV Parser' },
     { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust Core CSV Parser' },
     { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv CSV Parser' }
 ];
+const PARSERS: Parser[] = listChosenParsers();
 const STORES_BY_NAME = new Map<string, Store>([
     ['duckdb', { id: 'dpuse-connector-duckdb-wasm', label: 'DuckDB' }],
     ['sqlite', { id: 'dpuse-connector-sqlite-wasm', label: 'SQLite' }]
@@ -115,6 +118,15 @@ try {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The parsers whose id holds a text named by '--parser'. With none named, every parser.
+function listChosenParsers(): Parser[] {
+    const parserTexts = process.argv.filter((argument) => argument.startsWith('--parser=')).map((argument) => argument.slice('--parser='.length));
+    if (parserTexts.length === 0) return ALL_PARSERS;
+    const parsers = ALL_PARSERS.filter((parser) => parserTexts.some((parserText) => parser.id.includes(parserText)));
+    if (parsers.length === 0) throw new Error(`No parser's id holds ${parserTexts.map((parserText) => `'${parserText}'`).join(' or ')}.`);
+    return parsers;
+}
 
 // The stores named by '--store', in the order given. With none named, the app's default store alone.
 function listChosenStores(): (Store | undefined)[] {

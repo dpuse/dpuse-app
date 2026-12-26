@@ -154,7 +154,7 @@ export async function load(stream, toolConfigs, parserId, columnConfigs, hasHead
         wait: readTiming.retrieveSummary?.sourceWaitDuration ?? 0,
         read: readTiming.retrieveSummary?.parseDuration ?? 0,
         retrieve: readTiming.retrieveDuration,
-        convertAndShape: readTiming.conversionDuration
+        convertAndShape: readTiming.conversionDuration + (readTiming.retrieveSummary?.conversionDuration ?? 0) // As the engine reports it: a parser that converts the values itself says how long that took.
     };
     return { recordCount, steps, toolSteps: takeToolSteps() };
 }
@@ -180,7 +180,7 @@ export async function store(stream, toolConfigs, parserId, columnConfigs, hasHea
         total,
         wait: readTiming.retrieveSummary?.sourceWaitDuration ?? 0,
         read: readTiming.retrieveSummary?.parseDuration ?? 0,
-        convertAndShape: readTiming.conversionDuration,
+        convertAndShape: readTiming.conversionDuration + (readTiming.retrieveSummary?.conversionDuration ?? 0), // As the engine reports it: a parser that converts the values itself says how long that took.
         store: Math.max(0, total - readTiming.readDuration)
     };
     return { recordCount, steps, toolSteps: takeToolSteps() };
