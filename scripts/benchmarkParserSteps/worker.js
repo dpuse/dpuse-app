@@ -1,11 +1,13 @@
 // Holds the sample file in memory and replays it for every run, so no run waits on the network. Each method runs one
 // audit or load through 'pipeline.js' and hands back its step times.
 
-// The file's pieces, the loaded tool and the last audit's columns, which a load reads with.
-const state = { audited: undefined, pieces: [], pipeline: undefined, tool: undefined, toolConfigs: [] };
+// The file's pieces, the loaded tool, the store connectors opened so far and the last audit's columns, which a load
+// reads with.
+const state = { audited: undefined, isDownloaded: false, pieces: [], pipeline: undefined, storeConnectors: new Map(), tool: undefined, toolConfigs: [] };
 
 const methods = {
-    async prepare(parserId, pieceByteCount) {
+    async prepare(parserId, pieceByteCount, isDownloaded) {
+        state.isDownloaded = isDownloaded;
         // eslint-disable-next-line import-x/no-unresolved -- Built and served by 'index.ts'.
         state.pipeline = await import('/pipeline.js');
         const toolConfigsResponse = await fetch('/toolConfigs.json');
@@ -16,24 +18,31 @@ const methods = {
         const loaded = await state.pipeline.loadParserTool(state.toolConfigs, parserId);
         state.tool = loaded.tool;
         const pieceByteCounts = state.pieces.map((piece) => piece.length).toSorted((first, second) => first - second);
-        return { loadTime: loaded.loadTime, medianPieceByteCount: pieceByteCounts[Math.floor(pieceByteCounts.length / 2)], pieceCount: pieceByteCounts.length };
+        const decoderLoadTime = await state.pipeline.loadDecoderTool(state.toolConfigs);
+        return { decoderLoadTime, loadTime: loaded.loadTime, medianPieceByteCount: pieceByteCounts[Math.floor(pieceByteCounts.length / 2)], pieceCount: pieceByteCounts.length };
     },
     async audit(parserId) {
-        state.audited = await state.pipeline.audit(replay(), state.toolConfigs, parserId);
+        state.audited = await state.pipeline.audit(await replay(), state.toolConfigs, parserId);
         const { recordCount, steps, toolSteps } = state.audited;
         return { recordCount, steps, toolSteps };
     },
-    parseDirect() {
-        return state.pipeline.parseDirect(replay(), state.tool);
+    async parseDirect() {
+        return await state.pipeline.parseDirect(await replay(), state.tool);
     },
-    auditDirect() {
-        return state.pipeline.auditDirect(replay(), state.tool);
+    async auditDirect() {
+        return await state.pipeline.auditDirect(await replay(), state.tool);
     },
-    load(parserId, layoutId) {
-        return state.pipeline.load(replay(), state.toolConfigs, parserId, state.audited.columns, state.audited.hasHeaders, layoutId);
+    async load(parserId, layoutId) {
+        return await state.pipeline.load(await replay(), state.toolConfigs, parserId, state.audited.columns, state.audited.hasHeaders, layoutId);
     },
-    loadDirect(layoutId) {
-        return state.pipeline.loadDirect(replay(), state.tool, state.audited.columns, state.audited.hasHeaders, layoutId);
+    // A whole load into a store. The store connector is loaded and its store opened once, before the load is timed.
+    async store(parserId, connectorId) {
+        if (!state.storeConnectors.has(connectorId)) state.storeConnectors.set(connectorId, await state.pipeline.openStoreConnector(state.toolConfigs, connectorId));
+        const storeConnector = state.storeConnectors.get(connectorId);
+        return await state.pipeline.store(await replay(), state.toolConfigs, parserId, state.audited.columns, state.audited.hasHeaders, storeConnector);
+    },
+    async loadDirect(layoutId) {
+        return await state.pipeline.loadDirect(await replay(), state.tool, state.audited.columns, state.audited.hasHeaders, layoutId);
     }
 };
 
@@ -45,8 +54,13 @@ addEventListener('message', async ({ data }) => {
     }
 });
 
-// The file as a stream that hands over one piece each time it is asked, as a download does.
-function replay() {
+// The file as a stream that hands over one piece each time it is asked, as a download does. With '--download' it is
+// the download itself, fetched again for every run.
+async function replay() {
+    if (state.isDownloaded) {
+        const response = await fetch('/sample.csv', { cache: 'no-store' });
+        return response.body;
+    }
     let index = 0;
     return new ReadableStream(
         {

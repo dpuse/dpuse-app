@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.1.149",
+    "version": "1.1.150",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -64,7 +64,7 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject(['unit', 'e2e']))\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.292",
+        "@dpuse/dpuse-shared": "^1.0.293",
         "@fontsource-variable/inter": "^6.0.0",
         "@formkit/drag-and-drop": "^0.9.0",
         "@lucide/vue": "^1.96.0",
@@ -130,6 +130,6 @@
         "typescript": "^6.0.3",
         "vite": "^8.4.6",
         "vitest": "^5.1.2",
-        "vue-tsc": "^3.4.4"
+        "vue-tsc": "^3.4.5"
     }
 }

@@ -6,16 +6,18 @@
 // the app's type check cannot read this file.
 
 // ── DPUse Framework
-import { auditObjectContentWithParser, loadTool, retrieveRecordsWithParser } from '@dpuse/dpuse-shared';
+import { auditObjectContentWithParser, constructTextDecoder, loadTool, retrieveRecordsWithParser } from '@dpuse/dpuse-shared';
 // eslint-disable-next-line import-x/no-unresolved -- '@/' is dpuse-engine's source folder, set by 'index.ts'.
-import { completeStreamAudit, constructColumnAuditor } from '@/dataTypes';
+import { completeStreamAudit, constructColumnAuditor, inferDataTypes } from '@/dataTypes';
 // eslint-disable-next-line import-x/no-unresolved -- '@/' is dpuse-engine's source folder, set by 'index.ts'.
-import { constructStoreRecordChunks } from '@/storeRecords';
+import { constructStoreRecordChunks, selectStoredColumnConfigs } from '@/storeRecords';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const READING = { chunkSize: undefined, dataFormatId: 'dtv', encodingId: 'utf-8', valueDelimiterId: ',' };
 const PATH = 'sample.csv';
+const DECODER_ENCODING_ID = 'armscii-8'; // An encoding the browser cannot read, so dpuse-shared loads the decoder tool for it.
+const STORE_PATH = '/harness/sample'; // The database and the table a store mode loads into.
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -23,6 +25,23 @@ export async function loadParserTool(toolConfigs, parserId) {
     const startedAt = performance.now();
     const tool = await loadTool(toolConfigs, parserId.slice('dpuse-tool-'.length));
     return { loadTime: performance.now() - startedAt, tool };
+}
+
+// How long the decoder tool takes to load, which a read in an encoding the browser cannot read waits for once.
+export async function loadDecoderTool(toolConfigs) {
+    const startedAt = performance.now();
+    await constructTextDecoder(DECODER_ENCODING_ID, toolConfigs);
+    return performance.now() - startedAt;
+}
+
+// Loads a store connector from its own build and opens its store, as the engine does before a load.
+export async function openStoreConnector(toolConfigs, connectorId) {
+    const connectorModule = await import(/* @vite-ignore */ `/connectors/${connectorId}/${connectorId}.es.js`);
+    const connectorUtilities = { completeStreamAudit, constructColumnAuditor, hasReadableStreamTransferSupport: () => false, inferDataTypes, isLogged: false };
+    const storeConnector = new connectorModule.Connector(connectorUtilities, toolConfigs);
+    const { storeStateId } = await storeConnector.openStore({});
+    if (storeStateId !== 'ready') throw new Error(`Store '${connectorId}' is '${storeStateId}'.`);
+    return storeConnector;
 }
 
 export async function audit(stream, toolConfigs, parserId) {
@@ -132,9 +151,37 @@ export async function load(stream, toolConfigs, parserId, columnConfigs, hasHead
     const steps = {
         total,
         start: readTiming.retrieveSummary?.startDuration ?? 0,
+        wait: readTiming.retrieveSummary?.sourceWaitDuration ?? 0,
         read: readTiming.retrieveSummary?.parseDuration ?? 0,
         retrieve: readTiming.retrieveDuration,
         convertAndShape: readTiming.conversionDuration
+    };
+    return { recordCount, steps, toolSteps: takeToolSteps() };
+}
+
+// A whole load as the engine runs it: the store connector asks for the chunks, in the layout it keeps its data in. The
+// store's time is what is left of the load once the reading is taken out, as the engine works it out.
+export async function store(stream, toolConfigs, parserId, columnConfigs, hasHeaders, storeConnector) {
+    takeToolSteps();
+    const chunkLayoutId = storeConnector.storeChunkLayoutId ?? 'records';
+    const { input, readTiming } = buildStoreInput(columnConfigs, hasHeaders, chunkLayoutId);
+    const typedColumns = { columnConfigs, hasHeaders, requiresArrowColumns: chunkLayoutId === 'arrowColumns' };
+    const signal = new AbortController().signal;
+    const retrieval = retrieveRecordsWithParser({ options: { ...READING, parserId, path: PATH, typedColumns }, requestWaitDuration: 0, signal, stream, toolConfigs });
+    const storeRecordChunks = constructStoreRecordChunks(retrieval, input);
+    const storedColumnConfigs = selectStoredColumnConfigs(columnConfigs, input.ignoredColumnIndexes);
+    const startedAt = performance.now();
+    const { recordCount } = await storeConnector.loadObjectRecords({ columnConfigs: storedColumnConfigs, path: STORE_PATH, signal }, storeRecordChunks);
+    const total = performance.now() - startedAt;
+    // The table is dropped once the load is timed, so every load is into a new table, as a first load in the app is.
+    // Loading into a table that is already there drops it first, which takes the SQLite store far longer than the load.
+    await storeConnector.dropObject({ path: STORE_PATH, signal });
+    const steps = {
+        total,
+        wait: readTiming.retrieveSummary?.sourceWaitDuration ?? 0,
+        read: readTiming.retrieveSummary?.parseDuration ?? 0,
+        convertAndShape: readTiming.conversionDuration,
+        store: Math.max(0, total - readTiming.readDuration)
     };
     return { recordCount, steps, toolSteps: takeToolSteps() };
 }

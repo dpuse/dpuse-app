@@ -1,0 +1,1048 @@
+{
+    "appURL": "https://my.dpuse.app",
+    "chromeVersion": "159.0.8154.113",
+    "file": "WDICSV.csv",
+    "ranAt": "2026-12-25T22:44:03.423Z",
+    "runs": [
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.7,
+                "Starting": 0,
+                "Waiting for data": 0.48,
+                "Parsing": 8.39,
+                "Auditing values": 3.83,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.7,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 8.36,
+                "Converting values": 0.56,
+                "Storing": 2.7,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 13.08,
+                "Starting": 0,
+                "Waiting for data": 0.77,
+                "Parsing": 8.16,
+                "Auditing values": 4.15,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 10.98,
+                "Starting": 0,
+                "Waiting for data": 0.25,
+                "Parsing": 8.75,
+                "Converting values": 0.65,
+                "Storing": 1.31,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.38,
+                "Starting": 0,
+                "Waiting for data": 0.18,
+                "Parsing": 1.43,
+                "Auditing values": 4.78,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.39,
+                "Starting": 0,
+                "Waiting for data": 0.76,
+                "Parsing": 1.22,
+                "Converting values": 0.72,
+                "Storing": 2.68,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.67,
+                "Starting": 0,
+                "Waiting for data": 0.21,
+                "Parsing": 1.49,
+                "Auditing values": 4.97,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.71,
+                "Starting": 0,
+                "Waiting for data": 0.4,
+                "Parsing": 1.15,
+                "Converting values": 0.78,
+                "Storing": 1.36,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.88,
+                "Starting": 0,
+                "Waiting for data": 0.58,
+                "Parsing": 3.23,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5,
+                "Starting": 0,
+                "Waiting for data": 0.92,
+                "Parsing": 0.92,
+                "Converting values": 0.24,
+                "Storing": 2.92,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 4.97,
+                "Starting": 0,
+                "Waiting for data": 1.59,
+                "Parsing": 3.3,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.36,
+                "Starting": 0,
+                "Waiting for data": 2.31,
+                "Parsing": 0.86,
+                "Converting values": 0,
+                "Storing": 1.19,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.79,
+                "Starting": 0,
+                "Waiting for data": 0.34,
+                "Parsing": 0.63,
+                "Auditing values": 4.82,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.79,
+                "Starting": 0,
+                "Waiting for data": 2.02,
+                "Parsing": 0.44,
+                "Converting values": 0.75,
+                "Storing": 2.57,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.91,
+                "Starting": 0,
+                "Waiting for data": 0.44,
+                "Parsing": 0.63,
+                "Auditing values": 4.84,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.88,
+                "Starting": 0,
+                "Waiting for data": 4.34,
+                "Parsing": 0.43,
+                "Converting values": 0.79,
+                "Storing": 1.32,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.41,
+                "Starting": 0,
+                "Waiting for data": 0.13,
+                "Parsing": 8.11,
+                "Auditing values": 4.16,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.78,
+                "Starting": 0,
+                "Waiting for data": 0.05,
+                "Parsing": 8.58,
+                "Converting values": 0.57,
+                "Storing": 2.58,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.78,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 8.54,
+                "Auditing values": 4.13,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.14,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 9.04,
+                "Converting values": 0.65,
+                "Storing": 1.38,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.31,
+                "Starting": 0,
+                "Waiting for data": 0.17,
+                "Parsing": 1.43,
+                "Auditing values": 4.72,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.26,
+                "Starting": 0,
+                "Waiting for data": 0.65,
+                "Parsing": 1.2,
+                "Converting values": 0.73,
+                "Storing": 2.66,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 8.24,
+                "Starting": 0,
+                "Waiting for data": 1.91,
+                "Parsing": 1.49,
+                "Auditing values": 4.84,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.25,
+                "Starting": 0,
+                "Waiting for data": 2,
+                "Parsing": 1.15,
+                "Converting values": 0.77,
+                "Storing": 1.33,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.23,
+                "Starting": 0,
+                "Waiting for data": 1.92,
+                "Parsing": 3.23,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.43,
+                "Starting": 0,
+                "Waiting for data": 1.66,
+                "Parsing": 0.91,
+                "Converting values": 0.23,
+                "Storing": 2.63,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.55,
+                "Starting": 0,
+                "Waiting for data": 0.32,
+                "Parsing": 3.17,
+                "Auditing values": 0.06,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.67,
+                "Starting": 0,
+                "Waiting for data": 1.51,
+                "Parsing": 0.9,
+                "Converting values": 0,
+                "Storing": 1.25,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.7,
+                "Starting": 0,
+                "Waiting for data": 0.22,
+                "Parsing": 0.64,
+                "Auditing values": 4.84,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.4,
+                "Starting": 0,
+                "Waiting for data": 0.57,
+                "Parsing": 0.44,
+                "Converting values": 0.77,
+                "Storing": 2.6,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.74,
+                "Starting": 0,
+                "Waiting for data": 0.28,
+                "Parsing": 0.64,
+                "Auditing values": 4.82,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.88,
+                "Starting": 0,
+                "Waiting for data": 1.32,
+                "Parsing": 0.44,
+                "Converting values": 0.81,
+                "Storing": 1.29,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.25,
+                "Starting": 0,
+                "Waiting for data": 0.17,
+                "Parsing": 8.04,
+                "Auditing values": 4.04,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.83,
+                "Starting": 0,
+                "Waiting for data": 0.05,
+                "Parsing": 8.6,
+                "Converting values": 0.55,
+                "Storing": 2.61,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.52,
+                "Starting": 0,
+                "Waiting for data": 0.12,
+                "Parsing": 8.23,
+                "Auditing values": 4.17,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 10.79,
+                "Starting": 0,
+                "Waiting for data": 0.1,
+                "Parsing": 8.72,
+                "Converting values": 0.63,
+                "Storing": 1.32,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.52,
+                "Starting": 0,
+                "Waiting for data": 0.2,
+                "Parsing": 1.43,
+                "Auditing values": 4.89,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.05,
+                "Starting": 0,
+                "Waiting for data": 0.2,
+                "Parsing": 1.21,
+                "Converting values": 0.74,
+                "Storing": 2.88,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 7.33,
+                "Starting": 0,
+                "Waiting for data": 1.16,
+                "Parsing": 1.43,
+                "Auditing values": 4.74,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.11,
+                "Starting": 0,
+                "Waiting for data": 1.79,
+                "Parsing": 1.23,
+                "Converting values": 0.79,
+                "Storing": 1.29,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.03,
+                "Starting": 0,
+                "Waiting for data": 2.75,
+                "Parsing": 3.2,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.18,
+                "Starting": 0,
+                "Waiting for data": 2.29,
+                "Parsing": 0.97,
+                "Converting values": 0.26,
+                "Storing": 2.64,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.35,
+                "Starting": 0,
+                "Waiting for data": 0.17,
+                "Parsing": 3.11,
+                "Auditing values": 0.06,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.19,
+                "Starting": 0,
+                "Waiting for data": 1.14,
+                "Parsing": 0.87,
+                "Converting values": 0,
+                "Storing": 1.17,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.83,
+                "Starting": 0,
+                "Waiting for data": 0.42,
+                "Parsing": 0.64,
+                "Auditing values": 4.76,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.53,
+                "Starting": 0,
+                "Waiting for data": 0.6,
+                "Parsing": 0.44,
+                "Converting values": 0.78,
+                "Storing": 2.7,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.72,
+                "Starting": 0,
+                "Waiting for data": 0.35,
+                "Parsing": 0.64,
+                "Auditing values": 4.73,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.05,
+                "Starting": 0,
+                "Waiting for data": 1.3,
+                "Parsing": 0.42,
+                "Converting values": 0.8,
+                "Storing": 1.52,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 16.27,
+                "Starting": 0,
+                "Waiting for data": 0.08,
+                "Parsing": 11.78,
+                "Auditing values": 4.41,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 14.31,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 10.92,
+                "Converting values": 0.57,
+                "Storing": 2.73,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.93,
+                "Starting": 0,
+                "Waiting for data": 0.46,
+                "Parsing": 8.3,
+                "Auditing values": 4.18,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 11.65,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 9.64,
+                "Converting values": 0.64,
+                "Storing": 1.3,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.98,
+                "Starting": 0,
+                "Waiting for data": 0.67,
+                "Parsing": 1.44,
+                "Auditing values": 4.87,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 6.29,
+                "Starting": 0,
+                "Waiting for data": 1.38,
+                "Parsing": 1.27,
+                "Converting values": 0.76,
+                "Storing": 2.87,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.6,
+                "Starting": 0,
+                "Waiting for data": 0.43,
+                "Parsing": 1.41,
+                "Auditing values": 4.76,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.32,
+                "Starting": 0,
+                "Waiting for data": 0.92,
+                "Parsing": 1.18,
+                "Converting values": 0.83,
+                "Storing": 1.37,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.44,
+                "Starting": 0,
+                "Waiting for data": 0.15,
+                "Parsing": 3.21,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.18,
+                "Starting": 0,
+                "Waiting for data": 0.27,
+                "Parsing": 0.93,
+                "Converting values": 0.25,
+                "Storing": 2.72,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.9,
+                "Starting": 0,
+                "Waiting for data": 0.6,
+                "Parsing": 3.24,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.59,
+                "Starting": 0,
+                "Waiting for data": 1.51,
+                "Parsing": 0.87,
+                "Converting values": 0,
+                "Storing": 1.2,
+                "Other": 0.01
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.55,
+                "Starting": 0,
+                "Waiting for data": 1.02,
+                "Parsing": 0.63,
+                "Auditing values": 4.9,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.25,
+                "Starting": 0,
+                "Waiting for data": 1.32,
+                "Parsing": 0.45,
+                "Converting values": 0.77,
+                "Storing": 2.7,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.74,
+                "Starting": 0,
+                "Waiting for data": 0.17,
+                "Parsing": 0.64,
+                "Auditing values": 4.93,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.91,
+                "Starting": 0,
+                "Waiting for data": 2.36,
+                "Parsing": 0.42,
+                "Converting values": 0.79,
+                "Storing": 1.32,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 12.64,
+                "Starting": 0,
+                "Waiting for data": 0.08,
+                "Parsing": 8.36,
+                "Auditing values": 4.2,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 12.09,
+                "Starting": 0,
+                "Waiting for data": 0.06,
+                "Parsing": 8.85,
+                "Converting values": 0.57,
+                "Storing": 2.6,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 15.68,
+                "Starting": 0,
+                "Waiting for data": 0.08,
+                "Parsing": 11.18,
+                "Auditing values": 4.42,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 14.22,
+                "Starting": 0,
+                "Waiting for data": 0.07,
+                "Parsing": 12.04,
+                "Converting values": 0.69,
+                "Storing": 1.42,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-adaltas-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.9,
+                "Starting": 0,
+                "Waiting for data": 0.18,
+                "Parsing": 1.53,
+                "Auditing values": 5.18,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.69,
+                "Starting": 0,
+                "Waiting for data": 0.6,
+                "Parsing": 1.32,
+                "Converting values": 0.79,
+                "Storing": 2.97,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.5,
+                "Starting": 0,
+                "Waiting for data": 0.24,
+                "Parsing": 1.41,
+                "Auditing values": 4.85,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.95,
+                "Starting": 0,
+                "Waiting for data": 0.61,
+                "Parsing": 1.17,
+                "Converting values": 0.77,
+                "Storing": 1.39,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-papaparse-csv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.79,
+                "Starting": 0,
+                "Waiting for data": 0.35,
+                "Parsing": 3.37,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.87,
+                "Starting": 0,
+                "Waiting for data": 0.63,
+                "Parsing": 0.98,
+                "Converting values": 0.26,
+                "Storing": 2.99,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 3.78,
+                "Starting": 0,
+                "Waiting for data": 0.36,
+                "Parsing": 3.35,
+                "Auditing values": 0.07,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 4.62,
+                "Starting": 0,
+                "Waiting for data": 2.41,
+                "Parsing": 0.92,
+                "Converting values": 0,
+                "Storing": 1.29,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-rust-csv-core-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 6.41,
+                "Starting": 0,
+                "Waiting for data": 0.5,
+                "Parsing": 0.66,
+                "Auditing values": 5.25,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 5.37,
+                "Starting": 0,
+                "Waiting for data": 1.12,
+                "Parsing": 0.47,
+                "Converting values": 0.81,
+                "Storing": 2.96,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-sqlite-wasm"
+        },
+        {
+            "audit": {
+                "Size audited": "198.5 MB (100%)",
+                "Record lines": "396,970",
+                "Issues": "None",
+                "Duration": 5.94,
+                "Starting": 0,
+                "Waiting for data": 0.31,
+                "Parsing": 0.64,
+                "Auditing values": 5,
+                "Other": 0
+            },
+            "load": {
+                "Records": "396,970",
+                "Errors": "None",
+                "Duration": 3.71,
+                "Starting": 0,
+                "Waiting for data": 1.14,
+                "Parsing": 0.42,
+                "Converting values": 0.8,
+                "Storing": 1.33,
+                "Other": 0
+            },
+            "parserId": "dpuse-tool-supacsv-parser",
+            "storeId": "dpuse-connector-duckdb-wasm"
+        }
+    ]
+}

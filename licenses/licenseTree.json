@@ -1,5 +1,5 @@
 {
-  "version": "1.1.148",
+  "version": "1.1.149",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -363,7 +363,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.292"
+          "version": "1.0.293"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -439,8 +439,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.292",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.292.tgz",
+      "version": "1.0.293",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.293.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -4409,51 +4409,51 @@
       }
     },
     "vue-tsc": {
-      "version": "3.4.4",
-      "resolved": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.4.4.tgz",
+      "version": "3.4.5",
+      "resolved": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.4.5.tgz",
       "overridden": false,
       "dependencies": {
         "@volar/typescript": {
-          "version": "2.4.35",
-          "resolved": "https://registry.npmjs.org/@volar/typescript/-/typescript-2.4.35.tgz",
+          "version": "2.5.0-alpha.3",
+          "resolved": "https://registry.npmjs.org/@volar/typescript/-/typescript-2.5.0-alpha.3.tgz",
           "overridden": false,
           "dependencies": {
             "@volar/language-core": {
-              "version": "2.4.35",
-              "resolved": "https://registry.npmjs.org/@volar/language-core/-/language-core-2.4.35.tgz",
+              "version": "2.5.0-alpha.3",
+              "resolved": "https://registry.npmjs.org/@volar/language-core/-/language-core-2.5.0-alpha.3.tgz",
               "overridden": false,
               "dependencies": {
                 "@volar/source-map": {
-                  "version": "2.4.35",
-                  "resolved": "https://registry.npmjs.org/@volar/source-map/-/source-map-2.4.35.tgz",
+                  "version": "2.5.0-alpha.3",
+                  "resolved": "https://registry.npmjs.org/@volar/source-map/-/source-map-2.5.0-alpha.3.tgz",
                   "overridden": false
                 }
               }
             },
             "@volar/language-service": {
-              "version": "2.4.35",
-              "resolved": "https://registry.npmjs.org/@volar/language-service/-/language-service-2.4.35.tgz",
+              "version": "2.5.0-alpha.3",
+              "resolved": "https://registry.npmjs.org/@volar/language-service/-/language-service-2.5.0-alpha.3.tgz",
               "overridden": false,
               "dependencies": {
                 "@volar/language-core": {
-                  "version": "2.4.35"
+                  "version": "2.5.0-alpha.3"
                 },
                 "typescript": {
                   "version": "6.0.3"
                 },
                 "vscode-languageserver-protocol": {
-                  "version": "3.18.7",
-                  "resolved": "https://registry.npmjs.org/vscode-languageserver-protocol/-/vscode-languageserver-protocol-3.18.7.tgz",
+                  "version": "3.17.5",
+                  "resolved": "https://registry.npmjs.org/vscode-languageserver-protocol/-/vscode-languageserver-protocol-3.17.5.tgz",
                   "overridden": false,
                   "dependencies": {
                     "vscode-jsonrpc": {
-                      "version": "10.0.2",
-                      "resolved": "https://registry.npmjs.org/vscode-jsonrpc/-/vscode-jsonrpc-10.0.2.tgz",
+                      "version": "8.2.0",
+                      "resolved": "https://registry.npmjs.org/vscode-jsonrpc/-/vscode-jsonrpc-8.2.0.tgz",
                       "overridden": false
                     },
                     "vscode-languageserver-types": {
-                      "version": "3.18.6",
-                      "resolved": "https://registry.npmjs.org/vscode-languageserver-types/-/vscode-languageserver-types-3.18.6.tgz",
+                      "version": "3.17.5",
+                      "resolved": "https://registry.npmjs.org/vscode-languageserver-types/-/vscode-languageserver-types-3.17.5.tgz",
                       "overridden": false
                     }
                   }
@@ -4484,12 +4484,12 @@
           }
         },
         "@vue/language-core": {
-          "version": "3.4.4",
-          "resolved": "https://registry.npmjs.org/@vue/language-core/-/language-core-3.4.4.tgz",
+          "version": "3.4.5",
+          "resolved": "https://registry.npmjs.org/@vue/language-core/-/language-core-3.4.5.tgz",
           "overridden": false,
           "dependencies": {
             "@volar/language-core": {
-              "version": "2.4.35"
+              "version": "2.5.0-alpha.3"
             },
             "@vue/compiler-dom": {
               "version": "3.5.48"
