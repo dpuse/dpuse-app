@@ -1280,7 +1280,9 @@ watch([activeItemReading, previewIsSelectable], ([itemReading]) => {
 });
 
 // Fits the toolbar again whenever its room or its content changes. 'post', so the toolbar shows the new content first.
-// Watches nothing a stage sets, such as the audit text it shows, or fitting would set off another fit without end.
+// Watches nothing a stage sets, or fitting would set off another fit without end. The audit's status text is not
+// watched, because it is shown in the status bar, not the toolbar. Its record count changes with every progress
+// message, and a fit for each one kept the app too busy to show the audit's result when it arrived.
 watch(
     [
         previewToolbarWidth,
@@ -1289,7 +1291,6 @@ watch(
         parserIsChoosable,
         storeIsChoosable,
         previewHeadersAreChoosable,
-        (): string | undefined => auditStatus.value?.shortText, // Not the full text, whose time changes every second.
         auditIsRunning,
         columnSearchIsShown,
         localeId

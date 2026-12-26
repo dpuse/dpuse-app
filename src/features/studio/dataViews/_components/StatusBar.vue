@@ -60,10 +60,11 @@ async function fitEnd(): Promise<void> {
 <template>
     <!-- Status Bar ─ In the safe area along the bottom of a device that has one, and 24px high in the page where there is
          none, so a sideways scroll bar always sits above the safe area. It only shows what is read, never a button,
-         because a phone's own swipes start at its bottom edge. -->
+         because a phone's own swipes start at its bottom edge. Its digits all take the same width ('tabular-nums'), so
+         a count or a time that changes as it is read does not move the text after it. -->
     <div
         ref="container"
-        class="relative mt-auto flex h-(--status-bar-height) w-full flex-none items-center justify-between gap-x-4 overflow-hidden border-t border-separator bg-backdrop px-page pt-0.75 text-xs text-muted"
+        class="relative mt-auto flex h-(--status-bar-height) w-full flex-none items-center justify-between gap-x-4 overflow-hidden border-t border-separator bg-backdrop px-page pt-0.75 text-xs text-muted tabular-nums"
         data-region="StatusBar"
     >
         <!-- Progress Bar ─ Along the top edge. Green when the whole item was read, the same green as valid values in the

@@ -23,6 +23,7 @@ vi.mock('@/features/studio/dataViews/_state/dataViews', () => ({ abortDataViewCo
 
 const DATA_VIEW = { connectionId: 'source1' } as DataViewConfig;
 const AUDIT = { contentAuditConfig: { recordCount: 2 } as ContentAuditConfig, hasHeaders: false };
+const TIMED_AUDIT = { ...AUDIT, contentAuditConfig: { ...AUDIT.contentAuditConfig, duration: expect.any(Number) as number } }; // The audit as handed over, with the time the user waited.
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -46,7 +47,55 @@ describe('useItemAudit', () => {
         expect(audit.auditedRecordCount.value).toBe(5);
         expect(audit.auditTotalRecordCount.value).toBeUndefined();
         expect(audit.auditIsRunning.value).toBe(false);
-        expect(handleAudited).toHaveBeenCalledWith(AUDIT);
+        expect(handleAudited).toHaveBeenCalledWith(TIMED_AUDIT);
+    });
+
+    it('times the audit from its request to its result, whatever duration the connector reports, and ends its running time on the same figure', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        vi.mocked(auditDataViewContent).mockImplementationOnce(() => {
+            now.mockReturnValue(7000); // The result comes back 6 seconds after the request.
+            return Promise.resolve({ ...AUDIT, contentAuditConfig: { ...AUDIT.contentAuditConfig, duration: 3290 } }); // The connector timed only its own part.
+        });
+        const handleAudited = vi.fn();
+        const { audit } = mountAudit(handleAudited);
+
+        await audit.startAudit(undefined);
+        now.mockRestore();
+
+        expect(handleAudited).toHaveBeenCalledWith({ ...AUDIT, contentAuditConfig: { ...AUDIT.contentAuditConfig, duration: 6000 } });
+        expect(audit.auditElapsedDuration.value).toBe(6000);
+    });
+
+    it('shows progress at most ten times a second, however often it is reported, and shows the first report of the next audit', async () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const reportProgress = (firstRecordCount: number): typeof auditDataViewContent =>
+            ((_config, _byteLimit, onProgress) => {
+                onProgress(firstRecordCount, 100, undefined);
+                now.mockReturnValue(1050);
+                onProgress(firstRecordCount + 1, 200, undefined); // Too soon after the last one shown.
+                now.mockReturnValue(1100);
+                onProgress(firstRecordCount + 2, 300, undefined);
+                now.mockReturnValue(1150);
+                onProgress(firstRecordCount + 3, 400, undefined); // Too soon again, and the result follows it.
+                return Promise.resolve(AUDIT);
+            });
+        vi.mocked(auditDataViewContent).mockImplementationOnce(reportProgress(1));
+        const { audit } = mountAudit(vi.fn());
+
+        await audit.startAudit(undefined);
+
+        expect(audit.auditedRecordCount.value).toBe(3);
+        expect(audit.auditedByteCount.value).toBe(300);
+
+        now.mockReturnValue(1160); // The next audit starts within a tenth of a second of the last progress shown.
+        vi.mocked(auditDataViewContent).mockImplementationOnce((_config, _byteLimit, onProgress) => {
+            onProgress(9, 900, undefined);
+            return Promise.resolve(AUDIT);
+        });
+        await audit.startAudit(undefined);
+        now.mockRestore();
+
+        expect(audit.auditedRecordCount.value).toBe(9);
     });
 
     it("keeps the item's total record count from a store, and forgets it when the next audit starts", async () => {
@@ -115,7 +164,7 @@ describe('useItemAudit', () => {
         expect(raiseAppFailure).not.toHaveBeenCalled();
         handleAccessNeeded.mock.calls[0]?.[1]();
         await vi.waitFor(() => {
-            expect(handleAudited).toHaveBeenCalledWith(AUDIT);
+            expect(handleAudited).toHaveBeenCalledWith(TIMED_AUDIT);
         });
 
         expect(vi.mocked(auditDataViewContent).mock.calls[1]?.[1]).toBe(2048); // Again to the same limit.
@@ -133,7 +182,7 @@ describe('useItemAudit', () => {
 
         expect(stopDataViewContentAudit).toHaveBeenCalledWith('source1', vi.mocked(auditDataViewContent).mock.calls[0]?.[4]); // Only the audit this request started.
         expect(abortDataViewContentAudit).not.toHaveBeenCalled();
-        expect(handleAudited).toHaveBeenCalledWith(AUDIT);
+        expect(handleAudited).toHaveBeenCalledWith(TIMED_AUDIT);
     });
 
     it('treats an aborted audit as neither a result nor a failure', async () => {

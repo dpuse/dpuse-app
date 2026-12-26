@@ -654,7 +654,8 @@ describe('InvestigateDataPanel', () => {
             return Promise.resolve();
         });
         vi.mocked(loadDataViewRecords).mockImplementationOnce((_config, _isDraft, onProgress) => {
-            onProgress(120, 500, undefined);
+            onProgress(60, 250, undefined);
+            onProgress(120, 500, undefined); // Too soon after the last progress shown, so it waits until the load stops.
             return new Promise<never>((_resolve, reject) => {
                 stopController.signal.addEventListener('abort', () => {
                     reject(new Error('Aborted.'));

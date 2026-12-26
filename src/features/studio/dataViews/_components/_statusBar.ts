@@ -25,23 +25,22 @@ export function formatStatusPercentage(percentage: number): string {
     return isTooSmallToShow ? `<${percentageText}` : percentageText;
 }
 
-// Whole seconds, so a time that counts up does not flicker.
+// Two decimal places, as the finished time has, so the time does not change its form when the work ends. Rounded down,
+// so a time that counts up never reads ahead of the finished time.
 export function formatElapsedDuration(milliseconds: number): string {
-    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 0, style: 'unit', unit: 'second' }).format(Math.floor(milliseconds / 1000));
+    return constructSecondsFormat().format(Math.floor(milliseconds / 10) / 100);
 }
 
-// One decimal place, with more only for a time too short to show in one, so a quick read does not read as 0. A time under
-// 0.01 seconds reads as under that limit.
+// Two decimal places, as the data view's document shows the same time. A time under 0.01 seconds reads as under that
+// limit, rather than as 0.
 export function formatFinishedDuration(milliseconds: number): string {
-    const secondsFormat = new Intl.NumberFormat(localeId.value, {
-        style: 'unit',
-        unit: 'second',
-        maximumFractionDigits: 1,
-        maximumSignificantDigits: 1,
-        minimumFractionDigits: 1,
-        minimumSignificantDigits: 1,
-        roundingPriority: 'morePrecision'
-    });
+    const secondsFormat = constructSecondsFormat();
     const seconds = milliseconds / 1000;
     return seconds < 0.01 ? `<${secondsFormat.format(0.01)}` : secondsFormat.format(seconds);
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function constructSecondsFormat(): Intl.NumberFormat {
+    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' });
 }

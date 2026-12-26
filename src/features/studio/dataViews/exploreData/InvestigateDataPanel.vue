@@ -127,6 +127,7 @@ const DATE_FORMAT_OPTIONS: Partial<Record<DataSubtypeId, Intl.DateTimeFormatOpti
 };
 const COLUMN_WIDTH_PX = 160; // Until the first records arrive.
 const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' };
+const LOAD_PROGRESS_INTERVAL_MS = 100; // Progress is shown at most ten times a second, which still reads as a smooth count.
 const MAX_FRACTION_DIGITS = 20;
 const SCROLL_PADDING_BOTTOM = 'calc(var(--vertical-scroll-bottom-screen-inset) - var(--status-bar-height))'; // The usual room after the last row, less the status bar's height, because the records already end above it.
 
@@ -169,6 +170,11 @@ const loadedRecordCount = ref(0);
 const loadTotalRecordCount = ref<number>(); // The records in the source, from one that is a store, which counts them as the load starts.
 const loadElapsedDuration = ref(0); // Counts up while loading, and holds the time a stopped load ran.
 const loadStartedAt = ref(0);
+// A source read over the network reports progress thousands of times, once for each piece that arrives. Showing every
+// one redraws the panel each time, which keeps the app behind the load and its result waiting behind the progress still
+// to be shown. Only the latest is kept between showings, and a stopped load shows it, because it is all there is.
+const latestLoadProgress = shallowRef<{ byteCount: number | undefined; recordCount: number; totalRecordCount: number | undefined }>();
+const loadProgressShownAt = ref(-Infinity); // When progress was last shown. Before any time, so the first report of a load always shows.
 const loadIsAbandoned = ref(false); // Set on leaving the panel, so the stopped load is not shown as a failure.
 const loadIsStopped = ref(false); // Set by 'Stop', so the stopped load is shown as stopped, not as a failure.
 const loadRequestId = ref<string>(); // Names the running load, so stopping it stops nothing else.
@@ -421,7 +427,7 @@ const selectedBlankValueReading = computed(() => {
 
 useIntervalFn(() => {
     if (investigateState.value.typeId === 'loading') loadElapsedDuration.value = performance.now() - loadStartedAt.value;
-}, 500);
+}, 100); // Ten times a second, as the audit's time counts, because the time is shown to hundredths of a second.
 
 // Opens the store once the data view has columns, and again when they change, which needs a new load.
 watch(
@@ -614,6 +620,14 @@ function handleStopLoad(): void {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+function showLatestLoadProgress(): void {
+    const progress = latestLoadProgress.value;
+    if (progress == null) return;
+    loadedByteCount.value = progress.byteCount;
+    loadedRecordCount.value = progress.recordCount;
+    loadTotalRecordCount.value = progress.totalRecordCount;
+}
+
 // A data view is loaded the first time it is investigated, and again when its columns have changed or the user asks.
 // Later visits read the records already stored.
 async function openAndLoad(isReloaded: boolean, shouldTakeOver = false): Promise<void> {
@@ -640,13 +654,17 @@ async function openAndLoad(isReloaded: boolean, shouldTakeOver = false): Promise
             loadRequestId.value = crypto.randomUUID();
             storedRecordCount.value = undefined;
             loadStartedAt.value = performance.now();
+            latestLoadProgress.value = undefined;
+            loadProgressShownAt.value = -Infinity;
             const { columnsHaveChanged, recordCount } = await loadDataViewRecords(
                 openedDataViewConfig,
                 draftIsCurrent.value,
                 (recordCount, byteCount, totalRecordCount) => {
-                    loadedByteCount.value = byteCount;
-                    loadedRecordCount.value = recordCount;
-                    loadTotalRecordCount.value = totalRecordCount;
+                    latestLoadProgress.value = { byteCount, recordCount, totalRecordCount };
+                    const now = performance.now();
+                    if (now - loadProgressShownAt.value < LOAD_PROGRESS_INTERVAL_MS) return;
+                    loadProgressShownAt.value = now;
+                    showLatestLoadProgress();
                 },
                 loadRequestId.value
             );
@@ -662,6 +680,7 @@ async function openAndLoad(isReloaded: boolean, shouldTakeOver = false): Promise
     } catch (error) {
         if (loadIsAbandoned.value) return;
         if (loadIsStopped.value) {
+            showLatestLoadProgress(); // What the load had read when it stopped, which may not have been shown yet.
             loadElapsedDuration.value = performance.now() - loadStartedAt.value;
             investigateState.value = { typeId: 'stopped' };
             return;

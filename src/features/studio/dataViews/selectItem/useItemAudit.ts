@@ -24,6 +24,10 @@ interface ItemAudit {
     stopAudit: () => void;
 }
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const PROGRESS_INTERVAL_MS = 100; // Progress is shown at most ten times a second, which still reads as a smooth count.
+
 // ── Composables ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Runs an audit of the item on screen, from its start to 'byteLimit' or its end. The caller gives the data view as the user
@@ -49,6 +53,7 @@ export function useItemAudit(
     const auditStartedAt = ref(0);
     const auditedConnectionId = ref<string>();
     const auditRequestId = ref<string>(); // Names the running audit, so stopping or aborting it touches nothing else.
+    let progressShownAt = -Infinity; // When progress was last shown. Before any time, so the first report of an audit always shows.
     const wasAuditAborted = (): boolean => auditIsAborted.value; // Read through a function, because 'abortAudit' sets it while the audit is awaited.
 
     async function startAudit(byteLimit: number | undefined): Promise<void> {
@@ -61,7 +66,8 @@ export function useItemAudit(
         auditedRecordCount.value = 0;
         auditTotalRecordCount.value = undefined;
         auditElapsedDuration.value = 0;
-        auditStartedAt.value = Date.now();
+        auditStartedAt.value = performance.now();
+        progressShownAt = -Infinity;
         auditedConnectionId.value = dataViewConfig.connectionId;
         auditRequestId.value = crypto.randomUUID();
         try {
@@ -69,6 +75,13 @@ export function useItemAudit(
                 dataViewConfig,
                 byteLimit,
                 (recordCount, byteCount, totalRecordCount) => {
+                    // An item read over the network reports progress thousands of times, once for each piece that
+                    // arrives. Showing every one redraws the panel each time, which kept the app seconds behind the
+                    // audit and its result waiting behind the progress still to be shown. The rest are passed over,
+                    // because each report holds the totals so far and the result replaces them all.
+                    const now = performance.now();
+                    if (now - progressShownAt < PROGRESS_INTERVAL_MS) return;
+                    progressShownAt = now;
                     auditedByteCount.value = byteCount;
                     auditedRecordCount.value = recordCount;
                     auditTotalRecordCount.value = totalRecordCount;
@@ -76,7 +89,14 @@ export function useItemAudit(
                 areHeadersChosen(),
                 auditRequestId.value
             );
-            if (!wasAuditAborted()) handleAudited(auditResult);
+            if (wasAuditAborted()) return;
+            // The audit's duration is the time the user waited, taken with the clock the status counted with, so the last
+            // time shown while auditing and the time shown when it ends agree. The connector's own duration starts once
+            // the worker has the connector ready and ends before the result comes back, so it leaves that time out. The
+            // connector's parts are kept, and the data view's document puts the rest of the duration down to 'Other'.
+            const duration = performance.now() - auditStartedAt.value;
+            auditElapsedDuration.value = duration;
+            handleAudited({ ...auditResult, contentAuditConfig: { ...auditResult.contentAuditConfig, duration } });
         } catch (error) {
             if (wasAuditAborted()) return;
             if (findStoreErrorId(error) === 'heldElsewhere') {
@@ -110,8 +130,8 @@ export function useItemAudit(
     }
 
     useIntervalFn(() => {
-        if (auditIsRunning.value) auditElapsedDuration.value = Date.now() - auditStartedAt.value;
-    }, 500);
+        if (auditIsRunning.value) auditElapsedDuration.value = performance.now() - auditStartedAt.value;
+    }, PROGRESS_INTERVAL_MS); // As often as progress is shown, so the time, shown to hundredths of a second, counts up with the records.
 
     onBeforeUnmount(abortAudit);
 

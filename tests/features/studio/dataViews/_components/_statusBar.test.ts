@@ -21,20 +21,21 @@ describe('formatStatusPercentage', () => {
 });
 
 describe('formatElapsedDuration', () => {
-    it('counts in whole seconds, rounded down, so a running time does not flicker', () => {
-        expect(formatElapsedDuration(4999)).toBe(formatSeconds(4, 0));
-        expect(formatElapsedDuration(0)).toBe(formatSeconds(0, 0));
+    it('counts to two decimal places, rounded down, so a running time never reads ahead of the finished time', () => {
+        expect(formatElapsedDuration(4999)).toBe(formatSeconds(4.99));
+        expect(formatElapsedDuration(0)).toBe(formatSeconds(0));
     });
 });
 
 describe('formatFinishedDuration', () => {
-    it('shows one decimal place', () => {
-        expect(formatFinishedDuration(11_240)).toBe(formatSeconds(11.2, 1));
+    it('shows two decimal places', () => {
+        expect(formatFinishedDuration(11_240)).toBe(formatSeconds(11.24));
+        expect(formatFinishedDuration(3000)).toBe(formatSeconds(3));
     });
 
-    it('shows more places for a time too short to show in one, and a tiny time as under 0.01 seconds', () => {
-        expect(formatFinishedDuration(42)).toBe(formatSeconds(0.04, 2));
-        expect(formatFinishedDuration(3)).toBe(`<${formatSeconds(0.01, 2)}`);
+    it('shows a tiny time as under 0.01 seconds, rather than as 0', () => {
+        expect(formatFinishedDuration(42)).toBe(formatSeconds(0.04));
+        expect(formatFinishedDuration(3)).toBe(`<${formatSeconds(0.01)}`);
     });
 });
 
@@ -44,6 +45,6 @@ function formatNumber(value: number): string {
     return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2 }).format(value);
 }
 
-function formatSeconds(seconds: number, fractionDigits: number): string {
-    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: fractionDigits, minimumFractionDigits: fractionDigits, style: 'unit', unit: 'second' }).format(seconds);
+function formatSeconds(seconds: number): string {
+    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' }).format(seconds);
 }

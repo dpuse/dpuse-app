@@ -523,8 +523,9 @@ function constructProblemCountText(count: number | undefined, kindId: 'error' | 
     return t(TEXT, count === 1 ? `${kindId}.one.text` : `${kindId}.other.text`, { count: formatCount(count) });
 }
 
-// What is left of an audit's duration once its timed parts are taken off, such as reporting progress. Undefined for an
-// audit whose parts were not timed.
+// What is left of an audit's duration once its timed parts are taken off. The duration is the time the user waited, so
+// the rest is the time outside the connector's own parts: reaching the worker and getting its connector ready, reporting
+// progress, and handing the result back to the app. Undefined for an audit whose parts were not timed.
 function constructAuditOtherDuration(auditConfig: ContentAuditConfig): number | undefined {
     const { columnAuditDuration, duration, parseDuration, sourceWaitDuration = 0, startDuration = 0 } = auditConfig;
     return parseDuration == null || columnAuditDuration == null ? undefined : Math.max(0, duration - startDuration - sourceWaitDuration - parseDuration - columnAuditDuration);
