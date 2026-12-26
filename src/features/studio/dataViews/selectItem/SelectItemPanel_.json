@@ -152,6 +152,7 @@
         "readOption.autoDetected.label": { "en": "{value} (auto)", "es": "{value} (automático)" },
         "readOption.autoFound.label": { "en": "{value} (auto, {source})", "es": "{value} (automático, {source})" },
         "readSetting.declared.text": { "en": "Set by the source, such as a resource file beside it", "es": "Definido por el origen, como un archivo de recurso junto a él" },
+        "reader.label": { "en": "Reader", "es": "Lector" },
         "record.one.text": { "en": "{count} record", "es": "{count} registro" },
         "record.other.text": { "en": "{count} records", "es": "{count} registros" },
         "record.short.one.text": { "en": "{count} rec", "es": "{count} reg." },

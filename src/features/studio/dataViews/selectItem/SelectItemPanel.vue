@@ -27,6 +27,7 @@ import {
     MoveRightIcon,
     PlusIcon,
     RefreshCwIcon,
+    ScanLineIcon,
     ScanTextIcon,
     SeparatorVerticalIcon,
     SheetIcon,
@@ -51,6 +52,7 @@ import {
     getValueDelimiterCharacter,
     isLocalFolderAccessSupported,
     isOtherValueDelimiterId,
+    listParserReaderConfigs,
     listParserToolConfigs,
     localiseConfigs,
     removeLocalFolder,
@@ -445,6 +447,7 @@ const selectedDataFormatId = ref<DataFormatId>();
 const selectedEncodingId = ref<string>();
 const encodingDialogIsOpen = ref(false);
 const selectedParserId = ref<string>(); // The config id of the tool chosen to read the item.
+const selectedReaderId = ref<string>(); // One of the chosen parser's readers. Undefined for the parser's default.
 const selectedValueDelimiterId = ref<ValueDelimiterId>();
 const draftOtherValueDelimiter = ref(''); // The delimiter being typed, applied on Enter or on leaving the field.
 const otherValueDelimiterIsShown = ref(false); // 'Other…' was chosen, so its field shows before anything is typed.
@@ -842,6 +845,7 @@ const previewDataFormatId = computed({
         readingIsChanged.value = true;
         selectedDataFormatId.value = dataFormatId === AUTO_OPTION_ID ? undefined : (dataFormatId as DataFormatId); // The other options are all format ids.
         selectedParserId.value = undefined;
+        selectedReaderId.value = undefined;
         selectedStructurePath.value = undefined;
         selectedValueDelimiterId.value = undefined;
         otherValueDelimiterIsShown.value = false;
@@ -906,9 +910,30 @@ const previewParserId = computed({
     set: (parserId: string) => {
         readingIsChanged.value = true;
         selectedParserId.value = parserId === defaultParserId.value ? undefined : parserId; // The default is kept as no choice, so the data view follows the default if it changes.
+        selectedReaderId.value = undefined; // A reader belongs to its parser.
     }
 });
 const resolvedParserId = computed(() => selectedParserId.value ?? activeItemReading.value?.parserId); // With no choice, the parser that read the preview, for its icon.
+
+// ── Reader ─ How the parser splits the item into records, for a parser with more than one way. Every reader gives the
+// same records, so the preview is not read again and a change goes straight into the draft. An audit and a load read
+// with the chosen reader.
+const readerConfigs = computed(() => listParserReaderConfigs(resolvedParserId.value));
+const defaultReaderId = computed(() => readerConfigs.value.find(({ isDefault }) => isDefault)?.id);
+const readerOptions = computed<SelectOption[]>(() => {
+    const defaultTag = t(TEXT, 'default.label');
+    return readerConfigs.value.map(({ id, isDefault, label }) => ({ id, label, tag: isDefault ? defaultTag : undefined }));
+});
+const readerIsChoosable = computed(() => parserIsChoosable.value && readerConfigs.value.length > 1);
+const previewReaderId = computed({
+    // A saved reader the parser no longer has shows as the default, which is what the parser then reads with.
+    get: () => readerConfigs.value.find(({ id }) => id === selectedReaderId.value)?.id ?? defaultReaderId.value ?? '',
+    set: (readerId: string) => {
+        readingIsChanged.value = true;
+        selectedReaderId.value = readerId === defaultReaderId.value ? undefined : readerId; // The default is kept as no choice, so the data view follows the default if it changes.
+        changeDataView(constructEditedDataViewConfig() ?? constructItemlessDataViewConfig());
+    }
+});
 
 // ── Store ─ Where Explore loads the records. A change goes straight into the draft, because nothing is read again. The
 // app's default store is tagged as the default, and a data view uses it until the user chooses another.
@@ -1891,6 +1916,7 @@ function constructReadChoices(): ReadingChoiceConfig {
         encodingId: selectedEncodingId.value,
         hasHeaders: selectedHasHeaders.value,
         parserId: selectedParserId.value,
+        readerId: selectedReaderId.value,
         structurePath: selectedStructurePath.value,
         valueDelimiterId: selectedValueDelimiterId.value
     };
@@ -1900,6 +1926,7 @@ function restoreReadChoices(readingChoiceConfig: ReadingChoiceConfig | undefined
     selectedDataFormatId.value = readingChoiceConfig?.dataFormatId;
     selectedEncodingId.value = readingChoiceConfig?.encodingId;
     selectedParserId.value = readingChoiceConfig?.parserId;
+    selectedReaderId.value = readingChoiceConfig?.readerId;
     selectedValueDelimiterId.value = readingChoiceConfig?.valueDelimiterId;
     otherValueDelimiterIsShown.value = false;
     draftOtherValueDelimiter.value =
@@ -3207,6 +3234,21 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                                         :icon-dark="findParserToolConfig(option.id)?.iconDark"
                                     />
                                 </span>
+                            </template>
+                        </SelectInput>
+                        <!-- Reader ─ Directly after the parser it belongs to, and only for a parser with more than one. -->
+                        <SelectInput
+                            v-if="readerIsChoosable"
+                            v-model="previewReaderId"
+                            class="flex-none"
+                            :disabled="readChoicesAreLocked"
+                            is-compact
+                            :label="t(TEXT, 'reader.label')"
+                            label-hidden
+                            :options="readerOptions"
+                        >
+                            <template #icon>
+                                <ScanLineIcon aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                             </template>
                         </SelectInput>
                         <!-- Store ─ Last, because it is where the records go once they are read. -->

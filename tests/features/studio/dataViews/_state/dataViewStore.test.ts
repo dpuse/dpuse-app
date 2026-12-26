@@ -51,6 +51,7 @@ const DATA_VIEW = {
     columnChoiceConfigs: {},
     contentAuditConfig: { asAt: 5, columns: [{ dataTypeId: 'string', label: { en: 'Name' } }] },
     id: 'dataView1',
+    readingChoiceConfig: { readerId: 'reader1' },
     readingConfig: { dataFormatId: 'dsv', encodingId: 'utf-8', hasHeaders: true, parserId: 'parser1', valueDelimiterId: ',' },
     sampleConfig: {
         dataFormatId: 'dsv',
@@ -194,7 +195,7 @@ describe('dataViewStore', () => {
             ignoredColumnIndexes: [],
             path: expect.stringMatching(/^dataView1-/u) as unknown,
             sourceConnectionConfig: { connectorConfig: { itemTypeId: 'file' }, id: 'source1' },
-            sourceOptions: { dataFormatId: 'dsv', encodingId: 'utf-8', parserId: 'parser1', valueDelimiterId: ',' }
+            sourceOptions: { dataFormatId: 'dsv', encodingId: 'utf-8', parserId: 'parser1', readerId: 'reader1', valueDelimiterId: ',' }
         });
         expect(onProgress).toHaveBeenNthCalledWith(1, 10, 2048, undefined);
         expect(onProgress).toHaveBeenNthCalledWith(2, 12, undefined, undefined);

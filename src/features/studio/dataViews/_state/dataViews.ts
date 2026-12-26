@@ -203,6 +203,7 @@ export async function auditDataViewContent(
         hasHeaders: headersAreChosen || appliedReading.hasHeaders === true ? appliedReading.hasHeaders === true : undefined,
         parserId: appliedReading.parserId, // The tool that read the sample, so the audit reads it the same way.
         path: constructItemPath(connectionNodeConfig),
+        readerId: dataViewConfig.readingChoiceConfig?.readerId, // The user's choice, for a parser with more than one reader.
         requestId,
         structurePath: appliedReading.structurePath,
         valueDelimiterId: itemIsFile ? establishFileValueDelimiterId(appliedReading) : undefined

@@ -193,6 +193,8 @@ test.describe('Data views', () => {
         // The parser has no Auto, because none is detected. The default parser is selected until the user chooses.
         await expect(readChoicesPanel.getByLabel('Parser', { exact: true })).toHaveValue('dpuse-tool-rust-csv-core-parser');
         await expect(readChoicesPanel.getByLabel('Parser', { exact: true }).locator('option', { hasText: 'Default' })).toHaveCount(1);
+        // The default parser has more than one reader, so its reader can be chosen, and its default one is selected.
+        await expect(readChoicesPanel.getByLabel('Reader', { exact: true })).toHaveValue('csvCore');
         await expect(readChoicesPanel.getByLabel('Encoding', { exact: true })).toHaveCount(0);
         await expect(page.getByLabel('Encoding', { exact: true })).toBeVisible();
         await page.keyboard.press('Escape');

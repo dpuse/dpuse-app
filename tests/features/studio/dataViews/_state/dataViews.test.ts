@@ -286,6 +286,7 @@ describe('data views', () => {
                 ...buildDataView('a', 'Sales'),
                 connectionId: 'connection-a',
                 connectionNodeConfig: { extension: 'csv', folderPath: '/reports', name: 'sales' },
+                readingChoiceConfig: { readerId: 'simdCsv' },
                 readingConfig: { dataFormatId: 'dtv', encodingId: 'windows-1252', hasHeaders: false, parserId: 'dpuse-tool-rust-csv-core-parser', valueDelimiterId: ',' },
                 sampleConfig: { dataFormatId: 'dtv', decodedEncodingId: 'utf-8', hasHeaders: true, parserId: 'dpuse-tool-adaltas-csv-parser', valueDelimiterId: ';' }
             } as DataViewConfig; // The sample was read with the user's choices, so it differs from what was detected.
@@ -303,6 +304,7 @@ describe('data views', () => {
                     hasHeaders: true,
                     parserId: 'dpuse-tool-adaltas-csv-parser',
                     path: '/reports/sales.csv',
+                    readerId: 'simdCsv',
                     valueDelimiterId: ';'
                 },
                 expect.any(Function)

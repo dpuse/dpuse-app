@@ -12,6 +12,7 @@ import { DatabaseIcon, LanguagesIcon } from '@lucide/vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
 
 // ── DPUse Framework
+import { listParserReaderConfigs } from '@dpuse/dpuse-shared';
 import type { ConnectionNodeConfig, ContentAuditConfig, EncodingDetectionConfig } from '@dpuse/dpuse-shared';
 import { formatNumberAsDecimalNumber, formatNumberAsStorageSize, getEncodingTypeConfigs, localiseConfigs } from '@dpuse/dpuse-shared';
 import type { ReadingChoiceConfig, ReadingConfig } from '@dpuse/dpuse-shared';
@@ -256,6 +257,7 @@ const sections = computed(() => {
                     ...constructParserValue(),
                     valueIcon: constructConfigIcon(parserToolConfig.value)
                 },
+                ...constructReaderDetails(itemReading),
                 {
                     labelKey: 'detail.recordDelimiter.label',
                     ...constructRecordDelimiterValue(itemReading),
@@ -320,6 +322,16 @@ function constructNoteSection(id: string, title: string, note: string): DetailSe
 
 // The parser, tagged as the user's choice or as the format's default. Never as found automatically, because no parser
 // is detected.
+// The reader row, only for a parser with more than one reader, as the item step's toolbar only shows the choice then.
+function constructReaderDetails(reading: SavedItemReading): DetailSection['details'] {
+    const readerConfigs = listParserReaderConfigs(reading.parserId);
+    if (readerConfigs.length < 2) return [];
+    const chosenReaderConfig = readerConfigs.find(({ id }) => id === readingChoiceConfig?.readerId);
+    const readerConfig = chosenReaderConfig ?? readerConfigs.find(({ isDefault }) => isDefault);
+    const valueTag = t(TEXT, chosenReaderConfig == null ? 'detail.default.text' : 'detail.chosen.text');
+    return [{ labelKey: 'detail.reader.label', value: readerConfig?.label, valueTag }];
+}
+
 function constructParserValue(): DetailValue {
     const value = parserToolConfig.value?.label;
     if (value == null || value === '') return { value };

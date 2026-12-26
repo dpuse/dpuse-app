@@ -168,6 +168,16 @@ describe('DataViewDocument', () => {
         ]);
     });
 
+    it('lists the reader after the parser, as the default until the user chooses one, only for a parser with more than one reader', () => {
+        const itemReading = buildItemReading({ parserId: 'dpuse-tool-rust-csv-core-parser' });
+        const readingChoiceConfig = buildReadingChoiceConfig({ readerId: 'simdCsv' });
+
+        expect(readReading({ itemReading: buildItemReading({ parserId: 'csvParser' }) }).map(([label]) => label)).not.toContain('Reader');
+        expect(readReading({ itemReading }).map(([label]) => label)).toEqual(['Type', 'Encoding', 'Parser', 'Reader', 'Record delimiter', 'Value delimiter', 'Headers']);
+        expect(readReading({ itemReading })).toContainEqual(['Reader', 'csv-core, Default']);
+        expect(readReading({ itemReading, readingChoiceConfig })).toContainEqual(['Reader', 'simd-csv, Chosen']);
+    });
+
     it('lists the unreadable characters and issues the audit found, after its uneven records', () => {
         const contentAuditConfig = { ...buildContentAuditConfig(), issueCount: 1234, replacementCharacterCount: 3 };
         const details = readDetails(mountDocument({ properties: { contentAuditConfig } }), 'Audit');

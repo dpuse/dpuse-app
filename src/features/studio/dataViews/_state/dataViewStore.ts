@@ -146,6 +146,7 @@ export async function loadDataViewRecords(
             encodingId: sourceIsFile ? assertDefined(appliedReading.encodingId, 'No encoding in the sample.') : undefined,
             parserId: appliedReading.parserId,
             path: constructItemPath(connectionNodeConfig),
+            readerId: dataViewConfig.readingChoiceConfig?.readerId, // The user's choice, for a parser with more than one reader.
             structurePath: appliedReading.structurePath,
             valueDelimiterId: sourceIsFile ? establishFileValueDelimiterId(appliedReading) : undefined
         }
