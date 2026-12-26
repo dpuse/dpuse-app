@@ -1,0 +1,54 @@
+{
+    "downloadMegabytesPerSecond": 0,
+    "isSharedLocal": false,
+    "chromeVersion": "159.0.8154.113",
+    "fileName": "WDICSV.csv",
+    "isCodeGenerationAllowed": false,
+    "pieceByteCount": 2097152,
+    "runCount": 5,
+    "variant": "released",
+    "tools": [
+        {
+            "decoderLoadTime": 3.899999976158142,
+            "loadTime": 2.199999988079071,
+            "modes": {
+                "audit": {
+                    "medians": {
+                        "total": 3303.100000023842,
+                        "start": 0.09999996423721313,
+                        "wait": 1.199999988079071,
+                        "read": 3249.3000000715256,
+                        "auditValues": 57
+                    },
+                    "peakMegabytes": 6,
+                    "recordCount": 396970
+                },
+                "load:records": {
+                    "medians": {
+                        "total": 1137.5,
+                        "start": 0.10000002384185791,
+                        "wait": 0.5000001192092896,
+                        "read": 922.700000166893,
+                        "retrieve": 923.2000001072884,
+                        "convertAndShape": 213.20000010728836
+                    },
+                    "peakMegabytes": 36,
+                    "recordCount": 396970
+                },
+                "load:arrowColumns": {
+                    "medians": {
+                        "total": 923.4000000357628,
+                        "start": 0.09999996423721313,
+                        "wait": 0.49999988079071045,
+                        "read": 922.5999999046326,
+                        "retrieve": 923.1999999880791,
+                        "convertAndShape": 0.09999996423721313
+                    },
+                    "peakMegabytes": 38,
+                    "recordCount": 396970
+                }
+            },
+            "tool": "dpuse-tool-rust-csv-core-parser"
+        }
+    ]
+}
