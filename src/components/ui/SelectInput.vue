@@ -12,7 +12,7 @@ import OptionListTag from './OptionListTag.vue';
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface SelectOption {
-    closedLabel?: string; // Shown instead of the label once chosen, in a compact select only, because a native select shows only its option's text.
+    closedLabel?: string; // Shown instead of the label once chosen, in a compact select, or a full-size one with 'hasClosedLabel', because a native select shows only its option's text.
     groupLabel?: string; // Options next to each other with the same group label are listed under it.
     hasSeparatorAfter?: boolean; // Draws a line after the option in the open list, e.g. to set a default apart. Seen only, not read out.
     id: string;
@@ -33,6 +33,7 @@ const TONE_DOT_CLASSES = { info: 'bg-muted', warning: 'bg-warning-mark' };
 const {
     description,
     disabled,
+    hasClosedLabel,
     isBarCell,
     isCompact,
     isDefault,
@@ -44,6 +45,7 @@ const {
 } = defineProps<{
     description?: string; // Read out after the value, for what the value alone does not say.
     disabled?: boolean;
+    hasClosedLabel?: boolean; // Full-size only: shows the chosen option's 'closedLabel' in place of its label, for a label too long for the select. The open list and screen readers keep the whole label.
     isBarCell?: boolean; // Compact only: a cell in a bar that takes 'BAR_CLASSES'. As high as the bar, with square corners and its focus ring inside.
     isCompact?: boolean; // Sized and framed for a toolbar: no border until hovered, as wide as its value. Its text is the size of the data and of the open list, so the value reads the same closed and open.
     isDefault?: boolean; // The value is a default the user has not chosen, so it shows in muted italics. The option's text must say so too.
@@ -55,7 +57,7 @@ const {
 }>();
 
 defineSlots<{
-    icon?(): unknown; // Rendered before the value, inside its hover fill and focus ring. Compact only.
+    icon?(): unknown; // Rendered before the value. In a compact select it is inside the hover fill and focus ring, and in a full-size one inside the border.
     'option-icon'?(properties: { option: SelectOption }): unknown; // Rendered before each option's label in the open list. Only browsers with 'base-select' show it, so the label must say everything.
 }>();
 
@@ -71,6 +73,7 @@ const optionGroups = computed(() => groupSelectOptions(options));
 
 const selectedOption = computed(() => options.find((option) => option.id === selectedOptionId.value));
 const selectedOptionLabel = computed(() => selectedOption.value?.closedLabel ?? selectedOption.value?.label ?? '');
+const closedLabelIsShown = computed(() => !isCompact && hasClosedLabel && selectedOption.value?.closedLabel != null);
 const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
 </script>
 
@@ -100,9 +103,13 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                     isCompact
                         ? 'peer absolute inset-0 size-full overflow-hidden opacity-0'
                         : [
-                              'h-9 w-full max-w-full min-w-0 items-center truncate rounded-md border pr-8 pl-2.5 text-sm transition-colors disabled:opacity-50',
+                              'h-9 w-full max-w-full min-w-0 items-center truncate rounded-md border pr-8 text-sm transition-colors disabled:opacity-50',
+                              $slots.icon ? 'pl-9' : 'pl-2.5',
                               toneClass ?? 'border-boundary bg-surface',
-                              isDefault ? 'text-muted italic' : 'text-content'
+                              isDefault ? 'text-muted italic' : 'text-content',
+                              // A select always draws its option's whole label, so the label is made see-through and
+                              // the closed label is drawn over it. The options keep their colour for the open list.
+                              { 'text-transparent! [&_legend]:text-muted [&_option]:text-content': closedLabelIsShown }
                           ]
                 "
                 :disabled="disabled"
@@ -142,6 +149,28 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                 <!-- '-mr-0.5 pr-0.5' widens what 'truncate' clips but not the layout, because italic letters lean past
                      their measured width. -->
                 <span v-if="!isValueHidden" class="-mr-0.5 truncate pr-0.5" :class="isDefault ? 'text-muted italic' : 'text-content'">{{ selectedOptionLabel }}</span>
+            </span>
+            <!-- Icon ─ A full-size select shows its own value, so the icon lies over its start, where the select
+                 leaves room for it. It ignores the pointer, so a press on it still opens the select, and dims with
+                 a disabled select. -->
+            <span
+                v-if="!isCompact && $slots.icon"
+                aria-hidden="true"
+                class="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2"
+                :class="{ 'opacity-50': disabled }"
+            >
+                <slot name="icon" />
+            </span>
+            <!-- Closed Label ─ Lies over the select's own see-through value, between the icon and the chevron. It ignores
+                 the pointer, so a press on it still opens the select. Screen readers read the select's own value. -->
+            <span
+                v-if="closedLabelIsShown"
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-y-0 right-8 flex items-center text-sm"
+                :class="[$slots.icon ? 'left-[calc(--spacing(9)+1px)]' : 'left-[calc(--spacing(2.5)+1px)]', isDefault ? 'text-muted italic' : 'text-content', { 'opacity-50': disabled }]"
+                data-closed-label
+            >
+                <span class="truncate">{{ selectedOptionLabel }}</span>
             </span>
             <ChevronDownIcon
                 aria-hidden="true"

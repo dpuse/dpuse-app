@@ -1,5 +1,9 @@
 {
     "TEXT": {
+        "character.byteOrderMark.label": { "en": "Byte order mark", "es": "Marca de orden de bytes" },
+        "character.carriageReturn.label": { "en": "Carriage return", "es": "Retorno de carro" },
+        "character.doubleQuote.label": { "en": "Double quote", "es": "Comillas dobles" },
+        "character.newline.label": { "en": "Newline", "es": "Salto de línea" },
         "dataFormat.arrow.label": { "en": "Arrow", "es": "Arrow" },
         "dataFormat.avro.label": { "en": "Avro", "es": "Avro" },
         "dataFormat.dtv.label": { "en": "Delimited text (CSV, TSV…)", "es": "Texto delimitado (CSV, TSV…)" },

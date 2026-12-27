@@ -1,6 +1,6 @@
 // ── DPUse Framework
 import type { DataFormatId, OfferedValueDelimiterId, RecordDelimiterId, ValueDelimiterId } from '@dpuse/dpuse-shared';
-import { getValueDelimiterCharacter, isOtherValueDelimiterId } from '@dpuse/dpuse-shared';
+import { isOtherValueDelimiterId, listValueDelimiterCharacters } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { t } from '@/state/locale';
@@ -43,6 +43,20 @@ const VALUE_DELIMITER_LABEL_KEYS: Record<OfferedValueDelimiterId | '', keyof typ
     '|': 'valueDelimiter.verticalBar.label'
 };
 
+// Characters that cannot be seen, or that read as punctuation of the sentence around them, by the name shown in their
+// place.
+const CHARACTER_LABEL_KEYS: Partial<Record<string, keyof typeof TEXT>> = {
+    '\n': 'character.newline.label',
+    '\r': 'character.carriageReturn.label',
+    '\t': 'valueDelimiter.tab.label',
+    ' ': 'valueDelimiter.space.label',
+    '"': 'character.doubleQuote.label',
+    '\u{1F}': 'valueDelimiter.unitSeparator.label',
+    '\u{FEFF}': 'character.byteOrderMark.label'
+};
+
+const TYPED_VALUE_DELIMITER_SEPARATOR = ' · '; // Between several typed delimiters. A middle dot, because a comma or a space is often a delimiter itself.
+
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export function constructDataFormatLabel(dataFormatId: DataFormatId): string {
@@ -53,9 +67,18 @@ export function constructRecordDelimiterLabel(recordDelimiterId: RecordDelimiter
     return t(TEXT, RECORD_DELIMITER_LABEL_KEYS[recordDelimiterId]);
 }
 
-// A delimiter the user typed shows what they typed.
+// A delimiter the user typed shows what they typed, and several typed delimiters show each of them.
 export function constructValueDelimiterLabel(valueDelimiterId: ValueDelimiterId): string {
-    return isOtherValueDelimiterId(valueDelimiterId)
-        ? t(TEXT, 'valueDelimiter.typed.label', { text: getValueDelimiterCharacter(valueDelimiterId) })
-        : t(TEXT, VALUE_DELIMITER_LABEL_KEYS[valueDelimiterId]);
+    if (!isOtherValueDelimiterId(valueDelimiterId)) return t(TEXT, VALUE_DELIMITER_LABEL_KEYS[valueDelimiterId]);
+    const text = listValueDelimiterCharacters(valueDelimiterId)
+        .map((typedText) => constructTypedTextLabel(typedText))
+        .join(TYPED_VALUE_DELIMITER_SEPARATOR);
+    return t(TEXT, 'valueDelimiter.typed.label', { text });
+}
+
+// Text the user typed as a delimiter, or a character of it, as it is shown. A character that cannot be seen, such as a
+// space or a tab, shows its name, because the text itself would look empty.
+export function constructTypedTextLabel(text: string): string {
+    const labelKey = CHARACTER_LABEL_KEYS[text];
+    return labelKey === undefined ? text : t(TEXT, labelKey);
 }

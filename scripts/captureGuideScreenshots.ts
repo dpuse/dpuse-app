@@ -169,11 +169,12 @@ const SCREENSHOTS: Screenshot[] = [
             await page.getByText('utf-8', { exact: true }).locator('visible=true').waitFor(); // The toolbar has room to show the values.
 
             // The Format and Encoding lists, which the guide's section is about. Each is a clear 'select' laid over its
-            // icon and value, so the outline goes on the box around them.
+            // icon and value, so the outline goes on the box around them. Each box stands the full height of the toolbar
+            // and touches the next, so the outline is drawn inside it.
             const formatBox = page.getByRole('combobox', { name: 'Format', exact: true }).locator('..');
             const encodingBox = page.getByRole('combobox', { name: 'Encoding', exact: true }).locator('..');
-            await highlight(formatBox);
-            await highlight(encodingBox);
+            await highlight(formatBox, 'inside');
+            await highlight(encodingBox, 'inside');
             const toolbarBox = await measureToolbar(page);
             const encodingArea = await measure(encodingBox);
             return { ...toolbarBox, width: encodingArea.x + encodingArea.width + 6 - toolbarBox.x };
@@ -228,7 +229,10 @@ const SCREENSHOTS: Screenshot[] = [
             await page.locator('[data-region="TaskTrail"]').getByLabel('DPUse File Store Emulator').click(); // Back to the top folder.
             await openFolders(page, ['Encoding Samples', 'dpuse']);
             await openItem(page, 'windows-1252_names.csv');
-            await page.getByRole('combobox', { name: 'Encoding', exact: true }).selectOption({ label: 'Compare encodings…' });
+            // The compare button follows the Encoding list, and is in the reading options dialog when the toolbar has no room for the two.
+            const compareButton = page.getByRole('button', { name: 'Compare encodings…', exact: true });
+            if (!(await compareButton.isVisible())) await page.getByRole('button', { name: /^More options for / }).click();
+            await compareButton.click();
             const dialog = page.locator('[data-region="Dialog"][open]');
             await dialog
                 .getByText(/unreadable character/)
@@ -311,7 +315,10 @@ async function measure(locator: Locator): Promise<Area> {
                 requestAnimationFrame(resolve);
             });
         });
-        const endingAnimations = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity); // A spinner never ends.
+        // A spinner never ends, and neither does an animation driven by scrolling, such as a scroll area's fades, which has no document timeline.
+        const endingAnimations = document
+            .getAnimations()
+            .filter((animation) => animation.timeline instanceof DocumentTimeline && animation.effect?.getComputedTiming().endTime !== Infinity);
         await Promise.allSettled(endingAnimations.map(async (animation) => animation.finished)); // An animation whose element is removed is cancelled, which is over just the same.
     });
     const box = await locator.boundingBox();

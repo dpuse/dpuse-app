@@ -172,7 +172,7 @@ test.describe('Data views', () => {
         await expect(page).toHaveURL(new RegExp(`/dataViews/${dataViewId}/items`));
     });
 
-    test('folds the read choices one at a time, and opens the encoding comparison from the folded ones, on a narrow screen', async ({ browserName, page }) => {
+    test('leaves read choices out of a narrow toolbar one at a time, and offers them all in the reading options dialog', async ({ browserName, page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
@@ -184,31 +184,66 @@ test.describe('Data views', () => {
         await page.getByRole('button', { name: 'Folder: dpuse' }).click();
         await page.getByRole('button', { name: /cp850_names\.csv/ }).click();
 
-        // At 390px only the last read choices fold. The first ones stay in the toolbar.
+        // At 390px only the last read choices leave the toolbar. The first ones stay in it.
         await page.setViewportSize({ width: 390, height: 820 });
-        const moreOptionsButton = page.getByRole('button', { name: 'More options for cp850_names.csv' });
-        const readChoicesPanel = page.getByRole('group', { name: 'How to read cp850_names.csv' });
-        await moreOptionsButton.click();
-        await expect(readChoicesPanel.getByLabel('Value delimiter', { exact: true })).toBeVisible();
-        // The parser has no Auto, because none is detected. The default parser is selected until the user chooses.
-        await expect(readChoicesPanel.getByLabel('Parser', { exact: true })).toHaveValue('dpuse-tool-rust-csv-core-parser');
-        await expect(readChoicesPanel.getByLabel('Parser', { exact: true }).locator('option', { hasText: 'Default' })).toHaveCount(1);
-        // The default parser has more than one reader, so its reader can be chosen, and its default one is selected.
-        await expect(readChoicesPanel.getByLabel('Reader', { exact: true })).toHaveValue('csvCore');
-        await expect(readChoicesPanel.getByLabel('Encoding', { exact: true })).toHaveCount(0);
         await expect(page.getByLabel('Encoding', { exact: true })).toBeVisible();
-        await page.keyboard.press('Escape');
-
-        // At 320px the encoding folds too, and takes its compare button with it. The more options panel closes as the
-        // dialog opens, and must not hide it with it.
-        await page.setViewportSize({ width: 320, height: 820 });
+        await expect(page.getByLabel('Value delimiter', { exact: true })).toHaveCount(0);
+        const moreOptionsButton = page.getByRole('button', { name: 'More options for cp850_names.csv' });
+        const readingOptionsDialog = page.getByRole('dialog', { name: 'Reading Options' });
         await moreOptionsButton.click();
-        await readChoicesPanel.getByRole('button', { name: 'Compare encodings…' }).click();
+        // The dialog has every choice, whether or not the toolbar still shows it.
+        await expect(readingOptionsDialog.getByLabel('Encoding', { exact: true })).toBeVisible();
+        await expect(readingOptionsDialog.getByLabel('Value delimiter', { exact: true })).toBeVisible();
+        // The parser has no Auto, because none is detected. The default parser is selected until the user chooses.
+        await expect(readingOptionsDialog.getByLabel('Parser', { exact: true })).toHaveValue('dpuse-tool-rust-csv-core-parser');
+        await expect(readingOptionsDialog.getByLabel('Parser', { exact: true }).locator('option', { hasText: 'Default' })).toHaveCount(1);
+        // The record delimiter starts on the one detected, with its own field for 'Other…' disabled until that is chosen.
+        await expect(readingOptionsDialog.getByLabel('Record delimiter', { exact: true })).toHaveValue('auto');
+        for (const name of ['Source', 'Delimiters', 'Structure', 'Values', 'Limits', 'Destination']) {
+            await expect(readingOptionsDialog.getByRole('group', { name, exact: true })).toBeVisible();
+        }
+        await expect(readingOptionsDialog.getByRole('textbox', { name: 'Your record delimiter' })).toBeDisabled();
+        // The default parser reads quoted values but cannot relax them, so that setting keeps its place, disabled.
+        await expect(readingOptionsDialog.getByLabel('Quote character', { exact: true })).toHaveValue('default');
+        await expect(readingOptionsDialog.getByLabel('Escape character', { exact: true })).toHaveValue('default');
+        await expect(readingOptionsDialog.getByRole('checkbox', { name: 'Allow stray quotes inside a value' })).toBeDisabled();
+        // It takes a comment character, but neither lines to skip nor a choice for uneven records.
+        await expect(readingOptionsDialog.getByLabel('Comment lines', { exact: true })).toBeEnabled();
+        await expect(readingOptionsDialog.getByLabel('Lines to skip', { exact: true })).toBeDisabled();
+        await expect(readingOptionsDialog.getByLabel('Uneven records', { exact: true })).toBeDisabled();
+        await expect(readingOptionsDialog.getByRole('checkbox', { name: 'Skip empty lines' })).toBeDisabled();
+        // It tells an empty value from a quoted one, but neither trims spaces nor stops at a limit.
+        await expect(readingOptionsDialog.getByRole('checkbox', { name: 'Read an empty value without quotes as missing' })).toBeEnabled();
+        await expect(readingOptionsDialog.getByLabel('Trim spaces', { exact: true })).toBeDisabled();
+        await expect(readingOptionsDialog.getByLabel('Records to read', { exact: true })).toBeDisabled();
+        await expect(readingOptionsDialog.getByLabel('Longest record', { exact: true })).toBeDisabled();
+        // Nothing is changed yet, so there is nothing to apply.
+        await expect(readingOptionsDialog.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+
+        // Two choices are set, and the item is read once with both.
+        await readingOptionsDialog.getByLabel('Value delimiter', { exact: true }).selectOption(';');
+        await readingOptionsDialog.getByLabel('Headers', { exact: true }).selectOption('no');
+        await readingOptionsDialog.getByRole('button', { name: 'Apply', exact: true }).click();
+        await expect(readingOptionsDialog).toBeHidden();
+        await moreOptionsButton.click();
+        await expect(readingOptionsDialog.getByLabel('Value delimiter', { exact: true })).toHaveValue(';');
+        await expect(readingOptionsDialog.getByLabel('Headers', { exact: true })).toHaveValue('no');
+        await readingOptionsDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+        // At 320px the encoding leaves the toolbar too, and takes its compare button with it. The comparison opens
+        // over the reading options dialog, which is still open, with its choices kept, once the comparison closes.
+        await page.setViewportSize({ width: 320, height: 820 });
+        await expect(page.getByLabel('Encoding', { exact: true })).toHaveCount(0);
+        await moreOptionsButton.click();
+        await readingOptionsDialog.getByLabel('Headers', { exact: true }).selectOption('yes');
+        await readingOptionsDialog.getByRole('button', { name: 'Compare encodings…' }).click();
         const encodingDialog = page.getByRole('dialog', { name: 'Compare Encodings' });
         await expect(encodingDialog.getByRole('listbox')).toBeVisible();
 
         await encodingDialog.getByRole('button', { name: 'Cancel' }).click();
         await expect(encodingDialog).toBeHidden();
+        await expect(readingOptionsDialog.getByLabel('Headers', { exact: true })).toHaveValue('yes');
+        await expect(readingOptionsDialog.getByRole('button', { name: 'Apply', exact: true })).toBeEnabled();
     });
 
     test('reads a file with a value delimiter the user types', async ({ browserName, page }) => {

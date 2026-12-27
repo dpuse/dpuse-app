@@ -56,7 +56,7 @@ const SAMPLE_LEAD_CHARACTER_COUNT = 6; // Characters shown before the sample's f
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 // Shows an item's text as each encoding reads it, so the user can step through the encodings and pick the one that
-// reads best. Nothing changes outside the dialog until 'Use encoding'. Mounted only while open.
+// reads best. Nothing changes outside the dialog until 'Apply'. Mounted only while open.
 const {
     initialOptionId,
     options,
@@ -354,11 +354,11 @@ function segmentCharacters(text: string): string[] {
                             <PillSegment :icon="XIcon" :label="t(TEXT, 'cancel.label')" @click="handleClose" />
                             <PillSegment
                                 :disabled="useIsDisabled"
-                                :disabled-reason="t(TEXT, previewHasFailed ? 'preview.failed.error' : 'use.unchanged.text')"
+                                :disabled-reason="t(TEXT, previewHasFailed ? 'preview.failed.error' : 'apply.unchanged.text')"
                                 :icon="CheckIcon"
                                 icon-is-leading
                                 is-step-action
-                                :label="t(TEXT, 'use.label')"
+                                :label="t(TEXT, 'apply.label')"
                                 @click="handleChoose"
                             />
                         </div>

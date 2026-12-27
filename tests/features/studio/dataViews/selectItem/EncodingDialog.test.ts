@@ -203,13 +203,13 @@ describe('EncodingDialog', () => {
 
         expect(readStatus(wrapper)).toBe('windows-1252 The text could not be read with this encoding.');
         expect(readText(wrapper)).toBeUndefined();
-        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeDefined();
+        expect(findButton(wrapper, 'Apply').attributes('disabled')).toBeDefined();
 
         findOption(wrapper, 'windows-1252').element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
         expect(wrapper.emitted('choose')).toBeUndefined();
 
         await selectOption(wrapper, 'windows-1251');
-        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeUndefined();
+        expect(findButton(wrapper, 'Apply').attributes('disabled')).toBeUndefined();
     });
 
     it('shows a sample of the text under each encoding asked to show one, read once each', async () => {
@@ -272,12 +272,12 @@ describe('EncodingDialog', () => {
         expect(findOption(wrapper, 'windows-1252').find('span > span + span').exists()).toBe(false);
     });
 
-    it('hands back the selected encoding on "Use encoding", and on Enter in the list', async () => {
+    it('hands back the selected encoding on "Apply", and on Enter in the list', async () => {
         const { wrapper } = mountDialog('auto');
         await flushPromises();
         await selectOption(wrapper, 'windows-1251');
 
-        await findButton(wrapper, 'Use encoding').trigger('click');
+        await findButton(wrapper, 'Apply').trigger('click');
         findOption(wrapper, 'windows-1251').element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
 
         expect(wrapper.emitted('choose')).toEqual([['windows-1251'], ['windows-1251']]);
@@ -288,16 +288,16 @@ describe('EncodingDialog', () => {
         const { wrapper } = mountDialog('auto');
         await flushPromises();
 
-        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeDefined();
-        expect(findButton(wrapper, 'Use encoding').attributes('title')).toBe('Select another encoding to use it.');
+        expect(findButton(wrapper, 'Apply').attributes('disabled')).toBeDefined();
+        expect(findButton(wrapper, 'Apply').attributes('title')).toBe('Select another encoding to apply it.');
         findOption(wrapper, 'Auto').element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
         expect(wrapper.emitted('choose')).toBeUndefined();
 
         await selectOption(wrapper, 'windows-1251');
-        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeUndefined();
+        expect(findButton(wrapper, 'Apply').attributes('disabled')).toBeUndefined();
 
         await selectOption(wrapper, 'Auto');
-        expect(findButton(wrapper, 'Use encoding').attributes('disabled')).toBeDefined();
+        expect(findButton(wrapper, 'Apply').attributes('disabled')).toBeDefined();
     });
 
     it('closes without choosing on Cancel and on the ✕', async () => {

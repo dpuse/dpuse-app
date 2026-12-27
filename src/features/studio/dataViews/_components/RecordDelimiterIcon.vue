@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { Component } from 'vue';
-import { ArrowDownIcon, ArrowLeftToLineIcon, CornerDownLeftIcon } from '@lucide/vue';
+import { ArrowDownIcon, ArrowLeftIcon, CornerDownLeftIcon } from '@lucide/vue';
 
 // ── DPUse Framework
 import type { RecordDelimiterId } from '@dpuse/dpuse-shared';
@@ -13,7 +13,7 @@ import type { RecordDelimiterId } from '@dpuse/dpuse-shared';
 // return key's arrow, down and back.
 const RECORD_DELIMITER_ICONS: Record<RecordDelimiterId, Component> = {
     '\n': ArrowDownIcon,
-    '\r': ArrowLeftToLineIcon,
+    '\r': ArrowLeftIcon,
     '\r\n': CornerDownLeftIcon
 };
 

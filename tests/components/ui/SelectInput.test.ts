@@ -48,6 +48,19 @@ describe('SelectInput', () => {
         expect(options.map((option) => option.text())).toEqual(['A', 'B']);
     });
 
+    it('draws a closed label over a full size select that asks for one, leaving the option its whole label', () => {
+        const options = [
+            { closedLabel: 'CRLF', id: 'a', label: 'Carriage return and newline (CRLF)' },
+            { id: 'b', label: 'Other…' }
+        ];
+        const wrapper = mount(SelectInput, { props: { hasClosedLabel: true, label: 'Record delimiter', modelValue: 'a', options } });
+
+        expect(wrapper.find('[data-closed-label]').text()).toBe('CRLF');
+        expect(wrapper.find('option').text()).toBe('Carriage return and newline (CRLF)');
+        expect(mount(SelectInput, { props: { label: 'Record delimiter', modelValue: 'a', options } }).find('[data-closed-label]').exists()).toBe(false);
+        expect(mount(SelectInput, { props: { hasClosedLabel: true, label: 'Record delimiter', modelValue: 'b', options } }).find('[data-closed-label]').exists()).toBe(false);
+    });
+
     it('shows an option’s tag after its label, at the right end of the option', () => {
         const wrapper = mount(SelectInput, {
             props: {

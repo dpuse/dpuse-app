@@ -275,6 +275,15 @@ close path) and none of the look.
 - `ConfirmDialog` ─ questions. `role="alertdialog"`, no ✕, a bottom sheet below `md` (in thumb reach, page still
   visible) and a small centred box from `md` up.
 
+A dialog that keeps a choice or edits a config has its buttons in one floating pill, as a page's Discard and Save are,
+whatever it holds: a form, a viewer, a table, a list beside a preview. The content runs to the foot of the dialog, with
+no footer row and no line, and ends with the space that lets its last part scroll clear of the pill. The pill sits 24px
+from the foot and 20px from the side. `EncodingDialog` and `ReadingOptionsDialog` are the worked examples. A question
+keeps `ConfirmDialog`'s own buttons.
+
+The safe choice sits to the left of the main action. A dialog that keeps a choice for the screen under it to use names
+its main action 'Apply' and its safe choice 'Cancel'. 'Save' is only for a dialog that stores a config.
+
 A failure shown in place of a panel (`ErrorNotice`) fills the whole panel with its warning ground, so the user sees
 how much of the app the failure covers. Its content starts at the top.
 
