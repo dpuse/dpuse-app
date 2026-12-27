@@ -70,6 +70,7 @@ const ALL_PARSERS: Parser[] = [
     { id: 'dpuse-tool-adaltas-csv-parser', label: 'Adaltas CSV Parser' },
     { id: 'dpuse-tool-papaparse-csv-parser', label: 'Papa Parse CSV Parser' },
     { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust Core CSV Parser' },
+    { id: 'dpuse-tool-rust-simd-csv-parser', label: 'Rust SIMD CSV Parser' },
     { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv CSV Parser' }
 ];
 const PARSERS: Parser[] = listChosenParsers();
