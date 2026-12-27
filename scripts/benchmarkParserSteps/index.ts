@@ -17,8 +17,6 @@
 // '--variant=timed' reads with a build of each tool that has clocks around its steps. '--variant=timedNoTidy' and
 // '--variant=splitOnly' leave one step out, so its cost shows as the difference. The default, 'released', is each
 // tool's own 'dist' folder. A mode ending in 'Direct' hands the tool the stream itself, without dpuse-shared's wrappers.
-// '--variant=simdCsv' is the Rust tool reading with its 'simd-csv' reader, to compare with 'released', which reads with
-// 'csv-core'.
 
 // ── External Dependencies & Registrations
 import { build } from 'rolldown';
@@ -76,7 +74,8 @@ const BUILD_DIRECTORY = path.join(HARNESS_DIRECTORY, '../../node_modules/.cache/
 const RESULTS_DIRECTORY = path.join(HARNESS_DIRECTORY, '../../benchmark-results');
 
 // ── Options
-const TOOLS = ['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-papaparse-csv-parser', 'dpuse-tool-rust-csv-core-parser', 'dpuse-tool-supacsv-parser'];
+const RUST_TOOLS = ['dpuse-tool-rust-csv-core-parser', 'dpuse-tool-rust-simd-csv-parser']; // Each reads with a Rust core of its own, compiled to WebAssembly.
+const TOOLS = ['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-papaparse-csv-parser', ...RUST_TOOLS, 'dpuse-tool-supacsv-parser'];
 const DECODER_TOOL = 'dpuse-tool-iconv-lite-decoder'; // Loaded for an encoding the browser cannot read. It has one build.
 const STORE_CONNECTORS = new Map([
     ['duckdb', 'dpuse-connector-duckdb-wasm'],
@@ -140,11 +139,10 @@ const SUPACSV_TIDY = `                if (firstValueCount === undefined) firstVa
                 else if (values.length !== firstValueCount) nonUniformRecordCount++;
                 for (let index = 0; index < values.length; index++) if (values[index] === '') values[index] = null;
 `;
-const RUST_WEB_ASSEMBLY_PATH = 'dpuse-tool-rust-csv-core-parser/rust/dpuse_tool_rust_csv_core_parser/pkg/dpuse_tool_rust_csv_core_parser_bg.wasm';
 const RUST_MODULE_READY = '        await module.default();\n        return module;';
 // A clock around every call into WebAssembly.
 const RUST_MODULE_READY_TIMED = `        await module.default();
-        for (const constructor of [module.RecordReader, module.RecordAuditor, module.RecordConverter]) {
+        for (const constructor of [module.RecordParser, module.RecordAuditor, module.RecordConverter]) {
             const prototype = constructor.prototype as unknown as Record<string, (...parameters: unknown[]) => unknown>;
             for (const name of ['pushChunk', 'finish']) {
                 const original = prototype[name] as (...parameters: unknown[]) => unknown;
@@ -154,9 +152,6 @@ const RUST_MODULE_READY_TIMED = `        await module.default();
             }
         }
         return module;`;
-// The reader a tool reads with unless it is told otherwise.
-const RUST_DEFAULT_READER = "readerId: ReaderId = 'csvCore'";
-const RUST_DEFAULT_READER_SIMD = "readerId: ReaderId = 'simdCsv'";
 
 // ── Initialisation ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -310,15 +305,15 @@ async function buildTimedTools(): Promise<void> {
     const supacsvSplitOnly = replaceOnce(replaceOnce(supacsv, SUPACSV_COUNT, ''), `${SUPACSV_TIDY}                records.push(values);\n`, '');
     await buildToolVariant('dpuse-tool-supacsv-parser', 'splitOnly', supacsvSplitOnly);
 
-    const rust = replaceOnce(readToolSource('dpuse-tool-rust-csv-core-parser'), RUST_MODULE_READY, RUST_MODULE_READY_TIMED);
-    await buildToolVariant('dpuse-tool-rust-csv-core-parser', 'timed', rust);
-    const rustSimd = replaceOnce(readToolSource('dpuse-tool-rust-csv-core-parser'), RUST_DEFAULT_READER, RUST_DEFAULT_READER_SIMD);
-    await buildToolVariant('dpuse-tool-rust-csv-core-parser', 'simdCsv', rustSimd);
-    // The built tool fetches its WebAssembly from a file beside it.
-    for (const variant of ['timed', 'simdCsv']) {
+    for (const tool of RUST_TOOLS) {
+        await buildToolVariant(tool, 'timed', replaceOnce(readToolSource(tool), RUST_MODULE_READY, RUST_MODULE_READY_TIMED));
+        // The built tool fetches its WebAssembly from a file beside it. A Rust tool's crate is named as the tool is, with
+        // underscores.
+        const crateName = tool.replaceAll('-', '_');
+        const webAssemblyFileName = `${crateName}_bg.wasm`;
         copyFileSync(
-            path.join(TOOLS_DIRECTORY, RUST_WEB_ASSEMBLY_PATH),
-            path.join(BUILD_DIRECTORY, 'variants/dpuse-tool-rust-csv-core-parser', variant, path.basename(RUST_WEB_ASSEMBLY_PATH))
+            path.join(TOOLS_DIRECTORY, tool, 'rust', crateName, 'pkg', webAssemblyFileName),
+            path.join(BUILD_DIRECTORY, 'variants', tool, 'timed', webAssemblyFileName)
         );
     }
 }
