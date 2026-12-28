@@ -3,6 +3,9 @@
 import { ArrowLeftRightIcon, CheckIcon, LanguagesIcon, RefreshCwIcon, SlidersHorizontalIcon, XIcon } from '@lucide/vue';
 import { computed, ref, useId } from 'vue';
 
+// ── DPUse Framework
+import type { DelimitedTextSettingId } from '@dpuse/dpuse-shared';
+
 // ── Local Framework
 import { PILL_CLASSES } from '@/components/ui/action/action';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
@@ -38,7 +41,6 @@ export interface ReadingOptionsChanges {
     maxRecordLength?: number; // 0 for no limit.
     parserId?: string;
     recordLimit?: number; // 0 for every record.
-    shouldReadEmptyValuesAsMissing?: boolean;
     shouldSkipEmptyLines?: boolean;
     shouldSkipEmptyRecords?: boolean;
     skippedLineCount?: number;
@@ -49,10 +51,6 @@ export interface ReadingOptionsChanges {
     recordDelimiter?: { optionId: string; otherText: string }; // 'otherText' is the delimiter typed for 'Other…', and empty for any other option.
     valueDelimiter?: { optionId: string; otherTexts: string[] }; // 'otherTexts' holds the delimiters typed for 'Other…', and is empty for any other option.
 }
-
-// A setting that only some parsers take. One that the chosen parser does not take stays in place, disabled.
-export type ReadingOptionsSettingId =
-    'commentLines' | 'emptyLines' | 'emptyValues' | 'quotes' | 'recordLength' | 'recordLimit' | 'relaxedQuotes' | 'skippedLines' | 'trimSpaces' | 'unevenRecords';
 
 // A setting the item's source decides, shown read only.
 export interface ReadingOptionsFixedSetting {
@@ -108,18 +106,18 @@ const {
     quote,
     recordDelimiter,
     recordLimit,
-    shouldReadEmptyValuesAsMissing,
     shouldSkipEmptyLines,
     shouldSkipEmptyRecords,
     skippedLineCount,
     store,
     trimSpaces,
     unevenRecords,
+    validateOtherCharacter,
     validateOtherValueDelimiters,
     valueDelimiter
 } = defineProps<{
     canUseMultipleValueDelimiters: (parserId: string | undefined) => boolean; // Whether the parser splits values with several delimiters at once.
-    canUseSetting: (settingId: ReadingOptionsSettingId, parserId: string | undefined) => boolean; // Whether the parser takes the setting.
+    canUseSetting: (settingId: DelimitedTextSettingId, parserId: string | undefined) => boolean; // Whether the parser takes the setting. One it does not take stays in place, disabled.
     commentLines?: ReadingOptionsChoice | undefined; // The character that starts a comment line. With it come the lines to skip and the two settings that skip empty lines and records.
     dataFormat?: ReadingOptionsChoice | undefined;
     encoding?: ReadingOptionsChoice | undefined;
@@ -140,13 +138,13 @@ const {
     quote?: ReadingOptionsChoice | undefined; // The quote character. With it come the escape character and the relaxed quotes setting.
     recordDelimiter?: ReadingOptionsChoice | undefined;
     recordLimit: number; // The records read before reading stops. 0 for every record.
-    shouldReadEmptyValuesAsMissing: boolean; // Whether an empty value with no quotes is read as missing, and only a quoted one ("") as empty text.
     shouldSkipEmptyLines: boolean; // Whether a line with nothing on it is left out.
     shouldSkipEmptyRecords: boolean; // Whether a record whose values are all empty is left out.
     skippedLineCount: number; // The lines left out at the start of the item, before its headers or data.
     store?: ReadingOptionsChoice | undefined;
-    trimSpaces?: ReadingOptionsChoice | undefined; // Which spaces around a value are left out. With it come the empty values setting and the two limits.
-    unevenRecords?: ReadingOptionsChoice | undefined; // What is done with a record that has fewer or more values than the first.
+    trimSpaces?: ReadingOptionsChoice | undefined; // Which spaces around a value are left out. With it come the two limits.
+    unevenRecords?: ReadingOptionsChoice | undefined; // Whether a record with fewer or more values than the first is kept or left out.
+    validateOtherCharacter: (text: string, parserId: string | undefined) => string | undefined; // Why the parser cannot read with a typed quote, escape or comment character, if it cannot.
     validateOtherValueDelimiters: (texts: string[], parserId: string | undefined) => string | undefined; // Why the parser cannot read with the typed delimiters, if it cannot.
     valueDelimiter?: ReadingOptionsChoice | undefined;
 }>();
@@ -195,7 +193,6 @@ const draftUnevenRecordsOptionId = ref(unevenRecords?.optionId ?? '');
 const draftShouldSkipEmptyLines = ref(shouldSkipEmptyLines);
 const draftShouldSkipEmptyRecords = ref(shouldSkipEmptyRecords);
 const draftTrimSpacesOptionId = ref(trimSpaces?.optionId ?? '');
-const draftShouldReadEmptyValuesAsMissing = ref(shouldReadEmptyValuesAsMissing);
 const draftRecordLimitText = ref(recordLimit === 0 ? '' : String(recordLimit)); // Empty for every record, so the placeholder says so.
 const draftMaxRecordLengthText = ref(maxRecordLength === 0 ? '' : String(maxRecordLength)); // Empty for no limit, so the placeholder says so.
 const draftParserId = ref(parser?.optionId ?? '');
@@ -247,8 +244,9 @@ const valueDelimiterIsChanged = computed(() => {
 
 // 'Other…' with nothing typed leaves the record delimiter as it was, as it does for the value delimiter.
 const otherRecordDelimiterIsChosen = computed(() => recordDelimiter != null && draftRecordDelimiterOptionId.value === OTHER_OPTION_ID);
+const recordDelimiterIsDisabled = computed(() => isSettingDisabled('recordDelimiter'));
 const recordDelimiterIsChanged = computed(() => {
-    if (recordDelimiter == null || dataFormatIsChanged.value) return false;
+    if (recordDelimiter == null || recordDelimiterIsDisabled.value) return false;
     if (draftRecordDelimiterOptionId.value !== OTHER_OPTION_ID) return draftRecordDelimiterOptionId.value !== recordDelimiter.optionId;
     if (draftOtherRecordDelimiterText.value === '') return false;
     return recordDelimiter.optionId !== OTHER_OPTION_ID || draftOtherRecordDelimiterText.value !== otherRecordDelimiterText;
@@ -263,6 +261,15 @@ const quoteIsChanged = computed(() => quote != null && !quoteIsDisabled.value &&
 const escapeIsChanged = computed(
     () => escape != null && !escapeIsDisabled.value && isTypedChoiceChanged(escape, draftEscapeOptionId.value, draftOtherEscapeText.value, otherEscapeText)
 );
+// A character typed for 'Other…' that the chosen parser cannot read with is not applied. Nothing is checked while the
+// field is disabled or empty, because its setting is then left as it was.
+const otherQuoteError = computed(() => (draftQuoteOptionId.value === OTHER_OPTION_ID && !quoteIsDisabled.value ? validateOtherCharacterText(draftOtherQuoteText.value) : undefined));
+const otherEscapeError = computed(() =>
+    draftEscapeOptionId.value === OTHER_OPTION_ID && !escapeIsDisabled.value ? validateOtherCharacterText(draftOtherEscapeText.value) : undefined
+);
+const otherCommentError = computed(() =>
+    draftCommentOptionId.value === OTHER_OPTION_ID && !isSettingDisabled('commentCharacter') ? validateOtherCharacterText(draftOtherCommentText.value) : undefined
+);
 const relaxedQuotesAreChanged = computed(() => quote != null && !relaxedQuotesAreDisabled.value && draftHasRelaxedQuotes.value !== hasRelaxedQuotes);
 
 const draftSkippedLineCount = computed(() => parseCount(draftSkippedLineCountText.value));
@@ -270,7 +277,7 @@ const draftRecordLimit = computed(() => parseCount(draftRecordLimitText.value));
 const draftMaxRecordLength = computed(() => parseCount(draftMaxRecordLengthText.value));
 const commentLinesAreChanged = computed(
     () =>
-        commentLines != null && !isSettingDisabled('commentLines') && isTypedChoiceChanged(commentLines, draftCommentOptionId.value, draftOtherCommentText.value, otherCommentText)
+        commentLines != null && !isSettingDisabled('commentCharacter') && isTypedChoiceChanged(commentLines, draftCommentOptionId.value, draftOtherCommentText.value, otherCommentText)
 );
 
 const changes = computed((): ReadingOptionsChanges => {
@@ -311,9 +318,6 @@ const changes = computed((): ReadingOptionsChanges => {
     }
     if (trimSpaces != null) {
         if (!isSettingDisabled('trimSpaces') && draftTrimSpacesOptionId.value !== trimSpaces.optionId) draftChanges.trimSpacesOptionId = draftTrimSpacesOptionId.value;
-        if (!isSettingDisabled('emptyValues') && draftShouldReadEmptyValuesAsMissing.value !== shouldReadEmptyValuesAsMissing) {
-            draftChanges.shouldReadEmptyValuesAsMissing = draftShouldReadEmptyValuesAsMissing.value;
-        }
         if (!isSettingDisabled('recordLimit') && draftRecordLimit.value !== recordLimit) draftChanges.recordLimit = draftRecordLimit.value;
         if (!isSettingDisabled('recordLength') && draftMaxRecordLength.value !== maxRecordLength) draftChanges.maxRecordLength = draftMaxRecordLength.value;
     }
@@ -321,7 +325,15 @@ const changes = computed((): ReadingOptionsChanges => {
     if (parserIsChanged.value) draftChanges.parserId = draftParserId.value;
     return draftChanges;
 });
-const applyIsDisabled = computed(() => Object.keys(changes.value).length === 0 || otherValueDelimiterError.value != null); // Applying nothing would change nothing, and a delimiter the parser cannot read is not read.
+// Applying nothing would change nothing, and a delimiter or character the parser cannot read with is not read.
+const applyIsDisabled = computed(
+    () =>
+        Object.keys(changes.value).length === 0 ||
+        otherValueDelimiterError.value != null ||
+        otherQuoteError.value != null ||
+        otherEscapeError.value != null ||
+        otherCommentError.value != null
+);
 
 const sourceGroupIsShown = computed(() => dataFormat != null || encoding != null || parser != null || fixedSettings.length > 0);
 
@@ -357,8 +369,12 @@ function handleClose(): void {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Whether a setting cannot be changed: the chosen parser does not take it, or a new format has yet to be applied.
-function isSettingDisabled(settingId: ReadingOptionsSettingId): boolean {
+function isSettingDisabled(settingId: DelimitedTextSettingId): boolean {
     return dataFormatIsChanged.value || !canUseSetting(settingId, draftParserOptionId.value);
+}
+
+function validateOtherCharacterText(text: string): string | undefined {
+    return text === '' ? undefined : validateOtherCharacter(text, draftParserOptionId.value);
 }
 
 // The whole number typed in a number field. An empty, unfinished or negative one counts as 0.
@@ -499,13 +515,14 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                         />
                     </div>
                     <!-- Record Delimiter ─ Laid out as the value delimiter's row is, and before the headers, because the
-                         item is split into records and values before its first record can be judged as headers. -->
+                         item is split into records and values before its first record can be judged as headers. It is
+                         disabled for a parser that finds the line endings itself, and keeps its place. -->
                     <div v-if="recordDelimiter" class="flex flex-wrap items-start gap-2">
                         <SelectInput
                             v-model="draftRecordDelimiterOptionId"
                             class="min-w-40 flex-1 @xl:flex-[2.4]"
                             :class="FIELD_ROW_CLASSES"
-                            :disabled="dataFormatIsChanged"
+                            :disabled="recordDelimiterIsDisabled"
                             has-closed-label
                             :is-default="draftRecordDelimiterOptionId === AUTO_OPTION_ID"
                             :label="t(TEXT, 'recordDelimiter.label')"
@@ -518,7 +535,7 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                         <TextInput
                             v-model="draftOtherRecordDelimiterText"
                             :class="OTHER_FIELD_CLASSES"
-                            :disabled="!otherRecordDelimiterIsChosen || dataFormatIsChanged"
+                            :disabled="!otherRecordDelimiterIsChosen || recordDelimiterIsDisabled"
                             :label="t(TEXT, 'recordDelimiter.otherText.label')"
                             :placeholder="t(TEXT, 'recordDelimiter.otherText.placeholder')"
                         />
@@ -542,7 +559,9 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                         </SelectInput>
                         <TextInput
                             v-model="draftOtherQuoteText"
+                            :aria-invalid="otherQuoteError ? 'true' : undefined"
                             :class="OTHER_FIELD_CLASSES"
+                            :errors="otherQuoteError ? [otherQuoteError] : []"
                             :disabled="draftQuoteOptionId !== OTHER_OPTION_ID || quoteIsDisabled"
                             :label="t(TEXT, 'quote.otherText.label')"
                             :placeholder="t(TEXT, 'quote.otherText.placeholder')"
@@ -567,7 +586,9 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                         </SelectInput>
                         <TextInput
                             v-model="draftOtherEscapeText"
+                            :aria-invalid="otherEscapeError ? 'true' : undefined"
                             :class="OTHER_FIELD_CLASSES"
+                            :errors="otherEscapeError ? [otherEscapeError] : []"
                             :disabled="draftEscapeOptionId !== OTHER_OPTION_ID || escapeIsDisabled"
                             :label="t(TEXT, 'escape.otherText.label')"
                             :placeholder="t(TEXT, 'escape.otherText.placeholder')"
@@ -607,7 +628,7 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                             v-model="draftCommentOptionId"
                             class="min-w-40 flex-1 @xl:flex-[2.4]"
                             :class="FIELD_ROW_CLASSES"
-                            :disabled="isSettingDisabled('commentLines')"
+                            :disabled="isSettingDisabled('commentCharacter')"
                             has-closed-label
                             :is-default="draftCommentOptionId === DEFAULT_OPTION_ID"
                             :label="t(TEXT, 'commentLines.label')"
@@ -621,8 +642,10 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                         </SelectInput>
                         <TextInput
                             v-model="draftOtherCommentText"
+                            :aria-invalid="otherCommentError ? 'true' : undefined"
                             :class="OTHER_FIELD_CLASSES"
-                            :disabled="draftCommentOptionId !== OTHER_OPTION_ID || isSettingDisabled('commentLines')"
+                            :errors="otherCommentError ? [otherCommentError] : []"
+                            :disabled="draftCommentOptionId !== OTHER_OPTION_ID || isSettingDisabled('commentCharacter')"
                             :label="t(TEXT, 'commentLines.otherText.label')"
                             :placeholder="t(TEXT, 'commentLines.otherText.placeholder')"
                         />
@@ -682,11 +705,6 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                         <template v-if="$slots['trim-spaces-icon']" #icon><slot name="trim-spaces-icon" :option-id="draftTrimSpacesOptionId" /></template>
                         <template #option-icon="{ option }"><slot name="trim-spaces-icon" :option-id="option.id" /></template>
                     </SelectInput>
-                    <!-- Empty Values ─ Only its text dims when disabled, because the checkbox dims itself. -->
-                    <label :class="[CHECKBOX_LABEL_CLASSES, CHECKBOX_START_CLASSES]">
-                        <Checkbox v-model="draftShouldReadEmptyValuesAsMissing" :disabled="isSettingDisabled('emptyValues')" />
-                        <span :class="{ 'opacity-50': isSettingDisabled('emptyValues') }">{{ t(TEXT, 'emptyValues.label') }}</span>
-                    </label>
                 </div>
 
                 <!-- Limits ─ Where reading stops. An empty field is no limit, which its placeholder says. -->

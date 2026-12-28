@@ -8,6 +8,7 @@ import type {
     DataViewConfig,
     DateOrderId,
     DecimalSeparatorId,
+    DelimitedTextReadingConfig,
     ParsedRecord,
     PreviewObjectResult,
     ReadingConfig,
@@ -36,6 +37,7 @@ export type ItemReading = SavedItemReading & { parsedRecords: ParsedRecord[] };
 // the item this way.
 export interface AppliedReading {
     dataFormatId: DataFormatId;
+    delimitedTextReadingConfig: DelimitedTextReadingConfig | undefined; // The delimited text settings that are not at their defaults.
     encodingId: string | undefined;
     hasHeaders: boolean | undefined;
     parserId: string | undefined;
@@ -73,6 +75,7 @@ export function constructSampleConfig(itemReading: ItemReading): SampleConfig {
     const {
         dataFormatId,
         decodedEncodingId,
+        delimitedTextReadingConfig,
         hasHeaders,
         issues,
         parsedRecords,
@@ -87,6 +90,7 @@ export function constructSampleConfig(itemReading: ItemReading): SampleConfig {
     return {
         dataFormatId,
         decodedEncodingId,
+        delimitedTextReadingConfig,
         hasHeaders,
         issues,
         parsedRecords,
@@ -110,8 +114,8 @@ export function constructSavedSampleConfig(sampleConfig: SampleConfig): SampleCo
 }
 
 export function constructAppliedReading(sampleConfig: SampleConfig): AppliedReading {
-    const { dataFormatId = 'unknown', decodedEncodingId, hasHeaders, parserId, structurePath, valueDelimiterId } = sampleConfig;
-    return { dataFormatId, encodingId: decodedEncodingId, hasHeaders, parserId, structurePath, valueDelimiterId };
+    const { dataFormatId = 'unknown', decodedEncodingId, delimitedTextReadingConfig, hasHeaders, parserId, structurePath, valueDelimiterId } = sampleConfig;
+    return { dataFormatId, delimitedTextReadingConfig, encodingId: decodedEncodingId, hasHeaders, parserId, structurePath, valueDelimiterId };
 }
 
 // The value delimiter a file is read with. Delimited text cannot be read without one. A nested format, such as JSON, has

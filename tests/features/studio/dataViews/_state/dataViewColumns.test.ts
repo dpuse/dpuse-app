@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 // ── DPUse Framework
+import { DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 import type { ColumnAuditConfig, ColumnChoiceConfig, ColumnChoiceConfigs, ContentAuditConfig, DataViewConfig, SampleIssue } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -63,6 +64,7 @@ describe('the parts of an item saved with a data view', () => {
         expect(constructSampleConfig(itemReading)).toStrictEqual({
             dataFormatId: 'dtv',
             decodedEncodingId: undefined,
+            delimitedTextReadingConfig: undefined,
             hasHeaders: undefined,
             issues: [],
             parserId: undefined,
@@ -79,8 +81,9 @@ describe('the parts of an item saved with a data view', () => {
     });
 
     it('reads the item the way its sample was read, with the encoding the sample was decoded with', () => {
+        const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, commentCharacter: '#', skippedLineCount: 2 };
         const sampleConfig = {
-            ...constructSampleConfig(itemReading),
+            ...constructSampleConfig({ ...itemReading, delimitedTextReadingConfig }),
             decodedEncodingId: 'utf-8',
             hasHeaders: true,
             parserId: 'dpuse-tool-adaltas-csv-parser',
@@ -89,6 +92,7 @@ describe('the parts of an item saved with a data view', () => {
 
         expect(constructAppliedReading(sampleConfig)).toStrictEqual({
             dataFormatId: 'dtv',
+            delimitedTextReadingConfig,
             encodingId: 'utf-8',
             hasHeaders: true,
             parserId: 'dpuse-tool-adaltas-csv-parser',
@@ -378,7 +382,16 @@ describe('constructDataTypeCellClass', () => {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function buildAppliedReading(overrides: Partial<AppliedReading>): AppliedReading {
-    return { dataFormatId: 'dtv', encodingId: 'utf-8', hasHeaders: true, parserId: undefined, structurePath: undefined, valueDelimiterId: undefined, ...overrides };
+    return {
+        dataFormatId: 'dtv',
+        delimitedTextReadingConfig: undefined,
+        encodingId: 'utf-8',
+        hasHeaders: true,
+        parserId: undefined,
+        structurePath: undefined,
+        valueDelimiterId: undefined,
+        ...overrides
+    };
 }
 
 function buildColumn(overrides: Partial<ColumnAuditConfig>): ColumnAuditConfig {

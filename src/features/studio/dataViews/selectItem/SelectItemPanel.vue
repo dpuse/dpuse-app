@@ -47,19 +47,23 @@ import { useRoute, useRouter } from 'vue-router';
 // ── DPUse Framework
 import {
     AppError,
+    canParserUseSetting,
     constructOtherValueDelimiterId,
     DATA_FORMAT_CONFIGS,
+    DEFAULT_DELIMITED_TEXT_READING_CONFIG,
     findStoreErrorId,
     findValueDelimiterIssue,
     formatNumberAsDecimalNumber,
     formatNumberAsStorageSize,
     getEncodingTypeConfigs,
+    isCharacterTooLong,
     isLocalFolderAccessSupported,
     isOtherValueDelimiterId,
     listParserToolConfigs,
     listValueDelimiterCharacters,
     localiseConfigs,
     removeLocalFolder,
+    resolveDelimitedTextReadingConfig,
     resolveParserToolConfig,
     VALUE_DELIMITER_CONFIGS
 } from '@dpuse/dpuse-shared';
@@ -75,6 +79,8 @@ import type {
     DataViewConfig,
     DateOrderId,
     DecimalSeparatorId,
+    DelimitedTextReadingConfig,
+    DelimitedTextSettingId,
     EncodingDetectionConfig,
     EncodingSourceId,
     ListNodesOptions,
@@ -205,7 +211,6 @@ import { Menu } from '@/components/ui/menu';
 import PillSegment from '@/components/ui/action/PillSegment.vue';
 import type { ReadingOptionsChanges } from './ReadingOptionsDialog.vue';
 import ReadingOptionsDialog from './ReadingOptionsDialog.vue';
-import type { ReadingOptionsSettingId } from './ReadingOptionsDialog.vue';
 import RecordDelimiterIcon from '@/features/studio/dataViews/_components/RecordDelimiterIcon.vue';
 import RenameNodeDialog from './RenameNodeDialog.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
@@ -361,26 +366,11 @@ const MINIMUM_PREVIEW_COLUMN_WIDTH_PX = 72; // Keeps the header's type icon and 
 const PREVIEW_INVALID_ICON_WIDTH_PX = 20; // The icon beside an invalid value: 14px and the cell's 'gap-x-1.5'.
 const PREVIEW_SCROLL_PADDING_BOTTOM = 'calc(var(--vertical-scroll-bottom-screen-inset) - var(--status-bar-height))'; // The usual room after the last row, less the status bar's height, because the preview already ends above it.
 
-// ── Parser Settings ─ The parsers that take each setting only some parsers take.
-// TODO: The parsers are listed here only until each parser's config in dpuse-shared says what it takes, as it does for
-// the value delimiter.
-const PARSER_IDS_BY_SETTING: Record<ReadingOptionsSettingId, Set<string>> = {
-    commentLines: new Set(['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-papaparse-csv-parser', 'dpuse-tool-rust-csv-core-parser']),
-    emptyLines: new Set(['dpuse-tool-adaltas-csv-parser']),
-    emptyValues: new Set(['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-rust-csv-core-parser']),
-    quotes: new Set(['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-papaparse-csv-parser', 'dpuse-tool-rust-csv-core-parser']),
-    recordLength: new Set(['dpuse-tool-adaltas-csv-parser']),
-    recordLimit: new Set(['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-papaparse-csv-parser', 'dpuse-tool-supacsv-parser']),
-    relaxedQuotes: new Set(['dpuse-tool-adaltas-csv-parser']),
-    skippedLines: new Set(['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-supacsv-parser']),
-    trimSpaces: new Set(['dpuse-tool-adaltas-csv-parser']),
-    unevenRecords: new Set(['dpuse-tool-adaltas-csv-parser'])
-};
-
 // ── Quotes ─ The quote and escape characters offered. Each list's first option is the one every parser reads with
 // when the user chooses nothing.
 // 'mark' is the character an option reads with, drawn as its icon. An escape character the same as the quote is drawn
 // as two quotes, because that is how a quote inside a quoted value is then written.
+const BACKSLASH_OPTION_ID = 'backslash';
 const QUOTE_OPTIONS: { id: string; labelKey: keyof typeof TEXT; mark?: string }[] = [
     { id: DEFAULT_OPTION_ID, labelKey: 'quote.option.default.label', mark: '"' },
     { id: 'single', labelKey: 'quote.option.single.label', mark: "'" },
@@ -389,11 +379,12 @@ const QUOTE_OPTIONS: { id: string; labelKey: keyof typeof TEXT; mark?: string }[
 // 'closedLabelKey' is a shorter label for the closed select, where the whole label does not fit beside its field.
 const ESCAPE_OPTIONS: { closedLabelKey?: keyof typeof TEXT; id: string; labelKey: keyof typeof TEXT; mark?: string }[] = [
     { closedLabelKey: 'escape.option.defaultClosed.label', id: DEFAULT_OPTION_ID, labelKey: 'escape.option.default.label', mark: '""' },
-    { id: 'backslash', labelKey: 'escape.option.backslash.label', mark: '\\' }
+    { id: BACKSLASH_OPTION_ID, labelKey: 'escape.option.backslash.label', mark: '\\' }
 ];
 
-// ── Structure ─ The comment characters offered, and what can be done with a record that has fewer or more values than
-// the first. Each list's first option is what every parser does when the user chooses nothing. The first comment
+// ── Structure ─ The comment characters offered, and whether a record that has fewer or more values than the first is
+// kept or left out. Each list's first option is what every parser does when the user chooses nothing. The other uneven
+// records options have the ids dpuse-shared gives them. The first comment
 // option has no mark, because it stands for no comment character.
 const COMMENT_OPTIONS: { id: string; labelKey: keyof typeof TEXT; mark?: string }[] = [
     { id: DEFAULT_OPTION_ID, labelKey: 'commentLines.option.default.label' },
@@ -401,9 +392,9 @@ const COMMENT_OPTIONS: { id: string; labelKey: keyof typeof TEXT; mark?: string 
 ];
 const UNEVEN_RECORDS_OPTIONS: { icon: Component; id: string; labelKey: keyof typeof TEXT }[] = [
     { icon: TriangleAlertIcon, id: DEFAULT_OPTION_ID, labelKey: 'unevenRecords.option.default.label' },
-    { icon: MinusIcon, id: 'fewer', labelKey: 'unevenRecords.option.fewer.label' },
-    { icon: PlusIcon, id: 'more', labelKey: 'unevenRecords.option.more.label' },
-    { icon: DiffIcon, id: 'both', labelKey: 'unevenRecords.option.both.label' }
+    { icon: MinusIcon, id: 'skipShorter', labelKey: 'unevenRecords.option.skipShorter.label' },
+    { icon: PlusIcon, id: 'skipLonger', labelKey: 'unevenRecords.option.skipLonger.label' },
+    { icon: DiffIcon, id: 'skipBoth', labelKey: 'unevenRecords.option.skipBoth.label' }
 ];
 
 // ── Values ─ Which spaces around a value are left out. The first option is what every parser does when the user
@@ -413,6 +404,21 @@ const TRIM_SPACES_OPTIONS: { icon: Component; id: string; labelKey: keyof typeof
     { icon: FoldHorizontalIcon, id: 'both', labelKey: 'trimSpaces.option.both.label' },
     { icon: ArrowLeftToLineIcon, id: 'start', labelKey: 'trimSpaces.option.start.label' },
     { icon: ArrowRightToLineIcon, id: 'end', labelKey: 'trimSpaces.option.end.label' }
+];
+
+// ── Shared Ids ─ The id dpuse-shared gives each uneven records and trim spaces option, which a request and a saved data
+// view carry. The first of each is the default, which the dialog knows by its own id.
+const UNEVEN_RECORDS_ID_OPTIONS: { optionId: string; unevenRecordsId: DelimitedTextReadingConfig['unevenRecordsId'] }[] = [
+    { optionId: DEFAULT_OPTION_ID, unevenRecordsId: 'keep' },
+    { optionId: 'skipShorter', unevenRecordsId: 'skipShorter' },
+    { optionId: 'skipLonger', unevenRecordsId: 'skipLonger' },
+    { optionId: 'skipBoth', unevenRecordsId: 'skipBoth' }
+];
+const TRIM_SPACES_ID_OPTIONS: { optionId: string; trimSpacesId: DelimitedTextReadingConfig['trimSpacesId'] }[] = [
+    { optionId: DEFAULT_OPTION_ID, trimSpacesId: 'none' },
+    { optionId: 'both', trimSpacesId: 'both' },
+    { optionId: 'start', trimSpacesId: 'start' },
+    { optionId: 'end', trimSpacesId: 'end' }
 ];
 
 // ── Record Delimiters ─ The ones offered, most common first. Each option has a plain id, because a line ending is no
@@ -518,29 +524,22 @@ const selectedParserId = ref<string>(); // The config id of the tool chosen to r
 const selectedValueDelimiterId = ref<ValueDelimiterId>();
 const draftOtherValueDelimiter = ref(''); // The delimiter being typed, applied on Enter or on leaving the field.
 const otherValueDelimiterIsShown = ref(false); // 'Other…' was chosen, so its field shows before anything is typed.
-// TODO: The chosen record delimiter is held here only. Hand it to the preview, the audit and the load, and save it with
-// the data view, once dpuse-shared and the parser tools take a record delimiter.
+// ── Delimited Text Settings ─ Each is held as the reading options dialog shows it: an option's id, and the text typed
+// for 'Other…'. 'chosenDelimitedTextReadingConfig' turns them into what the preview, the audit and the load read with.
 const selectedRecordDelimiterOptionId = ref(AUTO_OPTION_ID);
 const otherRecordDelimiterText = ref(''); // The record delimiter typed for 'Other…'.
-// TODO: The quote character, the escape character and relaxed quotes are held here only. Hand them to the preview, the
-// audit and the load, and save them with the data view, once dpuse-shared and the parser tools take them.
 const selectedQuoteOptionId = ref(DEFAULT_OPTION_ID);
 const otherQuoteText = ref(''); // The quote character typed for 'Other…'.
 const selectedEscapeOptionId = ref(DEFAULT_OPTION_ID);
 const otherEscapeText = ref(''); // The escape character typed for 'Other…'.
 const hasRelaxedQuotes = ref(false);
-// TODO: The lines to skip, the comment character, the uneven records choice and the two skip settings are held here
-// only, as the quote settings are, until dpuse-shared and the parser tools take them.
 const skippedLineCount = ref(0);
 const selectedCommentOptionId = ref(DEFAULT_OPTION_ID);
 const otherCommentText = ref(''); // The comment character typed for 'Other…'.
 const selectedUnevenRecordsOptionId = ref(DEFAULT_OPTION_ID);
 const shouldSkipEmptyLines = ref(false);
 const shouldSkipEmptyRecords = ref(false);
-// TODO: The spaces to trim, the empty values setting and the two limits are held here only, as the structure settings
-// are, until dpuse-shared and the parser tools take them.
 const selectedTrimSpacesOptionId = ref(DEFAULT_OPTION_ID);
-const shouldReadEmptyValuesAsMissing = ref(false);
 const recordLimit = ref(0); // 0 for every record.
 const maxRecordLength = ref(0); // 0 for no limit.
 const selectedHasHeaders = ref<boolean>();
@@ -1068,6 +1067,19 @@ const previewParserId = computed({
 });
 const resolvedParserId = computed(() => selectedParserId.value ?? activeItemReading.value?.parserId); // With no choice, the parser that read the preview, for its icon.
 
+// The delimited text settings as the item is read with them. A setting the parser in use does not take is put back to
+// its default, so a choice made under another parser changes nothing. Undefined when every setting is its default.
+// Until a preview says which parser reads the item, the settings restored with a saved item are used as they are,
+// because they were saved as its parser takes them.
+const chosenDelimitedTextReadingConfig = computed(() => {
+    const readingConfig = constructDelimitedTextReadingConfig();
+    const parserConfig = findParserToolConfig(resolvedParserId.value)?.parser;
+    if (parserConfig != null) return resolveDelimitedTextReadingConfig(parserConfig, readingConfig);
+    return JSON.stringify(readingConfig) === JSON.stringify(DEFAULT_DELIMITED_TEXT_READING_CONFIG) ? undefined : readingConfig;
+});
+// The settings as text, so the item is read again only when a setting changes, not each time they are built afresh.
+const delimitedTextReadingKey = computed(() => JSON.stringify(chosenDelimitedTextReadingConfig.value ?? null));
+
 // ── Store ─ Where Explore loads the records. A change goes straight into the draft, because nothing is read again. The
 // app's default store is tagged as the default, and a data view uses it until the user chooses another.
 const storeConfigs = computed(() => listDataViewStoreConfigs()); // With the planned stores, which are listed but cannot be chosen yet.
@@ -1341,7 +1353,7 @@ watch(
 // retry of the item, and a new selection or retry clears the item's last failure. A new read choice keeps the current
 // preview on show while the item is read again, so the toolbar, and the select the user is on, stay in place.
 watch(
-    [activeConnectionObjectConfig, itemAttempt, selectedDataFormatId, selectedEncodingId, selectedParserId, selectedStructurePath, selectedValueDelimiterId],
+    [activeConnectionObjectConfig, itemAttempt, selectedDataFormatId, selectedEncodingId, selectedParserId, selectedStructurePath, selectedValueDelimiterId, delimitedTextReadingKey],
     async ([newActiveItem, newItemAttempt], oldValues) => {
         const currentRequestId = ++previewRequestId.value;
         itemFailure.value = undefined;
@@ -1871,6 +1883,7 @@ function handleCloseReadingOptions(): void {
 // and the dialog sends none of those with it. An encoding is set after the format, so it is kept.
 function handleApplyReadingOptions(changes: ReadingOptionsChanges): void {
     readingOptionsDialogIsOpen.value = false;
+    const previousDelimitedTextReadingKey = delimitedTextReadingKey.value;
     if (changes.dataFormatOptionId != null) previewDataFormatId.value = changes.dataFormatOptionId;
     if (changes.encodingOptionId != null) previewEncodingId.value = changes.encodingOptionId;
     if (changes.parserId != null) previewParserId.value = changes.parserId;
@@ -1908,9 +1921,9 @@ function handleApplyReadingOptions(changes: ReadingOptionsChanges): void {
     if (changes.shouldSkipEmptyLines != null) shouldSkipEmptyLines.value = changes.shouldSkipEmptyLines;
     if (changes.shouldSkipEmptyRecords != null) shouldSkipEmptyRecords.value = changes.shouldSkipEmptyRecords;
     if (changes.trimSpacesOptionId != null) selectedTrimSpacesOptionId.value = changes.trimSpacesOptionId;
-    if (changes.shouldReadEmptyValuesAsMissing != null) shouldReadEmptyValuesAsMissing.value = changes.shouldReadEmptyValuesAsMissing;
     if (changes.recordLimit != null) recordLimit.value = changes.recordLimit;
     if (changes.maxRecordLength != null) maxRecordLength.value = changes.maxRecordLength;
+    if (delimitedTextReadingKey.value !== previousDelimitedTextReadingKey) readingIsChanged.value = true; // The item is read again with the new settings.
     if (changes.headersOptionId != null) previewHeadersId.value = changes.headersOptionId;
     if (changes.storeConnectorId != null) previewStoreConnectorId.value = changes.storeConnectorId;
 }
@@ -2035,6 +2048,7 @@ function constructPreviewOptions(connectionNodeConfig: ConnectionNodeConfig, isN
         canReuseBytes: isNewReadChoice, // Only a read choice changed, so the engine can read the bytes it already has. A first read or a retry fetches.
         chunkSize: savedPreviewSize != null && savedPreviewSize > 0 ? savedPreviewSize : PREVIEW_BYTE_LIMIT, // A saved preview reads as much again. A new one reads the size the audit menu shows, not the previewer's own default.
         dataFormatId: selectedDataFormatId.value,
+        delimitedTextReadingConfig: chosenDelimitedTextReadingConfig.value,
         encodingId: selectedEncodingId.value,
         extension: undefined,
         mimeType: connectionNodeConfig.mimeType,
@@ -2079,6 +2093,7 @@ async function readSavedPreviewObjectResult(connectionNodeConfig: ConnectionNode
 function constructReadChoices(): ReadingChoiceConfig {
     return {
         dataFormatId: selectedDataFormatId.value,
+        delimitedTextReadingConfig: chosenDelimitedTextReadingConfig.value,
         encodingId: selectedEncodingId.value,
         hasHeaders: selectedHasHeaders.value,
         parserId: selectedParserId.value,
@@ -2097,11 +2112,7 @@ function restoreReadChoices(readingChoiceConfig: ReadingChoiceConfig | undefined
         readingChoiceConfig?.valueDelimiterId != null && isOtherValueDelimiterId(readingChoiceConfig.valueDelimiterId) ? listValueDelimiterCharacters(readingChoiceConfig.valueDelimiterId) : [];
     const [firstOtherText = ''] = otherTexts;
     draftOtherValueDelimiter.value = otherTexts.length === 1 ? firstOtherText : ''; // The toolbar's field holds one typed delimiter.
-    selectedRecordDelimiterOptionId.value = AUTO_OPTION_ID; // A record delimiter is not saved yet, so every item starts on the one detected.
-    otherRecordDelimiterText.value = '';
-    resetQuoteChoices(); // The quote settings are not saved yet either.
-    resetStructureChoices(); // Nor are the structure settings.
-    resetValueChoices(); // Nor are the value settings and the limits.
+    restoreDelimitedTextChoices(readingChoiceConfig?.delimitedTextReadingConfig ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG);
     selectedHasHeaders.value = readingChoiceConfig?.hasHeaders;
     selectedStructurePath.value = readingChoiceConfig?.structurePath;
 }
@@ -2506,6 +2517,13 @@ function constructOtherValueDelimitersError(texts: string[], parserId: string | 
     return t(TEXT, issue.maxByteLength === 1 ? 'valueDelimiter.otherText.tooLong.one.error' : 'valueDelimiter.otherText.tooLong.other.error', parameters);
 }
 
+// Why the parser cannot read with a typed quote, escape or comment character, if it cannot, from the limit the parser
+// declares.
+function constructOtherCharacterError(text: string, parserId: string | undefined): string | undefined {
+    const parserToolConfig = findParserToolConfig(parserId);
+    return isCharacterTooLong(parserToolConfig?.parser, text) ? t(TEXT, 'character.otherText.tooLong.error', { parser: parserToolConfig?.label ?? '' }) : undefined;
+}
+
 function findMaxValueDelimiterByteLength(parserId: string | undefined): number | undefined {
     return findParserToolConfig(parserId)?.parser?.maxValueDelimiterByteLength;
 }
@@ -2514,8 +2532,75 @@ function canUseMultipleValueDelimiters(parserId: string | undefined): boolean {
     return findParserToolConfig(parserId)?.parser?.allowsMultipleValueDelimiters === true;
 }
 
-function canUseSetting(settingId: ReadingOptionsSettingId, parserId: string | undefined): boolean {
-    return parserId != null && PARSER_IDS_BY_SETTING[settingId].has(parserId);
+function canUseSetting(settingId: DelimitedTextSettingId, parserId: string | undefined): boolean {
+    return canParserUseSetting(findParserToolConfig(parserId)?.parser, settingId);
+}
+
+// The delimited text settings as the dialog's choices stand, whatever the parser takes. 'Other…' with nothing typed is
+// the setting's default.
+function constructDelimitedTextReadingConfig(): DelimitedTextReadingConfig {
+    const quoteOptionId = selectedQuoteOptionId.value;
+    const escapeOptionId = selectedEscapeOptionId.value;
+    const commentOptionId = selectedCommentOptionId.value;
+    const recordDelimiterOptionId = selectedRecordDelimiterOptionId.value;
+    const unevenRecordsOption = UNEVEN_RECORDS_ID_OPTIONS.find(({ optionId }) => optionId === selectedUnevenRecordsOptionId.value);
+    const trimSpacesOption = TRIM_SPACES_ID_OPTIONS.find(({ optionId }) => optionId === selectedTrimSpacesOptionId.value);
+    return {
+        commentCharacter: commentOptionId === OTHER_OPTION_ID ? otherCommentText.value : (COMMENT_OPTIONS.find(({ id }) => id === commentOptionId)?.mark ?? ''),
+        escapeCharacter: escapeOptionId === OTHER_OPTION_ID ? otherEscapeText.value || undefined : escapeOptionId === BACKSLASH_OPTION_ID ? '\\' : undefined,
+        hasRelaxedQuotes: hasRelaxedQuotes.value,
+        maxRecordLength: maxRecordLength.value === 0 ? undefined : maxRecordLength.value,
+        quoteCharacter:
+            quoteOptionId === NONE_OPTION_ID
+                ? ''
+                : quoteOptionId === OTHER_OPTION_ID
+                  ? otherQuoteText.value || DEFAULT_DELIMITED_TEXT_READING_CONFIG.quoteCharacter
+                  : (QUOTE_OPTIONS.find(({ id }) => id === quoteOptionId)?.mark ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG.quoteCharacter),
+        recordDelimiter:
+            recordDelimiterOptionId === OTHER_OPTION_ID
+                ? otherRecordDelimiterText.value || undefined
+                : RECORD_DELIMITER_OPTIONS.find(({ id }) => id === recordDelimiterOptionId)?.recordDelimiterId,
+        recordLimit: recordLimit.value === 0 ? undefined : recordLimit.value,
+        shouldSkipEmptyLines: shouldSkipEmptyLines.value,
+        shouldSkipEmptyRecords: shouldSkipEmptyRecords.value,
+        skippedLineCount: skippedLineCount.value,
+        trimSpacesId: trimSpacesOption?.trimSpacesId ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG.trimSpacesId,
+        unevenRecordsId: unevenRecordsOption?.unevenRecordsId ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG.unevenRecordsId
+    };
+}
+
+// Puts the dialog's choices back to the settings an item was saved with. A character or delimiter that is not one of
+// the offered options goes into the field for 'Other…'.
+function restoreDelimitedTextChoices(readingConfig: DelimitedTextReadingConfig): void {
+    const { commentCharacter, escapeCharacter, quoteCharacter, recordDelimiter } = readingConfig;
+    const recordDelimiterOption = RECORD_DELIMITER_OPTIONS.find(({ recordDelimiterId }) => recordDelimiterId === recordDelimiter);
+    selectedRecordDelimiterOptionId.value = recordDelimiter == null ? AUTO_OPTION_ID : (recordDelimiterOption?.id ?? OTHER_OPTION_ID);
+    otherRecordDelimiterText.value = recordDelimiter == null || recordDelimiterOption != null ? '' : recordDelimiter;
+
+    const quoteOption = QUOTE_OPTIONS.find(({ mark }) => mark === quoteCharacter);
+    selectedQuoteOptionId.value = quoteCharacter === '' ? NONE_OPTION_ID : (quoteOption?.id ?? OTHER_OPTION_ID);
+    otherQuoteText.value = quoteCharacter === '' || quoteOption != null ? '' : quoteCharacter;
+    selectedEscapeOptionId.value = escapeCharacter == null ? DEFAULT_OPTION_ID : escapeCharacter === '\\' ? BACKSLASH_OPTION_ID : OTHER_OPTION_ID;
+    otherEscapeText.value = selectedEscapeOptionId.value === OTHER_OPTION_ID ? (escapeCharacter ?? '') : '';
+    hasRelaxedQuotes.value = readingConfig.hasRelaxedQuotes;
+
+    const commentOption = COMMENT_OPTIONS.find(({ mark }) => mark === commentCharacter);
+    selectedCommentOptionId.value = commentCharacter === '' ? DEFAULT_OPTION_ID : (commentOption?.id ?? OTHER_OPTION_ID);
+    otherCommentText.value = commentCharacter === '' || commentOption != null ? '' : commentCharacter;
+    skippedLineCount.value = readingConfig.skippedLineCount;
+    selectedUnevenRecordsOptionId.value = assertDefined(
+        UNEVEN_RECORDS_ID_OPTIONS.find(({ unevenRecordsId }) => unevenRecordsId === readingConfig.unevenRecordsId),
+        'Expected an uneven records option.'
+    ).optionId;
+    shouldSkipEmptyLines.value = readingConfig.shouldSkipEmptyLines;
+    shouldSkipEmptyRecords.value = readingConfig.shouldSkipEmptyRecords;
+
+    selectedTrimSpacesOptionId.value = assertDefined(
+        TRIM_SPACES_ID_OPTIONS.find(({ trimSpacesId }) => trimSpacesId === readingConfig.trimSpacesId),
+        'Expected a trim spaces option.'
+    ).optionId;
+    recordLimit.value = readingConfig.recordLimit ?? 0;
+    maxRecordLength.value = readingConfig.maxRecordLength ?? 0;
 }
 
 // The offered options, then 'Other…' after a line, which shows what the user typed once they have.
@@ -2576,7 +2661,6 @@ function resetStructureChoices(): void {
 
 function resetValueChoices(): void {
     selectedTrimSpacesOptionId.value = DEFAULT_OPTION_ID;
-    shouldReadEmptyValuesAsMissing.value = false;
     recordLimit.value = 0;
     maxRecordLength.value = 0;
 }
@@ -2671,6 +2755,7 @@ function isSameAsSavedItem(dataViewConfig: DataViewConfig, connectionNodeConfig:
         savedReading.parserId === reading.parserId &&
         savedReading.hasHeaders === reading.hasHeaders &&
         JSON.stringify(savedReading.structurePath) === JSON.stringify(reading.structurePath) &&
+        JSON.stringify(savedReading.delimitedTextReadingConfig) === JSON.stringify(reading.delimitedTextReadingConfig) &&
         savedSampleConfig.recordDelimiterId === itemReading.recordDelimiterId &&
         savedReading.valueDelimiterId === reading.valueDelimiterId
     );
@@ -3451,13 +3536,13 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                     :quote="readingOptionsQuote"
                     :record-delimiter="readingOptionsRecordDelimiter"
                     :record-limit="recordLimit"
-                    :should-read-empty-values-as-missing="shouldReadEmptyValuesAsMissing"
                     :should-skip-empty-lines="shouldSkipEmptyLines"
                     :should-skip-empty-records="shouldSkipEmptyRecords"
                     :skipped-line-count="skippedLineCount"
                     :store="readingOptionsStore"
                     :trim-spaces="readingOptionsTrimSpaces"
                     :uneven-records="readingOptionsUnevenRecords"
+                    :validate-other-character="constructOtherCharacterError"
                     :validate-other-value-delimiters="constructOtherValueDelimitersError"
                     :value-delimiter="readingOptionsValueDelimiter"
                     @apply="handleApplyReadingOptions"

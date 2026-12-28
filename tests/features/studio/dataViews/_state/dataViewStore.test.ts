@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
+import { DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 import type { DataViewConfig, EngineWorker } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -122,7 +123,17 @@ describe('dataViewStore', () => {
 
     it('parses a saved sample’s records from its text in the engine, and says whether the sample is the whole item', async () => {
         processRequest.mockResolvedValue([['Name'], ['Ada']]);
-        const sampleConfig = { dataFormatId: 'dtv', issues: [], parserId: 'parser1', size: 9, structurePath: undefined, text: 'Name\nAda\n', valueDelimiterId: ',' };
+        const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, quoteCharacter: "'" };
+        const sampleConfig = {
+            dataFormatId: 'dtv',
+            delimitedTextReadingConfig,
+            issues: [],
+            parserId: 'parser1',
+            size: 9,
+            structurePath: undefined,
+            text: 'Name\nAda\n',
+            valueDelimiterId: ','
+        };
         const wholeItem = { ...DATA_VIEW, connectionNodeConfig: { ...DATA_VIEW.connectionNodeConfig, size: 9 }, sampleConfig } as unknown as DataViewConfig;
         const partOfItem = { ...DATA_VIEW, connectionNodeConfig: { ...DATA_VIEW.connectionNodeConfig, size: 500 }, sampleConfig } as unknown as DataViewConfig;
 
@@ -241,6 +252,16 @@ describe('dataViewStore', () => {
         await loadDataViewRecords(jsonDataView, false, vi.fn());
 
         expect(processRequest.mock.calls[0]?.[2]).toMatchObject({ sourceOptions: { dataFormatId: 'json', structurePath: ['orders'], valueDelimiterId: undefined } });
+    });
+
+    it('loads delimited text with the settings its sample was read with', async () => {
+        const delimitedTextReadingConfig = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, commentCharacter: '#', recordLimit: 100 };
+        const dataViewConfig = { ...DATA_VIEW, sampleConfig: { ...DATA_VIEW.sampleConfig, delimitedTextReadingConfig } } as DataViewConfig;
+        processRequest.mockResolvedValueOnce([['Name']]).mockResolvedValueOnce({ columnsHaveChanged: false, invalidValueCounts: [0], recordCount: 1 });
+
+        await loadDataViewRecords(dataViewConfig, false, vi.fn());
+
+        expect(processRequest.mock.calls.find(([actionName]) => actionName === 'loadObjectRecords')?.[2]).toMatchObject({ sourceOptions: { delimitedTextReadingConfig } });
     });
 
     it('says records are loading for as long as a load runs, so Save and Discard can wait for it', async () => {

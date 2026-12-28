@@ -6,6 +6,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── DPUse Framework
 import type { DataViewConfig } from '@dpuse/dpuse-shared';
+import { DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { establishEngineWorker } from '@/services/engine';
@@ -62,6 +63,7 @@ vi.mock('@/state/configs', async (importOriginal) => ({
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const DELIMITED_TEXT_READING_CONFIG = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, commentCharacter: '#', skippedLineCount: 2 }; // Settings the user chose, which an audit reads with.
 const GUEST_WORKSPACE_STORE_ID = 'dpuseWorkspaceStore'; // The store in use while signed out, which every test is.
 const LIST_KEY = constructWorkspaceStoreListKey('dataViews');
 const PREVIOUS_WORKSPACE_STORE_ID = 'dpuseWorkspaceStore-previous'; // Stands for the store of a user who signed out while a change was under way.
@@ -287,7 +289,14 @@ describe('data views', () => {
                 connectionId: 'connection-a',
                 connectionNodeConfig: { extension: 'csv', folderPath: '/reports', name: 'sales' },
                 readingConfig: { dataFormatId: 'dtv', encodingId: 'windows-1252', hasHeaders: false, parserId: 'dpuse-tool-rust-csv-core-parser', valueDelimiterId: ',' },
-                sampleConfig: { dataFormatId: 'dtv', decodedEncodingId: 'utf-8', hasHeaders: true, parserId: 'dpuse-tool-adaltas-csv-parser', valueDelimiterId: ';' }
+                sampleConfig: {
+                    dataFormatId: 'dtv',
+                    decodedEncodingId: 'utf-8',
+                    delimitedTextReadingConfig: DELIMITED_TEXT_READING_CONFIG,
+                    hasHeaders: true,
+                    parserId: 'dpuse-tool-adaltas-csv-parser',
+                    valueDelimiterId: ';'
+                }
             } as DataViewConfig; // The sample was read with the user's choices, so it differs from what was detected.
             const onProgress = vi.fn();
 
@@ -299,6 +308,7 @@ describe('data views', () => {
                     byteLimit: 2048,
                     chunkSize: undefined,
                     dataFormatId: 'dtv',
+                    delimitedTextReadingConfig: DELIMITED_TEXT_READING_CONFIG,
                     encodingId: 'utf-8',
                     hasHeaders: true,
                     parserId: 'dpuse-tool-adaltas-csv-parser',

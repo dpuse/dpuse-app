@@ -197,26 +197,26 @@ test.describe('Data views', () => {
         // The parser has no Auto, because none is detected. The default parser is selected until the user chooses.
         await expect(readingOptionsDialog.getByLabel('Parser', { exact: true })).toHaveValue('dpuse-tool-rust-csv-core-parser');
         await expect(readingOptionsDialog.getByLabel('Parser', { exact: true }).locator('option', { hasText: 'Default' })).toHaveCount(1);
-        // The record delimiter starts on the one detected, with its own field for 'Other…' disabled until that is chosen.
+        // The record delimiter starts on the one detected.
         await expect(readingOptionsDialog.getByLabel('Record delimiter', { exact: true })).toHaveValue('auto');
         for (const name of ['Source', 'Delimiters', 'Structure', 'Values', 'Limits', 'Destination']) {
             await expect(readingOptionsDialog.getByRole('group', { name, exact: true })).toBeVisible();
         }
+        // The default parser finds the line endings itself and reads quotes strictly, so those settings, and every
+        // other it does not take, keep their place, disabled, on their defaults.
+        await expect(readingOptionsDialog.getByLabel('Record delimiter', { exact: true })).toBeDisabled();
         await expect(readingOptionsDialog.getByRole('textbox', { name: 'Your record delimiter' })).toBeDisabled();
-        // The default parser reads quoted values but cannot relax them, so that setting keeps its place, disabled.
         await expect(readingOptionsDialog.getByLabel('Quote character', { exact: true })).toHaveValue('default');
         await expect(readingOptionsDialog.getByLabel('Escape character', { exact: true })).toHaveValue('default');
         await expect(readingOptionsDialog.getByRole('checkbox', { name: 'Allow stray quotes inside a value' })).toBeDisabled();
-        // It takes a comment character, but neither lines to skip nor a choice for uneven records.
-        await expect(readingOptionsDialog.getByLabel('Comment lines', { exact: true })).toBeEnabled();
         await expect(readingOptionsDialog.getByLabel('Lines to skip', { exact: true })).toBeDisabled();
         await expect(readingOptionsDialog.getByLabel('Uneven records', { exact: true })).toBeDisabled();
         await expect(readingOptionsDialog.getByRole('checkbox', { name: 'Skip empty lines' })).toBeDisabled();
-        // It tells an empty value from a quoted one, but neither trims spaces nor stops at a limit.
-        await expect(readingOptionsDialog.getByRole('checkbox', { name: 'Read an empty value without quotes as missing' })).toBeEnabled();
         await expect(readingOptionsDialog.getByLabel('Trim spaces', { exact: true })).toBeDisabled();
         await expect(readingOptionsDialog.getByLabel('Records to read', { exact: true })).toBeDisabled();
         await expect(readingOptionsDialog.getByLabel('Longest record', { exact: true })).toBeDisabled();
+        // The settings every parser takes can still be chosen.
+        await expect(readingOptionsDialog.getByLabel('Headers', { exact: true })).toBeEnabled();
         // Nothing is changed yet, so there is nothing to apply.
         await expect(readingOptionsDialog.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
 

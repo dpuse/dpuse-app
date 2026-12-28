@@ -199,6 +199,7 @@ export async function auditDataViewContent(
         byteLimit,
         chunkSize: undefined,
         dataFormatId: appliedReading.dataFormatId,
+        delimitedTextReadingConfig: appliedReading.delimitedTextReadingConfig,
         encodingId: itemIsFile ? assertDefined(appliedReading.encodingId, 'No encoding in the sample.') : undefined,
         hasHeaders: headersAreChosen || appliedReading.hasHeaders === true ? appliedReading.hasHeaders === true : undefined,
         parserId: appliedReading.parserId, // The tool that read the sample, so the audit reads it the same way.

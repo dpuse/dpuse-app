@@ -143,6 +143,7 @@ export async function loadDataViewRecords(
         sourceOptions: {
             chunkSize: undefined,
             dataFormatId: appliedReading.dataFormatId,
+            delimitedTextReadingConfig: appliedReading.delimitedTextReadingConfig,
             encodingId: sourceIsFile ? assertDefined(appliedReading.encodingId, 'No encoding in the sample.') : undefined,
             parserId: appliedReading.parserId,
             path: constructItemPath(connectionNodeConfig),
@@ -280,11 +281,11 @@ export async function parseDataViewSampleRecords(dataViewConfig: Pick<DataViewCo
     if (sampleConfig == null) return [];
     if (sampleConfig.parsedRecords != null) return sampleConfig.parsedRecords;
     const connectionConfig = assertDefined(findConnectionLocalisedConfig(dataViewConfig.connectionId), 'No connection for this data view.');
-    const { dataFormatId, parserId, structurePath, text, valueDelimiterId } = sampleConfig;
+    const { dataFormatId, delimitedTextReadingConfig, parserId, structurePath, text, valueDelimiterId } = sampleConfig;
     const isComplete = sampleConfig.size != null && sampleConfig.size === connectionNodeConfig?.size; // The sample holds the whole item, so a quote left open at its end is an error.
     const options: ParseSampleRecordsOptions = {
         isComplete,
-        sampleConfig: { dataFormatId, parserId, structurePath, text: text == null || isComplete ? text : restoreLastLineBreak(text), valueDelimiterId }
+        sampleConfig: { dataFormatId, delimitedTextReadingConfig, parserId, structurePath, text: text == null || isComplete ? text : restoreLastLineBreak(text), valueDelimiterId }
     };
     const { processRequest } = await establishEngineWorker();
     return (await processRequest('parseSampleRecords', connectionConfig, options)) as ParsedRecord[];

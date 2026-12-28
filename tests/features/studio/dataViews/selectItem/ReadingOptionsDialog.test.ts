@@ -250,6 +250,24 @@ describe('ReadingOptionsDialog', () => {
         expect(wrapper.emitted('apply')).toEqual([[{ escape: { optionId: 'other', otherText: '~' }, hasRelaxedQuotes: true, quote: { optionId: 'single', otherText: '' } }]]);
     });
 
+    it('shows why the parser cannot read with a typed character, and applies nothing until it can', async () => {
+        const wrapper = mountDialog({ validateOtherCharacter: (text) => (text.length > 1 ? 'Too long for this parser' : undefined) });
+
+        await findSelect(wrapper, 'Quote character').setValue('other');
+        await findField(wrapper, 'Your quote character').setValue('<<');
+
+        expect(wrapper.text()).toContain('Too long for this parser');
+        expect(findField(wrapper, 'Your quote character').attributes('aria-invalid')).toBe('true');
+        await wrapper.find('form').trigger('submit');
+        expect(wrapper.emitted('apply')).toBeUndefined();
+
+        await findField(wrapper, 'Your quote character').setValue('|');
+        await wrapper.find('form').trigger('submit');
+
+        expect(wrapper.text()).not.toContain('Too long for this parser');
+        expect(wrapper.emitted('apply')).toEqual([[{ quote: { optionId: 'other', otherText: '|' } }]]);
+    });
+
     it('keeps the quote settings in place, disabled, for a parser that reads no quoted values', () => {
         const wrapper = mountDialog({ canUseSetting: (settingId) => settingId !== 'quotes' });
 
@@ -285,13 +303,13 @@ describe('ReadingOptionsDialog', () => {
 
         await findField(wrapper, 'Lines to skip').setValue('3');
         await findSelect(wrapper, 'Comment lines').setValue('hash');
-        await findSelect(wrapper, 'Uneven records').setValue('both');
+        await findSelect(wrapper, 'Uneven records').setValue('skipBoth');
         await findCheckbox(wrapper, 'Skip empty lines').setValue(true);
         await findCheckbox(wrapper, 'Skip records with no values').setValue(true);
         await wrapper.find('form').trigger('submit');
 
         expect(wrapper.emitted('apply')).toEqual([
-            [{ commentLines: { optionId: 'hash', otherText: '' }, shouldSkipEmptyLines: true, shouldSkipEmptyRecords: true, skippedLineCount: 3, unevenRecordsOptionId: 'both' }]
+            [{ commentLines: { optionId: 'hash', otherText: '' }, shouldSkipEmptyLines: true, shouldSkipEmptyRecords: true, skippedLineCount: 3, unevenRecordsOptionId: 'skipBoth' }]
         ]);
     });
 
@@ -307,7 +325,7 @@ describe('ReadingOptionsDialog', () => {
     });
 
     it('keeps each structure setting in place, disabled, for a parser that does not take it', () => {
-        const wrapper = mountDialog({ canUseSetting: (settingId) => settingId === 'quotes' || settingId === 'commentLines' });
+        const wrapper = mountDialog({ canUseSetting: (settingId) => settingId === 'quotes' || settingId === 'commentCharacter' });
 
         expect(findSelect(wrapper, 'Comment lines').attributes('disabled')).toBeUndefined();
         expect(findField(wrapper, 'Lines to skip').attributes('disabled')).toBeDefined();
@@ -317,16 +335,15 @@ describe('ReadingOptionsDialog', () => {
         expect(findSelect(wrapper, 'Headers').attributes('disabled')).toBeUndefined();
     });
 
-    it('applies the spaces to trim, empty values as missing and the two limits', async () => {
+    it('applies the spaces to trim and the two limits', async () => {
         const wrapper = mountDialog();
 
         await findSelect(wrapper, 'Trim spaces').setValue('both');
-        await findCheckbox(wrapper, 'Read an empty value without quotes as missing').setValue(true);
         await findField(wrapper, 'Records to read').setValue('500');
         await findField(wrapper, 'Longest record').setValue('2000');
         await wrapper.find('form').trigger('submit');
 
-        expect(wrapper.emitted('apply')).toEqual([[{ maxRecordLength: 2000, recordLimit: 500, shouldReadEmptyValuesAsMissing: true, trimSpacesOptionId: 'both' }]]);
+        expect(wrapper.emitted('apply')).toEqual([[{ maxRecordLength: 2000, recordLimit: 500, trimSpacesOptionId: 'both' }]]);
     });
 
     it('shows a limit of none as an empty field, and applies an emptied limit as none', async () => {
@@ -340,11 +357,23 @@ describe('ReadingOptionsDialog', () => {
         expect(wrapper.emitted('apply')).toEqual([[{ recordLimit: 0 }]]);
     });
 
+    it('keeps the record delimiter in place, disabled, for a parser that finds the line endings itself, and applies no change to it', async () => {
+        const wrapper = mountDialog({ canUseSetting: (settingId) => settingId !== 'recordDelimiter' });
+
+        expect(findSelect(wrapper, 'Record delimiter').attributes('disabled')).toBeDefined();
+        expect(findSelect(wrapper, 'Value delimiter').attributes('disabled')).toBeUndefined();
+
+        await findSelect(wrapper, 'Record delimiter').setValue('crlf');
+        await findSelect(wrapper, 'Headers').setValue('yes');
+        await wrapper.find('form').trigger('submit');
+
+        expect(wrapper.emitted('apply')).toEqual([[{ headersOptionId: 'yes' }]]);
+    });
+
     it('keeps each value setting and limit in place, disabled, for a parser that does not take it', () => {
-        const wrapper = mountDialog({ canUseSetting: (settingId) => settingId === 'emptyValues' || settingId === 'recordLimit' });
+        const wrapper = mountDialog({ canUseSetting: (settingId) => settingId === 'recordLimit' });
 
         expect(findSelect(wrapper, 'Trim spaces').attributes('disabled')).toBeDefined();
-        expect(findCheckbox(wrapper, 'Read an empty value without quotes as missing').attributes('disabled')).toBeUndefined();
         expect(findField(wrapper, 'Records to read').attributes('disabled')).toBeUndefined();
         expect(findField(wrapper, 'Longest record').attributes('disabled')).toBeDefined();
     });
@@ -454,13 +483,13 @@ function mountDialog(overrides: Partial<DialogProperties> = {}, encodingComparis
         quote: buildChoice('default', ['default', 'single', 'none', 'other']),
         recordDelimiter: buildChoice('auto', ['auto', 'lf', 'crlf', 'cr', 'other']),
         recordLimit: 0,
-        shouldReadEmptyValuesAsMissing: false,
         shouldSkipEmptyLines: false,
         shouldSkipEmptyRecords: false,
         skippedLineCount: 0,
         store: buildChoice('duckdb', ['duckdb', 'sqlite']),
         trimSpaces: buildChoice('default', ['default', 'both', 'start', 'end']),
-        unevenRecords: buildChoice('default', ['default', 'fewer', 'more', 'both']),
+        unevenRecords: buildChoice('default', ['default', 'skipShorter', 'skipLonger', 'skipBoth']),
+        validateOtherCharacter: () => undefined,
         validateOtherValueDelimiters: () => undefined,
         valueDelimiter: buildChoice(',', ['auto', ',', ';', 'other']),
         ...overrides
