@@ -74,8 +74,8 @@ const BUILD_DIRECTORY = path.join(HARNESS_DIRECTORY, '../../node_modules/.cache/
 const RESULTS_DIRECTORY = path.join(HARNESS_DIRECTORY, '../../benchmark-results');
 
 // ── Options
-const RUST_TOOLS = ['dpuse-tool-rust-csv-core-parser', 'dpuse-tool-rust-simd-csv-reader']; // Each reads with a Rust core of its own, compiled to WebAssembly.
-const TOOLS = ['dpuse-tool-adaltas-csv-reader', 'dpuse-tool-papaparse-csv-reader', ...RUST_TOOLS, 'dpuse-tool-supacsv-parser'];
+const RUST_TOOLS = ['dpuse-tool-rust-core-csv-reader', 'dpuse-tool-rust-simd-csv-reader']; // Each reads with a Rust core of its own, compiled to WebAssembly.
+const TOOLS = ['dpuse-tool-adaltas-csv-reader', 'dpuse-tool-papaparse-csv-reader', ...RUST_TOOLS, 'dpuse-tool-supacsv-csv-reader'];
 const DECODER_TOOL = 'dpuse-tool-iconv-lite-decoder'; // Loaded for an encoding the browser cannot read. It has one build.
 const STORE_CONNECTORS = new Map([
     ['duckdb', 'dpuse-connector-duckdb-wasm'],
@@ -294,16 +294,16 @@ async function buildTimedTools(): Promise<void> {
     // Adaltas writes nulls through its 'cast' hook, so leaving the hook out leaves the tidying out.
     await buildToolVariant('dpuse-tool-adaltas-csv-reader', 'timedNoTidy', replaceOnce(adaltas, `            cast: castValue,\n${ADALTAS_DELIMITER}`, ADALTAS_DELIMITER));
 
-    const supacsv = readToolSource('dpuse-tool-supacsv-parser');
+    const supacsv = readToolSource('dpuse-tool-supacsv-csv-reader');
     const supacsvTimed = replaceOnce(
         supacsv,
         SUPACSV_COUNT,
         `pieceCounts.lineEndingCount += harnessTime('count', () => countLineEndingBytes(slice, pieceCounts.lastCharacterCode));`
     );
-    await buildToolVariant('dpuse-tool-supacsv-parser', 'timed', supacsvTimed);
-    await buildToolVariant('dpuse-tool-supacsv-parser', 'timedNoTidy', replaceOnce(supacsvTimed, SUPACSV_TIDY, ''));
+    await buildToolVariant('dpuse-tool-supacsv-csv-reader', 'timed', supacsvTimed);
+    await buildToolVariant('dpuse-tool-supacsv-csv-reader', 'timedNoTidy', replaceOnce(supacsvTimed, SUPACSV_TIDY, ''));
     const supacsvSplitOnly = replaceOnce(replaceOnce(supacsv, SUPACSV_COUNT, ''), `${SUPACSV_TIDY}                records.push(values);\n`, '');
-    await buildToolVariant('dpuse-tool-supacsv-parser', 'splitOnly', supacsvSplitOnly);
+    await buildToolVariant('dpuse-tool-supacsv-csv-reader', 'splitOnly', supacsvSplitOnly);
 
     for (const tool of RUST_TOOLS) {
         await buildToolVariant(tool, 'timed', replaceOnce(readToolSource(tool), RUST_MODULE_READY, RUST_MODULE_READY_TIMED));

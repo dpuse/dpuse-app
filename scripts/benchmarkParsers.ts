@@ -69,9 +69,9 @@ const FILE_NAME = 'WDICSV.csv';
 const ALL_PARSERS: Parser[] = [
     { id: 'dpuse-tool-adaltas-csv-reader', label: 'Adaltas CSV Reader' },
     { id: 'dpuse-tool-papaparse-csv-reader', label: 'Papa Parse CSV Reader' },
-    { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust Core CSV Parser' },
+    { id: 'dpuse-tool-rust-core-csv-reader', label: 'Rust Core CSV Reader' },
     { id: 'dpuse-tool-rust-simd-csv-reader', label: 'Rust SIMD CSV Reader' },
-    { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv CSV Parser' }
+    { id: 'dpuse-tool-supacsv-csv-reader', label: 'Supacsv CSV Reader' }
 ];
 const PARSERS: Parser[] = listChosenParsers();
 const STORES_BY_NAME = new Map<string, Store>([

@@ -195,7 +195,7 @@ test.describe('Data views', () => {
         await expect(readingOptionsDialog.getByLabel('Encoding', { exact: true })).toBeVisible();
         await expect(readingOptionsDialog.getByLabel('Value delimiter', { exact: true })).toBeVisible();
         // The parser has no Auto, because none is detected. The default parser is selected until the user chooses.
-        await expect(readingOptionsDialog.getByLabel('Parser', { exact: true })).toHaveValue('dpuse-tool-rust-csv-core-parser');
+        await expect(readingOptionsDialog.getByLabel('Parser', { exact: true })).toHaveValue('dpuse-tool-rust-core-csv-reader');
         await expect(readingOptionsDialog.getByLabel('Parser', { exact: true }).locator('option', { hasText: 'Default' })).toHaveCount(1);
         // The record delimiter starts on the one detected.
         await expect(readingOptionsDialog.getByLabel('Record delimiter', { exact: true })).toHaveValue('auto');

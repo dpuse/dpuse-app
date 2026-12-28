@@ -288,7 +288,7 @@ describe('data views', () => {
                 ...buildDataView('a', 'Sales'),
                 connectionId: 'connection-a',
                 connectionNodeConfig: { extension: 'csv', folderPath: '/reports', name: 'sales' },
-                readingConfig: { dataFormatId: 'dtv', encodingId: 'windows-1252', hasHeaders: false, parserId: 'dpuse-tool-rust-csv-core-parser', valueDelimiterId: ',' },
+                readingConfig: { dataFormatId: 'dtv', encodingId: 'windows-1252', hasHeaders: false, parserId: 'dpuse-tool-rust-core-csv-reader', valueDelimiterId: ',' },
                 sampleConfig: {
                     dataFormatId: 'dtv',
                     decodedEncodingId: 'utf-8',

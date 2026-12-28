@@ -78,7 +78,7 @@ describe('StructureTree', () => {
             entryCount: 100,
             locator: { endOffset: undefined, startOffset: 0, state: undefined },
             maxValueLength: 200,
-            parserId: 'dpuse-tool-streamparser-json-parser',
+            parserId: 'dpuse-tool-streamparser-json-reader',
             path: '/orders.json',
             structurePath: []
         });
@@ -224,7 +224,7 @@ async function mountTree(overrides: { currentStructurePath?: StructurePath; item
             dataFormatId: 'json',
             itemLabel: 'orders.json',
             itemPath: overrides.itemPath ?? '/orders.json',
-            parserId: 'dpuse-tool-streamparser-json-parser',
+            parserId: 'dpuse-tool-streamparser-json-reader',
             structureIndex: 'structureIndex' in overrides ? overrides.structureIndex : STRUCTURE_INDEX
         }
     });
