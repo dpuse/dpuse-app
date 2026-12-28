@@ -29,9 +29,9 @@ const EVENT_QUERY_LOCALISED_CONFIGS = [
 // The grid needs a measured layout that jsdom cannot give, so this stand-in shows every row the list hands it, the
 // list's slow-retrieval notice while the row count is unknown, and an Add button, as the grid does.
 const GridStub = {
-    props: { dataSource: { type: Object as PropType<EventQueryDataSource>, default: undefined } },
+    props: { addLabel: { type: String, default: undefined }, dataSource: { type: Object as PropType<EventQueryDataSource>, default: undefined } },
     emits: ['add'],
-    setup(properties: { dataSource?: EventQueryDataSource }, { emit, slots }: SetupContext<['add']>) {
+    setup(properties: { addLabel?: string; dataSource?: EventQueryDataSource }, { emit, slots }: SetupContext<['add']>) {
         const rows = shallowRef<LocalisedConfig<EventQueryConfig>[]>([]);
         watchEffect(() => {
             const { dataSource } = properties;
@@ -40,7 +40,7 @@ const GridStub = {
             else void dataSource.getRows(0, dataSource.rowCount ?? 0).then((result) => (rows.value = result.rows));
         });
         return (): ReturnType<typeof h> =>
-            h('div', { 'data-row-count': String(properties.dataSource?.rowCount) }, [
+            h('div', { 'data-add-label': properties.addLabel, 'data-row-count': String(properties.dataSource?.rowCount) }, [
                 h('button', {
                     'data-test': 'add',
                     onClick: () => {
@@ -91,6 +91,18 @@ describe('event query list', () => {
         expect(wrapper.findAll('[data-card]').map((card) => card.attributes('data-card'))).toStrictEqual(['a', 'b']);
     });
 
+    it('offers the floating add pill over a list with event queries', async () => {
+        const wrapper = await mountList({});
+
+        expect(wrapper.attributes('data-add-label')).toBe(t(TEXT, 'eventQuery.label'));
+    });
+
+    it('leaves the floating add pill out of an empty list, whose placeholder has the add button', async () => {
+        const wrapper = await mountList({ eventQueryLocalisedConfigs: [] });
+
+        expect(wrapper.attributes('data-add-label')).toBeUndefined();
+    });
+
     it('keeps the list busy, with no row count, until retrieval settles', async () => {
         const wrapper = await mountList({ retrievalIsSettled: false });
 
@@ -139,7 +151,13 @@ describe('event query list', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-async function mountList(overrides: { isSplit?: boolean; retrievalIsSettled?: boolean; retrievalIsSlow?: boolean; selectedEventQueryId?: string }): Promise<VueWrapper> {
+async function mountList(overrides: {
+    eventQueryLocalisedConfigs?: LocalisedConfig<EventQueryConfig>[];
+    isSplit?: boolean;
+    retrievalIsSettled?: boolean;
+    retrievalIsSlow?: boolean;
+    selectedEventQueryId?: string;
+}): Promise<VueWrapper> {
     const wrapper = mount(EventQueryList, {
         props: {
             eventQueryLocalisedConfigs: EVENT_QUERY_LOCALISED_CONFIGS,

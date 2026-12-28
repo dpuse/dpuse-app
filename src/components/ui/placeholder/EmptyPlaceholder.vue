@@ -20,18 +20,20 @@ defineEmits<{ add: [] }>();
 
 <template>
     <div class="mt-[7.5vh] text-center" data-region="EmptyPlaceholder">
-        <svg class="mx-auto size-12 text-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <!-- The icon has the size and the 1.5px lines of the pointer in 'SelectPlaceholder', which can show in the detail
+             pane beside this one, so the two read as a pair. -->
+        <svg class="mx-auto size-10 text-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path
                 vector-effect="non-scaling-stroke"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="2"
+                stroke-width="1.5"
                 d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"
             />
         </svg>
         <!-- A level-two heading, because the placeholder stands directly under the page's title, with no section heading
              between them. -->
-        <h2 class="mt-2 text-sm font-semibold text-content">{{ t(TEXT, 'empty.title', { label: messageItemLabel }) }}</h2>
+        <h2 class="mt-3 text-sm font-semibold text-content">{{ t(TEXT, 'empty.title', { label: messageItemLabel }) }}</h2>
         <p class="mt-1 text-sm text-muted">{{ t(TEXT, 'empty.text', { label: descriptionItemLabel }) }}</p>
         <!-- 'contain-inline-size' keeps the label's full width out of the width the scroll area grows to fit, so the
              button can only be as wide as the pane. -->

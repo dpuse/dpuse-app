@@ -303,14 +303,14 @@ function resolveSheetPosition(steps: number): DetailPosition {
                         <!-- Selected Item, or No Selection ─ Keyed on the item, so each new selection fades in. The old
                              detail fades out quickly first, as route views do, so it does not vanish in a flash. The
                              comments stay out here because a comment between the branches would sit inside the
-                             transition. The empty message is centred across the detail area and a third of the way
-                             down, with twice the space below it as above, because the exact middle looks low on a tall
-                             pane. It stays clear of the edges, so it does not read as a stray line of content. -->
+                             transition. The empty message is centred across the detail area and starts as far down as
+                             the message of an empty list ('EmptyPlaceholder'), so the two line up when both show. It
+                             stays clear of the side edges, so it does not read as a stray line of content. -->
                         <Transition name="dpuse-action-fade" mode="out-in">
                             <div v-if="selectedItem" :key="selectedItem.id" class="relative flex h-full min-h-0 flex-col">
                                 <slot name="detail" :item="selectedItem" :close="handleCloseDetail" />
                             </div>
-                            <div v-else key="noSelection" class="flex h-full flex-col items-center p-page before:flex-1 after:flex-2">
+                            <div v-else key="noSelection" class="flex h-full flex-col items-center px-page pt-[7.5vh] pb-page">
                                 <slot name="no-selection" />
                             </div>
                         </Transition>

@@ -81,9 +81,14 @@ const pickedConnectionLocalisedConfig = computed(() => findConnectionLocalisedCo
 const cardRowHeight = useCardRowHeight(true);
 
 // ── Add Pill ─ Under the list, as on the data view list. When the list fills the pane, that spot is under the data
-// view's pill, so the add action joins that pill instead. It goes with the list when a detail replaces it.
+// view's pill, so the add action joins that pill instead. It goes with the list when a detail replaces it. An empty
+// list has no add pill in either place, because its placeholder has the add button and one page shows one button for
+// an action.
 const addPillIsInActionRow = computed(() => gridDetailPanelComponent.value?.isNarrow === true);
-const addPillIsShownInActionRow = computed(() => addPillIsInActionRow.value && gridDetailPanelComponent.value?.gridPaneIsVisible === true);
+const addPillIsShownInActionRow = computed(
+    () => addPillIsInActionRow.value && gridDetailPanelComponent.value?.gridPaneIsVisible === true && connectionLocalisedConfigs.value.length > 0
+);
+const addPillLabel = computed(() => (addPillIsInActionRow.value || connectionLocalisedConfigs.value.length === 0 ? undefined : t(TEXT, 'connection.label')));
 
 // ── Detail Actions ─ The scroll buttons act on the detail, so they go when the list covers it. Beside the list, the
 // pill must fit inside the detail pane, or it would run into the list's add pill. A narrow pane leaves the labels to the
@@ -210,7 +215,7 @@ function pickConnection(connectionId: string): void {
     <GridDetailPanel
         ref="gridDetailPanel"
         :selected-item="pickedConnectionLocalisedConfig"
-        :add-label="addPillIsInActionRow ? undefined : t(TEXT, 'connection.label')"
+        :add-label="addPillLabel"
         :data-source="connectionLocalisedConfigsDataSource"
         is-detail-resizable
         :row-height="cardRowHeight"

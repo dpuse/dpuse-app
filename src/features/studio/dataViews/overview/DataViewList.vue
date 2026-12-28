@@ -49,6 +49,9 @@ const dataViewDataSource = computed((): DataSource<LocalisedConfig<DataViewConfi
     rowCount: retrievalIsSettled ? dataViewLocalisedConfigs.length : undefined,
     getRows: (start, end): Promise<{ rows: LocalisedConfig<DataViewConfig>[] }> => Promise.resolve({ rows: dataViewLocalisedConfigs.slice(start, end) })
 }));
+// An empty list has no floating add pill, because its placeholder has the add button and one page shows one button for
+// an action.
+const addPillLabel = computed(() => (dataViewLocalisedConfigs.length === 0 ? undefined : t(TEXT, 'dataView.label')));
 
 // Cards here carry actions, which take a second row, and four detail lines: the connection, the folder, the item and
 // the store. The card is told the same count, so the row and the card always agree.
@@ -74,7 +77,7 @@ function handleFilterByCategory(): void {
 
 <template>
     <Grid
-        :add-label="t(TEXT, 'dataView.label')"
+        :add-label="addPillLabel"
         class="flex-1"
         data-region="DataViewList"
         :data-source="dataViewDataSource"

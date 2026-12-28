@@ -44,6 +44,9 @@ const eventQueryDataSource = computed((): DataSource<LocalisedConfig<EventQueryC
     rowCount: retrievalIsSettled ? eventQueryLocalisedConfigs.length : undefined,
     getRows: (start, end): Promise<{ rows: LocalisedConfig<EventQueryConfig>[] }> => Promise.resolve({ rows: eventQueryLocalisedConfigs.slice(start, end) })
 }));
+// An empty list has no floating add pill, because its placeholder has the add button and one page shows one button for
+// an action.
+const addPillLabel = computed(() => (eventQueryLocalisedConfigs.length === 0 ? undefined : t(TEXT, 'eventQuery.label')));
 
 // Cards here have no actions or details yet, so they are one row high.
 const cardRowHeight = useCardRowHeight(false);
@@ -58,7 +61,7 @@ const matchSelectedRow = computed(() => {
 
 <template>
     <Grid
-        :add-label="t(TEXT, 'eventQuery.label')"
+        :add-label="addPillLabel"
         class="flex-1"
         data-region="EventQueryList"
         :data-source="eventQueryDataSource"

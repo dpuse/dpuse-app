@@ -240,6 +240,10 @@ Using the strings:
 - **Disabled, never hidden.** A row, link or control that does not apply right now stays in its place, dimmed or
   disabled, so nothing comes and goes: a step link for the step on screen is disabled, and a count or time with nothing
   to report shows 0.
+- **One button for an action.** A page never shows two buttons that do the same thing. An empty list's placeholder
+  (`EmptyPlaceholder`) has the add button, so the list's floating add pill is hidden until the list has an item. This
+  is the exception to "Disabled, never hidden". A list whose empty state has no button of its own, such as a folder's
+  items, keeps its pill.
 - **Translate in a `computed`** that reads `localeId.value`, never in a watcher or on load. Translating re-creates the
   objects, so a watcher on a selection watches its id, not the object.
 - **TODOs about JSON contents** go as a trailing comment on the import line, naming the key and languages, because

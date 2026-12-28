@@ -44,11 +44,10 @@ const SHORT_VIEWPORT = { width: 1024, height: 560 }; // Short enough that a dial
 // only as each screenshot is taken, because the walk-through uses its buttons, and floating, it moves nothing else.
 const HIDDEN_CONTROLS_CSS = '[data-region="DataViewPill"], [data-region="PillButton"] { visibility: hidden !important; }';
 
-// The part of a screenshot its section of the guide talks about, outlined in dark orange with a gap, as GitHub Docs does.
-// An outline takes no space, so it moves nothing. It is drawn only as the screenshot is taken.
-// A part against the edge of what a screenshot keeps is outlined inside its edge instead, so the outline is not cut off.
-const HIGHLIGHT_CSS =
-    '[data-guide-highlight] { outline: 2px solid #bc4c00 !important; outline-offset: 2px; border-radius: 4px; } [data-guide-highlight="inside"] { outline-offset: -2px; }';
+// The part of a screenshot its section of the guide talks about, outlined in dark orange, as GitHub Docs does. An
+// outline takes no space, so it moves nothing. It is drawn only as the screenshot is taken. Every outlined part touches
+// an edge that would cut off an outline drawn outside it, such as a toolbar's, so the outline is drawn inside the part.
+const HIGHLIGHT_CSS = '[data-guide-highlight] { outline: 2px solid #bc4c00 !important; outline-offset: -2px; border-radius: 4px; }';
 
 // The item-changed notice shows for sample files on a new data view, which is not what the guide describes. It is hidden
 // as each page loads, before anything is measured, because removing it moves everything below it.
@@ -62,7 +61,7 @@ const SCREENSHOTS: Screenshot[] = [
         fileName: 'select-connection.png',
         async capture(page): Promise<Area> {
             await page.goto(`${BASE_URL}/dataViews/list`);
-            await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click(); // The empty list's own 'Data View' button shares the name.
+            await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click(); // An empty list has no 'Data View' pill, only its placeholder's button.
             await page.getByRole('button', { name: 'DPUse File Store Emulator', exact: true }).click({ timeout: READY_TIMEOUT });
             const detail = page.locator('[data-region="SelectConnectionPanel"]');
             await detail.getByText('Used By', { exact: true }).waitFor(); // The connection's detail has filled in.
@@ -104,7 +103,7 @@ const SCREENSHOTS: Screenshot[] = [
                 .first()
                 .waitFor({ timeout: READY_TIMEOUT });
             const panel = page.locator('[data-region="InvestigateDataPanel"]');
-            await highlight(panel.getByRole('tablist', { name: 'View the data as', exact: true }), 'inside');
+            await highlight(panel.getByRole('tablist', { name: 'View the data as', exact: true }));
             return await measure(panel);
         }
     },
@@ -150,7 +149,12 @@ const SCREENSHOTS: Screenshot[] = [
             await page.locator('[data-region="TaskLayoutViews"]').getByRole('link', { name: 'Diagram' }).click();
             const diagram = page.locator('[data-region="DataViewDiagram"]');
             await diagram.locator('g[role="button"]').first().waitFor({ timeout: READY_TIMEOUT }); // The diagram's tool loads when the diagram is first shown.
-            return await measureAll(diagram.locator('g[role="button"], text'), 32); // The nodes and their names, without the empty space around them.
+            // The nodes and their names, without the empty space around them. A name near the diagram's left edge puts the
+            // margin over the option rail beside the diagram, so the area starts no further left than the diagram does.
+            const nodesArea = await measureAll(diagram.locator('g[role="button"], text'), 32);
+            const diagramBox = await measure(diagram);
+            const left = Math.max(nodesArea.x, diagramBox.x);
+            return { ...nodesArea, x: left, width: nodesArea.x + nodesArea.width - left };
         }
     },
 
@@ -169,12 +173,11 @@ const SCREENSHOTS: Screenshot[] = [
             await page.getByText('utf-8', { exact: true }).locator('visible=true').waitFor(); // The toolbar has room to show the values.
 
             // The Format and Encoding lists, which the guide's section is about. Each is a clear 'select' laid over its
-            // icon and value, so the outline goes on the box around them. Each box stands the full height of the toolbar
-            // and touches the next, so the outline is drawn inside it.
+            // icon and value, so the outline goes on the box around them.
             const formatBox = page.getByRole('combobox', { name: 'Format', exact: true }).locator('..');
             const encodingBox = page.getByRole('combobox', { name: 'Encoding', exact: true }).locator('..');
-            await highlight(formatBox, 'inside');
-            await highlight(encodingBox, 'inside');
+            await highlight(formatBox);
+            await highlight(encodingBox);
             const toolbarBox = await measureToolbar(page);
             const encodingArea = await measure(encodingBox);
             return { ...toolbarBox, width: encodingArea.x + encodingArea.width + 6 - toolbarBox.x };
@@ -249,8 +252,12 @@ const SCREENSHOTS: Screenshot[] = [
         async capture(page): Promise<Area> {
             await page.goto(`${BASE_URL}/?dlg=plugins`);
             const dialog = page.locator('[data-region="Dialog"][open]');
-            await dialog.locator('[data-region="ConfigCard"]').last().waitFor({ timeout: READY_TIMEOUT }); // The home tab's cards arrive after the dialog's frame.
-            await highlight(dialog.locator('[data-region="TabBar"]'), 'inside');
+            await dialog.locator('[data-region="ConfigCard"]').last().waitFor({ timeout: READY_TIMEOUT }); // The overview's cards arrive after the dialog's frame.
+
+            // The list of the kinds of plugin, which the guide's section is about.
+            const pluginsListId = await dialog.getByRole('button', { name: 'Manage Your Plugins', exact: true }).getAttribute('aria-controls');
+            if (pluginsListId == null) throw new Error("The 'Manage Your Plugins' button names no list.");
+            await highlight(dialog.locator(`[id="${pluginsListId}"]`));
             await dialog.locator(':focus').blur(); // A dialog opened by its link focuses its close button with a ring, which one opened from the menu with a mouse does not show.
 
             // The dialog down to its last card, without the empty space below it.
@@ -338,10 +345,10 @@ async function measureAll(locator: Locator, margin: number): Promise<Area> {
 }
 
 // Marks elements for 'HIGHLIGHT_CSS' to outline.
-async function highlight(locator: Locator, placement: 'inside' | 'outside' = 'outside'): Promise<void> {
-    await locator.evaluate((element, value) => {
-        element.dataset.guideHighlight = value;
-    }, placement);
+async function highlight(locator: Locator): Promise<void> {
+    await locator.evaluate((element) => {
+        element.dataset.guideHighlight = '';
+    });
 }
 
 // Opens each folder in turn, from the one the list shows.

@@ -13,8 +13,8 @@ test.describe('Data views', () => {
         // eslint-disable-next-line playwright/no-skipped-test -- Skipped on purpose until the page loads reliably.
         test.skip(true, 'Suspended: the page fails to load at random (Vite module downloads cut short in Firefox, configuration WebSocket silent in WebKit).');
 
-        await page.goto('/dataViews/list'); // The list, which has the 'Data View' pill.
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click(); // The empty list's own 'Data View' button shares the name.
+        await page.goto('/dataViews/list'); // The list is empty, so its placeholder has the 'Data View' button and there is no pill.
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
 
         // Nothing is saved until a connection is committed.
         await expect(page).toHaveURL(/\/dataViews\/new\/connections/);
@@ -40,8 +40,8 @@ test.describe('Data views', () => {
         // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the test above says.
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
-        await page.goto('/dataViews/list'); // The list, which has the 'Data View' pill.
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.goto('/dataViews/list'); // The list is empty, so its placeholder has the 'Data View' button and there is no pill.
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await expect(page).toHaveURL(/\/dataViews\/new\/connections/);
         const pill = page.locator('[data-region="DataViewPill"]');
         await expect(pill.getByRole('button', { name: 'Discard' })).toBeDisabled();
@@ -66,7 +66,7 @@ test.describe('Data views', () => {
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse Application Emulator', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await page.getByRole('button', { name: 'Table: People' }).click();
@@ -99,7 +99,7 @@ test.describe('Data views', () => {
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse Application Emulator', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await page.getByRole('button', { name: 'Table: People' }).click();
@@ -128,7 +128,7 @@ test.describe('Data views', () => {
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse Application Emulator', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await page.getByRole('button', { name: 'Table: People' }).click();
@@ -177,7 +177,7 @@ test.describe('Data views', () => {
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse File Store Emulator', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await page.getByRole('button', { name: 'Folder: Encoding Samples' }).click();
@@ -251,7 +251,7 @@ test.describe('Data views', () => {
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse File Store Emulator', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await page.getByRole('button', { name: 'Folder: Encoding Samples' }).click();
@@ -275,7 +275,7 @@ test.describe('Data views', () => {
         test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
 
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse Browser Files (OPFS)', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);
@@ -321,7 +321,7 @@ test.describe('Data views', () => {
             });
         });
         await page.goto('/dataViews/list');
-        await page.locator('[data-region="PillButton"]').getByText('Data View', { exact: true }).click();
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
         await page.getByRole('button', { name: 'DPUse Local Files', exact: true }).click();
         await page.getByRole('button', { name: 'Select', exact: true }).click();
         await expect(page).toHaveURL(/\/dataViews\/[^/]+\/items/);

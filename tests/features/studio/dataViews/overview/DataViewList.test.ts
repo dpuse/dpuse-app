@@ -29,8 +29,8 @@ const DATA_VIEW_LOCALISED_CONFIGS = [
 // The grid needs a measured layout that jsdom cannot give, so this stand-in shows every row the list hands it, and the
 // list's slow-retrieval notice while the row count is unknown, as the grid does.
 const GridStub = {
-    props: { dataSource: { type: Object as PropType<DataViewDataSource>, default: undefined } },
-    setup(properties: { dataSource?: DataViewDataSource }, { slots }: SetupContext) {
+    props: { addLabel: { type: String, default: undefined }, dataSource: { type: Object as PropType<DataViewDataSource>, default: undefined } },
+    setup(properties: { addLabel?: string; dataSource?: DataViewDataSource }, { slots }: SetupContext) {
         const rows = shallowRef<LocalisedConfig<DataViewConfig>[]>([]);
         watchEffect(() => {
             const { dataSource } = properties;
@@ -39,7 +39,7 @@ const GridStub = {
             else void dataSource.getRows(0, dataSource.rowCount ?? 0).then((result) => (rows.value = result.rows));
         });
         return (): ReturnType<typeof h> =>
-            h('div', { 'data-row-count': String(properties.dataSource?.rowCount) }, [
+            h('div', { 'data-add-label': properties.addLabel, 'data-row-count': String(properties.dataSource?.rowCount) }, [
                 properties.dataSource?.rowCount === undefined ? slots.busy?.() : undefined,
                 ...rows.value.map((item) => slots.default?.({ item }))
             ]);
@@ -90,6 +90,18 @@ describe('data view list', () => {
         expect(wrapper.findAll('[data-card]').map((card) => card.attributes('data-card'))).toStrictEqual(['a', 'b']);
     });
 
+    it('offers the floating add pill over a list with data views', async () => {
+        const wrapper = await mountList({});
+
+        expect(wrapper.attributes('data-add-label')).toBe(t(TEXT, 'dataView.label'));
+    });
+
+    it('leaves the floating add pill out of an empty list, whose placeholder has the add button', async () => {
+        const wrapper = await mountList({ dataViewLocalisedConfigs: [] });
+
+        expect(wrapper.attributes('data-add-label')).toBeUndefined();
+    });
+
     it('keeps the list busy, with no row count, until retrieval settles', async () => {
         const wrapper = await mountList({ retrievalIsSettled: false });
 
@@ -134,7 +146,12 @@ describe('data view list', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-async function mountList(overrides: { retrievalIsSettled?: boolean; retrievalIsSlow?: boolean; selectedDataViewId?: string }): Promise<VueWrapper> {
+async function mountList(overrides: {
+    dataViewLocalisedConfigs?: LocalisedConfig<DataViewConfig>[];
+    retrievalIsSettled?: boolean;
+    retrievalIsSlow?: boolean;
+    selectedDataViewId?: string;
+}): Promise<VueWrapper> {
     const wrapper = mount(DataViewList, {
         props: {
             dataViewLocalisedConfigs: DATA_VIEW_LOCALISED_CONFIGS,

@@ -106,7 +106,7 @@ const CONNECTION_LOCALISED_CONFIGS = [
 const SALES_DIAGRAM_PATH = '/dataViews/diagram/dropbox/work/a'; // 'Sales' selected in the diagram, under its connection.
 
 // The panes need a measured layout that jsdom cannot give, so this stand-in shows the left pane's content, and the
-// selected item's detail, its summary and its action.
+// selected item's detail, its summary and its action. With nothing selected it shows what the detail pane says instead.
 const MasterDetailPanelStub = {
     props: { selectedItem: { type: Object as PropType<{ id: string }>, default: undefined } },
     setup(properties: { selectedItem?: { id: string } }, { slots }: SetupContext) {
@@ -124,7 +124,7 @@ const MasterDetailPanelStub = {
                           h('div', { 'data-test': 'summary' }, slots['detail-summary']?.({ item: properties.selectedItem })),
                           slots['detail-action']?.({ item: properties.selectedItem })
                       ]
-                    : [])
+                    : [h('div', { 'data-test': 'no-selection' }, slots['no-selection']?.())])
             ]);
     }
 };
@@ -258,6 +258,29 @@ describe('data views overview views', () => {
 
         expect(wrapper.find(`[data-test="${viewId}"]`).exists()).toBe(true);
         expect(wrapper.find(`[data-test="${otherViewId}"]`).exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    it.each([
+        ['asks for the first data view to be added when the list has none', [], 'noSelection.empty.text'],
+        ['asks for a data view to be selected or added when the list has some', [buildDataView('a', 'Sales', 'work')], 'noSelection.text']
+    ] as const)('%s', async (_name, dataViewConfigs, textKey) => {
+        const state = await getState();
+        state.dataViewConfigs.value = [...dataViewConfigs];
+        const router = await buildRouter('/dataViews/list');
+        const wrapper = await mountPanel(router);
+
+        expect(wrapper.get('[data-test="no-selection"]').text()).toBe(t(OVERVIEW_TEXT, textKey));
+        wrapper.unmount();
+    });
+
+    it('asks for a node to be selected in the diagram, even with no data views', async () => {
+        const state = await getState();
+        state.dataViewConfigs.value = [];
+        const router = await buildRouter('/dataViews/diagram');
+        const wrapper = await mountPanel(router);
+
+        expect(wrapper.get('[data-test="no-selection"]').text()).toBe(t(OVERVIEW_TEXT, 'noSelection.diagram.text'));
         wrapper.unmount();
     });
 

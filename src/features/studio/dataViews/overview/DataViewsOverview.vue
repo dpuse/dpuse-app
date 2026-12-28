@@ -163,6 +163,12 @@ const selectedDetailSummary = computed((): { kindLabel: string; label: string } 
     return { kindLabel: t(TEXT, 'connector.label'), label: item.connectorLocalisedConfig.label };
 });
 const connectorsPluginTabLocalisedConfig = computed(() => assertDefined(pluginTabLocalisedConfigs.value.find((config) => config.id === CONNECTORS_PLUGIN_TAB_ID)));
+// What the detail pane says with nothing selected. A list with no data views has nothing to select, so it asks for
+// the first one to be added. The diagram still has its connectors and connections to select.
+const noSelectionText = computed(() => {
+    if (currentViewId.value === 'diagram') return t(TEXT, 'noSelection.diagram.text');
+    return t(TEXT, dataViewConfigs.value?.length === 0 ? 'noSelection.empty.text' : 'noSelection.text');
+});
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -390,7 +396,7 @@ function updateDataViewIdParameter(dataViewId?: string): void {
             </template>
 
             <template #no-selection>
-                <SelectPlaceholder :message="t(TEXT, currentViewId === 'diagram' ? 'noSelection.diagram.text' : 'noSelection.text')" />
+                <SelectPlaceholder :message="noSelectionText" />
             </template>
         </MasterDetailPanel>
 
