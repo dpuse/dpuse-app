@@ -12,7 +12,7 @@ import type { TaskBarItem } from '@/components/ui/taskBar';
 import type { TaskTrailContent } from '@/components/ui/taskTrail';
 
 // ── Static Components
-import IconButton from '@/components/ui/action/IconButton.vue';
+import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import ScrollRow from '@/components/ui/scroll/ScrollRow.vue';
 import StudioHeader from './StudioHeader.vue';
 import StudioLayout from './StudioLayout.vue';
@@ -68,7 +68,7 @@ const viewsAreIcons = computed(() => viewItems.length > 0 && viewItems.every((it
         <StudioHeader class="flex-none" :overline="overline" :title="title" :title-is-pending="titleIsPending" />
 
         <!-- Views and Tasks ─ One row, so a view is one click from any task and the way back is in plain sight. 34px
-             high, the height of the view buttons, so nothing in the row overflows and scrolls. The trail below it has a
+             high, the height of a step, so nothing in the row overflows and scrolls. The trail below it has a
              row of the same height, so the heading area is two even rows on every view and task. Pulled up into the empty space
              under the header's title, so the heading takes little room. The views and tasks scroll together, as one
              control, so a narrow pane never keeps the views fixed while the tasks run out of room. 'ScrollRow' scrolls to
@@ -84,28 +84,32 @@ const viewsAreIcons = computed(() => viewItems.length > 0 && viewItems.every((it
                 row-class="items-center"
             >
                 <!-- Views ─ Icons lead the row as a switch between the views, and read as a different kind of thing from
-                     the numbered tasks beside them. Neither is marked on a task, where no view is on screen. -->
-                <nav v-if="viewsAreIcons" :aria-label="viewsLabel" class="flex flex-none items-center gap-x-1 pr-2" data-region="TaskLayoutViews">
-                    <IconButton
+                     the numbered tasks beside them. One bordered group, as the session menu's appearance choices are,
+                     with its border on the page's edge under the title. The border holds the selected view's fill, which
+                     with no border would reach into the margin beside the option rail. 28px high, so the border keeps
+                     clear of the rows above and below. No view is marked on a task, where no view is on screen. -->
+                <nav v-if="viewsAreIcons" :aria-label="viewsLabel" class="mr-1 flex h-7 flex-none overflow-hidden rounded-md border border-separator" data-region="TaskLayoutViews">
+                    <ActionWrapper
                         v-for="item in viewItems"
                         :key="item.id"
-                        :accessible-label="item.label"
                         :aria-current="item.id === currentViewId ? 'page' : undefined"
-                        class="first:-ml-1.75 focus-visible:-outline-offset-2"
+                        :aria-label="item.label"
+                        class="inline-flex items-center justify-center px-1.75 not-first:border-l not-first:border-separator focus-visible:-outline-offset-2"
+                        :class="item.id === currentViewId ? 'bg-pill text-selected-text hover:bg-pill-hover' : 'hover:state-hover active:state-press dark:text-content'"
                         data-scroll-item
-                        :is-active="item.id === currentViewId"
-                        size="sm"
                         :to="item.to"
                     >
-                        <component :is="item.icon" :stroke-width="1.5" />
-                    </IconButton>
+                        <component :is="item.icon" aria-hidden="true" class="size-5" :stroke-width="1.5" />
+                    </ActionWrapper>
                 </nav>
                 <TabBar v-else class="flex-none" :active-id="currentViewId" :aria-label="viewsLabel" is-borderless :items="viewItems" />
                 <template v-if="taskItems.length > 0">
-                    <!-- Divider ─ A step darker than the separator lines, so it stands out between the view icons and the steps. -->
-                    <span aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
-                    <!-- 'pl-2' matches the views' 'pr-2', so the divider is 8px from the fill of the button before it and
-                         of the step after it, and 15px from their icons, because both keep their icons 7px inside. -->
+                    <!-- Divider ─ Only after view tabs, which have no edge of their own. The border of the view icons'
+                         group already divides them from the steps. A step darker than the separator lines, so it
+                         stands out. -->
+                    <span v-if="!viewsAreIcons" aria-hidden="true" class="h-5 w-px flex-none bg-boundary-hover" />
+                    <!-- 'pl-2' ─ The first step's fill starts 8px after the divider, or 12px after the view icons' border
+                         with the group's 4px margin, and its icon 7px further in. -->
                     <TaskBar class="pl-2" :class="{ invisible: tasksArePending }" :current-id="currentTaskId" :items="taskItems" />
                 </template>
             </ScrollRow>

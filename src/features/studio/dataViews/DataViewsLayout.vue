@@ -23,7 +23,7 @@ import { constructDataViewsViewRoute, type DataViewsViewId, lastDataViewsViewId,
 import { ignoreReportedNavigationFailure, navigationPendingDepth } from '@/router';
 import { isDataViewTaskRoute, useDataViewTasks } from './_useDataViewTasks';
 import { localeId, t } from '@/state/locale';
-import { resolveDataViewIdParameter, useCurrentDataView } from '@/features/studio/dataViews/_state/dataViews';
+import { resolveDataViewIdParameter, useCurrentDataView, useDataViews } from '@/features/studio/dataViews/_state/dataViews';
 
 // ── Static Components
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
@@ -59,6 +59,7 @@ const {
     refetch: refetchDataView
 } = useCurrentDataView(() => (routeIsTask.value ? route.params.dataViewId : selectedDataViewId.value));
 const dataViewQueryFailure = useQueryFailure(dataViewError);
+const { data: dataViewConfigs } = useDataViews(); // Only counted, so the trail does not ask for a selection from a list that has none.
 const dataViewFailure = computed(() => (routeIsTask.value ? dataViewQueryFailure.value : undefined)); // Shown in place of the task, which has nothing to work on without its data view. The diagram and list have their own panel for it.
 
 // The data view's connection is looked up again from the list, so it follows a change of language. Undefined when none
@@ -95,7 +96,9 @@ const tasksArePending = computed(() => headerTitleIsPending.value || (dataViewCo
 // ── Trail ─ The same on the diagram, the list and every task, because it comes from the route and the data view rather
 // than from the view on screen. It shows the open or selected data view, or else the connection the diagram is drilled
 // down to. The connection task shows no item, so a connection being changed is not shown with an item from the one
-// before it. On the item task its folders can be opened.
+// before it. On the item task its folders can be opened. With nothing selected it asks for a data view to be selected
+// or established, as the detail pane does. A list known to have no data views has nothing to select, so it asks only
+// for one to be established.
 const trailConnectionLocalisedConfig = computed(() =>
     dataViewConfig.value != null || routeIsTask.value ? dataViewConnectionLocalisedConfig.value : findConnectionLocalisedConfig(readDataViewDiagramFocus(route.params).connectionId)
 );
@@ -103,7 +106,8 @@ const trailConnection = computed(() => (trailConnectionLocalisedConfig.value ? c
 const trail = computed((): TaskTrailContent => {
     const labels = { home: t(TEXT, 'trail.home.label'), trail: t(TEXT, 'trail.aria') };
     if (!routeIsTask.value && dataViewConfig.value == null && trailConnectionLocalisedConfig.value == null) {
-        return { emptyText: t(TEXT, route.name === 'dataViewList' ? 'trail.empty.list.text' : 'trail.empty.diagram.text'), items: [], label: labels.trail };
+        if (route.name !== 'dataViewList') return { emptyText: t(TEXT, 'trail.empty.diagram.text'), items: [], label: labels.trail };
+        return { emptyText: t(TEXT, dataViewConfigs.value?.length === 0 ? 'trail.empty.none.text' : 'trail.empty.list.text'), items: [], label: labels.trail };
     }
     const savedItemConfig = route.name === 'connection' ? undefined : dataViewConfig.value?.connectionNodeConfig;
     const savedDataFormatId = dataViewConfig.value?.readingConfig?.dataFormatId;

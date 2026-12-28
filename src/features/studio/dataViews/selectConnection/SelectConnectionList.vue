@@ -286,7 +286,7 @@ function pickConnection(connectionId: string): void {
         <template #no-items>
             <EmptyPlaceholder
                 :message-item-label="t(TEXT, 'connection.other.text')"
-                :description-item-label="t(TEXT, 'connection.new.text')"
+                :description="t(TEXT, 'connection.empty.text')"
                 :action-item-label="t(TEXT, 'connection.label')"
                 @add="handleAddConnection"
             />

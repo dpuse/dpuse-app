@@ -556,6 +556,12 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   lines between them and no bar, because its navigation bar is too tall for full-height segments. The session menu's
   appearance chooser (`SessionMenu`) has the same bordered group, with a label under each icon, because it is in a
   menu, not a bar. A detail panel's own tabs (`ColumnDetail`) stay underline tabs, under the column tabs.
+- **View icons in a heading row** ─ the icons that switch a studio screen's views (`TaskLayout`) are one bordered
+  group, as the session menu's appearance chooser is: 28px high, 6px corners, a line between the segments, and the
+  pill's colours on the selected one. A control with an edge at rest is aligned by that edge, so the group's border is
+  on the page's 16px edge, under the title, and the selected fill stays inside it. Only a control with no fill or
+  border at rest is pulled into the margin to align its icon. The border divides the views from the steps, so no
+  divider follows it.
 - **Column tabs** ─ a table's tabbed header (`Table` `is-header-tabbed`) follows VS Code's panel tabs instead. A 4px gap
   above the tabs shows their rounded tops, and a label is exactly where it is in a header without tabs. The selected tab
   is white with no hover. An unselected tab turns white, as the selected tab is, and shows its border on hover, with

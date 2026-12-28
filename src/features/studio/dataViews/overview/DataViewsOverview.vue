@@ -164,7 +164,7 @@ const selectedDetailSummary = computed((): { kindLabel: string; label: string } 
 });
 const connectorsPluginTabLocalisedConfig = computed(() => assertDefined(pluginTabLocalisedConfigs.value.find((config) => config.id === CONNECTORS_PLUGIN_TAB_ID)));
 // What the detail pane says with nothing selected. A list with no data views has nothing to select, so it asks for
-// the first one to be added. The diagram still has its connectors and connections to select.
+// the first one to be established. The diagram still has its connectors and connections to select.
 const noSelectionText = computed(() => {
     if (currentViewId.value === 'diagram') return t(TEXT, 'noSelection.diagram.text');
     return t(TEXT, dataViewConfigs.value?.length === 0 ? 'noSelection.empty.text' : 'noSelection.text');

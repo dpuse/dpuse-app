@@ -96,7 +96,7 @@ const matchSelectedRow = computed(() => {
         <template #no-items>
             <EmptyPlaceholder
                 :message-item-label="t(TEXT, 'eventQuery.other.text')"
-                :description-item-label="t(TEXT, 'eventQuery.new.text')"
+                :description="t(TEXT, 'eventQuery.empty.text')"
                 :action-item-label="t(TEXT, 'eventQuery.label')"
                 @add="$emit('add')"
             />

@@ -48,13 +48,16 @@ const viewItems = computed((): TaskLayoutView[] => {
 
 // ── Trail ─ The same on the diagram and the list: the level of the selected event query's event, or else the level the
 // diagram is drilled down to. It is worked out from the route, so it does not change as the diagram redraws. The list
-// with nothing selected has no level to show, so it asks for an event query instead.
+// with nothing selected has no level to show, so it asks for an event query to be selected or created instead. A list
+// known to have no event queries has nothing to select, so it asks only for one to be created.
 const { focusedAreaConfig, focusedEntityConfig, focusedEventConfig, focusedModelReferenceConfig } = useContextDiagramFocus(() =>
     resolveEventQueryDiagramFocus(route.name === 'eventQueryDiagram' ? readContextDiagramFocus(route.params) : {}, selectedEventQueryConfig.value)
 );
 const trail = computed((): TaskTrailContent => {
     const label = t(TEXT, 'trail.aria');
-    if (route.name === 'eventQueryList' && selectedEventQueryConfig.value == null) return { emptyText: t(TEXT, 'trail.empty.list.text'), items: [], label };
+    if (route.name === 'eventQueryList' && selectedEventQueryConfig.value == null) {
+        return { emptyText: t(TEXT, eventQueryConfigs.value?.length === 0 ? 'trail.empty.none.text' : 'trail.empty.list.text'), items: [], label };
+    }
     if (contextConfig.value == null) return { items: [], label };
     const focusConfigs = {
         areaConfig: focusedAreaConfig.value,

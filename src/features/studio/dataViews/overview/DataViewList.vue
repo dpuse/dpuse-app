@@ -112,7 +112,7 @@ function handleFilterByCategory(): void {
         <template #no-items>
             <EmptyPlaceholder
                 :message-item-label="t(TEXT, 'dataView.other.text')"
-                :description-item-label="t(TEXT, 'dataView.new.text')"
+                :description="t(TEXT, 'dataView.empty.text')"
                 :action-item-label="t(TEXT, 'dataView.label')"
                 @add="$emit('add')"
             />

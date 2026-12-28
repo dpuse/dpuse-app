@@ -262,8 +262,8 @@ describe('data views overview views', () => {
     });
 
     it.each([
-        ['asks for the first data view to be added when the list has none', [], 'noSelection.empty.text'],
-        ['asks for a data view to be selected or added when the list has some', [buildDataView('a', 'Sales', 'work')], 'noSelection.text']
+        ['asks for the first data view to be established when the list has none', [], 'noSelection.empty.text'],
+        ['asks for a data view to be selected or established when the list has some', [buildDataView('a', 'Sales', 'work')], 'noSelection.text']
     ] as const)('%s', async (_name, dataViewConfigs, textKey) => {
         const state = await getState();
         state.dataViewConfigs.value = [...dataViewConfigs];

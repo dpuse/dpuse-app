@@ -149,12 +149,13 @@ const SCREENSHOTS: Screenshot[] = [
             await page.locator('[data-region="TaskLayoutViews"]').getByRole('link', { name: 'Diagram' }).click();
             const diagram = page.locator('[data-region="DataViewDiagram"]');
             await diagram.locator('g[role="button"]').first().waitFor({ timeout: READY_TIMEOUT }); // The diagram's tool loads when the diagram is first shown.
-            // The nodes and their names, without the empty space around them. A name near the diagram's left edge puts the
-            // margin over the option rail beside the diagram, so the area starts no further left than the diagram does.
+            // The nodes and their names, without the empty space around them. A node or name near an edge of the diagram
+            // puts the margin over what is beside the diagram, so the area is kept within the diagram's sides.
             const nodesArea = await measureAll(diagram.locator('g[role="button"], text'), 32);
             const diagramBox = await measure(diagram);
             const left = Math.max(nodesArea.x, diagramBox.x);
-            return { ...nodesArea, x: left, width: nodesArea.x + nodesArea.width - left };
+            const right = Math.min(nodesArea.x + nodesArea.width, diagramBox.x + diagramBox.width);
+            return { ...nodesArea, x: left, width: right - left };
         }
     },
 
