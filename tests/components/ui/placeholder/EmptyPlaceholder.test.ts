@@ -11,7 +11,7 @@ vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTrac
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const DESCRIPTION = 'Get started by establishing a new data view.';
+const DESCRIPTION = 'Get started by adding a new data view.';
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

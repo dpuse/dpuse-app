@@ -10,10 +10,10 @@
         "detail.add.label": { "en": "New data view", "es": "Nueva vista de datos" },
         "detail.open.label": { "en": "Open", "es": "Abrir" },
         "noSelection.diagram.text": { "en": "Select a node in the diagram.", "es": "Selecciona un nodo en el diagrama." },
-        "noSelection.empty.text": { "en": "Establish a data view to get started.", "es": "Establece una vista de datos para empezar." },
+        "noSelection.empty.text": { "en": "Add a data view to get started.", "es": "Añade una vista de datos para empezar." },
         "noSelection.text": {
-            "en": "Select a data view from the list, or establish a new one.",
-            "es": "Selecciona una vista de datos de la lista o establece una nueva."
+            "en": "Select a data view from the list, or add a new one.",
+            "es": "Selecciona una vista de datos de la lista o añade una nueva."
         },
         "retrieval.cancelled.text": { "en": "Loading data views was cancelled.", "es": "Se canceló la carga de las vistas de datos." },
         "retrieval.retry.label": { "en": "Retry", "es": "Reintentar" }

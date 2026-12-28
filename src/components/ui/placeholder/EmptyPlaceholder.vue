@@ -12,7 +12,7 @@ import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 
 defineProps<{
     messageItemLabel: string;
-    description: string; // The whole sentence, because the verb differs by item: a data view is established, a connection is created.
+    description: string; // The whole sentence, because the verb differs by item: a data view is added, a connection is created.
     actionItemLabel: string;
 }>();
 defineEmits<{ add: [] }>();
