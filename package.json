@@ -64,7 +64,7 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject(['unit', 'e2e']))\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.302",
+        "@dpuse/dpuse-shared": "^1.0.303",
         "@fontsource-variable/inter": "^6.0.1",
         "@formkit/drag-and-drop": "^0.9.0",
         "@lucide/vue": "^1.96.0",
