@@ -74,8 +74,8 @@ const BUILD_DIRECTORY = path.join(HARNESS_DIRECTORY, '../../node_modules/.cache/
 const RESULTS_DIRECTORY = path.join(HARNESS_DIRECTORY, '../../benchmark-results');
 
 // ── Options
-const RUST_TOOLS = ['dpuse-tool-rust-csv-core-parser', 'dpuse-tool-rust-simd-csv-parser']; // Each reads with a Rust core of its own, compiled to WebAssembly.
-const TOOLS = ['dpuse-tool-adaltas-csv-parser', 'dpuse-tool-papaparse-csv-parser', ...RUST_TOOLS, 'dpuse-tool-supacsv-parser'];
+const RUST_TOOLS = ['dpuse-tool-rust-csv-core-parser', 'dpuse-tool-rust-simd-csv-reader']; // Each reads with a Rust core of its own, compiled to WebAssembly.
+const TOOLS = ['dpuse-tool-adaltas-csv-reader', 'dpuse-tool-papaparse-csv-reader', ...RUST_TOOLS, 'dpuse-tool-supacsv-parser'];
 const DECODER_TOOL = 'dpuse-tool-iconv-lite-decoder'; // Loaded for an encoding the browser cannot read. It has one build.
 const STORE_CONNECTORS = new Map([
     ['duckdb', 'dpuse-connector-duckdb-wasm'],
@@ -262,7 +262,7 @@ function copyReleasedTools(): void {
 // Builds the timed variants from each tool's source. 'timed' has clocks around the calls a clock fits around, and the
 // others leave one step out.
 async function buildTimedTools(): Promise<void> {
-    let papaParse = readToolSource('dpuse-tool-papaparse-csv-parser');
+    let papaParse = readToolSource('dpuse-tool-papaparse-csv-reader');
     papaParse = replaceOnce(papaParse, DECODE, DECODE_TIMED);
     papaParse = replaceOnce(papaParse, COUNT_CHARACTERS, COUNT_CHARACTERS_TIMED);
     papaParse = replaceOnce(
@@ -280,9 +280,9 @@ async function buildTimedTools(): Promise<void> {
         'lineEndingCount += countLineEndings(readText, currentLineEnding);',
         "harnessAdd('tidy', performance.now() - tidyStartedAt);\n        lineEndingCount += harnessTime('count', () => countLineEndings(readText, currentLineEnding));"
     );
-    await buildToolVariant('dpuse-tool-papaparse-csv-parser', 'timed', papaParse);
+    await buildToolVariant('dpuse-tool-papaparse-csv-reader', 'timed', papaParse);
 
-    let adaltas = readToolSource('dpuse-tool-adaltas-csv-parser');
+    let adaltas = readToolSource('dpuse-tool-adaltas-csv-reader');
     adaltas = replaceOnce(adaltas, DECODE, DECODE_TIMED);
     adaltas = replaceOnce(adaltas, COUNT_CHARACTERS, COUNT_CHARACTERS_TIMED);
     adaltas = replaceOnce(
@@ -290,9 +290,9 @@ async function buildTimedTools(): Promise<void> {
         "if (!parser.write(decodedSlice) && output.error == null) await waitForParser(parser, 'drain');",
         "if (!harnessTime('split', () => parser.write(decodedSlice)) && output.error == null) {\n                        const drainStartedAt = performance.now();\n                        await waitForParser(parser, 'drain');\n                        harnessAdd('drain', performance.now() - drainStartedAt);\n                    }"
     );
-    await buildToolVariant('dpuse-tool-adaltas-csv-parser', 'timed', adaltas);
+    await buildToolVariant('dpuse-tool-adaltas-csv-reader', 'timed', adaltas);
     // Adaltas writes nulls through its 'cast' hook, so leaving the hook out leaves the tidying out.
-    await buildToolVariant('dpuse-tool-adaltas-csv-parser', 'timedNoTidy', replaceOnce(adaltas, `            cast: castValue,\n${ADALTAS_DELIMITER}`, ADALTAS_DELIMITER));
+    await buildToolVariant('dpuse-tool-adaltas-csv-reader', 'timedNoTidy', replaceOnce(adaltas, `            cast: castValue,\n${ADALTAS_DELIMITER}`, ADALTAS_DELIMITER));
 
     const supacsv = readToolSource('dpuse-tool-supacsv-parser');
     const supacsvTimed = replaceOnce(

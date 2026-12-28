@@ -67,10 +67,10 @@ const CONNECTION_LABEL = 'DPUse File Store Emulator';
 const FOLDER_NAMES = ['World Bank Data'];
 const FILE_NAME = 'WDICSV.csv';
 const ALL_PARSERS: Parser[] = [
-    { id: 'dpuse-tool-adaltas-csv-parser', label: 'Adaltas CSV Parser' },
-    { id: 'dpuse-tool-papaparse-csv-parser', label: 'Papa Parse CSV Parser' },
+    { id: 'dpuse-tool-adaltas-csv-reader', label: 'Adaltas CSV Reader' },
+    { id: 'dpuse-tool-papaparse-csv-reader', label: 'Papa Parse CSV Reader' },
     { id: 'dpuse-tool-rust-csv-core-parser', label: 'Rust Core CSV Parser' },
-    { id: 'dpuse-tool-rust-simd-csv-parser', label: 'Rust SIMD CSV Parser' },
+    { id: 'dpuse-tool-rust-simd-csv-reader', label: 'Rust SIMD CSV Reader' },
     { id: 'dpuse-tool-supacsv-parser', label: 'Supacsv CSV Parser' }
 ];
 const PARSERS: Parser[] = listChosenParsers();

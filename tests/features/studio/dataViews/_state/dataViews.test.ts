@@ -294,7 +294,7 @@ describe('data views', () => {
                     decodedEncodingId: 'utf-8',
                     delimitedTextReadingConfig: DELIMITED_TEXT_READING_CONFIG,
                     hasHeaders: true,
-                    parserId: 'dpuse-tool-adaltas-csv-parser',
+                    parserId: 'dpuse-tool-adaltas-csv-reader',
                     valueDelimiterId: ';'
                 }
             } as DataViewConfig; // The sample was read with the user's choices, so it differs from what was detected.
@@ -311,7 +311,7 @@ describe('data views', () => {
                     delimitedTextReadingConfig: DELIMITED_TEXT_READING_CONFIG,
                     encodingId: 'utf-8',
                     hasHeaders: true,
-                    parserId: 'dpuse-tool-adaltas-csv-parser',
+                    parserId: 'dpuse-tool-adaltas-csv-reader',
                     path: '/reports/sales.csv',
                     valueDelimiterId: ';'
                 },

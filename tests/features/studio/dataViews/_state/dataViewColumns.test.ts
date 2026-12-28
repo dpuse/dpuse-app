@@ -86,7 +86,7 @@ describe('the parts of an item saved with a data view', () => {
             ...constructSampleConfig({ ...itemReading, delimitedTextReadingConfig }),
             decodedEncodingId: 'utf-8',
             hasHeaders: true,
-            parserId: 'dpuse-tool-adaltas-csv-parser',
+            parserId: 'dpuse-tool-adaltas-csv-reader',
             valueDelimiterId: ';' as const
         };
 
@@ -95,7 +95,7 @@ describe('the parts of an item saved with a data view', () => {
             delimitedTextReadingConfig,
             encodingId: 'utf-8',
             hasHeaders: true,
-            parserId: 'dpuse-tool-adaltas-csv-parser',
+            parserId: 'dpuse-tool-adaltas-csv-reader',
             structurePath: undefined,
             valueDelimiterId: ';'
         });
