@@ -269,6 +269,35 @@ test.describe('Data views', () => {
         await expect(page.locator('[data-region="DataViewPill"]').getByRole('button', { name: 'Discard' })).toBeEnabled();
     });
 
+    test('audits less of an item again after a larger audit', async ({ browserName, page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.
+        test.skip(browserName !== 'chromium', 'Firefox and WebKit fail to load the page at random.');
+
+        await page.goto('/dataViews/list');
+        await page.locator('[data-region="EmptyPlaceholder"]').getByText('Data View', { exact: true }).click();
+        await page.getByRole('button', { name: 'DPUse File Store Emulator', exact: true }).click();
+        await page.getByRole('button', { name: 'Select', exact: true }).click();
+        await page.getByRole('button', { name: 'Folder: Application' }).click();
+        await page.getByRole('button', { name: 'Folder: HR' }).click();
+        await page.getByRole('button', { name: 'Folder: Workforce' }).click();
+        await page.getByRole('button', { name: /engagements\.csv/ }).click();
+
+        // The preview reads the first 64 kB, which is only part of the item.
+        const auditStatus = page.locator('[data-region="StatusBar"]').first();
+        await expect(auditStatus).toContainText('Audited 1,233 records');
+
+        const auditButton = page.getByRole('button', { name: 'Audit', exact: true });
+        await auditButton.click();
+        await page.getByRole('menuitem', { name: 'All', exact: true }).click();
+        await expect(auditStatus).toContainText('Audited all 29,713 records');
+
+        // The preview's own size runs an audit as every other size does, which replaces the larger one. The share of the
+        // item is checked, not the count, because an audit counts the record its size cuts short.
+        await auditButton.click();
+        await page.getByRole('menuitem', { name: '64 kB', exact: true }).click();
+        await expect(auditStatus).toContainText('(4.38% of the item)');
+    });
+
     // Browser Files keeps the files in this browser, and each test starts in a fresh browser context, so its list starts empty.
     test('adds a file to Browser Files, then renames and deletes it from the list', async ({ browserName, page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- Firefox and WebKit fail to load the page at random, as the first test says.

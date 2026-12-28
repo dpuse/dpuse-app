@@ -1952,13 +1952,12 @@ function handleMoveToExploreStep(): void {
     void ignoreReportedNavigationFailure(router.push({ name: 'data', params: { dataViewId: route.params.dataViewId }, query: route.query, state: { loadIsRequested: true } }));
 }
 
-// The preview grows first, so the records and text shown keep up with the audit until they reach their limit. Reading it
-// audits it too, so a size no larger than the preview needs nothing more.
+// The preview grows first, so the records and text shown keep up with the audit until they reach their limit. Every size
+// then runs its own audit, the preview's size included, and its result replaces the audit before it.
 async function handleStartAudit(byteLimit?: number): Promise<void> {
     try {
-        const auditResult = await readLargerPreview();
-        if (byteLimit !== PREVIEW_BYTE_LIMIT) await startAudit(byteLimit);
-        else if (auditResult) handleItemAudited(auditResult);
+        await readLargerPreview();
+        await startAudit(byteLimit);
     } catch (error) {
         itemFailure.value = raiseItemFailure('Failed to preview this item.', 'dpuse-app.SelectItemPanel.handleStartAudit', error);
     }
@@ -2898,7 +2897,7 @@ function applyChosenColumns(itemReading: ItemReading): ItemReading {
 
 // Reads up to the preview's limit, the same way the item is read now, and shows the larger records and text. Nothing to do
 // once the preview has reached the limit or holds the whole item.
-async function readLargerPreview(): Promise<AuditObjectContentResult | undefined> {
+async function readLargerPreview(): Promise<void> {
     const itemReading = activeItemReading.value;
     const connectionNodeConfig = activeConnectionObjectConfig.value;
     if (itemReading == null || connectionNodeConfig == null || !activeConnectionConfig.value) return;
@@ -2927,7 +2926,6 @@ async function readLargerPreview(): Promise<AuditObjectContentResult | undefined
         );
         text.value = largerReading.text;
         showPreviewTable(activeItemReading.value);
-        return { contentAuditConfig: constructFirstContentAuditConfig(previewObjectResult.contentAuditConfig, largerReading), hasHeaders: largerReading.hasHeaders === true };
     } finally {
         if (currentRequestId === previewRequestId.value) previewIsPending.value = false; // A newer selection owns the busy state now.
     }
