@@ -463,13 +463,14 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                  width under them, because three columns would leave a bar too short to read. -->
             <ul class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-5 @lg:grid-cols-[auto_minmax(0,1fr)_auto]">
                 <li v-for="row in webVitalRows" :key="row.id" class="col-span-full grid grid-cols-subgrid gap-y-3 border-t border-separator pt-4 text-sm">
-                    <!-- Heading ─ The rating sits beside the heading alone, so the text under it runs the full width. -->
+                    <!-- Heading ─ The rating sits beside the heading alone, so the text under it runs the full width. A
+                         vital with no measurements keeps its rating, as a grey 'Unknown', as its tile does. -->
                     <div class="col-span-full">
                         <div class="flex items-start gap-x-3">
                             <h3 class="min-w-0 flex-1 heading-section">{{ row.label }}</h3>
-                            <Tag v-if="row.status" class="flex-none" :color="row.status.color" data-status :text="row.status.label" />
+                            <Tag class="flex-none" :color="row.status?.color" data-status :text="row.status?.label ?? t(TEXT, 'unknown.text')" />
                         </div>
-                        <p data-description>{{ row.descriptionText }}</p>
+                        <p class="mt-2" data-description>{{ row.descriptionText }}</p>
                         <span class="mt-1 block text-muted">{{ row.rangesText }}</span>
                     </div>
 
@@ -538,8 +539,13 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                              ranges as the bars over them are, so they sit in a box of their own, in the sidebar's
                              grey, with a heading and are not read on the same scale. Each part has its own bar and the
                              bars are not stacked, because a stack would read as a sum. A part with any time keeps a
-                             sliver of bar, so it never looks like none. -->
-                    <div v-if="row.parts.length > 0" class="col-span-full grid grid-cols-subgrid gap-y-1 rounded-md bg-backdrop p-3" data-breakdown>
+                             sliver of bar, so it never looks like none. The box has columns of its own, so its long
+                             part names do not widen the name column of the bars over it. -->
+                    <div
+                        v-if="row.parts.length > 0"
+                        class="col-span-full grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md bg-backdrop p-3 @lg:grid-cols-[auto_minmax(0,1fr)_auto]"
+                        data-breakdown
+                    >
                         <h4 class="col-span-full heading-block">{{ t(TEXT, 'breakdown.label') }}</h4>
                         <p class="col-span-full mb-1 text-muted">{{ t(TEXT, 'breakdown.text') }}</p>
                         <dl class="col-span-full grid grid-cols-subgrid gap-y-0.5">

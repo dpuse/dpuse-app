@@ -288,8 +288,10 @@ close path) and none of the look.
   visible) and a small centred box from `md` up.
 
 A sheet runs edge to edge: `Dialog` and `ConfirmDialog` below `md`, and `MasterDetailPanel`'s detail sheet. It touches
-both sides of the screen, with a rounded top, a line along the top only and its shadow. Only what floats (a menu, a
-popover, a select's list, a centred dialog from `md` up) keeps clear of the screen's edges.
+both sides of the screen, with a rounded top, a line along the top and both sides, and its shadow. The side lines
+keep the top line at full weight round the corners, where a top-only line thins to nothing. It has no line at the foot,
+which runs off the screen. Only what floats (a menu, a popover, a select's list, a centred dialog from `md` up) keeps
+clear of the screen's edges.
 
 A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
 no padding at its foot. It sets `--dialog-foot-inset` to the indicator's height on a sheet, and the variable is `0px`

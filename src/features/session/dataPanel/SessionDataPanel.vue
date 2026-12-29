@@ -190,11 +190,11 @@ const storedItems = computed<StoredItem[]>(() => {
     const { cookies, estimate, localStorageItems = [], sessionStorageItems = [] } = snapshot.value ?? {};
     const indexedDatabaseUsage = estimate?.indexedDatabaseUsage;
     return [
-        { id: 'cookies', label: t(TEXT, 'cookies.label'), sizeText: cookies && formatSize(sumEntrySizes(cookies)) },
+        { id: 'cookies', label: t(TEXT, 'cookies.label'), sizeText: formatSize(cookies && sumEntrySizes(cookies)) }, // 'Unknown' in a browser that cannot list cookies.
         { id: 'localStorage', label: t(TEXT, 'localStorage.label'), sizeText: formatSize(sumEntrySizes(localStorageItems)) },
         { id: 'sessionStorage', label: t(TEXT, 'sessionStorage.label'), sizeText: formatSize(sumEntrySizes(sessionStorageItems)) },
-        { id: 'indexedDatabase', label: t(TEXT, 'indexedDatabase.label'), sizeText: indexedDatabaseUsage == null ? undefined : formatSize(indexedDatabaseUsage) },
-        { id: 'opfs', label: t(TEXT, 'fileSystem.label'), sizeText: opfsUsage.value == null ? undefined : formatSize(opfsUsage.value) }
+        { id: 'indexedDatabase', label: t(TEXT, 'indexedDatabase.label'), sizeText: formatSize(indexedDatabaseUsage) }, // 'Unknown' in a browser that does not report it, such as Safari.
+        { id: 'opfs', label: t(TEXT, 'fileSystem.label'), sizeText: formatSize(opfsUsage.value) } // 'Unknown' in a browser that cannot list the file system.
     ];
 });
 

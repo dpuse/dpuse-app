@@ -125,14 +125,14 @@ describe('WebVitalSummary bar', () => {
         expect(row.find('[data-bar="allUsers"] [data-range]').attributes('style')).toBe('left: 20%; width: 30%;');
     });
 
-    it('shows both bars with no marker or status, and both values as unknown, for a vital with no measurements', async () => {
+    it('shows both bars with no marker, and the status and both values as unknown, for a vital with no measurements', async () => {
         const wrapper = await mountSummary([]);
 
         const row = findLcpRow(wrapper);
         expect(row.findAll('[role="img"]')).toHaveLength(2);
         expect(row.findAll('[data-marker]')).toHaveLength(0);
         expect(row.findAll('[data-range]')).toHaveLength(0);
-        expect(row.find('[data-status]').exists()).toBe(false);
+        expect(row.find('[data-status]').text()).toBe('Unknown');
         expect(row.find('[data-bar="user"] [data-value]').text()).toBe('Unknown');
         expect(row.find('[data-bar="allUsers"] [data-value]').text()).toBe('Unknown');
         expect(row.find('[data-bar="user"] [data-statistics]').text()).toBe('Median Unknown · 95th percentile Unknown · 0 measurements');
@@ -215,7 +215,7 @@ describe('WebVitalSummary parts', () => {
     it('sets the parts apart under a heading, and shows no breakdown for a vital with no parts', async () => {
         const wrapper = await mountSummary([]);
 
-        expect(findLcpRow(wrapper).find('[data-breakdown] h4').text()).toBe('Breakdown');
+        expect(findLcpRow(wrapper).find('[data-breakdown] h4').text()).toBe('Your breakdown');
         expect(findLcpRow(wrapper).find('[data-breakdown] h4 + p').text()).toBe("Each part is shown at its own 75th percentile, so the parts don't add up to the total.");
         expect(wrapper.findAll('[data-breakdown]')).toHaveLength(4);
     });

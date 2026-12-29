@@ -90,7 +90,7 @@ function handleScrollContent(event: Event): void {
             'hidden flex-col overflow-y-hidden bg-surface text-content dialog-backdrop open:flex max-md:dialog-sheet md:dialog-fade md:shadow-dialog',
             'm-0 size-full max-h-full max-w-full',
             'max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)]',
-            'border-separator max-md:rounded-t-3xl max-md:border-t max-md:shadow-sheet md:border',
+            'border-separator max-md:rounded-t-3xl max-md:border max-md:border-b-0 max-md:shadow-sheet md:border',
             'pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:[--dialog-foot-inset:env(safe-area-inset-bottom)] md:pt-[calc(env(safe-area-inset-top))]',
             'md:mx-auto md:max-h-[calc(100%-48px)] md:min-h-(--dialog-modal-min-height) md:w-(--dialog-modal-max-width) md:max-w-[calc(100vw-2rem)] md:rounded-lg',
             isCentred ? 'md:my-auto' : 'md:mt-6 md:mb-auto',

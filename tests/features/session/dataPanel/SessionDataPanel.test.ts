@@ -131,6 +131,12 @@ describe('SessionDataPanel usage bars', () => {
         expect(wrapper.find('[role="img"]').attributes('aria-label')).toContain(`Local storage ${formatSize(40)} (<0.1%)`);
     });
 
+    it("says IndexedDB's size is unknown in the list where the browser does not report it", async () => {
+        const wrapper = await mountPanel({ indexedDatabaseUsage: undefined, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
+
+        expect(findItemButton(wrapper, 'IndexedDB')?.text()).toContain('Unknown');
+    });
+
     it('shows IndexedDB and other as one part where the browser gives only a total', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: undefined, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
@@ -161,7 +167,7 @@ describe('SessionDataPanel usage bars', () => {
         expect(wrapper.text()).toContain(`Other (OPFS)${formatSizeCell(0.1 * MEBIBYTE)}0.1%`);
     });
 
-    it('lists each kind of browser storage as one item, with its total size where the browser gives one', async () => {
+    it('lists each kind of browser storage as one item, with its total size or that it is unknown', async () => {
         const wrapper = await mountPanel(undefined, [{ key: 'dpuse-appearance', size: 40, value: 'dark' }], [], [{ name: 'dpuseWorkspaceStore', version: 3 }]);
 
         expect(
@@ -174,7 +180,7 @@ describe('SessionDataPanel usage bars', () => {
             `Cookies${formatSize(0)}`,
             `Local storage${formatSize(40)}`,
             `Session storage${formatSize(0)}`,
-            'IndexedDB',
+            'IndexedDBUnknown',
             `File system (OPFS)${formatSize(40 * MEBIBYTE)}`
         ]);
     });
