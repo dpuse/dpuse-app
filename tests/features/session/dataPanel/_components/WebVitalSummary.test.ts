@@ -30,28 +30,35 @@ describe('WebVitalSummary bar', () => {
         expect(findLcpRow(wrapper).text()).toContain(status);
     });
 
-    it('places the user and all users along the bar, which runs a quarter past the poor limit', async () => {
+    it('places the user and all users along bars of their own, which run a quarter past the poor limit', async () => {
         const wrapper = await mountSummary([buildStatistics({ percentile75: 2500 })], [buildBaselineStatistics({ percentile75: 4000 })]);
 
         const row = findLcpRow(wrapper);
-        expect(row.find('[data-marker="user"]').attributes('style')).toContain('left: 50%');
-        expect(row.find('[data-marker="allUsers"]').attributes('style')).toContain('left: 80%');
+        expect(row.find('[data-bar="user"] [data-marker]').attributes('style')).toContain('left: 50%');
+        expect(row.find('[data-bar="allUsers"] [data-marker]').attributes('style')).toContain('left: 80%');
+        expect(row.find('[data-bar="user"]').text()).toBe('You2,500 ms');
+        expect(row.find('[data-bar="allUsers"]').text()).toBe('All users4,000 ms');
     });
 
-    it('fills the whole bar with the three ranges, for a vital whose limits are fractions too', async () => {
+    it('fills each whole bar with the three ranges, for a vital whose limits are fractions too', async () => {
         const wrapper = await mountSummary([]);
 
-        const bandSizes = wrapper.findAll('li').map((row) =>
-            row
+        const bandSizes = wrapper.findAll('[data-bar]').map((bar) =>
+            bar
                 .findAll('[data-band]')
                 .map((band) => Number((band.element as HTMLElement).style.flexGrow))
                 .map((size) => Math.round(size))
         );
         expect(bandSizes).toStrictEqual([
             [50, 30, 20],
+            [50, 30, 20],
+            [32, 48, 20],
+            [32, 48, 20],
             [32, 48, 20],
             [32, 48, 20],
             [48, 32, 20],
+            [48, 32, 20],
+            [36, 44, 20],
             [36, 44, 20]
         ]);
     });
@@ -60,40 +67,38 @@ describe('WebVitalSummary bar', () => {
         const wrapper = await mountSummary([buildStatistics({ percentile75: 5001 })], [buildBaselineStatistics({ percentile75: 5000 })]);
 
         const row = findLcpRow(wrapper);
-        expect(row.find('[data-marker-arrow="user"]').exists()).toBe(true);
-        expect(row.find('[data-marker="user"]').exists()).toBe(false);
-        expect(row.find('[data-marker-arrow="allUsers"]').exists()).toBe(false); // At the end, not beyond it.
-        expect(row.find('[data-marker="allUsers"]').attributes('style')).toContain('left: 100%');
+        expect(row.find('[data-bar="user"] [data-marker-arrow]').exists()).toBe(true);
+        expect(row.find('[data-bar="user"] [data-marker]').exists()).toBe(false);
+        expect(row.find('[data-bar="allUsers"] [data-marker-arrow]').exists()).toBe(false); // At the end, not beyond it.
+        expect(row.find('[data-bar="allUsers"] [data-marker]').attributes('style')).toContain('left: 100%');
     });
 
-    it('describes the bar in words, with both values and both limits', async () => {
-        const wrapper = await mountSummary([buildStatistics({ maximum: 3000, minimum: 900, percentile75: 1800 })], [buildBaselineStatistics({ percentile75: 2100 })]);
+    it('describes each bar in words, with both limits', async () => {
+        const wrapper = await mountSummary([buildStatistics({ percentile75: 1800 })]);
 
-        expect(findLcpRow(wrapper).find('[role="img"]').attributes('aria-label')).toBe(
-            "Your 75th percentile is 1,800 ms and all users' is 2,100 ms. Your measurements: 900 ms to 3,000 ms. Good is up to 2,500 ms and poor is above 4,000 ms."
-        );
+        const labels = findLcpRow(wrapper)
+            .findAll('[role="img"]')
+            .map((bar) => bar.attributes('aria-label'));
+        expect(labels).toStrictEqual(['Good is up to 2,500 ms and poor is above 4,000 ms.', 'Good is up to 2,500 ms and poor is above 4,000 ms.']);
     });
 
-    it('draws a strip from the lowest measurement to the highest, which stops at the end of the bar for one beyond it', async () => {
-        const wrapper = await mountSummary([buildStatistics({ maximum: 60_000, minimum: 1000, percentile75: 2500 })]);
+    it('shows the 95th percentile, the user’s own and all users’', async () => {
+        const wrapper = await mountSummary([buildStatistics({ percentile95: 3200 })], [buildBaselineStatistics({ percentile95: 2100 })]);
 
-        const range = findLcpRow(wrapper).find('[data-range]');
-        expect(range.attributes('style')).toContain('left: 20%');
-        expect(range.attributes('style')).toContain('width: 80%');
-        expect(findLcpRow(wrapper).text()).toContain('Your range1,000 ms to 60,000 ms');
+        const text = findLcpRow(wrapper).text();
+        expect(text).toContain('95th percentile 3,200 ms');
+        expect(text).toContain('95th percentile2,100 ms');
     });
 
-    it('shows the bar with no marker or status, and both values as unknown, for a vital with no measurements', async () => {
+    it('shows both bars with no marker or status, and both values as unknown, for a vital with no measurements', async () => {
         const wrapper = await mountSummary([]);
 
         const row = findLcpRow(wrapper);
-        expect(row.find('[role="img"]').exists()).toBe(true);
+        expect(row.findAll('[role="img"]')).toHaveLength(2);
         expect(row.findAll('[data-marker]')).toHaveLength(0);
-        expect(row.find('[data-range]').exists()).toBe(false);
-        expect(row.text()).toContain('Your rangeUnknown');
         expect(row.text()).not.toContain('Needs improvement');
-        expect(row.text()).toContain('YouUnknown');
-        expect(row.text()).toContain('All usersUnknown');
+        expect(row.find('[data-bar="user"]').text()).toBe('YouUnknown');
+        expect(row.find('[data-bar="allUsers"]').text()).toBe('All usersUnknown');
     });
 });
 
@@ -130,19 +135,16 @@ function buildBaselineStatistics(overrides: Partial<WebVitalBaselineStatistics>)
         lcpResourceLoadDelay: null,
         lcpResourceLoadDuration: null,
         lcpTimeToFirstByte: null,
-        maximum: 0,
         measurementCount: 1,
         median: 0,
-        minimum: 0,
         name: 'LCP',
         percentile75: 0,
+        percentile95: 0,
         ttfbCacheDuration: null,
         ttfbConnectionDuration: null,
         ttfbDnsDuration: null,
         ttfbRequestDuration: null,
         ttfbWaitingDuration: null,
-        worstScriptURL: null,
-        worstTarget: null,
         ...overrides
     };
 }

@@ -107,7 +107,7 @@ function listMenuItems(): HTMLElement[] {
         :id="menu.menuId"
         ref="content"
         :aria-label="label"
-        class="menu-panel inset-auto m-0 overflow-y-auto"
+        class="menu-panel inset-auto m-0 overflow-y-auto overscroll-y-none"
         data-region="MenuContent"
         popover="manual"
         role="menu"

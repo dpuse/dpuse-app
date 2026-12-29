@@ -206,7 +206,7 @@ function constructUploadShare(upload: Upload): number {
 
 <template>
     <Dialog is-centred is-open max-width="32rem" sizing="full" :title="t(TEXT, 'add.title')" @close="handleClose">
-        <div class="flex min-h-0 flex-1 flex-col gap-y-4 overflow-y-auto p-4">
+        <div class="flex min-h-0 flex-1 flex-col gap-y-4 overflow-y-auto overscroll-y-none p-4">
             <p>{{ t(TEXT, 'destination.text', { folder: folderLabel }) }}</p>
 
             <!-- Drop Zone ─ The whole area takes dropped files, and its buttons do the same for a keyboard or a touch screen.

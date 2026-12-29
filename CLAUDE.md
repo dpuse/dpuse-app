@@ -279,6 +279,10 @@ close path) and none of the look.
 - `ConfirmDialog` ─ questions. `role="alertdialog"`, no ✕, a bottom sheet below `md` (in thumb reach, page still
   visible) and a small centred box from `md` up.
 
+A sheet runs edge to edge: `Dialog` and `ConfirmDialog` below `md`, and `MasterDetailPanel`'s detail sheet. It touches
+both sides of the screen, with a rounded top, a line along the top only and its shadow. Only what floats (a menu, a
+popover, a select's list, a centred dialog from `md` up) keeps clear of the screen's edges.
+
 A dialog that keeps a choice or edits a config has its buttons in one floating pill, as a page's Discard and Save are,
 whatever it holds: a form, a viewer, a table, a list beside a preview. The content runs to the foot of the dialog, with
 no footer row and no line, and ends with the space that lets its last part scroll clear of the pill. The pill sits 24px
@@ -601,6 +605,11 @@ named `index` uses its parent folder's name: `dpuse-app.router`.
 
 ### Pitfalls
 
+- Every scrolling element turns overscroll off on the axis it scrolls: `overflow-y-auto overscroll-y-none`,
+  `overflow-x-auto overscroll-x-none`, and `overscroll-none` only when it scrolls both ways. `none`, never `contain`,
+  which stops the page behind from scrolling but keeps the bounce. The other axis is left alone, so a swipe across a
+  list still reaches whatever scrolls that way. `TextEditor` is the exception: inside a scrolling parent it hands the
+  scroll on.
 - `.dpuse-prose` rules sit in `@layer components`, so a Tailwind utility on an element inside a prose block wins. Vue
   `Transition` classes and the iOS form-field font size in `main.css` sit outside any layer on purpose, so they beat
   utilities.

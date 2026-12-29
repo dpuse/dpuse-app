@@ -1,5 +1,5 @@
 {
-  "version": "1.1.161",
+  "version": "1.1.162",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -238,8 +238,8 @@
       }
     },
     "@cloudflare/workers-types": {
-      "version": "5.20261223.1",
-      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261223.1.tgz",
+      "version": "5.20261225.1",
+      "resolved": "https://registry.npmjs.org/@cloudflare/workers-types/-/workers-types-5.20261225.1.tgz",
       "overridden": false
     },
     "@dpuse/dpuse-development": {
@@ -1530,13 +1530,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.14.4",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.4.tgz",
+      "version": "3.14.5",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.5.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.22.2",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.2.tgz",
+          "version": "3.22.3",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.3.tgz",
           "overridden": false
         },
         "vue": {
@@ -1944,8 +1944,8 @@
       }
     },
     "@vitest/eslint-plugin": {
-      "version": "1.6.29",
-      "resolved": "https://registry.npmjs.org/@vitest/eslint-plugin/-/eslint-plugin-1.6.29.tgz",
+      "version": "1.6.30",
+      "resolved": "https://registry.npmjs.org/@vitest/eslint-plugin/-/eslint-plugin-1.6.30.tgz",
       "overridden": false,
       "dependencies": {
         "@typescript-eslint/eslint-plugin": {
@@ -3823,7 +3823,7 @@
         "@nuxt/kit": {},
         "@nuxt/schema": {},
         "@tanstack/vue-virtual": {
-          "version": "3.14.4"
+          "version": "3.14.5"
         },
         "@vueuse/core": {
           "version": "14.4.0",
@@ -3948,7 +3948,7 @@
         "@automerge/automerge-repo": {},
         "@capacitor-community/sqlite": {},
         "@cloudflare/workers-types": {
-          "version": "5.20261223.1"
+          "version": "5.20261225.1"
         },
         "@electric-sql/pglite": {},
         "@libsql/client": {},

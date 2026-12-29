@@ -72,8 +72,8 @@ function handleScrollContent(event: Event): void {
 </script>
 
 <template>
-    <!-- Below 'md' the panel lies over the page as the detail sheet does: 8px in from the sides, stopping 8px below the
-         notch, with the sheet's rounded top, border and shadow. It slides up from the bottom, as 'ConfirmDialog' does,
+    <!-- Below 'md' the panel lies over the page as the detail sheet does: edge to edge, stopping 8px below the notch,
+         with the sheet's rounded top, top border and shadow. It slides up from the bottom, as 'ConfirmDialog' does,
          so every overlay on a narrow screen arrives the same way. Its foot is padded clear of the iPhone's home
          indicator. From 'md' up the panel is a floating box. 'md:mt-6 md:mb-auto' pins it 24px from the top rather than
          centring it, so a dialog whose height changes, such as the sign-in flow moving between steps, moves only its
@@ -87,8 +87,8 @@ function handleScrollContent(event: Event): void {
         :class="[
             'hidden flex-col overflow-y-hidden bg-surface text-content dialog-backdrop open:flex max-md:dialog-sheet md:dialog-fade md:shadow-dialog',
             'm-0 size-full max-h-full max-w-full',
-            'max-md:mx-2 max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)] max-md:w-[calc(100%-1rem)]',
-            'border-separator max-md:rounded-t-3xl max-md:border-x max-md:border-t max-md:shadow-sheet md:border',
+            'max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)]',
+            'border-separator max-md:rounded-t-3xl max-md:border-t max-md:shadow-sheet md:border',
             'pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:pb-[env(safe-area-inset-bottom)] md:pt-[calc(env(safe-area-inset-top))]',
             'md:mx-auto md:max-h-[calc(100%-48px)] md:min-h-(--dialog-modal-min-height) md:w-(--dialog-modal-max-width) md:max-w-[calc(100vw-2rem)] md:rounded-lg',
             isCentred ? 'md:my-auto' : 'md:mt-6 md:mb-auto',

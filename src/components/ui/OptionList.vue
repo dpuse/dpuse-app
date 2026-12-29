@@ -63,7 +63,10 @@ function handleConfirm(): void {
         @highlight="handleHighlightOption"
         @keydown.enter.capture="handleConfirm"
     >
-        <ListboxContent :aria-label="label" class="scroll-fade-y min-h-0 flex-1 overflow-y-auto py-2 [--scroll-fade-inset:--spacing(2)] focus-visible:-outline-offset-2">
+        <ListboxContent
+            :aria-label="label"
+            class="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-y-none py-2 [--scroll-fade-inset:--spacing(2)] focus-visible:-outline-offset-2"
+        >
             <template v-for="optionGroup in optionGroups" :key="optionGroup.id">
                 <!-- Group ─ It ends with a space and a line, as wide as a row's fill, that divide it from the group after,
                      so each label sits directly on its own options. The last group has no line, because the list's

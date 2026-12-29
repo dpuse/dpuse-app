@@ -19,22 +19,19 @@ export interface TelemetryEvent {
     [field: string]: unknown;
 }
 
-// The minimum, median, 75th percentile and maximum of one web vital in one browser, by its short name, such as 'LCP'. Each part
-// takes its 75th percentile and is null for a vital it does not belong to. The worst fields describe the worst
-// measurement and are empty when the browser could not tell. The browser's names come from its latest measurement.
+// The median and the 75th and 95th percentiles of one web vital in one browser, by its short name, such as 'LCP'. Each
+// part takes its 75th percentile and is null for a vital it does not belong to. The browser's names come from its
+// latest measurement.
 export interface WebVitalStatistics extends Record<WebVitalPartId, number | null> {
     browserId: string | null; // Empty for events recorded before browsers had an id.
     browserName: string | null;
     lastMeasuredAt: string;
-    maximum: number;
     measurementCount: number;
     median: number;
-    minimum: number;
     name: string;
     osName: string | null;
     percentile75: number;
-    worstScriptURL: string | null;
-    worstTarget: string | null;
+    percentile95: number;
 }
 
 // Every user's figures for one web vital in production over the last 30 days, worked out by the API each night.
@@ -85,8 +82,8 @@ export async function retrieveTelemetryPage(typeIds: TelemetryEventTypeId[], bef
     return (await response.json()) as TelemetryPage;
 }
 
-// The median, 75th percentile and maximum of each web vital measured while this user used the app, with where its
-// time went, over every event the API still keeps, with every user's figures beside them.
+// The median and the 75th and 95th percentiles of each web vital measured while this user used the app, with where
+// its time went, over every event the API still keeps, with every user's figures beside them.
 export async function retrieveWebVitalStatistics(): Promise<WebVitalReport> {
     const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/web-vitals`, constructQueryInit({}));
     if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your web vitals.', 'dpuse-app._telemetryQuery.retrieveWebVitalStatistics');

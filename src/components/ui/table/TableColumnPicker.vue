@@ -83,7 +83,7 @@ function handlePlaceList(event: ToggleEvent): void {
             :id="listId"
             ref="list"
             :aria-labelledby="triggerId"
-            class="menu-panel inset-auto m-0 min-w-48 overflow-y-auto"
+            class="menu-panel inset-auto m-0 min-w-48 overflow-y-auto overscroll-y-none"
             popover="auto"
             role="group"
             :style="listPosition"

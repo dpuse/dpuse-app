@@ -398,7 +398,7 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
             <!-- Groups ─ Each has a heading, and a line above it after the first, so a long list of settings reads as a few
                  short ones. The groups follow the toolbar's order: the format first, because it decides which of the
                  others apply. -->
-            <div class="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto p-4 pb-(--vertical-scroll-bottom-embedded-inset)">
+            <div class="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto overscroll-y-none p-4 pb-(--vertical-scroll-bottom-embedded-inset)">
                 <!-- Source ─ What the item is and what reads it. -->
                 <div v-if="sourceGroupIsShown" :aria-labelledby="`${elementIdPrefix}-source`" :class="GROUP_CLASSES" role="group">
                     <p :id="`${elementIdPrefix}-source`" :class="GROUP_LABEL_CLASSES">{{ t(TEXT, 'source.label') }}</p>

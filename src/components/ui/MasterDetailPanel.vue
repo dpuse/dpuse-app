@@ -279,7 +279,7 @@ function resolveSheetPosition(steps: number): DetailPosition {
                     :aria-label="sheetIsUsed ? t(TEXT, 'sheet.aria') : undefined"
                     class="@container min-w-0 border-separator"
                     :class="[
-                        sheetIsUsed ? 'absolute inset-x-2 bottom-0 z-51 flex flex-col overflow-hidden rounded-t-3xl border-x border-t bg-surface shadow-sheet' : 'relative flex-1',
+                        sheetIsUsed ? 'absolute inset-x-0 bottom-0 z-51 flex flex-col overflow-hidden rounded-t-3xl border-t bg-surface shadow-sheet' : 'relative flex-1',
                         sheetIsUsed && sheetDragHeight === undefined ? 'transition-[height,visibility] duration-300 ease-out motion-reduce:transition-none' : '',
                         detailIsSized ? 'transition-[width] duration-200 ease-out motion-reduce:transition-none' : '',
                         { 'border-l': isSplit, invisible: sheetIsUsed && detailPosition === 'closed' && sheetDragHeight === undefined }

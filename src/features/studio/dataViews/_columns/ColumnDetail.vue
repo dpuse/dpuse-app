@@ -657,7 +657,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
             <div
                 ref="tabList"
                 :aria-label="t(TEXT, 'tabs.aria')"
-                class="-mb-px -ml-1.5 flex min-w-0 flex-1 overflow-x-auto overscroll-none focus-visible:-outline-offset-2"
+                class="-mb-px -ml-1.5 flex min-w-0 flex-1 overflow-x-auto overscroll-x-none focus-visible:-outline-offset-2"
                 role="tablist"
             >
                 <ActionWrapper
@@ -695,7 +695,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
         </header>
 
         <div
-            class="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pt-3 pb-[calc(var(--vertical-scroll-bottom-screen-inset)-var(--status-bar-height))] text-sm focus-visible:-outline-offset-2"
+            class="min-h-0 flex-1 overflow-y-auto overscroll-y-none px-4 pt-3 pb-[calc(var(--vertical-scroll-bottom-screen-inset)-var(--status-bar-height))] text-sm focus-visible:-outline-offset-2"
             role="tabpanel"
         >
             <!-- Overview ─ The value bar first, as what people most often want, with the facts about the values under it,

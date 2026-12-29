@@ -900,7 +900,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                  records for all of the item. A long list scrolls rather than pushing the records out of view. -->
             <div
                 v-if="investigateState.typeId === 'ready' && mismatchesAreShown"
-                class="max-h-32 flex-none overflow-y-auto border-b border-separator px-page py-2 text-sm focus-visible:-outline-offset-2"
+                class="max-h-32 flex-none overflow-y-auto overscroll-y-none border-b border-separator px-page py-2 text-sm focus-visible:-outline-offset-2"
                 role="status"
             >
                 <ul class="flex flex-col gap-y-1">
