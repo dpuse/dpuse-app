@@ -405,11 +405,22 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
     <div class="flex flex-col gap-y-5" data-region="WebVitalSummary">
         <!-- Intro and Help ─ The help button sits at the end of the intro, where reading ends and directly over the
              guide it opens. The guide to the charts opens in place under the two, so the user keeps their figures in
-             view. The button is pushed down 4px, so its icon is level with the last line of the intro. -->
+             view. -->
         <div class="flex flex-col gap-y-2 text-sm">
-            <div class="flex items-end gap-x-3">
-                <p class="min-w-0 flex-1 text-muted">{{ t(TEXT, 'intro.text') }}</p>
-                <HelpButton v-model="helpIsExpanded" class="-mb-1 flex-none" :controls="helpId" :label="t(TEXT, 'help.label')" />
+            <!-- The intro wraps around the button, so only its last two lines are shortened, which matters most on a
+                 narrow screen. A float cannot be placed at the bottom of its container, so an empty float above the
+                 button, two lines shorter than the intro, pushes it down to the last two lines. The height of that
+                 float is a share of the intro's own height, which is only known because the intro is stretched by a
+                 flex row. The button is a float too, so it has to come before the text it sits beside. Its box is two
+                 lines high, which leaves clear space above the icon, and the button is pushed down 4px, so its icon
+                 is level with the last line. -->
+            <div class="flex">
+                <div class="min-w-0 flex-1 before:float-right before:h-[calc(100%-2lh)] before:content-['']" data-intro>
+                    <span class="float-right clear-right ml-2 flex h-[2lh] items-end">
+                        <HelpButton v-model="helpIsExpanded" class="-mb-1" :controls="helpId" :label="t(TEXT, 'help.label')" />
+                    </span>
+                    <p class="text-muted">{{ t(TEXT, 'intro.text') }}</p>
+                </div>
             </div>
             <HelpGuide
                 :id="helpId"

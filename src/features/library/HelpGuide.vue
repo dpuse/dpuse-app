@@ -66,16 +66,18 @@ function handleAskAssistant(): void {
     <div v-show="isExpanded" :id="id" class="flex flex-col items-start gap-y-3 rounded-md border border-help-border bg-help p-3 text-sm" data-region="HelpGuide">
         <slot />
 
-        <!-- Each button leads to a pane, so it carries that pane's mark. -->
-        <div class="flex flex-wrap gap-2">
+        <!-- Each button leads to a pane, so it carries that pane's mark. The buttons share one width, in columns that
+             fill the guide up to a limit, and go one above the other where two do not fit side by side. A column is
+             wide enough for either label in either language, and a label never wraps. -->
+        <div class="grid w-full max-w-lg grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
             <RectangleButton data-page-button variant="help" @click="handleOpenPage">
-                <span class="flex items-center gap-x-2">
+                <span class="flex items-center justify-center gap-x-2 whitespace-nowrap">
                     <LibraryLogo aria-hidden="true" class="size-4.5 flex-none" />
                     {{ t(TEXT, 'page.label') }}
                 </span>
             </RectangleButton>
             <RectangleButton v-if="assistantQuestion !== undefined" data-assistant-button variant="help" @click="handleAskAssistant">
-                <span class="flex items-center gap-x-2">
+                <span class="flex items-center justify-center gap-x-2 whitespace-nowrap">
                     <AssistantLogo aria-hidden="true" class="size-4.5 flex-none" />
                     {{ t(TEXT, 'assistant.label') }}
                 </span>

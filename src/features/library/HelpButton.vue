@@ -40,13 +40,15 @@ function handleToggle(): void {
             data-region="HelpButton"
             @click="handleToggle"
         >
-            <!-- Help Mark ─ A solid disc in the help colour, the violet of the guide it opens, with an 'i' cut out in
-                 the surface colour. It is artwork, as the panes' logos are, not a line icon, so help has one mark
-                 that is known on every screen. Drawn from Lucide's 'info', whose 'i' is sized for a ring, so it is
-                 enlarged here to fill the disc. -->
-            <svg aria-hidden="true" class="size-5 flex-none" data-help-mark fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24">
+            <!-- Help Mark ─ A life buoy, the usual sign for help, as a solid ring in the help colour, the violet of the
+                 guide it opens, with its bands and centre in the surface colour. The bands run through the outer
+                 edge, because the mark is hard to recognise at this size when they stop short of it. It is artwork,
+                 as the panes' logos are, not a line icon, so help has one mark that is known on every screen. Based
+                 on Lucide's 'life-buoy'. -->
+            <svg aria-hidden="true" class="size-5 flex-none" data-help-mark fill="none" stroke-width="2.4" viewBox="0 0 24 24">
                 <circle class="fill-help-mark" cx="12" cy="12" r="11" />
-                <path class="stroke-surface" d="M12 16v-4M12 8h.01" transform="translate(12 12) scale(1.15) translate(-12 -12)" />
+                <circle class="fill-surface" cx="12" cy="12" r="4.5" />
+                <path class="stroke-surface" d="M4.22 4.22l4.6 4.6M19.78 4.22l-4.6 4.6M19.78 19.78l-4.6-4.6M4.22 19.78l4.6-4.6" />
             </svg>
             <ChevronDownIcon class="size-3.5 flex-none transition-transform" :class="{ 'rotate-180': guideIsExpanded }" :stroke-width="2" />
         </ActionWrapper>
