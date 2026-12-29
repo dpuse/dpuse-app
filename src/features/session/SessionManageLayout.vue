@@ -12,6 +12,7 @@ import { type Component, computed, provide, shallowRef, useTemplateRef } from 'v
 // ── Local Framework
 import { defineLazyComponent } from '@/utilities/index.ts';
 import { GRID_DETAIL_MASTER_LIST_WIDTH } from '@/components/ui/grid/gridDetail';
+import { restoredSelectionId } from '@/state/assistantHandoff';
 import { sessionIsAuthenticated } from '@/state/session';
 import { t } from '@/state/locale';
 import { TEXT } from './SessionManageLayout_.json';
@@ -57,6 +58,7 @@ const currentSection = computed(() => sections.value.find((section) => section.i
 // ── Panes
 const masterDetailPanelComponent = useTemplateRef<{ closeDetail: () => void; isNarrow: boolean; openDetail: () => void }>('masterDetailPanel'); // Typed by what it exposes, because 'MasterDetailPanel' is generic.
 const hasPluginInUrl = route.query.dlg === 'plugins' && route.query.plg != null; // A link to a plugin opens on it, not on the sidebar, on a narrow dialog.
+const hasRestoredSelection = restoredSelectionId.value !== undefined; // The Assistant's link back opens on the item the dialog closed on, as a link to a plugin does.
 provide(manageContextKey, {
     isNarrow: computed(() => masterDetailPanelComponent.value?.isNarrow ?? false),
     closeDetail: () => masterDetailPanelComponent.value?.closeDetail(),
@@ -79,7 +81,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
         ref="masterDetailPanel"
         class="min-h-0 flex-1"
         data-region="SessionManageLayout"
-        :is-detail-initially-closed="!hasPluginInUrl"
+        :is-detail-initially-closed="!hasPluginInUrl && !hasRestoredSelection"
         :max-master-width="GRID_DETAIL_MASTER_LIST_WIDTH"
         :selected-item="DETAIL_ITEM"
     >

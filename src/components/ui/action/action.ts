@@ -6,7 +6,7 @@
 export type ButtonShape = 'round' | 'square'; // 'square' for navigation and labelled tiles; 'round' for actions.
 export type ButtonSize = 'lg' | 'sm';
 export type ButtonType = 'button' | 'submit';
-export type ButtonVariant = 'destructive' | 'ghost' | 'guarded' | 'neutral' | 'outline' | 'primary';
+export type ButtonVariant = 'destructive' | 'ghost' | 'guarded' | 'help' | 'neutral' | 'outline' | 'primary';
 
 // ── Data ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -22,6 +22,9 @@ export const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     ghost: 'bg-transparent hover:state-hover active:scale-[92%] active:state-press dark:text-content',
     guarded:
         'bg-warning hover:bg-warning-hover active:bg-warning-active text-warning-text inset-ring inset-ring-warning-border dark:bg-warning-hover dark:hover:bg-warning-active dark:active:bg-warning-press',
+    // A button inside a help guide. The surface colour at rest, so it stands out from the guide's violet fill, and a
+    // deeper violet than that fill on hover and press.
+    help: 'bg-surface inset-ring inset-ring-help-border hover:bg-help-hover active:bg-help-press dark:text-content',
     neutral: 'bg-zinc-100 hover:state-hover active:state-press text-emphasis dark:bg-zinc-300/20 dark:text-content',
     outline: 'bg-transparent inset-ring inset-ring-separator hover:state-hover active:state-press dark:text-content',
     // The page's own main action where it sits in the page, so it takes the floating pill's colours, which follow the

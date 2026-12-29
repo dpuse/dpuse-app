@@ -30,6 +30,26 @@
         "fcp.text": { "en": "The time until the first text or image is visible.", "es": "El tiempo hasta que el primer texto o imagen es visible." },
         "fcpShort.label": { "en": "FCP", "es": "FCP" },
         "firstByteToFCP.label": { "en": "First byte to first paint", "es": "Del primer byte a la primera pintura" },
+        "help.breakdown.text": {
+            "en": "The breakdown shows where your time was spent, which helps you find the cause of a slow result.",
+            "es": "El desglose muestra en qué se fue tu tiempo, lo que te ayuda a encontrar la causa de un resultado lento."
+        },
+        "help.label": { "en": "How to read these results", "es": "Cómo leer estos resultados" },
+        "help.marker.text": { "en": "The marker on each bar is the 75th percentile.", "es": "El marcador de cada barra es el percentil 75." },
+        "help.question.text": {
+            "en": "Explain my Web Vitals results at the 75th percentile and how to improve them: {results}.",
+            "es": "Explica mis resultados de Web Vitals en el percentil 75 y cómo mejorarlos: {results}."
+        },
+        "help.questionEmpty.text": { "en": "Explain what the Web Vitals measure and what a good result is.", "es": "Explica qué miden las Web Vitals y qué es un buen resultado." },
+        "help.questionResult.text": { "en": "{label} {value} ({status})", "es": "{label} {value} ({status})" },
+        "help.ranges.text": {
+            "en": "The colours show the ranges: dark green is very good, green is good, yellow needs improvement and red is poor.",
+            "es": "Los colores muestran los rangos: el verde oscuro es muy bueno, el verde es bueno, el amarillo necesita mejorar y el rojo es deficiente."
+        },
+        "help.spread.text": {
+            "en": "The thin line across a bar runs from the median, which represents a typical visit, to the 95th percentile, which represents the slowest visits.",
+            "es": "La línea fina sobre una barra va de la mediana, que representa una visita típica, al percentil 95, que representa las visitas más lentas."
+        },
         "inp.label": { "en": "Interaction to Next Paint (INP)", "es": "Interaction to Next Paint (INP)" },
         "inp.text": {
             "en": "The delay between an interaction, such as selecting a button or pressing a key, and the next visual update. It indicates how responsive the app feels.",
@@ -53,6 +73,7 @@
         "requestDuration.label": { "en": "Request", "es": "Solicitud" },
         "resourceLoadDelay.label": { "en": "Resource load delay", "es": "Retraso de carga del recurso" },
         "resourceLoadDuration.label": { "en": "Resource load duration", "es": "Duración de carga del recurso" },
+        "screen.label": { "en": "Interface performance", "es": "Rendimiento de la interfaz" },
         "status.good.label": { "en": "Good", "es": "Bueno" },
         "status.needsImprovement.label": { "en": "Needs improvement", "es": "Necesita mejorar" },
         "status.poor.label": { "en": "Poor", "es": "Deficiente" },

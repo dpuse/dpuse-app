@@ -28,6 +28,8 @@ import { retrieveWebVitalStatistics, type WebVitalBaselineStatistics, type WebVi
 // ── Static Components
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
+import HelpButton from '@/features/library/HelpButton.vue';
+import HelpGuide from '@/features/library/HelpGuide.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
 import Tag from '@/components/ui/Tag.vue';
 
@@ -196,10 +198,18 @@ const BAR_POOR_BAND_SHARE = 0.25;
 const MARKER_CLASSES = 'h-4 w-1 rounded-full bg-emphasis ring-1 ring-surface'; // Edged in the surface colour, so it shows on any band.
 // The arrow that stands for a marker whose value is past the end of the bar.
 const MARKER_ARROW = { classes: 'h-4 w-2 fill-emphasis', path: 'M0 0 8 8 0 16Z', viewBox: '0 0 8 16' };
+// ── Help ─ How to read a chart, a line for each thing drawn, and the library page that says more.
+const HELP_TEXT_KEYS: (keyof typeof TEXT)[] = ['help.marker.text', 'help.ranges.text', 'help.spread.text', 'help.breakdown.text'];
+const HELP_PAGE = { anchor: 'review-your-activity', slug: 'settings/manage-data' };
+
 const THIS_BROWSER_ID = getBrowserId();
 const UNKNOWN_BROWSER_ID = 'unknown'; // Stands for events recorded before browsers had an id, which all share one entry.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// ── Help ─ Closed until asked for, so the page stays short for a user who needs no help.
+const helpId = useId();
+const helpIsExpanded = ref(false);
 
 const tilesLabelId = useId();
 const retrievalFailure = shallowRef<AppFailure>();
@@ -259,6 +269,19 @@ const webVitalRows = computed<WebVitalRow[]>(() =>
         };
     })
 );
+
+// ── Help ─ The question the guide hands to the Assistant carries the user's own results, because the Assistant cannot
+// see the page.
+const assistantQuestionText = computed(() => {
+    const resultTexts: string[] = [];
+    for (const row of webVitalRows.value) {
+        const value = row.bars.find((bar) => bar.id === 'user')?.text;
+        if (value !== undefined && row.status) resultTexts.push(t(TEXT, 'help.questionResult.text', { label: row.shortLabel, status: row.status.label, value }));
+    }
+    return resultTexts.length === 0
+        ? t(TEXT, 'help.questionEmpty.text')
+        : t(TEXT, 'help.question.text', { results: new Intl.ListFormat(localeId.value, { style: 'short', type: 'unit' }).format(resultTexts) });
+});
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -380,7 +403,27 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
 
 <template>
     <div class="flex flex-col gap-y-5" data-region="WebVitalSummary">
-        <p class="text-sm text-muted">{{ t(TEXT, 'intro.text') }}</p>
+        <!-- Intro and Help ─ The help button sits at the end of the intro, where reading ends and directly over the
+             guide it opens. The guide to the charts opens in place under the two, so the user keeps their figures in
+             view. The button is pushed down 4px, so its icon is level with the last line of the intro. -->
+        <div class="flex flex-col gap-y-2 text-sm">
+            <div class="flex items-end gap-x-3">
+                <p class="min-w-0 flex-1 text-muted">{{ t(TEXT, 'intro.text') }}</p>
+                <HelpButton v-model="helpIsExpanded" class="-mb-1 flex-none" :controls="helpId" :label="t(TEXT, 'help.label')" />
+            </div>
+            <HelpGuide
+                :id="helpId"
+                :is-expanded="helpIsExpanded"
+                :assistant-question="assistantQuestionText"
+                :page-anchor="HELP_PAGE.anchor"
+                :page-slug="HELP_PAGE.slug"
+                :screen-label="t(TEXT, 'screen.label')"
+            >
+                <ul class="flex list-disc flex-col gap-y-1 pl-5">
+                    <li v-for="helpTextKey in HELP_TEXT_KEYS" :key="helpTextKey">{{ t(TEXT, helpTextKey) }}</li>
+                </ul>
+            </HelpGuide>
+        </div>
 
         <BusyBar v-if="statisticsAreLoading && !allStatistics" />
         <ErrorNotice v-else-if="retrievalFailure" :failures="[retrievalFailure]" @retry="handleRetry" />
@@ -389,9 +432,10 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
             <SelectInput v-model="selectedBrowserId" :label="t(TEXT, 'browser.select.label')" :options="browserOptions" />
 
             <!-- Tiles ─ Every vital's rating at a glance, before the charts that explain them. A vital with no
-                 measurements keeps its tile, with a grey 'Unknown' in place of a rating. -->
-            <div class="flex flex-col gap-y-2 text-sm">
-                <span :id="tilesLabelId" class="text-muted">{{ t(TEXT, 'tiles.label') }}</span>
+                 measurements keeps its tile, with a grey 'Unknown' in place of a rating. Their label has the look and
+                 spacing of the 'Browser' select's label over them, because both name what is directly under them. -->
+            <div class="flex flex-col gap-y-1 text-sm">
+                <span :id="tilesLabelId" class="text-xs font-medium text-muted">{{ t(TEXT, 'tiles.label') }}</span>
                 <ul :aria-labelledby="tilesLabelId" class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
                     <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col items-start gap-y-1.5 rounded-md border border-separator p-3" :data-tile="row.id">
                         <abbr class="font-medium no-underline" :title="row.label">{{ row.shortLabel }}</abbr>

@@ -7,7 +7,7 @@
 
 // ── External Dependencies & Registrations
 import { TrashIcon } from '@lucide/vue';
-import { computed, onActivated, ref, shallowRef } from 'vue';
+import { computed, onActivated, onBeforeUnmount, ref, shallowRef } from 'vue';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import { useAsyncState, useConfirmDialog } from '@vueuse/core';
 
@@ -26,6 +26,7 @@ import { clearBrowserStorage, clearCookies, clearLocalStorage, clearSessionStora
 import { dateLocaleId, localeId, t } from '@/state/locale';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 import type { IndexedDatabaseSummary, OpfsItemSummary, OpfsItemTypeId } from './_browserStorage';
+import { keepAssistantReturnSelection, takeRestoredSelectionId } from '@/state/assistantHandoff';
 import { OTHER_SERVICE_CONFIGS, type OtherServiceId } from './_otherServices';
 import { removeIndexedDatabase, removeOpfsItem, retrieveBrowserStorageSnapshot } from './_browserStorage';
 
@@ -72,16 +73,14 @@ interface HeldItem {
     id: HeldItemId;
     isDisabled: boolean;
     label: string;
-    note?: string;
     serviceLabel: string; // The service that keeps it, which its details and the overview name.
 }
 
-type HeldItemId = ActivityId | OtherServiceId | 'account' | 'connections' | 'signIn' | 'signInHistory';
+type HeldItemId = ActivityId | OtherServiceId | 'account' | 'connections' | 'signIn';
 
 interface HeldItemConfig {
     groupId: 'account' | 'activity' | 'services';
     id: HeldItemId;
-    isUnavailable?: boolean; // Kept by its service, but the app has no way to show it yet.
     labelKey?: keyof typeof TEXT; // None for a service, which takes its own name.
     serviceId: OtherServiceId;
 }
@@ -145,7 +144,6 @@ const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
     { groupId: 'activity', id: 'actions', labelKey: 'actions.label', serviceId: 'axiom' },
     { groupId: 'activity', id: 'errors', labelKey: 'errors.label', serviceId: 'axiom' },
     { groupId: 'activity', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' },
-    { groupId: 'activity', id: 'signInHistory', isUnavailable: true, labelKey: 'signInHistory.label', serviceId: 'hanko' },
     { groupId: 'services', id: 'axiom', serviceId: 'axiom' },
     { groupId: 'services', id: 'cloudflare', serviceId: 'cloudflare' },
     { groupId: 'services', id: 'hanko', serviceId: 'hanko' }
@@ -177,6 +175,12 @@ const {
     resetOnExecute: false
 });
 
+// A help guide that hands a question to the Assistant closes the dialog. The Assistant's link back reopens it on the
+// item that was on screen.
+onBeforeUnmount(() => {
+    keepAssistantReturnSelection(currentItemId.value);
+});
+
 // Coming back from another section of the dialog, where the user may have changed what is stored.
 onActivated(() => {
     if (snapshot.value) void refreshSnapshot();
@@ -194,18 +198,16 @@ const storedItems = computed<StoredItem[]>(() => {
     ];
 });
 
-// ── Held Elsewhere ─ A guest has no account, so its parts are disabled, and so is anything the app cannot show yet, which
-// says so beside its name.
+// ── Held Elsewhere ─ A guest has no account, so its parts are disabled.
 const heldItems = computed<HeldItem[]>(() => {
     const isGuest = sessionIsAuthenticated.value !== true;
-    return HELD_ITEM_CONFIGS.map(({ groupId, id, isUnavailable, labelKey, serviceId }) => {
+    return HELD_ITEM_CONFIGS.map(({ groupId, id, labelKey, serviceId }) => {
         const serviceLabel = assertDefined(OTHER_SERVICE_CONFIGS.find((serviceConfig) => serviceConfig.id === serviceId)).label;
         return {
             groupId,
             id,
-            isDisabled: isUnavailable === true || (groupId === 'account' && isGuest),
+            isDisabled: groupId === 'account' && isGuest,
             label: labelKey == null ? serviceLabel : t(TEXT, labelKey),
-            note: isUnavailable === true ? t(TEXT, 'notAvailableYet.text') : undefined,
             serviceLabel
         };
     });
@@ -217,7 +219,7 @@ const heldItemSections = computed(() => [
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
-const selectedItemId = ref<string>();
+const selectedItemId = ref(takeRestoredSelectionId()); // The Assistant's link back reopens the dialog on the item it closed on.
 const currentItemId = computed(() => {
     const itemId = selectedItemId.value;
     const isSelectable = storedItems.value.some((item) => item.id === itemId) || heldItems.value.some((item) => item.id === itemId && !item.isDisabled);
@@ -355,6 +357,9 @@ const usageMeter = computed<UsageMeter | undefined>(() => {
 
 // Each kind of storage the list shows, in its order, with OPFS split into what keeps it. The last OPFS part is the rest
 // of its total: the space the browser counts beyond the files themselves, and any file DPUse does not recognise.
+// The colours are far apart in hue, because a thin bar and a small swatch are too small to tell two shades of one hue
+// apart. The parts that take most of the space sit side by side in the bar, so they take blue, amber, green and violet,
+// and the rest is grey.
 const storageParts = computed<StoragePart[]>(() => {
     const { cookies, estimate, localStorageItems = [], opfsItems, sessionStorageItems = [] } = snapshot.value ?? {};
     const usage = estimate?.usage;
@@ -362,10 +367,10 @@ const storageParts = computed<StoragePart[]>(() => {
     const sumOpfsSizes = (typeIds: OpfsItemTypeId[]): number | undefined =>
         opfsItems && sumSizes(opfsItems.filter((opfsItem) => typeIds.includes(opfsItem.typeId)).map((opfsItem) => opfsItem.size));
     const keyValueParts: StoragePart[] = [
-        { colorClass: 'bg-series-1', id: 'cookies', isOpfsPart: false, isUnavailable: !cookies, label: t(TEXT, 'cookies.label'), size: cookies && sumEntrySizes(cookies) },
+        { colorClass: 'bg-series-6', id: 'cookies', isOpfsPart: false, isUnavailable: !cookies, label: t(TEXT, 'cookies.label'), size: cookies && sumEntrySizes(cookies) },
         { colorClass: 'bg-series-2', id: 'localStorage', isOpfsPart: false, isUnavailable: false, label: t(TEXT, 'localStorage.label'), size: sumEntrySizes(localStorageItems) },
         {
-            colorClass: 'bg-series-3',
+            colorClass: 'bg-series-5',
             id: 'sessionStorage',
             isOpfsPart: false,
             isUnavailable: false,
@@ -374,7 +379,7 @@ const storageParts = computed<StoragePart[]>(() => {
         }
     ];
     const knownOpfsParts: StoragePart[] = [
-        { colorClass: 'bg-series-5', id: 'sqlite', isOpfsPart: true, isUnavailable: !opfsItems, label: t(TEXT, 'sqlitePool.label'), size: sumOpfsSizes(['sqlitePool']) },
+        { colorClass: 'bg-series-4', id: 'sqlite', isOpfsPart: true, isUnavailable: !opfsItems, label: t(TEXT, 'sqlitePool.label'), size: sumOpfsSizes(['sqlitePool']) },
         {
             colorClass: 'bg-series-7',
             id: 'duckdb',
@@ -389,7 +394,7 @@ const storageParts = computed<StoragePart[]>(() => {
     const opfsParts: StoragePart[] = [
         ...knownOpfsParts,
         {
-            colorClass: 'bg-series-6',
+            colorClass: 'bg-zinc-400',
             id: 'opfsOther',
             isOpfsPart: true,
             isUnavailable: !opfsItems,
@@ -400,14 +405,14 @@ const storageParts = computed<StoragePart[]>(() => {
     const indexedDatabasePart: StoragePart =
         usage != null && indexedDatabaseUsage == null
             ? {
-                  colorClass: 'bg-series-4',
+                  colorClass: 'bg-series-1',
                   id: 'indexedDatabaseAndOther',
                   isOpfsPart: false,
                   isUnavailable: false,
                   label: t(TEXT, 'indexedDatabaseAndOther.label'),
                   size: opfsUsage.value == null ? undefined : Math.max(usage - opfsUsage.value, 0)
               }
-            : { colorClass: 'bg-series-4', id: 'indexedDatabase', isOpfsPart: false, isUnavailable: false, label: t(TEXT, 'indexedDatabase.label'), size: indexedDatabaseUsage };
+            : { colorClass: 'bg-series-1', id: 'indexedDatabase', isOpfsPart: false, isUnavailable: false, label: t(TEXT, 'indexedDatabase.label'), size: indexedDatabaseUsage };
     return [...keyValueParts, indexedDatabasePart, ...opfsParts];
 });
 
@@ -718,7 +723,6 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                 :is-current="currentItemId === item.id"
                 :is-disabled="item.isDisabled"
                 :label="item.label"
-                :note="item.note"
                 @select="handleSelectItem(item.id)"
             />
         </template>
@@ -923,6 +927,12 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                     </ul>
 
                     <template v-if="currentItemIsOverview">
+                        <!-- Clear Browser Data ─ Ends the browser's group, because the browser's data is all it
+                             removes. -->
+                        <RectangleButton class="self-start" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">
+                            {{ t(TEXT, 'clearAll.label') }}
+                        </RectangleButton>
+
                         <!-- Overview Account, Activity and Services ─ What is kept outside the browser has no size the
                              app can read, so each part is named with the service that keeps it. A service is named
                              alone. A name opens its details. A part that cannot be opened stays in its place as a
@@ -948,20 +958,16 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </div>
         </ScrollArea>
 
-        <!-- Footer ─ The panel's clear button, fixed at the bottom so it stays in view however far the panel scrolls.
-                 A store with nothing in it keeps its button, disabled. -->
-        <div v-if="currentEntryStoreId || currentItemIsOverview" class="flex flex-none justify-end border-t border-separator p-4">
+        <!-- Footer ─ A store's clear button, fixed at the bottom so it stays in view however long the store's entries
+                 are. A store with nothing in it keeps its button, disabled. -->
+        <div v-if="currentEntryStoreId" class="flex flex-none justify-end border-t border-separator p-4">
             <RectangleButton
-                v-if="currentEntryStoreId"
                 class="focus-visible:-outline-offset-2"
                 :disabled="removalIsInProgress || currentEntries.length === 0"
                 variant="destructive"
                 @click="handleClearEntries"
             >
                 {{ t(TEXT, CLEAR_LABEL_KEYS[currentEntryStoreId]) }}
-            </RectangleButton>
-            <RectangleButton v-else class="focus-visible:-outline-offset-2" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">
-                {{ t(TEXT, 'clearAll.label') }}
             </RectangleButton>
         </div>
     </template>

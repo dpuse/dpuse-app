@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import { useMutationObserver } from '@vueuse/core';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import { t } from '@/state/locale';
 import { TEXT } from './ChatPanel_.json';
@@ -10,6 +10,7 @@ import { TEXT } from './ChatPanel_.json';
 import type { AssistantChatMessage } from './assistantChat';
 import type { AssistantModelConfig } from './modelConfigs';
 import { getMessageSteps } from './assistantChat';
+import { pendingAssistantQuestion } from '@/state/assistantHandoff';
 import { isRunningStatus, useChatSession } from './useChatSession';
 import { renderMarkdown, useMarkedTool } from '@/services/useMarkedTool';
 
@@ -91,6 +92,18 @@ function responseHeading(message: AssistantChatMessage): string {
 onMounted(() => {
     void initialiseMarkedTool();
 });
+
+// A question handed over by a screen, such as a help guide, goes into the input for the user to change or send. The
+// question may be waiting before the chat has loaded, so the watcher also runs at once.
+watch(
+    pendingAssistantQuestion,
+    (questionText) => {
+        if (questionText === undefined) return;
+        input.value = questionText;
+        pendingAssistantQuestion.value = undefined;
+    },
+    { immediate: true }
+);
 
 // Keeps the thread pinned to its newest content as messages arrive and stream in.
 useMutationObserver(

@@ -12,6 +12,7 @@ import { ASSISTANT_MODEL_CONFIGS, type AssistantModelConfig } from './chat/model
 
 // ── Static Components
 import AssistantHeader from './_components/AssistantHeader.vue';
+import AssistantReturnLink from './_components/AssistantReturnLink.vue';
 import Separator from '@/components/ui/Separator.vue';
 
 // ── Dynamic Components
@@ -47,6 +48,8 @@ function handleModelChange(newModelConfig: AssistantModelConfig): void {
         <AssistantHeader class="mx-page flex-none" :title="t(TEXT, 'assistant.title')" />
 
         <Separator />
+
+        <AssistantReturnLink />
 
         <div class="relative flex min-h-0 flex-1" data-region="AssistantChatPane">
             <ChatPanel :model-config="selectedModelConfig" :model-configs="ASSISTANT_MODEL_CONFIGS" :studio-pane-is-hidden="studioPaneIsHidden" @model-change="handleModelChange" />

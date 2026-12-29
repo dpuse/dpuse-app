@@ -62,11 +62,10 @@
         "keptBy.text": { "en": "Kept by {service}", "es": "Guardado por {service}" },
         "lastModified.label": { "en": "Last modified", "es": "Última modificación" },
         "localStorage.label": { "en": "Local storage", "es": "Almacenamiento local" },
-        "notAvailableYet.text": { "en": "Not available yet", "es": "Aún no disponible" },
         "opfsOther.label": { "en": "Other (OPFS)", "es": "Otros (OPFS)" },
         "overview.label": { "en": "Overview", "es": "Resumen" },
         "path.label": { "en": "Path", "es": "Ruta" },
-        "performance.label": { "en": "Performance", "es": "Rendimiento" },
+        "performance.label": { "en": "Interface performance", "es": "Rendimiento de la interfaz" },
         "services.label": { "en": "Third-party services", "es": "Servicios de terceros" },
         "sessionStorage.label": { "en": "Session storage", "es": "Almacenamiento de sesión" },
         "sessionStorage.text": {
@@ -74,8 +73,7 @@
             "es": "El almacenamiento de sesión pertenece solo a esta pestaña, y el navegador lo borra al cerrarla."
         },
         "share.small.text": { "en": "<{share}", "es": "<{share}" },
-        "signIn.label": { "en": "Sign-in", "es": "Inicio de sesión" },
-        "signInHistory.label": { "en": "Sign-in history", "es": "Historial de inicios de sesión" },
+        "signIn.label": { "en": "Sessions", "es": "Sesiones" },
         "size.label": { "en": "Size", "es": "Tamaño" },
         "spaceAllowed.label": { "en": "Space allowed", "es": "Espacio permitido" },
         "spaceFree.label": { "en": "Free space", "es": "Espacio libre" },

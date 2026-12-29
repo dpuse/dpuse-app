@@ -131,6 +131,14 @@
     --color-info-text: var(--info-text);
     --color-info-border: var(--info-border); /* Edge of a primary button */
 
+    /* Help ─ a guide to part of a screen and the button that opens it. Violet, because it is clear of every studio
+       option's colour and of the status colours, so it means help on any screen. */
+    --color-help: var(--help);
+    --color-help-border: var(--help-border);
+    --color-help-hover: var(--help-hover); /* A hovered button inside a guide, which is the surface colour at rest */
+    --color-help-press: var(--help-press);
+    --color-help-mark: var(--help-mark); /* The disc of the help button's icon */
+
     /* Selected state ─ what the user chose from a set or where they are: list cards and rows, the rail, account
        navigation, menu choices. The fills are drawn as layers by the 'state-*' utilities in 'main.css'. */
     --color-selected-text: var(--selected-text);
@@ -244,6 +252,12 @@
     --info-press: var(--info-active); /* Light mode presses one step past hover already. */
     --info-text: var(--color-blue-700);
     --info-border: var(--color-blue-200);
+
+    --help: var(--color-violet-50);
+    --help-border: var(--color-violet-200);
+    --help-hover: var(--color-violet-100);
+    --help-press: var(--color-violet-200);
+    --help-mark: var(--color-violet-600);
 
     /* Light mode states. Translucent, so one value reads the same over white panes, the grey rail and tinted cards. */
     --hover: color-mix(in srgb, black 8%, transparent); /* 5% was too faint to see on the grey bars. */
@@ -399,6 +413,12 @@
     --info-press: color-mix(in srgb, var(--color-blue-400) 40%, transparent); /* Buttons rest at 20% and hover at 30% in dark mode. */
     --info-text: var(--color-blue-400);
     --info-border: var(--color-blue-900);
+
+    --help: color-mix(in srgb, var(--color-violet-400) 10%, transparent);
+    --help-border: var(--color-violet-900);
+    --help-hover: color-mix(in srgb, var(--color-violet-400) 20%, var(--surface));
+    --help-press: color-mix(in srgb, var(--color-violet-400) 30%, var(--surface));
+    --help-mark: var(--color-violet-400);
 
     /* Dark mode states. */
     --hover: color-mix(in srgb, white 8%, transparent);

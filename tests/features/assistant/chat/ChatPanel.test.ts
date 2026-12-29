@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantChatMessage } from '@/features/assistant/chat/assistantChat';
 import { TEXT as CHAT_INPUT_TEXT } from '@/features/assistant/chat/ChatInput_.json';
 import { TEXT as CHAT_PANEL_TEXT } from '@/features/assistant/chat/ChatPanel_.json';
+import { pendingAssistantQuestion } from '@/state/assistantHandoff';
 import { settle } from '~/tests/support/settle';
 import { t } from '@/state/locale';
 
@@ -77,6 +78,21 @@ describe('ChatPanel', () => {
     // The composer button carries both actions, so which one it is has to follow the run state exactly: a send that
     // fires mid-run reaches a session that cannot take it, and a stop the user cannot reach leaves a run they cannot
     // end.
+    it('puts a question handed over by a screen into the input, without sending it', async () => {
+        const session = await getSession();
+        pendingAssistantQuestion.value = 'Explain my results.'; // Waiting before the chat has loaded.
+        const wrapper = await mountPanel();
+
+        expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Explain my results.');
+        expect(pendingAssistantQuestion.value).toBeUndefined();
+        expect(session.sendMessage).not.toHaveBeenCalled();
+
+        pendingAssistantQuestion.value = 'And how do I improve them?';
+        await nextTick();
+
+        expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('And how do I improve them?');
+    });
+
     describe('composer button', () => {
         it('sends while the thread is idle', async () => {
             const session = await getSession();

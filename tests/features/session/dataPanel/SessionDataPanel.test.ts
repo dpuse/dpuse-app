@@ -7,10 +7,12 @@ import { formatNumberAsStorageSize, formatNumberAsStorageSizeParts } from '@dpus
 
 // ── Local Framework
 import type { BrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
+import { buildMemoryRouter } from '~/tests/support/router';
 import { closeStoreForRemoval } from '@/services/storeUse';
 import { retrieveTelemetryEventCounts } from '@/features/session/dataPanel/_telemetryQuery';
 import SessionDataPanel from '@/features/session/dataPanel/SessionDataPanel.vue';
 import { sessionIsAuthenticated } from '@/state/session';
+import { askAssistant, assistantReturn, clearAssistantReturn, restoredSelectionId } from '@/state/assistantHandoff';
 import { clearLocalStorage, removeOpfsItem, retrieveBrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 
@@ -277,24 +279,23 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Your account',
             'Account',
             'Connections',
-            'Sign-in',
+            'Sessions',
             'Your activity',
             'Actions and page views',
             'Errors',
-            'Performance',
-            'Sign-in history',
+            'Interface performance',
             'Third-party services',
             'Axiom',
             'Cloudflare',
             'Hanko'
         ]);
-        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(16);
+        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(15);
     });
 
-    it('disables the parts of an account for a guest, and what the app cannot show yet for everyone', async () => {
+    it('disables the parts of an account for a guest, and no others', async () => {
         sessionIsAuthenticated.value = false;
         const guestWrapper = await mountPanel(undefined);
-        expect(['Account', 'Connections', 'Sign-in', 'Errors'].map((label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null)).toStrictEqual([
+        expect(['Account', 'Connections', 'Sessions', 'Errors'].map((label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null)).toStrictEqual([
             true,
             true,
             true,
@@ -303,9 +304,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
 
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
-        expect(findItemButton(wrapper, 'Sign-in')?.attributes('disabled')).toBeUndefined();
-        expect(findItemButton(wrapper, 'Sign-in history')?.attributes('disabled')).toBeDefined();
-        expect(findItemButton(wrapper, 'Sign-in history')?.text()).toBe('Sign-in historyNot available yet');
+        expect(findItemButton(wrapper, 'Sessions')?.attributes('disabled')).toBeUndefined();
     });
 
     it('groups the overview as the list is grouped', async () => {
@@ -321,15 +320,29 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(wrapper.findAll('ul > li').map((item) => item.text())).toStrictEqual([
             'AccountKept by Cloudflare',
             'ConnectionsKept by Cloudflare',
-            'Sign-inKept by Hanko',
+            'SessionsKept by Hanko',
             'Actions and page viewsKept by Axiom',
             'ErrorsKept by Axiom',
-            'PerformanceKept by Axiom',
-            'Sign-in historyKept by Hanko',
+            'Interface performanceKept by Axiom',
             'Axiom',
             'Cloudflare',
             'Hanko'
         ]);
+    });
+
+    it('reopens on the item the Assistant’s link back restores, and keeps the item on screen for that link as it closes', async () => {
+        const router = await buildMemoryRouter('?dlg=data');
+        restoredSelectionId.value = 'performance';
+        const wrapper = await mountPanel(undefined);
+
+        expect(findItemButton(wrapper, 'Interface performance')?.attributes('aria-current')).toBe('true');
+        expect(restoredSelectionId.value).toBeUndefined();
+
+        askAssistant(router, 'Explain my results.', 'Interface performance');
+        wrapper.unmount();
+
+        expect(assistantReturn.value?.selectionId).toBe('performance');
+        clearAssistantReturn();
     });
 
     it('opens a part from its name in the overview, and disables one that cannot be opened', async () => {
@@ -339,7 +352,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual([
             'Actions and page views',
             'Errors',
-            'Performance',
+            'Interface performance',
             'Axiom',
             'Cloudflare',
             'Hanko'

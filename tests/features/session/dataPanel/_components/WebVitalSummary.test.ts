@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
+import HelpGuide from '@/features/library/HelpGuide.vue';
 import WebVitalSummary from '@/features/session/dataPanel/_components/WebVitalSummary.vue';
 import { retrieveWebVitalStatistics, type WebVitalBaselineStatistics, type WebVitalStatistics } from '@/features/session/dataPanel/_telemetryQuery';
 
@@ -138,6 +139,55 @@ describe('WebVitalSummary bar', () => {
     });
 });
 
+describe('WebVitalSummary help', () => {
+    it('keeps the guide to the charts closed until it is asked for, then lists what each part of a chart means', async () => {
+        const wrapper = await mountSummary([]);
+        const toggle = wrapper.find('[aria-controls]');
+        const help = wrapper.find('[data-region="HelpGuide"]');
+
+        expect(toggle.attributes('aria-label')).toBe('How to read these results');
+        expect(toggle.attributes('aria-expanded')).toBe('false');
+        expect(help.attributes('id')).toBe(toggle.attributes('aria-controls'));
+        expect((help.element as HTMLElement).style.display).toBe('none');
+
+        await toggle.trigger('click');
+
+        expect(toggle.attributes('aria-expanded')).toBe('true');
+        expect((help.element as HTMLElement).style.display).toBe('');
+        expect(help.findAll('li')).toHaveLength(4);
+    });
+
+    it('opens the library page about performance over the summary, and closes back to it', async () => {
+        const wrapper = await mountSummary([]);
+        expect(wrapper.findComponent({ name: 'LibraryDocumentDialog' }).exists()).toBe(false);
+
+        await wrapper.find('[data-region="HelpGuide"] [data-page-button]').trigger('click');
+
+        const dialog = wrapper.findComponent({ name: 'LibraryDocumentDialog' });
+        expect(dialog.props()).toStrictEqual({ anchor: 'review-your-activity', slug: 'settings/manage-data' });
+
+        dialog.vm.$emit('close');
+        await flushPromises();
+
+        expect(wrapper.findComponent({ name: 'LibraryDocumentDialog' }).exists()).toBe(false);
+    });
+
+    it('gives the Assistant a question that carries the user’s own results, because it cannot see the page', async () => {
+        const wrapper = await mountSummary([buildStatistics({ percentile75: 700 }), buildStatistics({ name: 'INP', percentile75: 350 })]);
+
+        expect(wrapper.findComponent(HelpGuide).props()).toMatchObject({
+            assistantQuestion: 'Explain my Web Vitals results at the 75th percentile and how to improve them: LCP 700 ms (Very good), INP 350 ms (Needs improvement).',
+            screenLabel: 'Interface performance'
+        });
+    });
+
+    it('asks what the vitals measure when the user has no results yet', async () => {
+        const wrapper = await mountSummary([]);
+
+        expect(wrapper.findComponent(HelpGuide).props('assistantQuestion')).toBe('Explain what the Web Vitals measure and what a good result is.');
+    });
+});
+
 describe('WebVitalSummary tiles', () => {
     it('gives each vital a tile with its rating, which is unknown for one with no measurements', async () => {
         const wrapper = await mountSummary([buildStatistics({ percentile75: 700 }), buildStatistics({ name: 'INP', percentile75: 350 })]);
@@ -231,7 +281,7 @@ async function mountSummary(webVitals: WebVitalStatistics[], baselineWebVitals?:
         baseline: baselineWebVitals ? { measuredAt: '2026-12-01T00:00:00.000Z', webVitals: baselineWebVitals } : null,
         webVitals
     });
-    const wrapper = mount(WebVitalSummary);
+    const wrapper = mount(WebVitalSummary, { global: { stubs: { LibraryDocumentDialog: true } } }); // The library page is fetched from the website.
     await flushPromises();
     return wrapper;
 }
