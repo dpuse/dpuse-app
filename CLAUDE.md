@@ -295,10 +295,10 @@ close path) and none of the look.
   visible) and a small centred box from `md` up.
 
 A sheet runs edge to edge: `Dialog` and `ConfirmDialog` below `md`, and `MasterDetailPanel`'s detail sheet. It touches
-both sides of the screen, with a rounded top, a line along the top and round both corners, and its shadow. The line
-fades out down the sides just below the corners (`sheet-edge`), because a side line that reached the foot would be cut
-off by the screen's rounded corners. A top-only border is not used, because it thins to nothing round the corners. It
-has no line at the foot, which runs off the screen. Only what floats (a menu, a popover, a select's list, a centred dialog from `md` up) keeps
+both sides of the screen, with a rounded top, a line along the top and down both sides, and its shadow. The side lines
+fade out over the last 8rem and are gone 3rem above the foot (`sheet-edge`), because a side line that reached the foot
+would be cut off by the screen's rounded corners. They do not fade just below the top corners, which makes a sheet's
+header look detached from its content. It has no line at the foot, which runs off the screen. Only what floats (a menu, a popover, a select's list, a centred dialog from `md` up) keeps
 clear of the screen's edges.
 
 A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
