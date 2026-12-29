@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// The dialog where the user manages their account, data and plugins. Its sidebar names the three sections, with the items
-// of the open one listed under its name, and the chosen item's details show beside it. Each section has its own 'dlg'
-// value in the URL, so a link can open any of them.
+// The dialog where the user manages their account, data and plugins, and reads about DPUse. Its sidebar names the four
+// sections, with the items of the open one listed under its name, and the chosen item's details show beside it. Each
+// section has its own 'dlg' value in the URL, so a link can open any of them.
 
 // ── External Dependencies & Registrations
 import { useRoute } from 'vue-router';
 import { useScroll } from '@vueuse/core';
-import { CableIcon, ChevronRightIcon, HardDriveIcon, UserCogIcon } from '@lucide/vue';
+import { CableIcon, ChevronRightIcon, HardDriveIcon, InfoIcon, UserCogIcon } from '@lucide/vue';
 import { type Component, computed, provide, shallowRef, useTemplateRef } from 'vue';
 
 // ── Local Framework
@@ -24,6 +24,7 @@ import MasterDetailPanel from '@/components/ui/MasterDetailPanel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 
 // ── Dynamic Components
+const SessionAboutPanel = defineLazyComponent(() => import('./aboutPanel/SessionAboutPanel.vue'), 'SessionAboutPanel');
 const SessionAccountPanel = defineLazyComponent(() => import('./accountPanel/SessionAccountPanel.vue'), 'SessionAccountPanel');
 const SessionDataPanel = defineLazyComponent(() => import('./dataPanel/SessionDataPanel.vue'), 'SessionDataPanel');
 const SessionPluginsPanel = defineLazyComponent(() => import('./pluginsPanel/SessionPluginsPanel.vue'), 'SessionPluginsPanel');
@@ -51,7 +52,8 @@ const { currentDialogId, openDialog } = useDialogs();
 const sections = computed<Section[]>(() => [
     { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.label') },
     { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.label') },
-    { component: SessionPluginsPanel, icon: CableIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') }
+    { component: SessionPluginsPanel, icon: CableIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') },
+    { component: SessionAboutPanel, icon: InfoIcon, id: 'about', isDisabled: false, label: t(TEXT, 'about.label') }
 ]);
 const currentSection = computed(() => sections.value.find((section) => section.id === currentDialogId.value));
 
@@ -89,7 +91,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
         <!-- Sidebar -->
         <template #master>
             <div class="flex min-h-0 flex-1 flex-col bg-backdrop [--scroll-fade-color:var(--backdrop)]">
-                <!-- Title ─ The name the session menu gives these three. As tall as the header beside it, so the two titles
+                <!-- Title ─ The name the session menu gives these four. As tall as the header beside it, so the two titles
                      share a line. The line under it shows only while the sections are scrolled, to mark the edge they
                      pass under. At the top the title and its sections read as one list, which a line would split. The
                      border is always there, clear until it shows, so the title never moves. -->

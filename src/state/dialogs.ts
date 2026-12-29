@@ -42,6 +42,7 @@ const MANAGE_DIALOG_CONFIG: DialogConfig = { component: SessionManageLayout, fra
 // A dialog belongs here only if it can stand up from the URL alone: one that needs state from the panel that opened it
 // would reopen over nothing, since panel selection is not in the URL.
 const DIALOG_CONFIGS = {
+    about: MANAGE_DIALOG_CONFIG,
     account: MANAGE_DIALOG_CONFIG,
     // A minimum height rather than a fixed one, because the sign-in steps differ in height. The minimum stops the frame
     // collapsing around the loading spinner without being taller than the first step.

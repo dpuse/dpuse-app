@@ -2,7 +2,7 @@
 // ── External Dependencies & Registrations
 import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
-import { CableIcon, ExpandIcon, HardDriveIcon, MonitorIcon, MoonIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
+import { CableIcon, ExpandIcon, HardDriveIcon, InfoIcon, MonitorIcon, MoonIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
 import { type Component, computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
 import { useConfirmDialog, useEventListener, useFullscreen } from '@vueuse/core';
 
@@ -33,6 +33,7 @@ import Separator from '@/components/ui/Separator.vue';
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const TEXT = {
+    'about.label': { en: 'About DPUse', es: 'Acerca de DPUse' },
     'appearance.label': { en: 'Appearance', es: 'Apariencia' },
     'collapse.label': { en: 'Collapse', es: 'Contraer' },
     'dark.label': { en: 'Dark', es: 'Oscura' },
@@ -137,6 +138,11 @@ function handleClick(event: MouseEvent): void {
     emit('continue');
 }
 
+async function handleOpenAbout(): Promise<void> {
+    await openDialog('about'); // Awaited so the menu closes only once the URL carries the dialog.
+    emit('continue');
+}
+
 async function handleManageAccount(): Promise<void> {
     await openDialog('account'); // Awaited so the menu closes only once the URL carries the dialog.
     emit('continue');
@@ -207,9 +213,10 @@ async function handleToggleWindowExpansion(): Promise<void> {
         class="hidden size-auto flex-col overflow-hidden bg-surface p-0 text-content backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
         :class="
             viewportIsWide
-                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-boundary shadow-md backdrop:bg-transparent'
+                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-separator shadow-md backdrop:bg-transparent'
                 : 'fixed inset-x-0 top-auto bottom-0 m-0 max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-w-none rounded-t-3xl border border-b-0 sheet-edge shadow-sheet backdrop:bg-overlay'
         "
+        data-dialog-surface
         @cancel="handleCancel"
     >
         <!-- The class list is mostly a reply to the UA's dialog stylesheet.
@@ -225,6 +232,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
              sheet clear of the screen's sides.
              The sheet has the look of 'Dialog' shown as a sheet: edge to edge, with its rounded top, fading line
              ('sheet-edge') and shadow.
+             'data-dialog-surface' gives the menu a dialog's lighter greys in the dark appearance, so its edge shows
+             against the near-black page. The wide menu's border is 'border-separator', as a dialog's is.
              'border-b-0' because the UA's 'border: solid' leaves a medium bottom border the old div never had.
              The scrim: wide, the menu is a small popover anchored to the avatar button and the backdrop only has to
              swallow the click that dismisses it, so it stays clear. Narrow, the menu is a sheet over most of the
@@ -328,6 +337,12 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManagePlugins">
                     <CableIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'managePlugins.label') }}
+                </RectangleButton>
+
+                <!-- About ─ Shown signed out too. Last, because it is read, not managed. -->
+                <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleOpenAbout">
+                    <InfoIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
+                    {{ t(TEXT, 'about.label') }}
                 </RectangleButton>
 
                 <Separator class="my-2" />

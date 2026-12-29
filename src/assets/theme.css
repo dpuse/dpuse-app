@@ -454,9 +454,11 @@
 
 /* A dialog in dark mode is one grey lighter than the page, because a shadow hardly shows on near-black. Its lists, cards
    and lines move up a step with it, so they still stand out from its background. 'dialog-backdrop' is on every modal
-   dialog, and not on the session menu. The '--color-' tokens are set again because the page's root has already worked
-   them out from the page's greys. */
-.dark .dialog-backdrop {
+   dialog. The session menu is marked 'data-dialog-surface' instead, because 'dialog-backdrop' would also dim the page
+   behind it, which a wide session menu leaves clear. The '--color-' tokens are set again because the page's root has
+   already worked them out from the page's greys. */
+.dark .dialog-backdrop,
+.dark [data-dialog-surface] {
     --backdrop: var(--color-zinc-800);
     --surface: var(--color-zinc-900);
     --card: var(--color-zinc-800);

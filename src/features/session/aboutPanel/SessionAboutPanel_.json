@@ -1,0 +1,23 @@
+{
+    "TEXT": {
+        "api.text": {
+            "en": "The API is the part of DPUse that runs on DPUse’s servers. The Workbench calls it to sign you in, to find out which plugins are available and to send your questions to the Assistant’s AI model.",
+            "es": "La API es la parte de DPUse que se ejecuta en los servidores de DPUse. El Workbench la llama para iniciar tu sesión, para saber qué complementos están disponibles y para enviar tus preguntas al modelo de IA del Asistente."
+        },
+        "api.title": { "en": "API", "es": "API" },
+        "engine.text": {
+            "en": "The engine is the part of DPUse that does the processing. It runs in the background in your browser, and runs the connectors that preview, audit and load your items.",
+            "es": "El motor es la parte de DPUse que realiza el procesamiento. Se ejecuta en segundo plano en tu navegador y ejecuta los conectores que previsualizan, auditan y cargan tus elementos."
+        },
+        "engine.title": { "en": "Engine", "es": "Motor" },
+        "summary.label": { "en": "Summary", "es": "Resumen" },
+        "unknown.text": { "en": "Unknown", "es": "Desconocida" },
+        "version.label": { "en": "Version", "es": "Versión" },
+        "version.text": { "en": "v{version}", "es": "v{version}" },
+        "workbench.text": {
+            "en": "The Workbench is the DPUse app you open in your browser. It gives you the Studio and the Assistant to work with your data, and the Library to read the help beside them.",
+            "es": "El Workbench es la aplicación de DPUse que abres en tu navegador. Te ofrece el Estudio y el Asistente para trabajar con tus datos, y la Biblioteca para leer la ayuda junto a ellos."
+        },
+        "workbench.title": { "en": "Workbench", "es": "Workbench" }
+    }
+}

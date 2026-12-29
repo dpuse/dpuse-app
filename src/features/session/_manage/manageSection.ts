@@ -6,7 +6,7 @@ import { type Component, inject, type InjectionKey, onScopeDispose, provide, typ
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type ManageSectionId = 'account' | 'data' | 'plugins';
+export type ManageSectionId = 'about' | 'account' | 'data' | 'plugins';
 
 export interface ManageCrumb {
     id: string;
