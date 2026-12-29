@@ -1,9 +1,15 @@
 {
     "TEXT": {
         "allUsers.label": { "en": "All users", "es": "Todos los usuarios" },
+        "allUsersStatistics.text": { "en": "Median {median} · 95th percentile {percentile95}", "es": "Mediana {median} · Percentil 95 {percentile95}" },
         "bar.aria": {
-            "en": "Good is up to {good} and poor is above {poor}.",
-            "es": "Bueno es hasta {good} y deficiente es por encima de {poor}."
+            "en": "Very good is up to {veryGood}, good is up to {good} and poor is above {poor}.",
+            "es": "Muy bueno es hasta {veryGood}, bueno es hasta {good} y deficiente es por encima de {poor}."
+        },
+        "breakdown.label": { "en": "Breakdown", "es": "Desglose" },
+        "breakdown.text": {
+            "en": "Each part is shown at its own 75th percentile, so the parts don't add up to the total.",
+            "es": "Cada parte se muestra en su propio percentil 75, por lo que las partes no suman el total."
         },
         "browser.current.label": { "en": "{label} (this browser)", "es": "{label} (este navegador)" },
         "browser.current.unmeasured.label": { "en": "This browser", "es": "Este navegador" },
@@ -12,43 +18,63 @@
         "browser.unknown.label": { "en": "Unknown browser", "es": "Navegador desconocido" },
         "cacheDuration.label": { "en": "Cache lookup", "es": "Consulta de caché" },
         "cls.label": { "en": "Cumulative Layout Shift (CLS)", "es": "Cumulative Layout Shift (CLS)" },
+        "cls.text": {
+            "en": "A score for how much visible content shifts unexpectedly. A lower score means a more stable page.",
+            "es": "Una puntuación de cuánto se desplaza de forma inesperada el contenido visible. Una puntuación más baja significa una página más estable."
+        },
+        "clsShort.label": { "en": "CLS", "es": "CLS" },
         "connectionDuration.label": { "en": "Connection", "es": "Conexión" },
         "dnsDuration.label": { "en": "DNS lookup", "es": "Consulta DNS" },
         "elementRenderDelay.label": { "en": "Element render delay", "es": "Retraso de renderizado del elemento" },
         "fcp.label": { "en": "First Contentful Paint (FCP)", "es": "First Contentful Paint (FCP)" },
+        "fcp.text": { "en": "The time until the first text or image is visible.", "es": "El tiempo hasta que el primer texto o imagen es visible." },
+        "fcpShort.label": { "en": "FCP", "es": "FCP" },
         "firstByteToFCP.label": { "en": "First byte to first paint", "es": "Del primer byte a la primera pintura" },
-        "goodRange.text": { "en": "Good: up to {value}", "es": "Bueno: hasta {value}" },
         "inp.label": { "en": "Interaction to Next Paint (INP)", "es": "Interaction to Next Paint (INP)" },
+        "inp.text": {
+            "en": "The delay between an interaction, such as selecting a button or pressing a key, and the next visual update. It indicates how responsive the app feels.",
+            "es": "El retraso entre una interacción, como seleccionar un botón o pulsar una tecla, y la siguiente actualización visual. Indica lo ágil que se percibe la aplicación."
+        },
+        "inpShort.label": { "en": "INP", "es": "INP" },
         "inputDelay.label": { "en": "Input delay", "es": "Retraso de entrada" },
         "intro.text": {
-            "en": "The median, 75th percentile and 95th percentile of each web vital measured as you used the app in the chosen browser over the last 30 days. Web vitals measure how quickly pages load, respond and settle. Google counts a vital as good when its 75th percentile is within the good range. The two bars under each vital show where your 75th percentile and all users' fall against Google's good, needs improvement and poor ranges. The 95th percentile shows how slow your slow visits were, without one unusual measurement deciding it. Under each vital are the parts its time went on. Each vital also shows the median, 75th percentile and 95th percentile for all users, so you can see whether a slow vital is particular to your browser.",
-            "es": "La mediana, el percentil 75 y el percentil 95 de cada web vital medida mientras usabas la aplicación en el navegador elegido durante los últimos 30 días. Las web vitals miden la rapidez con la que las páginas cargan, responden y se estabilizan. Google considera buena una web vital cuando su percentil 75 está dentro del rango bueno. Las dos barras de cada web vital muestran dónde quedan tu percentil 75 y el de todos los usuarios frente a los rangos bueno, necesita mejorar y deficiente de Google. El percentil 95 muestra lo lentas que fueron tus visitas lentas, sin que una sola medición inusual lo decida. Debajo de cada web vital se muestran las partes en las que se fue su tiempo. Cada web vital muestra también la mediana, el percentil 75 y el percentil 95 de todos los usuarios, para que veas si una web vital lenta se debe solo a tu navegador."
+            "en": "Web Vitals are Google's metrics for measuring how a web app performs for real users, and they are widely adopted across the industry. Each metric is assessed at the 75th percentile, meaning 75% of visits performed at least this well. Results cover the last 30 days in the selected browser and are shown alongside the figures for all users.",
+            "es": "Las Web Vitals son las métricas de Google para medir el rendimiento de una aplicación web para los usuarios reales, y están ampliamente adoptadas en el sector. Cada métrica se evalúa en el percentil 75, lo que significa que el 75 % de las visitas rindió al menos así de bien. Los resultados cubren los últimos 30 días en el navegador seleccionado y se muestran junto a las cifras de todos los usuarios."
         },
         "lcp.label": { "en": "Largest Contentful Paint (LCP)", "es": "Largest Contentful Paint (LCP)" },
-        "measurement.one.text": { "en": "{count} measurement", "es": "{count} medición" },
-        "measurement.other.text": { "en": "{count} measurements", "es": "{count} mediciones" },
-        "median.label": { "en": "Median", "es": "Mediana" },
-        "median.text": { "en": "Median {value}", "es": "Mediana {value}" },
-        "parts.label": {
-            "en": "Parts, each at its own 75th percentile, so they don't add up",
-            "es": "Partes, cada una en su propio percentil 75, por lo que no suman el total"
+        "lcp.text": {
+            "en": "The time until the largest image or block of text is visible, which indicates when the main content has loaded.",
+            "es": "El tiempo hasta que la imagen o el bloque de texto más grande es visible, lo que indica cuándo se ha cargado el contenido principal."
         },
-        "percentile75.label": { "en": "75th percentile", "es": "Percentil 75" },
-        "percentile75.text": { "en": "75th percentile {value}", "es": "Percentil 75 {value}" },
-        "percentile95.label": { "en": "95th percentile", "es": "Percentil 95" },
-        "percentile95.text": { "en": "95th percentile {value}", "es": "Percentil 95 {value}" },
+        "lcpShort.label": { "en": "LCP", "es": "LCP" },
         "presentationDelay.label": { "en": "Presentation delay", "es": "Retraso de presentación" },
         "processingDuration.label": { "en": "Processing duration", "es": "Duración del procesamiento" },
+        "ranges.text": { "en": "75th percentile · Very good: up to {veryGood} · Good: up to {good}", "es": "Percentil 75 · Muy bueno: hasta {veryGood} · Bueno: hasta {good}" },
         "requestDuration.label": { "en": "Request", "es": "Solicitud" },
         "resourceLoadDelay.label": { "en": "Resource load delay", "es": "Retraso de carga del recurso" },
         "resourceLoadDuration.label": { "en": "Resource load duration", "es": "Duración de carga del recurso" },
         "status.good.label": { "en": "Good", "es": "Bueno" },
         "status.needsImprovement.label": { "en": "Needs improvement", "es": "Necesita mejorar" },
         "status.poor.label": { "en": "Poor", "es": "Deficiente" },
+        "status.veryGood.label": { "en": "Very good", "es": "Muy bueno" },
+        "tiles.label": { "en": "Your ratings", "es": "Tus valoraciones" },
         "timeToFirstByte.label": { "en": "Time to first byte", "es": "Tiempo hasta el primer byte" },
         "ttfb.label": { "en": "Time to First Byte (TTFB)", "es": "Time to First Byte (TTFB)" },
+        "ttfb.text": {
+            "en": "The time until the browser receives the first byte of the server's response.",
+            "es": "El tiempo hasta que el navegador recibe el primer byte de la respuesta del servidor."
+        },
+        "ttfbShort.label": { "en": "TTFB", "es": "TTFB" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" },
         "user.label": { "en": "You", "es": "Tú" },
+        "userStatistics.one.text": {
+            "en": "Median {median} · 95th percentile {percentile95} · {count} measurement",
+            "es": "Mediana {median} · Percentil 95 {percentile95} · {count} medición"
+        },
+        "userStatistics.other.text": {
+            "en": "Median {median} · 95th percentile {percentile95} · {count} measurements",
+            "es": "Mediana {median} · Percentil 95 {percentile95} · {count} mediciones"
+        },
         "waitingDuration.label": { "en": "Waiting", "es": "Espera" }
     }
 }

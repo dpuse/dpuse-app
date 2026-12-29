@@ -309,15 +309,6 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(findItemButton(wrapper, 'Sign-in history')?.text()).toBe('Sign-in historyNot available yet');
     });
 
-    it('names the service that keeps an item in its details', async () => {
-        sessionIsAuthenticated.value = true;
-        const wrapper = await mountPanel(undefined);
-
-        await findItemButton(wrapper, 'Sign-in')?.trigger('click');
-
-        expect(wrapper.find('dl').text()).toBe('Kept byHanko');
-    });
-
     it('groups the overview as the list is grouped, then names the other services', async () => {
         const wrapper = await mountPanel(undefined);
 
@@ -372,8 +363,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
 
         await findItemButton(wrapper, 'Axiom')?.trigger('click');
         await flushPromises();
-        expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith({ before: expect.any(String) as unknown, typeIds: ['error', 'interaction', 'page', 'performance'] });
-        expect(wrapper.find('dl').text()).toBe('Kept byAxiom');
+        expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith(['error', 'interaction', 'page', 'performance'], expect.any(String));
     });
 });
 

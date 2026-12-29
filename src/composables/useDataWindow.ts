@@ -134,9 +134,6 @@ interface DataWindow<T> {
     getRow: (dataIndex: number) => T | undefined;
     findRowIndex: (isMatch: (row: T) => boolean) => number | undefined;
     scrollToIndex: (virtualRowIndex: number) => void;
-    // Measures a row's element, for rows whose height is known only once drawn, such as one that opens to show more.
-    // The element carries its virtual row's index in 'data-index'. Rows of one fixed height have no need of it.
-    measureElement: (element: Element | null) => void;
     rowCount: ComputedRef<number>; // Self-corrected count, matching the virtualizer's own render count (a block-sized guess while unknown, never 0-while-unknown) — prefer this over dataSource().rowCount.
     // Uncoerced version of the above: undefined until the real count is confirmed (via dataSource().rowCount or a
     // resolved fetch's totalCount), distinct from 0 (confirmed empty). A caller's dataSource().rowCount may stay
@@ -350,10 +347,6 @@ export function useDataWindow<T>({
         virtualizer.value.scrollToIndex(virtualRowIndex, { align: 'center' });
     }
 
-    function measureElement(element: Element | null): void {
-        virtualizer.value.measureElement(element);
-    }
-
     function recordBlockAccessed(blockIndex: number): void {
         const position = blockLruOrder.indexOf(blockIndex);
         if (position !== -1) blockLruOrder.splice(position, 1);
@@ -367,7 +360,6 @@ export function useDataWindow<T>({
         getRow,
         findRowIndex,
         scrollToIndex,
-        measureElement,
         rowCount: computed(() => knownRowCount.value ?? cacheBlockSize()),
         knownRowCount: computed(() => knownRowCount.value)
     };

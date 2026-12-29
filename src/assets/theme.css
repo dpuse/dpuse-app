@@ -85,6 +85,7 @@
     --color-success-text: var(--success-text);
     --color-success-ring: var(--success-ring);
     --color-success-border: var(--success-border); /* Edge of a success tag */
+    --color-success-mark: var(--success-mark); /* A small shape such as a very good range, stronger than a tag's edge */
 
     --color-warning: var(--warning);
     --color-warning-hover: var(--warning-hover);
@@ -202,6 +203,7 @@
     --success-text: var(--color-green-700);
     --success-ring: var(--color-green-600);
     --success-border: var(--color-green-200);
+    --success-mark: var(--color-green-400);
 
     --warning: var(--color-amber-50);
     --warning-hover: var(--color-amber-100);
@@ -356,6 +358,7 @@
     --success-text: var(--color-green-400);
     --success-ring: color-mix(in srgb, var(--color-green-500) 20%, transparent);
     --success-border: var(--color-green-900);
+    --success-mark: var(--color-green-700);
 
     --warning: color-mix(in srgb, var(--color-amber-400) 10%, transparent);
     --warning-hover: color-mix(in srgb, var(--color-amber-400) 20%, transparent);

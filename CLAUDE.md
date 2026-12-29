@@ -226,6 +226,14 @@ The key is `subject.role`, in lowerCamel segments, quoted, alphabetical. Rules:
 English casing follows the role: `title` strings are Title Case (`Content Audit`, `Used By`), and every other role is
 sentence case (`Last modified`, `Record delimiter`).
 
+Writing the strings:
+
+- **Write as a fluent professional would.** Use the subject's standard terms ("metric", "75th percentile",
+  "responsive") and never replace one with a paraphrase. Plain means clear, not simplified. Before handing text over,
+  read it aloud as a native English speaker: if a sentence sounds translated or childlike, rewrite it.
+- **The help pages' voice applies on screen too.** Follow the Language rules in dpuse-kb's `CLAUDE.md` for every
+  string of more than a few words.
+
 Using the strings:
 
 - **Whole phrases.** A phrase containing a name is one entry with a placeholder (`"{label} Website"`), used as

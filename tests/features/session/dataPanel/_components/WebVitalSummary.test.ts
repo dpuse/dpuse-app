@@ -20,6 +20,8 @@ afterEach(() => {
 
 describe('WebVitalSummary bar', () => {
     it.each([
+        { percentile75: 750, status: 'Very good' },
+        { percentile75: 751, status: 'Good' },
         { percentile75: 2500, status: 'Good' },
         { percentile75: 2501, status: 'Needs improvement' },
         { percentile75: 4000, status: 'Needs improvement' },
@@ -27,7 +29,7 @@ describe('WebVitalSummary bar', () => {
     ])('says a 75th percentile of $percentile75 ms is $status', async ({ percentile75, status }) => {
         const wrapper = await mountSummary([buildStatistics({ percentile75 })]);
 
-        expect(findLcpRow(wrapper).text()).toContain(status);
+        expect(findLcpRow(wrapper).find('[data-status]').text()).toBe(status);
     });
 
     it('places the user and all users along bars of their own, which run a quarter past the poor limit', async () => {
@@ -36,8 +38,29 @@ describe('WebVitalSummary bar', () => {
         const row = findLcpRow(wrapper);
         expect(row.find('[data-bar="user"] [data-marker]').attributes('style')).toContain('left: 50%');
         expect(row.find('[data-bar="allUsers"] [data-marker]').attributes('style')).toContain('left: 80%');
-        expect(row.find('[data-bar="user"]').text()).toBe('You2,500 ms');
-        expect(row.find('[data-bar="allUsers"]').text()).toBe('All users4,000 ms');
+        expect(row.find('[data-bar="user"] [data-value]').text()).toBe('2,500 ms');
+        expect(row.find('[data-bar="allUsers"] [data-value]').text()).toBe('4,000 ms');
+    });
+
+    it('puts the bar for all users first, so the user’s parts follow the user’s bar', async () => {
+        const wrapper = await mountSummary([buildStatistics({})]);
+
+        expect(
+            findLcpRow(wrapper)
+                .findAll('dt')
+                .map((term) => term.text())
+        ).toStrictEqual(['All users', 'You', 'Time to first byte', 'Resource load delay', 'Resource load duration', 'Element render delay']);
+    });
+
+    it('marks the very good range as the start of the good range of each bar', async () => {
+        const wrapper = await mountSummary([]);
+
+        const veryGoodWidths = wrapper.findAll('[data-bar="user"]').map((bar) => {
+            expect(bar.findAll('[data-very-good]')).toHaveLength(1);
+            return Math.round(Number((bar.find('[data-band="good"] [data-very-good]').element as HTMLElement).style.width.replace('%', '')));
+        });
+        expect(veryGoodWidths).toStrictEqual([30, 25, 25, 33, 38]);
+        expect(findLcpRow(wrapper).text()).toContain('75th percentile · Very good: up to 750 ms · Good: up to 2,500 ms');
     });
 
     it('fills each whole bar with the three ranges, for a vital whose limits are fractions too', async () => {
@@ -79,15 +102,26 @@ describe('WebVitalSummary bar', () => {
         const labels = findLcpRow(wrapper)
             .findAll('[role="img"]')
             .map((bar) => bar.attributes('aria-label'));
-        expect(labels).toStrictEqual(['Good is up to 2,500 ms and poor is above 4,000 ms.', 'Good is up to 2,500 ms and poor is above 4,000 ms.']);
+        expect(labels).toStrictEqual(Array.from({ length: 2 }, () => 'Very good is up to 750 ms, good is up to 2,500 ms and poor is above 4,000 ms.'));
     });
 
-    it('shows the 95th percentile, the user’s own and all users’', async () => {
-        const wrapper = await mountSummary([buildStatistics({ percentile95: 3200 })], [buildBaselineStatistics({ percentile95: 2100 })]);
+    it('shows the median and 95th percentile under each bar, with the number of measurements under the user’s', async () => {
+        const wrapper = await mountSummary(
+            [buildStatistics({ measurementCount: 267, median: 656, percentile95: 3200 })],
+            [buildBaselineStatistics({ median: 315, percentile95: 2100 })]
+        );
 
-        const text = findLcpRow(wrapper).text();
-        expect(text).toContain('95th percentile 3,200 ms');
-        expect(text).toContain('95th percentile2,100 ms');
+        const row = findLcpRow(wrapper);
+        expect(row.find('[data-bar="user"] [data-statistics]').text()).toBe('Median 656 ms · 95th percentile 3,200 ms · 267 measurements');
+        expect(row.find('[data-bar="allUsers"] [data-statistics]').text()).toBe('Median 315 ms · 95th percentile 2,100 ms');
+    });
+
+    it('draws a line across each bar from the median to the 95th percentile, which stops at the end of the bar', async () => {
+        const wrapper = await mountSummary([buildStatistics({ median: 500, percentile95: 6000 })], [buildBaselineStatistics({ median: 1000, percentile95: 2500 })]);
+
+        const row = findLcpRow(wrapper);
+        expect(row.find('[data-bar="user"] [data-range]').attributes('style')).toBe('left: 10%; width: 90%;');
+        expect(row.find('[data-bar="allUsers"] [data-range]').attributes('style')).toBe('left: 20%; width: 30%;');
     });
 
     it('shows both bars with no marker or status, and both values as unknown, for a vital with no measurements', async () => {
@@ -96,13 +130,46 @@ describe('WebVitalSummary bar', () => {
         const row = findLcpRow(wrapper);
         expect(row.findAll('[role="img"]')).toHaveLength(2);
         expect(row.findAll('[data-marker]')).toHaveLength(0);
-        expect(row.text()).not.toContain('Needs improvement');
-        expect(row.find('[data-bar="user"]').text()).toBe('YouUnknown');
-        expect(row.find('[data-bar="allUsers"]').text()).toBe('All usersUnknown');
+        expect(row.findAll('[data-range]')).toHaveLength(0);
+        expect(row.find('[data-status]').exists()).toBe(false);
+        expect(row.find('[data-bar="user"] [data-value]').text()).toBe('Unknown');
+        expect(row.find('[data-bar="allUsers"] [data-value]').text()).toBe('Unknown');
+        expect(row.find('[data-bar="user"] [data-statistics]').text()).toBe('Median Unknown · 95th percentile Unknown · 0 measurements');
+    });
+});
+
+describe('WebVitalSummary tiles', () => {
+    it('gives each vital a tile with its rating, which is unknown for one with no measurements', async () => {
+        const wrapper = await mountSummary([buildStatistics({ percentile75: 700 }), buildStatistics({ name: 'INP', percentile75: 350 })]);
+
+        expect(wrapper.findAll('[data-tile]').map((tile) => tile.text())).toStrictEqual(['LCPVery good', 'INPNeeds improvement', 'CLSUnknown', 'FCPUnknown', 'TTFBUnknown']);
+        expect(wrapper.find('[data-tile="LCP"] abbr').attributes('title')).toBe('Largest Contentful Paint (LCP)');
+    });
+});
+
+describe('WebVitalSummary descriptions', () => {
+    it('says under each vital’s name what it measures', async () => {
+        const wrapper = await mountSummary([]);
+
+        expect(wrapper.findAll('li h3 + p').map((description) => description.text())).toStrictEqual([
+            'The time until the largest image or block of text is visible, which indicates when the main content has loaded.',
+            'The delay between an interaction, such as selecting a button or pressing a key, and the next visual update. It indicates how responsive the app feels.',
+            'A score for how much visible content shifts unexpectedly. A lower score means a more stable page.',
+            'The time until the first text or image is visible.',
+            "The time until the browser receives the first byte of the server's response."
+        ]);
     });
 });
 
 describe('WebVitalSummary parts', () => {
+    it('sets the parts apart under a heading, and shows no breakdown for a vital with no parts', async () => {
+        const wrapper = await mountSummary([]);
+
+        expect(findLcpRow(wrapper).find('[data-breakdown] h4').text()).toBe('Breakdown');
+        expect(findLcpRow(wrapper).find('[data-breakdown] h4 + p').text()).toBe("Each part is shown at its own 75th percentile, so the parts don't add up to the total.");
+        expect(wrapper.findAll('[data-breakdown]')).toHaveLength(4);
+    });
+
     it('gives each part its own bar against the 75th percentile, with a sliver for a small part and none for an empty one', async () => {
         const wrapper = await mountSummary([buildStatistics({ lcpElementRenderDelay: 400, lcpResourceLoadDelay: 0, lcpTimeToFirstByte: 8, percentile75: 800 })]);
 

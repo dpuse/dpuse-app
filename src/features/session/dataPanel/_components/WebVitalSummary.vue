@@ -1,16 +1,18 @@
 <script setup lang="ts">
-// Shows the median, 75th percentile and 95th percentile of each web vital measured while the user used the app in one
-// browser, with two bars that show where the 75th percentile, the user's own and every user's, falls against the ranges
-// Google counts as good and poor. Each browser performs differently, so the user chooses one, starting with this one.
-// Timings are skewed by a few slow visits, so the median describes a typical visit better than an average would, and
-// the 95th percentile shows the slow visits where the maximum would show one freak measurement. Under each vital are
-// the parts its time went on, so a slow vital shows what to fix. Every user's figures are shown with the user's own, so
-// a slow vital shows whether the problem is this browser or the app. Every vital is listed, and one with no
-// measurements says so, rather than dropping out.
+// Shows each web vital measured while the user used the app in one browser as one chart: a bar for every user's 75th
+// percentile, then one for the user's own, each against the ranges Google counts as good and poor and DPUse's own
+// stricter very good range. Each browser performs differently, so the user chooses one, starting with this one. Under each bar
+// are its median and 95th percentile. Timings are skewed by a few slow visits, so the median describes a typical visit
+// better than an average would, and the 95th percentile shows the slow visits where the maximum would show one freak
+// measurement. Under the user's bar are the parts the vital's time went on, so a slow vital shows what to fix. Every
+// user's bar comes first, so a slow vital shows whether the problem is this browser or the app. Every vital is listed,
+// and one with no measurements says so, rather than dropping out. A row of tiles above the vitals gives each one's
+// rating, so the user sees how the app performs without reading a chart. The tiles leave the figures to the charts,
+// because a figure means little to a user who only wants to know how the app is doing.
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, useId } from 'vue';
 
 // ── DPUse Framework
 import { AppError } from '@dpuse/dpuse-shared';
@@ -21,7 +23,7 @@ import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import { TEXT } from './WebVitalSummary_.json';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { localeId, t } from '@/state/locale';
-import { retrieveWebVitalStatistics, type WebVitalPartId, type WebVitalStatistics } from '../_telemetryQuery';
+import { retrieveWebVitalStatistics, type WebVitalBaselineStatistics, type WebVitalPartId, type WebVitalStatistics } from '../_telemetryQuery';
 
 // ── Static Components
 import BusyBar from '@/components/ui/BusyBar.vue';
@@ -32,12 +34,15 @@ import Tag from '@/components/ui/Tag.vue';
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 interface WebVitalConfig {
+    descriptionKey: keyof typeof TEXT; // One sentence on what the vital measures, shown under its name.
     goodLimit: number; // The highest value Google counts as good, from web.dev's thresholds.
     id: 'CLS' | 'FCP' | 'INP' | 'LCP' | 'TTFB'; // The short name 'web-vitals' reports, which the events carry.
     isUnitless: boolean; // Layout shift is a score. Every other vital is a time in milliseconds.
     labelKey: keyof typeof TEXT;
     parts: WebVitalPartConfig[]; // In the order they happen.
     poorLimit: number; // The value above which Google counts a vital as poor, from web.dev's thresholds.
+    shortLabelKey: keyof typeof TEXT; // The vital's abbreviation, which names its tile.
+    veryGoodLimit: number; // The highest value DPUse counts as very good, which is stricter than Google's good limit.
 }
 
 interface WebVitalPartConfig {
@@ -48,39 +53,47 @@ interface WebVitalPartConfig {
 interface WebVitalRow {
     bands: WebVitalBand[];
     bars: WebVitalBar[];
-    baselineTexts: { id: WebVitalStatisticId; label: string; text: string }[];
-    countText: string;
-    goodRangeText: string;
+    descriptionText: string;
     id: WebVitalConfig['id'];
     label: string;
     parts: WebVitalPart[];
-    statisticTexts: { id: WebVitalStatisticId; text: string }[];
+    rangesText: string; // What the bars measure and the limits they are drawn against.
+    shortLabel: string;
     status: WebVitalStatus | undefined; // None until the vital has a measurement.
     summaryText: string; // The ranges every bar is drawn against, in words, for screen readers.
 }
 
-type WebVitalStatisticId = 'median' | 'percentile75' | 'percentile95';
-
 // One of Google's three ranges, which every bar of a vital shows left to right.
 interface WebVitalBand {
     colorClass: string;
-    id: WebVitalStatus['id'];
+    id: Exclude<WebVitalStatus['id'], 'veryGood'>;
     size: number; // A percentage of the bar.
+    veryGoodShare: number; // How much of the band DPUse counts as very good, from 0 to 1. Only the good band has any.
 }
 
-// A 75th percentile against Google's ranges, drawn as a bar of the three bands with a marker for the value. The user's
-// and every user's each take a bar of their own, one above the other on the same scale, so the two are compared by
+// A 75th percentile against Google's ranges, drawn as a bar of the three bands with a marker for the value. Every
+// user's and the user's each take a bar of their own, one above the other on the same scale, so the two are compared by
 // position and neither marker hides the other.
 interface WebVitalBar {
     id: 'allUsers' | 'user';
     label: string;
     marker: WebVitalMarker | undefined; // None until the value is known.
+    range: WebVitalRange | undefined; // None until both of its ends are known.
+    statisticsText: string; // The median and 95th percentile behind the bar, and for the user's the number of measurements.
     text: string;
 }
 
 interface WebVitalMarker {
     isBeyond: boolean; // The value is past the end of the bar, so an arrow at the end stands for it.
     position: number; // How far along the bar, from 0 to 1.
+}
+
+// The spread of a vital's measurements, drawn as a thin line across the bar from the median to the 95th percentile, as
+// a box plot draws it. One line, not a marker for each figure, because figures close together would hide each other.
+// An end past the end of the bar stops there.
+interface WebVitalRange {
+    end: number; // How far along the bar the 95th percentile is, from 0 to 1.
+    start: number; // How far along the bar the median is, from 0 to 1.
 }
 
 // One part of a vital's time, with a bar that shows its size against the vital's own 75th percentile.
@@ -93,15 +106,18 @@ interface WebVitalPart {
 
 interface WebVitalStatus {
     color: 'danger' | 'success' | 'warning';
-    id: 'good' | 'needsImprovement' | 'poor';
+    id: 'good' | 'needsImprovement' | 'poor' | 'veryGood';
     label: string;
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The three Core Web Vitals first, then the two that help explain them.
+// The three Core Web Vitals first, then the two that help explain them. Google publishes no range stricter than good, so
+// each very good limit is DPUse's own: about what the fastest tenth of websites achieve on desktop at their 75th
+// percentile, from corewebvitals.io's December 2026 figures.
 const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
     {
+        descriptionKey: 'lcp.text',
         goodLimit: 2500,
         id: 'LCP',
         isUnitless: false,
@@ -112,9 +128,12 @@ const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
             { id: 'lcpResourceLoadDuration', labelKey: 'resourceLoadDuration.label' },
             { id: 'lcpElementRenderDelay', labelKey: 'elementRenderDelay.label' }
         ],
-        poorLimit: 4000
+        poorLimit: 4000,
+        shortLabelKey: 'lcpShort.label',
+        veryGoodLimit: 750
     },
     {
+        descriptionKey: 'inp.text',
         goodLimit: 200,
         id: 'INP',
         isUnitless: false,
@@ -124,10 +143,23 @@ const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
             { id: 'inpProcessingDuration', labelKey: 'processingDuration.label' },
             { id: 'inpPresentationDelay', labelKey: 'presentationDelay.label' }
         ],
-        poorLimit: 500
+        poorLimit: 500,
+        shortLabelKey: 'inpShort.label',
+        veryGoodLimit: 50
     },
-    { goodLimit: 0.1, id: 'CLS', isUnitless: true, labelKey: 'cls.label', parts: [], poorLimit: 0.25 },
     {
+        descriptionKey: 'cls.text',
+        goodLimit: 0.1,
+        id: 'CLS',
+        isUnitless: true,
+        labelKey: 'cls.label',
+        parts: [],
+        poorLimit: 0.25,
+        shortLabelKey: 'clsShort.label',
+        veryGoodLimit: 0.025
+    },
+    {
+        descriptionKey: 'fcp.text',
         goodLimit: 1800,
         id: 'FCP',
         isUnitless: false,
@@ -136,9 +168,12 @@ const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
             { id: 'fcpTimeToFirstByte', labelKey: 'timeToFirstByte.label' },
             { id: 'fcpFirstByteToFCP', labelKey: 'firstByteToFCP.label' }
         ],
-        poorLimit: 3000
+        poorLimit: 3000,
+        shortLabelKey: 'fcpShort.label',
+        veryGoodLimit: 600
     },
     {
+        descriptionKey: 'ttfb.text',
         goodLimit: 800,
         id: 'TTFB',
         isUnitless: false,
@@ -150,20 +185,23 @@ const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
             { id: 'ttfbConnectionDuration', labelKey: 'connectionDuration.label' },
             { id: 'ttfbRequestDuration', labelKey: 'requestDuration.label' }
         ],
-        poorLimit: 1800
+        poorLimit: 1800,
+        shortLabelKey: 'ttfbShort.label',
+        veryGoodLimit: 300
     }
 ];
 
 // The bar runs a quarter past the poor limit, so the poor range has room to show. A value beyond its end sits at the end.
 const BAR_POOR_BAND_SHARE = 0.25;
-const MARKER_CLASSES = 'h-5 w-1.5 rounded-full bg-emphasis ring-1 ring-surface'; // Edged in the surface colour, so it shows on any band.
+const MARKER_CLASSES = 'h-4 w-1 rounded-full bg-emphasis ring-1 ring-surface'; // Edged in the surface colour, so it shows on any band.
 // The arrow that stands for a marker whose value is past the end of the bar.
-const MARKER_ARROW = { classes: 'h-5 w-2.5 fill-emphasis', path: 'M0 0 8 8 0 16Z', viewBox: '0 0 8 16' };
+const MARKER_ARROW = { classes: 'h-4 w-2 fill-emphasis', path: 'M0 0 8 8 0 16Z', viewBox: '0 0 8 16' };
 const THIS_BROWSER_ID = getBrowserId();
 const UNKNOWN_BROWSER_ID = 'unknown'; // Stands for events recorded before browsers had an id, which all share one entry.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const tilesLabelId = useId();
 const retrievalFailure = shallowRef<AppFailure>();
 const {
     executeImmediate: loadStatistics,
@@ -202,29 +240,22 @@ const webVitalRows = computed<WebVitalRow[]>(() =>
     WEB_VITAL_CONFIGS.map((config) => {
         const statistics = allStatistics.value?.find((item) => item.name === config.id && establishBrowserId(item) === selectedBrowserId.value);
         const baselineStatistics = webVitalReport.value?.baseline?.webVitals.find((item) => item.name === config.id);
-        const measurementCount = statistics?.measurementCount ?? 0;
+        const limitTexts = {
+            good: formatValue(config.goodLimit, config.isUnitless),
+            poor: formatValue(config.poorLimit, config.isUnitless),
+            veryGood: formatValue(config.veryGoodLimit, config.isUnitless)
+        };
         return {
             bands: constructBands(config),
-            bars: constructBars(config, statistics?.percentile75, baselineStatistics?.percentile75),
-            baselineTexts: [
-                { id: 'median', label: t(TEXT, 'median.label'), text: formatValue(baselineStatistics?.median, config.isUnitless) },
-                { id: 'percentile75', label: t(TEXT, 'percentile75.label'), text: formatValue(baselineStatistics?.percentile75, config.isUnitless) },
-                { id: 'percentile95', label: t(TEXT, 'percentile95.label'), text: formatValue(baselineStatistics?.percentile95, config.isUnitless) }
-            ],
-            countText: t(TEXT, measurementCount === 1 ? 'measurement.one.text' : 'measurement.other.text', {
-                count: new Intl.NumberFormat(localeId.value).format(measurementCount)
-            }),
-            goodRangeText: t(TEXT, 'goodRange.text', { value: formatValue(config.goodLimit, config.isUnitless) }),
+            bars: constructBars(config, statistics, baselineStatistics),
+            descriptionText: t(TEXT, config.descriptionKey),
             id: config.id,
             label: t(TEXT, config.labelKey),
             parts: constructParts(config, statistics),
-            statisticTexts: [
-                { id: 'median', text: t(TEXT, 'median.text', { value: formatValue(statistics?.median, config.isUnitless) }) },
-                { id: 'percentile75', text: t(TEXT, 'percentile75.text', { value: formatValue(statistics?.percentile75, config.isUnitless) }) },
-                { id: 'percentile95', text: t(TEXT, 'percentile95.text', { value: formatValue(statistics?.percentile95, config.isUnitless) }) }
-            ],
+            rangesText: t(TEXT, 'ranges.text', limitTexts),
+            shortLabel: t(TEXT, config.shortLabelKey),
             status: statistics == null ? undefined : constructStatus(config, statistics.percentile75),
-            summaryText: t(TEXT, 'bar.aria', { good: formatValue(config.goodLimit, config.isUnitless), poor: formatValue(config.poorLimit, config.isUnitless) })
+            summaryText: t(TEXT, 'bar.aria', limitTexts)
         };
     })
 );
@@ -243,23 +274,51 @@ function constructBands(config: WebVitalConfig): WebVitalBand[] {
     const barLimit = establishBarLimit(config);
     const establishBandSize = (width: number): number => (width / barLimit) * 100;
     return [
-        { colorClass: 'bg-success-border', id: 'good', size: establishBandSize(config.goodLimit) },
-        { colorClass: 'bg-warning-border', id: 'needsImprovement', size: establishBandSize(config.poorLimit - config.goodLimit) },
-        { colorClass: 'bg-danger-border', id: 'poor', size: establishBandSize(barLimit - config.poorLimit) }
+        { colorClass: 'bg-success-border', id: 'good', size: establishBandSize(config.goodLimit), veryGoodShare: config.veryGoodLimit / config.goodLimit },
+        { colorClass: 'bg-warning-border', id: 'needsImprovement', size: establishBandSize(config.poorLimit - config.goodLimit), veryGoodShare: 0 },
+        { colorClass: 'bg-danger-border', id: 'poor', size: establishBandSize(barLimit - config.poorLimit), veryGoodShare: 0 }
     ];
 }
 
-// The user's bar comes first, then every user's. A bar with no value keeps its place, without a marker.
-function constructBars(config: WebVitalConfig, userValue: number | undefined, allUsersValue: number | undefined): WebVitalBar[] {
+// Every user's bar comes first, as the reference, then the user's, so the user's parts sit directly under the bar they
+// explain. A bar with no value keeps its place, without a marker.
+function constructBars(config: WebVitalConfig, statistics: WebVitalStatistics | undefined, baselineStatistics: WebVitalBaselineStatistics | undefined): WebVitalBar[] {
     const barLimit = establishBarLimit(config);
-    const values: { id: WebVitalBar['id']; label: string; value: number | undefined }[] = [
-        { id: 'user', label: t(TEXT, 'user.label'), value: userValue },
-        { id: 'allUsers', label: t(TEXT, 'allUsers.label'), value: allUsersValue }
+    const measurementCount = statistics?.measurementCount ?? 0;
+    const userStatisticTexts = {
+        count: new Intl.NumberFormat(localeId.value).format(measurementCount),
+        median: formatValue(statistics?.median, config.isUnitless),
+        percentile95: formatValue(statistics?.percentile95, config.isUnitless)
+    };
+    const allUsersStatisticTexts = {
+        median: formatValue(baselineStatistics?.median, config.isUnitless),
+        percentile95: formatValue(baselineStatistics?.percentile95, config.isUnitless)
+    };
+    const establishPosition = (value: number): number => Math.min(Math.max(value / barLimit, 0), 1);
+    const establishRange = (median: number | null | undefined, percentile95: number | null | undefined): WebVitalRange | undefined =>
+        median == null || percentile95 == null ? undefined : { end: establishPosition(percentile95), start: establishPosition(median) };
+    const values: { id: WebVitalBar['id']; label: string; range: WebVitalRange | undefined; statisticsText: string; value: number | undefined }[] = [
+        {
+            id: 'allUsers',
+            label: t(TEXT, 'allUsers.label'),
+            range: establishRange(baselineStatistics?.median, baselineStatistics?.percentile95),
+            statisticsText: t(TEXT, 'allUsersStatistics.text', allUsersStatisticTexts),
+            value: baselineStatistics?.percentile75
+        },
+        {
+            id: 'user',
+            label: t(TEXT, 'user.label'),
+            range: establishRange(statistics?.median, statistics?.percentile95),
+            statisticsText: t(TEXT, measurementCount === 1 ? 'userStatistics.one.text' : 'userStatistics.other.text', userStatisticTexts),
+            value: statistics?.percentile75
+        }
     ];
-    return values.map(({ id, label, value }) => ({
+    return values.map(({ id, label, range, statisticsText, value }) => ({
         id,
         label,
-        marker: value == null ? undefined : { isBeyond: value > barLimit, position: Math.min(Math.max(value / barLimit, 0), 1) },
+        marker: value == null ? undefined : { isBeyond: value > barLimit, position: establishPosition(value) },
+        range,
+        statisticsText,
         text: formatValue(value, config.isUnitless)
     }));
 }
@@ -276,7 +335,9 @@ function constructParts(config: WebVitalConfig, statistics: WebVitalStatistics |
 }
 
 // Google's three ranges: good up to the good limit, poor above the poor limit, and needing improvement between them.
+// Very good is DPUse's own range, at the start of Google's good range.
 function constructStatus(config: WebVitalConfig, value: number): WebVitalStatus {
+    if (value <= config.veryGoodLimit) return { color: 'success', id: 'veryGood', label: t(TEXT, 'status.veryGood.label') };
     if (value <= config.goodLimit) return { color: 'success', id: 'good', label: t(TEXT, 'status.good.label') };
     if (value <= config.poorLimit) return { color: 'warning', id: 'needsImprovement', label: t(TEXT, 'status.needsImprovement.label') };
     return { color: 'danger', id: 'poor', label: t(TEXT, 'status.poor.label') };
@@ -327,90 +388,105 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
         <template v-else>
             <SelectInput v-model="selectedBrowserId" :label="t(TEXT, 'browser.select.label')" :options="browserOptions" />
 
+            <!-- Tiles ─ Every vital's rating at a glance, before the charts that explain them. A vital with no
+                 measurements keeps its tile, with a grey 'Unknown' in place of a rating. -->
+            <div class="flex flex-col gap-y-2 text-sm">
+                <span :id="tilesLabelId" class="text-muted">{{ t(TEXT, 'tiles.label') }}</span>
+                <ul :aria-labelledby="tilesLabelId" class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
+                    <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col items-start gap-y-1.5 rounded-md border border-separator p-3" :data-tile="row.id">
+                        <abbr class="font-medium no-underline" :title="row.label">{{ row.shortLabel }}</abbr>
+                        <Tag :color="row.status?.color" :text="row.status?.label ?? t(TEXT, 'unknown.text')" />
+                    </li>
+                </ul>
+            </div>
+
             <!-- Vitals ─ Each is a section of the page, not a row of a list, so it has a heading and a line above it and
-                 no fill. The first follows the browser it is measured in, with no line between them. -->
-            <ul class="flex flex-col gap-y-4">
-                <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col gap-y-3 text-sm not-first:border-t not-first:border-separator not-first:pt-4">
-                    <div class="flex items-start gap-x-3">
+                 no fill. Its heading is larger and darker than the text under it, and the space around the line is wider
+                 than any space inside a vital, so the vitals stand apart. The first follows the browser it is measured
+                 in, with no line between them. Every vital's
+                 chart takes its columns from this one grid, so the names, bars and values line up down the page. -->
+            <ul class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-6">
+                <li
+                    v-for="row in webVitalRows"
+                    :key="row.id"
+                    class="col-span-full grid grid-cols-subgrid gap-y-3 text-sm not-first:border-t not-first:border-separator not-first:pt-6"
+                >
+                    <div class="col-span-full flex items-start gap-x-3">
                         <div class="min-w-0 flex-1">
-                            <h3 class="font-medium">{{ row.label }}</h3>
-                            <span class="block text-muted">{{ row.countText }}</span>
-                            <Tag v-if="row.status" class="mt-1" :color="row.status.color" :text="row.status.label" />
+                            <h3 class="text-base font-semibold text-emphasis">{{ row.label }}</h3>
+                            <p>{{ row.descriptionText }}</p>
+                            <span class="mt-1 block text-muted">{{ row.rangesText }}</span>
                         </div>
-                        <span class="flex-none text-right">
-                            <span v-for="statistic in row.statisticTexts" :key="statistic.id" class="block">{{ statistic.text }}</span>
-                        </span>
+                        <Tag v-if="row.status" class="flex-none" :color="row.status.color" data-status :text="row.status.label" />
                     </div>
 
-                    <!-- Bars ─ The 75th percentile against Google's ranges, which the bands show left to right: good,
-                             needs improvement, poor. The user's bar sits above every user's on the same scale, so the
-                             two markers are compared by position. A marker whose value is past the end of the bar is
-                             drawn as an arrow at the end, because a marker there would say the value is at the end.
-                             The markers sit outside the bands' rounded clip, so one at either end stays whole. The
-                             names and values fit their content and the bars share what is left. -->
-                    <div class="flex flex-col gap-y-1">
-                        <span class="block text-muted">{{ t(TEXT, 'percentile75.label') }}</span>
-                        <dl class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4">
-                            <div v-for="bar in row.bars" :key="bar.id" class="col-span-full grid grid-cols-subgrid items-center" :data-bar="bar.id">
-                                <dt>{{ bar.label }}</dt>
-                                <dd class="col-span-2 grid grid-cols-subgrid items-center">
-                                    <div :aria-label="row.summaryText" class="relative py-1" role="img">
-                                        <div class="flex h-3 gap-0.5 overflow-hidden rounded-full">
-                                            <div
-                                                v-for="band in row.bands"
-                                                :key="band.id"
-                                                class="h-full basis-0"
-                                                :class="band.colorClass"
-                                                :data-band="band.id"
-                                                :style="{ flexGrow: band.size }"
-                                            />
+                    <!-- Chart ─ The names and values fit their content and every bar starts and ends at the same
+                             place. The two 75th percentiles come first, each against Google's ranges, which the bands
+                             show left to right: good, needs improvement, poor. The darker start of the good band is
+                             DPUse's very good range. A marker whose value is past the end of the bar is drawn as an
+                             arrow at the end, because a marker there would say the value is at the end.
+                             The markers sit outside the bands' rounded clip, so one at either end stays whole. -->
+                    <dl class="col-span-full grid grid-cols-subgrid gap-y-0.5">
+                        <div v-for="bar in row.bars" :key="bar.id" class="col-span-full grid grid-cols-subgrid items-center not-first:mt-2" :data-bar="bar.id">
+                            <dt>{{ bar.label }}</dt>
+                            <dd class="col-span-2 grid grid-cols-subgrid items-center">
+                                <div :aria-label="row.summaryText" class="relative py-1" role="img">
+                                    <div class="flex h-2 gap-0.5 overflow-hidden rounded-full">
+                                        <div
+                                            v-for="band in row.bands"
+                                            :key="band.id"
+                                            class="h-full basis-0"
+                                            :class="band.colorClass"
+                                            :data-band="band.id"
+                                            :style="{ flexGrow: band.size }"
+                                        >
+                                            <div v-if="band.veryGoodShare > 0" class="h-full bg-success-mark" data-very-good :style="{ width: `${band.veryGoodShare * 100}%` }" />
                                         </div>
-                                        <template v-if="bar.marker">
-                                            <!-- The arrow's point touches the end of the bar. -->
-                                            <svg
-                                                v-if="bar.marker.isBeyond"
-                                                aria-hidden="true"
-                                                class="absolute top-1/2 left-full -translate-x-full -translate-y-1/2"
-                                                :class="MARKER_ARROW.classes"
-                                                data-marker-arrow
-                                                :viewBox="MARKER_ARROW.viewBox"
-                                            >
-                                                <path :d="MARKER_ARROW.path" />
-                                            </svg>
-                                            <span
-                                                v-else
-                                                class="absolute top-1/2 -translate-1/2"
-                                                :class="MARKER_CLASSES"
-                                                data-marker
-                                                :style="{ left: `${bar.marker.position * 100}%` }"
-                                            />
-                                        </template>
                                     </div>
-                                    <span class="text-right tabular-nums">{{ bar.text }}</span>
-                                </dd>
-                            </div>
-                        </dl>
-                        <span class="block text-muted">{{ row.goodRangeText }}</span>
-                    </div>
+                                    <!-- Range ─ From the median to the 95th percentile, under the marker. -->
+                                    <span
+                                        v-if="bar.range"
+                                        class="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-emphasis"
+                                        data-range
+                                        :style="{ left: `${bar.range.start * 100}%`, width: `${(bar.range.end - bar.range.start) * 100}%` }"
+                                    />
+                                    <template v-if="bar.marker">
+                                        <!-- The arrow's point touches the end of the bar. -->
+                                        <svg
+                                            v-if="bar.marker.isBeyond"
+                                            aria-hidden="true"
+                                            class="absolute top-1/2 left-full -translate-x-full -translate-y-1/2"
+                                            :class="MARKER_ARROW.classes"
+                                            data-marker-arrow
+                                            :viewBox="MARKER_ARROW.viewBox"
+                                        >
+                                            <path :d="MARKER_ARROW.path" />
+                                        </svg>
+                                        <span
+                                            v-else
+                                            class="absolute top-1/2 -translate-1/2"
+                                            :class="MARKER_CLASSES"
+                                            data-marker
+                                            :style="{ left: `${bar.marker.position * 100}%` }"
+                                        />
+                                    </template>
+                                </div>
+                                <span class="text-right tabular-nums" data-value>{{ bar.text }}</span>
+                            </dd>
+                            <dd class="col-start-2 text-muted" data-statistics>{{ bar.statisticsText }}</dd>
+                        </div>
+                    </dl>
 
-                    <!-- All Users ─ Every user's production figures, which read 'Unknown' until the API's nightly job has run. -->
-                    <div>
-                        <span class="block text-muted">{{ t(TEXT, 'allUsers.label') }}</span>
-                        <dl>
-                            <div v-for="baseline in row.baselineTexts" :key="baseline.id" class="flex gap-x-3">
-                                <dt class="min-w-0 flex-1">{{ baseline.label }}</dt>
-                                <dd class="flex-none text-right">{{ baseline.text }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <!-- Parts ─ Each at its own 75th percentile, so they need not add up to the vital's. Each has its
-                             own bar and the bars are not stacked, because a stack would read as a sum. The names and
-                             times fit their content and the bars share what is left, so every bar is the same length
-                             when full. A part with any time keeps a sliver of bar, so it never looks like none. -->
-                    <div v-if="row.parts.length > 0" class="flex flex-col gap-y-1">
-                        <span class="block text-muted">{{ t(TEXT, 'parts.label') }}</span>
-                        <dl class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-0.5">
+                    <!-- Breakdown ─ The user's parts, each at its own 75th percentile, so they need not add up to the
+                             vital's. The part bars are drawn against the vital's 75th percentile, not against Google's
+                             ranges as the bars over them are, so they sit in a box of their own, in the sidebar's
+                             grey, with a heading and are not read on the same scale. Each part has its own bar and the
+                             bars are not stacked, because a stack would read as a sum. A part with any time keeps a
+                             sliver of bar, so it never looks like none. -->
+                    <div v-if="row.parts.length > 0" class="col-span-full grid grid-cols-subgrid gap-y-1 rounded-md bg-backdrop p-3" data-breakdown>
+                        <h4 class="col-span-full font-medium">{{ t(TEXT, 'breakdown.label') }}</h4>
+                        <p class="col-span-full mb-1 text-muted">{{ t(TEXT, 'breakdown.text') }}</p>
+                        <dl class="col-span-full grid grid-cols-subgrid gap-y-0.5">
                             <div v-for="part in row.parts" :key="part.id" class="col-span-full grid grid-cols-subgrid items-center">
                                 <dt>{{ part.label }}</dt>
                                 <dd class="col-span-2 grid grid-cols-subgrid items-center">

@@ -66,32 +66,36 @@ export type ActivityId = 'actions' | 'errors' | 'performance';
 
 export type TelemetryEventTypeId = 'error' | 'interaction' | 'page' | 'performance'; // The types 'eventTracking' sends.
 
-// How many events of one type DPUse has recorded for this user. A type with no events has no entry.
+// How many events of one type DPUse recorded for this user in one hour. An hour with no events of a type has no entry.
 export interface TelemetryEventCount {
+    _time: string; // The start of the hour.
     count: number;
     typeId: TelemetryEventTypeId;
 }
 
-// Which events a list is of: the given types, recorded before the given time. The time is when the list was opened,
-// so events recorded since cannot move the ones already counted.
+// Which events a list is of: the given types, recorded in the given period. The period has no start when it reaches
+// back as far as events are kept. Its end is not part of it.
 export interface TelemetryEventFilter {
-    before: string;
+    endTime: string;
+    startTime?: string;
     typeIds: TelemetryEventTypeId[];
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// How many events of each type the filter covers, so a list knows its length before it reads any of them.
-export async function retrieveTelemetryEventCounts(filter: TelemetryEventFilter): Promise<TelemetryEventCount[]> {
-    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/event-counts`, constructQueryInit({ ...filter }));
+// How many events of each of the given types were recorded in each hour up to the given time, so a list knows its
+// length before it reads any of them and a chart can show when they happened.
+export async function retrieveTelemetryEventCounts(typeIds: TelemetryEventTypeId[], endTime: string): Promise<TelemetryEventCount[]> {
+    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/event-counts`, constructQueryInit({ endTime, typeIds }));
     if (!response.ok) throw await buildFetchError(response, 'Failed to count your activity.', 'dpuse-app._telemetryQuery.retrieveTelemetryEventCounts');
 
     return ((await response.json()) as { counts: TelemetryEventCount[] }).counts;
 }
 
-// A range of the events the filter covers, newest first: 'limit' events after passing over the newest 'offset'.
-export async function retrieveTelemetryEvents(filter: TelemetryEventFilter, offset: number, limit: number): Promise<TelemetryEvent[]> {
-    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/query`, constructQueryInit({ ...filter, limit, offset }));
+// A page of the events the filter covers, newest first. 'before' is the time of the oldest event already shown, and
+// events at that time come again, because several can share it. The caller leaves out the ones it has.
+export async function retrieveTelemetryEvents(filter: TelemetryEventFilter, before?: string): Promise<TelemetryEvent[]> {
+    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/query`, constructQueryInit({ ...filter, before }));
     if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your activity.', 'dpuse-app._telemetryQuery.retrieveTelemetryEvents');
 
     return ((await response.json()) as { events: TelemetryEvent[] }).events;

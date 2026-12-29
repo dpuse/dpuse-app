@@ -1,0 +1,15 @@
+{
+    "TEXT": {
+        "chart.aria": { "en": "Events per day", "es": "Eventos por día" },
+        "day.one.aria": { "en": "{day}: {count} event", "es": "{day}: {count} evento" },
+        "day.other.aria": { "en": "{day}: {count} events", "es": "{day}: {count} eventos" },
+        "hint.text": {
+            "en": "Events per day. Select a day, or drag across the chart, to choose a period.",
+            "es": "Eventos por día. Selecciona un día, o arrastra sobre el gráfico, para elegir un periodo."
+        },
+        "period.all.text": { "en": "Every day shown", "es": "Se muestran todos los días" },
+        "period.day.text": { "en": "{day} chosen", "es": "{day} elegido" },
+        "period.range.text": { "en": "{start} to {end} chosen", "es": "{start} a {end} elegidos" },
+        "showAll.label": { "en": "Show every day", "es": "Mostrar todos los días" }
+    }
+}

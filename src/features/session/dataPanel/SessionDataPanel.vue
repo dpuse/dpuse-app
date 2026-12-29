@@ -792,13 +792,9 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </SplitterGroup>
         </template>
 
-        <!-- Stored Events ─ The list scrolls by itself under the service's name and the filter, which stay in view, so
-             it is outside the scroll area the other details share. -->
+        <!-- Stored Events ─ The list scrolls by itself under the filter, which stays in view, so it is outside the scroll
+             area the other details share. -->
         <div v-else-if="currentHeldItem?.groupId === 'events'" class="flex min-h-0 flex-1 flex-col gap-y-5 pt-4">
-            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 px-4 text-sm">
-                <dt class="text-muted">{{ t(TEXT, 'keptBy.label') }}</dt>
-                <dd>{{ currentHeldItem.serviceLabel }}</dd>
-            </dl>
             <ActivityEventList :type-ids="STORED_EVENT_TYPE_IDS" />
         </div>
 
@@ -807,12 +803,6 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
              and everything in it then runs off the side of a narrow screen. -->
         <ScrollArea v-else class="flex-1" :scroll-area-padding-right="0">
             <div class="flex flex-col gap-y-5 px-4 pt-4 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size">
-                <!-- Kept By ─ Names the service that keeps the item shown. The overview says what each service is used for. -->
-                <dl v-if="currentHeldItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-                    <dt class="text-muted">{{ t(TEXT, 'keptBy.label') }}</dt>
-                    <dd>{{ currentHeldItem.serviceLabel }}</dd>
-                </dl>
-
                 <!-- Activity ─ Kept alive and keyed by its kind, so going from one kind to another and back reads nothing
                      again. Each read counts against a limit. -->
                 <KeepAlive>
