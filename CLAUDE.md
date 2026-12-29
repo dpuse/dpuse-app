@@ -283,6 +283,13 @@ A sheet runs edge to edge: `Dialog` and `ConfirmDialog` below `md`, and `MasterD
 both sides of the screen, with a rounded top, a line along the top only and its shadow. Only what floats (a menu, a
 popover, a select's list, a centred dialog from `md` up) keeps clear of the screen's edges.
 
+A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
+no padding at its foot. It sets `--dialog-foot-inset` to the indicator's height on a sheet, and the variable is `0px`
+anywhere else. A dialog body adds it to the padding under its last content
+(`pb-[calc(1rem+var(--dialog-foot-inset))]`) and to the offset of a pill or a row of buttons at its foot, so content
+shows behind the indicator and every control stays above it. A body that already takes
+`--vertical-scroll-bottom-screen-inset` needs nothing more, because that includes the indicator.
+
 A dialog that keeps a choice or edits a config has its buttons in one floating pill, as a page's Discard and Save are,
 whatever it holds: a form, a viewer, a table, a list beside a preview. The content runs to the foot of the dialog, with
 no footer row and no line, and ends with the space that lets its last part scroll clear of the pill. The pill sits 24px

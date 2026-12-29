@@ -63,7 +63,7 @@ async function renderDiagram(): Promise<void> {
 <template>
     <DialogHeader class="flex-none" :title="title" />
 
-    <ScrollArea class="min-h-0 flex-1">
+    <ScrollArea class="min-h-0 flex-1" scroll-area-padding-bottom="var(--dialog-foot-inset)">
         <ErrorNotice v-if="d3RenderFailure" :failures="[d3RenderFailure]" @retry="handleRetry" />
 
         <!-- v-show, not v-if: keeps this in the DOM so D3 always has an element to draw into, even while hidden. -->

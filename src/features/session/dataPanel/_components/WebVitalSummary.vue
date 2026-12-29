@@ -327,14 +327,16 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
         <template v-else>
             <SelectInput v-model="selectedBrowserId" :label="t(TEXT, 'browser.select.label')" :options="browserOptions" />
 
-            <ul class="flex flex-col gap-y-1">
-                <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col gap-y-2 rounded-md bg-zinc-50 px-2 py-1 text-sm dark:bg-zinc-300/10">
+            <!-- Vitals ─ Each is a section of the page, not a row of a list, so it has a heading and a line above it and
+                 no fill. The first follows the browser it is measured in, with no line between them. -->
+            <ul class="flex flex-col gap-y-4">
+                <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col gap-y-3 text-sm not-first:border-t not-first:border-separator not-first:pt-4">
                     <div class="flex items-start gap-x-3">
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-medium">{{ row.label }}</span>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="font-medium">{{ row.label }}</h3>
                             <span class="block text-muted">{{ row.countText }}</span>
                             <Tag v-if="row.status" class="mt-1" :color="row.status.color" :text="row.status.label" />
-                        </span>
+                        </div>
                         <span class="flex-none text-right">
                             <span v-for="statistic in row.statisticTexts" :key="statistic.id" class="block">{{ statistic.text }}</span>
                         </span>

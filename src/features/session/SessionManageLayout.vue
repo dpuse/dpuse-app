@@ -100,7 +100,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                 <!-- Sections ─ 'contain-inline-size' stops a long label widening the scroll area, which grows to fit its
                      content's width and would then scroll sideways. -->
                 <ScrollArea class="flex-1" has-edge-fades :scroll-area-padding-right="0" @initialised="sidebarScrollElement = $event">
-                    <nav :aria-label="t(TEXT, 'workspace.title')" class="flex flex-col gap-y-1 pb-6 contain-inline-size">
+                    <nav :aria-label="t(TEXT, 'workspace.title')" class="flex flex-col gap-y-1 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size">
                         <div v-for="section in sections" :key="section.id" class="flex flex-col">
                             <!-- Name ─ One section is always open, so the open one's name does nothing when selected. -->
                             <h3 class="flex px-2">

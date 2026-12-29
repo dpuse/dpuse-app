@@ -14,12 +14,12 @@ import { useAsyncState, useConfirmDialog } from '@vueuse/core';
 import { AppError, formatNumberAsStorageSize, formatNumberAsStorageSizeParts, formatNumberAsWholeNumber, type StorageSizeParts } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
-import type { ActivityId } from './_telemetryQuery';
 import { assertDefined } from '@/utilities/index.ts';
 import { closeStoreForRemoval } from '@/services/storeUse';
 import { resetWorkspaceStoreQueries } from '@/services/workspaceStore';
 import { sessionIsAuthenticated } from '@/state/session';
 import { TEXT } from './SessionDataPanel_.json';
+import type { ActivityId, TelemetryEventTypeId } from './_telemetryQuery';
 import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
 import { clearBrowserStorage, clearCookies, clearLocalStorage, clearSessionStorage } from './_browserStorage';
 import { dateLocaleId, localeId, t } from '@/state/locale';
@@ -31,6 +31,7 @@ import { removeIndexedDatabase, removeOpfsItem, retrieveBrowserStorageSnapshot }
 // ── Static Components
 import AccountDetail from './_components/AccountDetail.vue';
 import ActivityDetail from './_components/ActivityDetail.vue';
+import ActivityEventList from './_components/ActivityEventList.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
 import ConnectionsDetail from './_components/ConnectionsDetail.vue';
@@ -63,8 +64,8 @@ type RemovableItem =
     | { database: IndexedDatabaseSummary; facts: Fact[]; id: string; label: string; typeId: 'indexedDatabase' }
     | { facts: Fact[]; id: string; label: string; opfsItem: OpfsItemSummary; typeId: 'opfs' };
 
-// What is kept outside the browser, named for what it is: a part of the user's account or a kind of their activity, each
-// kept by one service.
+// What is kept outside the browser, named for what it is: a part of the user's account, a kind of their activity, or the
+// events a service stores, each kept by one service.
 interface HeldItem {
     groupId: HeldItemConfig['groupId'];
     id: HeldItemId;
@@ -74,13 +75,13 @@ interface HeldItem {
     serviceLabel: string; // The service that keeps it, which its details and the overview name.
 }
 
-type HeldItemId = ActivityId | 'account' | 'connections' | 'signIn' | 'signInHistory';
+type HeldItemId = ActivityId | 'account' | 'axiomEvents' | 'connections' | 'signIn' | 'signInHistory';
 
 interface HeldItemConfig {
-    groupId: 'account' | 'activity';
+    groupId: 'account' | 'activity' | 'events';
     id: HeldItemId;
     isUnavailable?: boolean; // Kept by its service, but the app has no way to show it yet.
-    labelKey: keyof typeof TEXT;
+    labelKey?: keyof typeof TEXT; // None for a service's stored events, which take the service's name.
     serviceId: OtherServiceId;
 }
 
@@ -143,8 +144,11 @@ const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
     { groupId: 'activity', id: 'actions', labelKey: 'actions.label', serviceId: 'axiom' },
     { groupId: 'activity', id: 'errors', labelKey: 'errors.label', serviceId: 'axiom' },
     { groupId: 'activity', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' },
-    { groupId: 'activity', id: 'signInHistory', isUnavailable: true, labelKey: 'signInHistory.label', serviceId: 'hanko' }
+    { groupId: 'activity', id: 'signInHistory', isUnavailable: true, labelKey: 'signInHistory.label', serviceId: 'hanko' },
+    { groupId: 'events', id: 'axiomEvents', serviceId: 'axiom' }
 ];
+// A service's stored events are listed whole, every type together, apart from the activity pages that make sense of them.
+const STORED_EVENT_TYPE_IDS: TelemetryEventTypeId[] = ['error', 'interaction', 'page', 'performance'];
 const GRIP_DOT_COUNT = 3; // As on the app's pane splitter.
 const MINIMUM_SHOWN_SHARE = 0.001; // The smallest share one decimal place shows: 0.1%.
 const MINIMUM_VISIBLE_USAGE_SHARE = 0.005; // Half of one percent, about 2px of a full-width bar.
@@ -191,18 +195,22 @@ const storedItems = computed<StoredItem[]>(() => {
 // says so beside its name.
 const heldItems = computed<HeldItem[]>(() => {
     const isGuest = sessionIsAuthenticated.value !== true;
-    return HELD_ITEM_CONFIGS.map(({ groupId, id, isUnavailable, labelKey, serviceId }) => ({
-        groupId,
-        id,
-        isDisabled: isUnavailable === true || (groupId === 'account' && isGuest),
-        label: t(TEXT, labelKey),
-        note: isUnavailable === true ? t(TEXT, 'notAvailableYet.text') : undefined,
-        serviceLabel: assertDefined(OTHER_SERVICE_CONFIGS.find((serviceConfig) => serviceConfig.id === serviceId)).label
-    }));
+    return HELD_ITEM_CONFIGS.map(({ groupId, id, isUnavailable, labelKey, serviceId }) => {
+        const serviceLabel = assertDefined(OTHER_SERVICE_CONFIGS.find((serviceConfig) => serviceConfig.id === serviceId)).label;
+        return {
+            groupId,
+            id,
+            isDisabled: isUnavailable === true || (groupId === 'account' && isGuest),
+            label: labelKey == null ? serviceLabel : t(TEXT, labelKey),
+            note: isUnavailable === true ? t(TEXT, 'notAvailableYet.text') : undefined,
+            serviceLabel
+        };
+    });
 });
 const heldItemSections = computed(() => [
     { id: 'account', items: heldItems.value.filter((item) => item.groupId === 'account'), label: t(TEXT, 'yourAccount.label') },
-    { id: 'activity', items: heldItems.value.filter((item) => item.groupId === 'activity'), label: t(TEXT, 'yourActivity.label') }
+    { id: 'activity', items: heldItems.value.filter((item) => item.groupId === 'activity'), label: t(TEXT, 'yourActivity.label') },
+    { id: 'events', items: heldItems.value.filter((item) => item.groupId === 'events'), label: t(TEXT, 'storedEvents.label') }
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
@@ -784,11 +792,21 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </SplitterGroup>
         </template>
 
+        <!-- Stored Events ─ The list scrolls by itself under the service's name and the filter, which stay in view, so
+             it is outside the scroll area the other details share. -->
+        <div v-else-if="currentHeldItem?.groupId === 'events'" class="flex min-h-0 flex-1 flex-col gap-y-5 pt-4">
+            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 px-4 text-sm">
+                <dt class="text-muted">{{ t(TEXT, 'keptBy.label') }}</dt>
+                <dd>{{ currentHeldItem.serviceLabel }}</dd>
+            </dl>
+            <ActivityEventList :type-ids="STORED_EVENT_TYPE_IDS" />
+        </div>
+
         <!-- Details ─ 'contain-inline-size' keeps the details to the width of the dialog. Without it one long line cut
              with an ellipsis, such as an event's time, widens the scroll area, which grows to fit its content's width,
              and everything in it then runs off the side of a narrow screen. -->
         <ScrollArea v-else class="flex-1" :scroll-area-padding-right="0">
-            <div class="flex flex-col gap-y-5 px-4 pt-4 pb-6 contain-inline-size">
+            <div class="flex flex-col gap-y-5 px-4 pt-4 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size">
                 <!-- Kept By ─ Names the service that keeps the item shown. The overview says what each service is used for. -->
                 <dl v-if="currentHeldItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                     <dt class="text-muted">{{ t(TEXT, 'keptBy.label') }}</dt>
@@ -873,7 +891,9 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                         <template v-if="fact.sizeParts">
                                             <span class="text-right tabular-nums"
                                                 >{{ fact.sizeParts.number
-                                                }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{ sizePaddingText }}</span></span
+                                                }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{
+                                                    sizePaddingText
+                                                }}</span></span
                                             >
                                             <span>{{ fact.sizeParts.unit }}</span>
                                         </template>

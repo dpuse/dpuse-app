@@ -185,7 +185,12 @@ function handleRetryMarkedTool(): void {
             :title="openDialogId === 'descriptors' ? t(TEXT, 'descriptors.title', { label: descriptorsSubjectLabel }) : undefined"
             @close="handleCloseDialog"
         >
-            <StudioDescriptorsPanel v-if="openDialogId === 'descriptors'" v-model:label="descriptorsLabel" v-model:description="descriptorsDescription" />
+            <StudioDescriptorsPanel
+                v-if="openDialogId === 'descriptors'"
+                class="pb-[calc(1rem+var(--dialog-foot-inset))]"
+                v-model:label="descriptorsLabel"
+                v-model:description="descriptorsDescription"
+            />
             <ContextDimensionDiagramPanel v-else-if="openDialogId === 'dimensionDiagram'" />
             <ContextEntityDiagramPanel v-else-if="openDialogId === 'erdDiagram'" />
         </Dialog>

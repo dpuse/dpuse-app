@@ -208,7 +208,7 @@ function onAfterEnter(): void {
         <DPUseLogo class="absolute top-8 left-8 size-12" />
     </div>
 
-    <ScrollArea v-else>
+    <ScrollArea v-else scroll-area-padding-bottom="var(--dialog-foot-inset)">
         <div class="flex flex-col gap-y-3 py-8 pr-4 pl-8">
             <DPUseLogo class="size-12" />
 

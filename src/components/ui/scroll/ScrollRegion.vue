@@ -120,7 +120,7 @@ function handleCloseDialog(): void {
              stays mounted, so closing it returns focus to the expand button. Its body is there only while it is open, so
              the content is on the page once the rest of the time. -->
         <Dialog v-if="isExpandable" is-centred :is-open="dialogIsOpen" max-width="calc(100vw - 3rem)" sizing="reserved" :title="label" @close="handleCloseDialog">
-            <div v-if="dialogIsOpen" class="min-h-0 flex-1 overflow-y-auto overscroll-y-none p-4 focus-visible:-outline-offset-2">
+            <div v-if="dialogIsOpen" class="min-h-0 flex-1 overflow-y-auto overscroll-y-none p-4 pb-[calc(1rem+var(--dialog-foot-inset))] focus-visible:-outline-offset-2">
                 <ScrollRegion v-slot="{ labelId: dialogLabelId }" :label="label">
                     <slot :label-id="dialogLabelId" />
                 </ScrollRegion>

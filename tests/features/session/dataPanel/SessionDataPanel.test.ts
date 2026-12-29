@@ -8,7 +8,7 @@ import { formatNumberAsStorageSize, formatNumberAsStorageSizeParts } from '@dpus
 // ── Local Framework
 import type { BrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
 import { closeStoreForRemoval } from '@/services/storeUse';
-import { retrieveTelemetryPage } from '@/features/session/dataPanel/_telemetryQuery';
+import { retrieveTelemetryEventCounts } from '@/features/session/dataPanel/_telemetryQuery';
 import SessionDataPanel from '@/features/session/dataPanel/SessionDataPanel.vue';
 import { sessionIsAuthenticated } from '@/state/session';
 import { clearLocalStorage, removeOpfsItem, retrieveBrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
@@ -19,7 +19,7 @@ import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 vi.mock('@/services/workspaceStore', () => ({ resetWorkspaceStoreQueries: vi.fn() }));
 vi.mock('@/features/session/dataPanel/_browserStorage', () => ({ clearLocalStorage: vi.fn(), removeOpfsItem: vi.fn(), retrieveBrowserStorageSnapshot: vi.fn() }));
-vi.mock('@/features/session/dataPanel/_telemetryQuery', () => ({ retrieveTelemetryPage: vi.fn(), retrieveWebVitalStatistics: vi.fn() }));
+vi.mock('@/features/session/dataPanel/_telemetryQuery', () => ({ retrieveTelemetryEventCounts: vi.fn(), retrieveTelemetryEvents: vi.fn(), retrieveWebVitalStatistics: vi.fn() }));
 vi.mock('@/services/storeUse', () => ({ closeStoreForRemoval: vi.fn() }));
 vi.mock('@/state/dataViewLoads', () => ({ forgetAllLoads: vi.fn(), forgetStoreLoads: vi.fn() }));
 
@@ -49,7 +49,12 @@ describe('SessionDataPanel usage bars', () => {
 
         const [spaceList, partsList] = wrapper.findAll('dl').map((list) => list.element);
         const partsBar = wrapper.find('[role="img"]').element;
-        expect(wrapper.find('dl').findAll('dt').map((term) => term.text())).toStrictEqual(['Space allowed', 'Space used', 'Free space']);
+        expect(
+            wrapper
+                .find('dl')
+                .findAll('dt')
+                .map((term) => term.text())
+        ).toStrictEqual(['Space allowed', 'Space used', 'Free space']);
         expect(spaceList.compareDocumentPosition(partsBar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         expect(partsBar.compareDocumentPosition(partsList)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
@@ -263,7 +268,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
             wrapper
                 .findAll('h4, [data-region="ManageListItem"]')
                 .map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
-                .slice(0, 16)
+                .slice(0, 18)
         ).toStrictEqual([
             'Overview',
             'This browser',
@@ -280,9 +285,11 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Actions and page views',
             'Errors',
             'Performance',
-            'Sign-in history'
+            'Sign-in history',
+            'Stored events',
+            'Axiom'
         ]);
-        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(13); // The other services are not items.
+        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(14); // The other services are not items.
     });
 
     it('disables the parts of an account for a guest, and what the app cannot show yet for everyone', async () => {
@@ -314,7 +321,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
     it('groups the overview as the list is grouped, then names the other services', async () => {
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your account', 'Your activity', 'Other services']);
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your account', 'Your activity', 'Stored events', 'Other services']);
     });
 
     it('names each part of the account and the activity in the overview with the service that keeps it', async () => {
@@ -328,7 +335,8 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Actions and page viewsKept by Axiom',
             'ErrorsKept by Axiom',
             'PerformanceKept by Axiom',
-            'Sign-in historyKept by Hanko'
+            'Sign-in historyKept by Hanko',
+            'AxiomKept by Axiom'
         ]);
     });
 
@@ -336,8 +344,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = false;
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Actions and page views', 'Errors', 'Performance']);
-        vi.mocked(retrieveTelemetryPage).mockResolvedValue({ events: [], isLastPage: true });
+        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Actions and page views', 'Errors', 'Performance', 'Axiom']);
         await wrapper.find('ul > li button:not([disabled])').trigger('click');
 
         expect(findItemButton(wrapper, 'Actions and page views')?.attributes('aria-current')).toBe('true');
@@ -348,21 +355,25 @@ describe('SessionDataPanel data kept elsewhere', () => {
 
         const serviceDetails = wrapper.findAll('[data-region="ServiceDetail"]');
         expect(wrapper.findAll('h4 + [data-region="ServiceDetail"]')).toHaveLength(3);
-        expect(serviceDetails.map((serviceDetail) => serviceDetail.findAll('dt').map((term) => term.text()))).toStrictEqual(Array.from({ length: 3 }, () => ['Used for', 'Receives']));
+        expect(serviceDetails.map((serviceDetail) => serviceDetail.findAll('dt').map((term) => term.text()))).toStrictEqual(
+            Array.from({ length: 3 }, () => ['Used for', 'Receives'])
+        );
         expect(serviceDetails[2]?.text()).toContain('Signs you in');
     });
 
-    it.each([
-        ['Actions and page views', ['interaction', 'page']],
-        ['Errors', ['error']]
-    ])('asks for only the events of %s', async (label, typeIds) => {
-        vi.mocked(retrieveTelemetryPage).mockResolvedValue({ events: [], isLastPage: true });
+    it('lists every type of event a service stores under the service, and none under a kind of activity', async () => {
+        vi.mocked(retrieveTelemetryEventCounts).mockResolvedValue([]);
         const wrapper = await mountPanel(undefined);
 
-        await findItemButton(wrapper, label)?.trigger('click');
+        await findItemButton(wrapper, 'Errors')?.trigger('click');
         await flushPromises();
+        expect(retrieveTelemetryEventCounts).not.toHaveBeenCalled();
+        expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
 
-        expect(retrieveTelemetryPage).toHaveBeenLastCalledWith(typeIds, undefined);
+        await findItemButton(wrapper, 'Axiom')?.trigger('click');
+        await flushPromises();
+        expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith({ before: expect.any(String) as unknown, typeIds: ['error', 'interaction', 'page', 'performance'] });
+        expect(wrapper.find('dl').text()).toBe('Kept byAxiom');
     });
 });
 

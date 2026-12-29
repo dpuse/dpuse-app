@@ -335,9 +335,14 @@ function segmentCharacters(text: string): string[] {
                         is-column-menu-hidden
                         is-column-picker-hidden
                         :label="t(TEXT, 'table.aria')"
-                        scroll-area-padding-bottom="var(--vertical-scroll-bottom-embedded-inset)"
+                        scroll-area-padding-bottom="calc(var(--vertical-scroll-bottom-embedded-inset) + var(--dialog-foot-inset))"
                     />
-                    <TextViewer v-else class="min-h-0 flex-1" :text="preview?.text" />
+                    <TextViewer
+                        v-else
+                        class="min-h-0 flex-1"
+                        scroll-area-padding-bottom="calc(var(--vertical-scroll-bottom-embedded-inset) + var(--dialog-foot-inset))"
+                        :text="preview?.text"
+                    />
                 </div>
 
                 <!-- Actions ─ The dialog edits a reading choice, so it has its own button to keep it. Cancel and the ✕
@@ -345,9 +350,11 @@ function segmentCharacters(text: string): string[] {
                      page's Discard and Save do, so the list and the preview keep the height a row of buttons would
                      take. The text and the table each end with the space that lets their last lines scroll clear of
                      it. 24px from the foot, where a page's is 48px, because a dialog has no status bar under it, and
-                     20px from the side, in line with the cross of the ✕ and the last tab. The row lets presses through
-                     to the preview everywhere but on the pill. A narrow preview shows Cancel as its icon alone. -->
-                <div class="@container pointer-events-none absolute inset-x-0 bottom-6 flex justify-end pr-5">
+                     20px from the side, in line with the cross of the ✕ and the last tab. On a sheet the 24px is
+                     measured from the home indicator, and the text and the table end that much later. The row lets
+                     presses through to the preview everywhere but on the pill. A narrow preview shows Cancel as its
+                     icon alone. -->
+                <div class="@container pointer-events-none absolute inset-x-0 bottom-[calc(1.5rem+var(--dialog-foot-inset))] flex justify-end pr-5">
                     <!-- '-ml-px' moves the first segment's dividing line under the pill's border. -->
                     <div :aria-label="t(TEXT, 'actions.aria')" class="pointer-events-auto h-10 overflow-hidden shadow-md" :class="PILL_CLASSES" role="group">
                         <div class="-ml-px flex h-full">

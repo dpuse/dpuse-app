@@ -414,7 +414,7 @@ function updateEventQueryIdParameter(eventQueryId?: string): void {
             @close="handleCloseNewEventQueryDialog"
         >
             <StudioDescriptorsPanel v-model:label="draftLabel" v-model:description="draftDescription" />
-            <div class="flex flex-none justify-end p-4">
+            <div class="flex flex-none justify-end p-4 pb-[calc(1rem+var(--dialog-foot-inset))]">
                 <RectangleButton :disabled="eventQueryIsAdding" variant="primary" @click="handleSaveNewEventQuery">{{ t(TEXT, 'newEventQuery.save.label') }}</RectangleButton>
             </div>
         </Dialog>

@@ -166,7 +166,7 @@ async function handleSaveEdits(): Promise<void> {
             @close="handleCloseEditDialog"
         >
             <StudioDescriptorsPanel v-model:label="editedLabel" v-model:description="editedDescription" />
-            <div class="flex flex-none justify-end p-4">
+            <div class="flex flex-none justify-end p-4 pb-[calc(1rem+var(--dialog-foot-inset))]">
                 <RectangleButton variant="primary" @click="handleSaveEdits">{{ t(TEXT, 'edit.save.label') }}</RectangleButton>
             </div>
         </Dialog>

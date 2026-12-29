@@ -74,8 +74,10 @@ function handleScrollContent(event: Event): void {
 <template>
     <!-- Below 'md' the panel lies over the page as the detail sheet does: edge to edge, stopping 8px below the notch,
          with the sheet's rounded top, top border and shadow. It slides up from the bottom, as 'ConfirmDialog' does,
-         so every overlay on a narrow screen arrives the same way. Its foot is padded clear of the iPhone's home
-         indicator. From 'md' up the panel is a floating box. 'md:mt-6 md:mb-auto' pins it 24px from the top rather than
+         so every overlay on a narrow screen arrives the same way. Its body runs to the bottom of the screen, under the
+         iPhone's home indicator, so content shows all the way down. '--dialog-foot-inset' is the indicator's height,
+         which a body adds to the padding under its last content and to the offset of its buttons, so both end clear
+         of it. From 'md' up the panel is a floating box. 'md:mt-6 md:mb-auto' pins it 24px from the top rather than
          centring it, so a dialog whose height changes, such as the sign-in flow moving between steps, moves only its
          bottom edge and does not shift content under the cursor. The minimum height stops a 'reserved' dialog
          collapsing around its loading spinner and jumping when the body arrives. 'full' keeps the height of
@@ -89,7 +91,7 @@ function handleScrollContent(event: Event): void {
             'm-0 size-full max-h-full max-w-full',
             'max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)]',
             'border-separator max-md:rounded-t-3xl max-md:border-t max-md:shadow-sheet md:border',
-            'pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:pb-[env(safe-area-inset-bottom)] md:pt-[calc(env(safe-area-inset-top))]',
+            'pr-[calc(env(safe-area-inset-right))] pl-[calc(env(safe-area-inset-left))] max-md:[--dialog-foot-inset:env(safe-area-inset-bottom)] md:pt-[calc(env(safe-area-inset-top))]',
             'md:mx-auto md:max-h-[calc(100%-48px)] md:min-h-(--dialog-modal-min-height) md:w-(--dialog-modal-max-width) md:max-w-[calc(100vw-2rem)] md:rounded-lg',
             isCentred ? 'md:my-auto' : 'md:mt-6 md:mb-auto',
             sizing === 'full' ? '' : 'md:h-fit'

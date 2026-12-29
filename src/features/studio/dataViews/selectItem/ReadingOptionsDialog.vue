@@ -398,7 +398,7 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
             <!-- Groups ─ Each has a heading, and a line above it after the first, so a long list of settings reads as a few
                  short ones. The groups follow the toolbar's order: the format first, because it decides which of the
                  others apply. -->
-            <div class="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto overscroll-y-none p-4 pb-(--vertical-scroll-bottom-embedded-inset)">
+            <div class="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto overscroll-y-none p-4 pb-[calc(var(--vertical-scroll-bottom-embedded-inset)+var(--dialog-foot-inset))]">
                 <!-- Source ─ What the item is and what reads it. -->
                 <div v-if="sourceGroupIsShown" :aria-labelledby="`${elementIdPrefix}-source`" :class="GROUP_CLASSES" role="group">
                     <p :id="`${elementIdPrefix}-source`" :class="GROUP_LABEL_CLASSES">{{ t(TEXT, 'source.label') }}</p>
@@ -755,9 +755,10 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                  before the two that close the dialog. The three are one pill that floats over the foot of the
                  settings, as a page's Discard and Save do, and the settings end with the same space a viewer leaves
                  under its last line, so the last one scrolls clear of it. 24px from the foot and 20px from the side, as the encoding comparison's pill is.
+                 On a sheet the 24px is measured from the home indicator, and the settings end that much later.
                  The row lets presses through to the settings everywhere but on the pill. A narrow dialog shows
                  Cancel and Preview again as their icons alone. -->
-            <div class="@container pointer-events-none absolute inset-x-0 bottom-6 flex justify-end pr-5">
+            <div class="@container pointer-events-none absolute inset-x-0 bottom-[calc(1.5rem+var(--dialog-foot-inset))] flex justify-end pr-5">
                 <!-- '-ml-px' moves the first segment's dividing line under the pill's border. -->
                 <div :aria-label="t(TEXT, 'actions.aria')" class="pointer-events-auto h-10 overflow-hidden shadow-md" :class="PILL_CLASSES" role="group">
                     <div class="-ml-px flex h-full">

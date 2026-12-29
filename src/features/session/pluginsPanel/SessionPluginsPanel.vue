@@ -81,8 +81,9 @@ function handleSelectTab(pluginTabItem: { id: string }): void {
     <ManageHeader :title="currentPluginTabLabel" />
 
     <!-- The lists and details pad their foot clear of the session button and the pill, which float over a studio screen
-         but not over a dialog, so the padding is cut to the page's own. -->
-    <div class="flex min-h-0 flex-1 flex-col [--vertical-scroll-bottom-screen-inset:1rem]" data-region="SessionPluginsPanel">
+         but not over a dialog, so the padding is cut to the page's own, plus the home indicator's height where the
+         dialog is a sheet. -->
+    <div class="flex min-h-0 flex-1 flex-col [--vertical-scroll-bottom-screen-inset:calc(1rem+var(--dialog-foot-inset))]" data-region="SessionPluginsPanel">
         <!-- Body ─ The current tab's panel. Keyed by tab, because the plugin tabs share 'PluginList', whose selection
              would otherwise carry over from one tab to the next. -->
         <component :is="currentTabPanel" :key="currentPluginTabLocalisedConfig.id" v-bind="currentTabPanelProperties" />
