@@ -147,7 +147,7 @@ describe('ActivityEventList events', () => {
                     .classes()
                     .find((name) => name.startsWith('bg-'))
             )
-        ).toStrictEqual(['bg-danger-ring', 'bg-series-3', 'bg-zinc-400']);
+        ).toStrictEqual(['bg-band-danger', 'bg-series-3', 'bg-zinc-400']);
     });
 
     it('reads older events from the time of the oldest one shown, and leaves out the ones that come again', async () => {

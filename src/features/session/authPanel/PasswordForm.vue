@@ -48,7 +48,7 @@ function handleSubmit(): void {
 
 <template>
     <div class="flex flex-col gap-y-3">
-        <h2 class="text-2xl font-normal">{{ t(TEXT, 'enterPassword.title') }}</h2>
+        <h2 class="text-lg font-medium">{{ t(TEXT, 'enterPassword.title') }}</h2>
 
         <p>{{ t(TEXT, 'enterPassword.text') }}</p>
 

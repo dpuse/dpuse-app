@@ -19,7 +19,7 @@ const id = useId();
 <template>
     <div data-region="ListField">
         <!-- Label -->
-        <label v-if="label" :for="id" class="mb-1 block border-b border-separator pb-1 text-xs font-medium text-muted">{{ label }}</label>
+        <label v-if="label" :for="id" class="mb-1 block field-label">{{ label }}</label>
 
         <!-- List -->
         <div class="flex flex-col gap-y-1">

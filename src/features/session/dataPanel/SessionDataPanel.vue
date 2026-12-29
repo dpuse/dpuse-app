@@ -807,9 +807,10 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
         </template>
 
         <!-- Stored Events ─ Axiom is the one service whose stored events the app can list. The list scrolls by itself
-             under the filter, which stays in view, so it is outside the scroll area the other details share. -->
-        <div v-else-if="currentServiceId === 'axiom'" class="flex min-h-0 flex-1 flex-col gap-y-5 pt-4">
-            <ServiceDetail class="px-4" :service-id="currentServiceId" />
+             under the filter, which stays in view, so it is outside the scroll area the other details share. On a
+             screen too short for the filter, the chart and a usable list, the list keeps a minimum height and the whole
+             page scrolls. The list's introduction says what Axiom is used for, so the page has no 'ServiceDetail'. -->
+        <div v-else-if="currentServiceId === 'axiom'" class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none pt-4 focus-visible:-outline-offset-2">
             <ActivityEventList :type-ids="STORED_EVENT_TYPE_IDS" />
         </div>
 
@@ -843,7 +844,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                         <template v-if="currentItemIsOverview">
                             <!-- Overview Statement ─ Says what the page covers before its first section, so the heading
                              under it follows other content and takes a line, as the later sections' headings do. -->
-                            <p class="text-sm">{{ t(TEXT, 'overview.text') }}</p>
+                            <p class="text-sm text-muted">{{ t(TEXT, 'overview.text') }}</p>
                             <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ t(TEXT, 'browser.label') }}</h3>
                         </template>
 

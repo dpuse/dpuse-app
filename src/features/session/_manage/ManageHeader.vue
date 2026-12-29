@@ -51,7 +51,7 @@ const trail = computed((): TaskTrailContent => {
 <template>
     <!-- One line, under the trail, and none between the section's name and the trail, as in the library's header. The
          right padding keeps the name clear of the dialog's close button, and the height lines it up with it. The trail
-         is drawn 8px up into the header, so the two rows read as one header. -->
+         is drawn 14px up into the header, so the two rows read as one header. -->
     <div class="flex flex-none flex-col border-b border-separator" data-region="ManageHeader">
         <div class="flex h-15 flex-none items-center gap-x-2 pr-14 pl-page">
             <template v-if="currentSection">
@@ -59,7 +59,7 @@ const trail = computed((): TaskTrailContent => {
                 <h2 class="min-w-0 truncate text-lg font-medium">{{ currentSection.label }}</h2>
             </template>
         </div>
-        <div class="-mt-2 flex h-10 flex-none items-center px-page text-sm">
+        <div class="-mt-3.5 flex h-8.5 flex-none items-center px-page text-sm">
             <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
         </div>
     </div>

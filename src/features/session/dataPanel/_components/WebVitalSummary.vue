@@ -443,12 +443,13 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                  button, two lines shorter than the intro, pushes it down to the last two lines. The height of that
                  float is a share of the intro's own height, which is only known because the intro is stretched by a
                  flex row. The button is a float too, so it has to come before the text it sits beside. Its box is two
-                 lines high, which leaves clear space above the icon, and the button is pushed down 4px, so its icon
-                 is level with the last line. -->
+                 lines high, which leaves clear space above the icon, and the box is moved down 4px, so the icon is
+                 level with the last line. The box is moved, not the button, because a class on 'HelpButton' lands on
+                 its tooltip wrapper, which has no box. -->
             <div class="flex">
                 <div class="min-w-0 flex-1 before:float-right before:h-[calc(100%-2lh)] before:content-['']" data-intro>
-                    <span class="float-right clear-right ml-2 flex h-[2lh] items-end">
-                        <HelpButton v-model="helpIsExpanded" class="-mb-1" :controls="helpId" :label="t(TEXT, 'help.label')" />
+                    <span class="relative top-1 float-right clear-right ml-2 flex h-[2lh] items-end">
+                        <HelpButton v-model="helpIsExpanded" :controls="helpId" :label="t(TEXT, 'help.label')" />
                     </span>
                     <p class="text-muted">{{ t(TEXT, 'intro.text') }}</p>
                 </div>
@@ -517,28 +518,33 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
 
                     <!-- Chart ─ The names and values fit their content and every bar starts and ends at the same
                              place. The two 75th percentiles come first, each against Google's ranges, which the bands
-                             show left to right: good, needs improvement, poor. The darker start of the good band is
-                             DPUse's very good range. A marker whose value is past the end of the bar is drawn as an
-                             arrow at the end, because a marker there would say the value is at the end.
-                             The markers sit outside the bands' rounded clip, so one at either end stays whole. In a
-                             narrow panel a bar's name and value share a line, with the bar and then its statistics
-                             under them. The bar and its value then take their places in the row's own grid
-                             ('contents'), because they are not on one line. -->
+                             show left to right: good, needs improvement, poor. The darker first part of the good band
+                             is DPUse's very good range, set apart by a gap as the bands are. A marker whose value is
+                             past the end of the bar is drawn as an arrow at the end, because a marker there would say
+                             the value is at the end. The markers sit outside the bands' rounded clip, so one at either
+                             end stays whole. In a narrow panel a bar's name and value share a line, with the bar and
+                             then its statistics under them. The bar and its value then take their places in the row's
+                             own grid ('contents'), because they are not on one line. -->
                     <dl class="col-span-full grid grid-cols-subgrid gap-y-0.5">
                         <div v-for="bar in row.bars" :key="bar.id" class="col-span-full grid grid-cols-subgrid items-center not-first:mt-2" :data-bar="bar.id">
                             <dt class="col-start-1 row-start-1">{{ bar.label }}</dt>
                             <dd class="contents @lg:col-span-2 @lg:grid @lg:grid-cols-subgrid @lg:items-center">
                                 <div :aria-label="row.summaryText" class="relative col-span-full row-start-2 py-1 @lg:col-auto @lg:row-auto" role="img">
                                     <div class="flex h-2 gap-0.5 overflow-hidden rounded-full">
+                                        <!-- A band with a very good range is drawn as two parts with the bar's own gap
+                                             between them, so its colour goes on the second part, not on the band. -->
                                         <div
                                             v-for="band in row.bands"
                                             :key="band.id"
-                                            class="h-full basis-0"
-                                            :class="band.colorClass"
+                                            class="flex h-full basis-0 gap-0.5"
+                                            :class="band.veryGoodShare > 0 ? '' : band.colorClass"
                                             :data-band="band.id"
                                             :style="{ flexGrow: band.size }"
                                         >
-                                            <div v-if="band.veryGoodShare > 0" class="h-full bg-success-mark" data-very-good :style="{ width: `${band.veryGoodShare * 100}%` }" />
+                                            <template v-if="band.veryGoodShare > 0">
+                                                <div class="h-full flex-none bg-success-mark" data-very-good :style="{ width: `${band.veryGoodShare * 100}%` }" />
+                                                <div class="h-full min-w-0 flex-1" :class="band.colorClass" />
+                                            </template>
                                         </div>
                                     </div>
                                     <!-- Range ─ From the median to the 95th percentile, under the marker. -->
@@ -571,13 +577,16 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                 </div>
                                 <span class="col-start-2 row-start-1 text-right tabular-nums @lg:col-auto @lg:row-auto" data-value>{{ bar.text }}</span>
                             </dd>
-                            <!-- Statistics ─ The user's start with the button that opens their breakdown, at the
-                                 end of their first line, so it is directly under the bar the breakdown explains. The
-                                 button is a float, so the text wraps around it and it comes before the text it sits
-                                 beside. Its box is one line high, so the button, which is taller, adds no height to
-                                 the line. The space over the text keeps the button's hover fill clear of the bar. -->
-                            <dd class="col-span-full row-start-3 mt-1 text-muted @lg:col-auto @lg:col-start-2 @lg:row-auto">
-                                <span v-if="bar.id === 'user' && row.parts.length > 0" class="float-right ml-2 flex h-lh items-center">
+                            <!-- Statistics ─ The user's end with the button that opens their breakdown, level with
+                                 their last line, where reading ends, as the help button ends the intro. The button has
+                                 a column of its own beside the text, so the text wraps short of it on every line. A
+                                 float pushed down to the last line is not used, because text that only just fills one
+                                 line would then leave the button on a line by itself. The button's box is one line
+                                 high, so the button, which is taller, adds no height to the line. The space over the
+                                 text keeps the button's hover fill clear of the bar. -->
+                            <dd class="col-span-full row-start-3 mt-1 flex items-end gap-x-2 text-muted @lg:col-auto @lg:col-start-2 @lg:row-auto">
+                                <span class="min-w-0 flex-1" data-statistics>{{ bar.statisticsText }}</span>
+                                <span v-if="bar.id === 'user' && row.parts.length > 0" class="flex h-lh flex-none items-center">
                                     <!-- A chart icon with a chevron and no words, as the help button is. The
                                          icon is a column chart turned on its side, so its bars run across as the
                                          breakdown's do. The chevron points down, because the breakdown opens under
@@ -601,7 +610,6 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                         </ActionWrapper>
                                     </Tooltip>
                                 </span>
-                                <span data-statistics>{{ bar.statisticsText }}</span>
                             </dd>
                         </div>
                     </dl>

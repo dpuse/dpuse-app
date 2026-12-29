@@ -137,6 +137,18 @@ describe('SessionDataPanel usage bars', () => {
         expect(findItemButton(wrapper, 'IndexedDB')?.text()).toContain('Unknown');
     });
 
+    it("says the cookies' size is unknown in the list where the browser cannot list them", async () => {
+        const wrapper = await mountPanelWithout('cookies');
+
+        expect(findItemButton(wrapper, 'Cookies')?.text()).toContain('Unknown');
+    });
+
+    it("says the file system's size is unknown in the list where the browser cannot list it", async () => {
+        const wrapper = await mountPanelWithout('opfsItems');
+
+        expect(findItemButton(wrapper, 'File system (OPFS)')?.text()).toContain('Unknown');
+    });
+
     it('shows IndexedDB and other as one part where the browser gives only a total', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: undefined, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
@@ -400,7 +412,8 @@ describe('SessionDataPanel data kept elsewhere', () => {
         await findItemButton(wrapper, 'Axiom')?.trigger('click');
         await flushPromises();
         expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith(['error', 'interaction', 'page', 'performance'], expect.any(String));
-        expect(wrapper.find('[data-region="ServiceDetail"]').text()).toContain('Records how the app is used');
+        expect(wrapper.find('[data-region="ServiceDetail"]').exists()).toBe(false);
+        expect(wrapper.find('[data-region="ActivityEventList"]').text()).toContain('DPUse uses Axiom to record how you use the app');
     });
 });
 
@@ -453,6 +466,15 @@ async function mountPanel(
         ],
         sessionStorageItems
     };
+    return await mountSnapshot(snapshot);
+}
+
+// A browser that cannot list one kind of storage, so the app has no size for it.
+async function mountPanelWithout(storeKey: 'cookies' | 'opfsItems'): Promise<ReturnType<typeof mount>> {
+    return await mountSnapshot({ cookies: [], estimate: undefined, indexedDatabases: [], localStorageItems: [], opfsItems: [], sessionStorageItems: [], [storeKey]: undefined });
+}
+
+async function mountSnapshot(snapshot: BrowserStorageSnapshot): Promise<ReturnType<typeof mount>> {
     vi.mocked(retrieveBrowserStorageSnapshot).mockResolvedValue(snapshot);
     const wrapper = mount(SessionDataPanel, { global: { stubs: { ScrollArea: { template: '<div><slot /></div>' }, teleport: true } } });
     await flushPromises();

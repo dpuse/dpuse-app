@@ -83,11 +83,12 @@ function handleScrollContent(event: Event): void {
          collapsing around its loading spinner and jumping when the body arrives. 'full' keeps the height of
          'size-full', because its bodies lay themselves out with 'flex-1', which needs a real height to divide up.
          'reserved' fits its content with 'h-fit' rather than 'h-auto': the UA pins a modal dialog with 'inset: 0', so
-         'auto' would fill the viewport. -->
+         'auto' would fill the viewport. The dialog itself takes the opening focus, so the ✕ shows no keyboard focus
+         ring until the user tabs to it, and has no ring of its own, because its edge already frames it. -->
     <DialogBase
         ref="dialogBaseReference"
         :class="[
-            'hidden flex-col overflow-y-hidden bg-surface text-content dialog-backdrop open:flex max-md:dialog-sheet md:dialog-fade md:shadow-dialog',
+            'hidden flex-col overflow-y-hidden bg-surface text-content dialog-backdrop outline-none open:flex max-md:dialog-sheet md:dialog-fade md:shadow-dialog',
             'm-0 size-full max-h-full max-w-full',
             'max-md:mt-[calc(env(safe-area-inset-top)+8px)] max-md:h-[calc(100%-env(safe-area-inset-top)-8px)]',
             'max-md:rounded-t-3xl max-md:border max-md:border-b-0 max-md:sheet-edge max-md:shadow-sheet md:border md:border-separator',
@@ -98,6 +99,7 @@ function handleScrollContent(event: Event): void {
         ]"
         :aria-labelledby="title ? titleId : undefined"
         data-region="Dialog"
+        is-focused-on-open
         :is-open="isOpen"
         :style="{ 'container-type': 'inline-size', '--dialog-modal-max-width': maxWidth, '--dialog-modal-min-height': minHeight ?? '0px' }"
         @close="handleClose"

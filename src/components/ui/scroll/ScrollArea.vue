@@ -10,14 +10,23 @@ import ScrollThumb, { SCROLL_THUMB_CROSS_INSET } from './ScrollThumb.vue';
 interface Properties {
     hasEdgeFades?: boolean; // Fades the top and bottom rows on each side with more to scroll to. For a list in a short box, which can end exactly at the box's edge.
     horizontalScrollbarInsetStart?: number; // px the horizontal scroll bar starts in from the left, e.g. past a column that does not scroll sideways.
+    parentCanScroll?: boolean; // The area is inside a page that scrolls too. At its top or bottom it then hands the scroll on to that page, which could not otherwise be scrolled from over the area.
     scrollAreaPaddingBottom?: number | string;
     scrollAreaPaddingLeft?: number | string; // Inside the scrolling element, so the wheel scrolls over the padding too.
     scrollAreaPaddingRight?: number | string; // Overrides the default gutter — pass 0 where the content is narrower than the reserved 16px.
     scrollAreaPaddingTop?: number | string; // Clears a control floating above the content, the way the bottom padding clears one below it.
     scrollbarAlwaysVisible?: boolean;
 }
-const { hasEdgeFades, horizontalScrollbarInsetStart, scrollAreaPaddingBottom, scrollAreaPaddingLeft, scrollAreaPaddingRight, scrollAreaPaddingTop, scrollbarAlwaysVisible } =
-    defineProps<Properties>();
+const {
+    hasEdgeFades,
+    horizontalScrollbarInsetStart,
+    parentCanScroll,
+    scrollAreaPaddingBottom,
+    scrollAreaPaddingLeft,
+    scrollAreaPaddingRight,
+    scrollAreaPaddingTop,
+    scrollbarAlwaysVisible
+} = defineProps<Properties>();
 
 defineSlots<{
     default(): unknown;
@@ -61,8 +70,8 @@ function toLength(value: number | string | undefined): string | undefined {
         <div
             :id="scrollElementId"
             ref="scrollElement"
-            class="min-h-0 w-full flex-1 scrollbar-none overflow-scroll overscroll-none focus-visible:-outline-offset-2"
-            :class="{ 'scroll-fade-y': hasEdgeFades }"
+            class="min-h-0 w-full flex-1 scrollbar-none overflow-scroll focus-visible:-outline-offset-2"
+            :class="[parentCanScroll ? 'overscroll-x-none overscroll-y-auto' : 'overscroll-none', { 'scroll-fade-y': hasEdgeFades }]"
             :style="{ paddingBottom, paddingTop }"
         >
             <slot name="header" />

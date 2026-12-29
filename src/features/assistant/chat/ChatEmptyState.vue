@@ -9,7 +9,7 @@ import { TEXT } from './ChatEmptyState_.json';
 
 <template>
     <div class="mx-auto flex max-w-prose flex-col pt-4 pb-8" data-region="ChatEmptyState">
-        <h2 class="text-lg font-semibold tracking-tight text-pretty text-emphasis @md:text-xl">{{ t(TEXT, 'intro.title') }}</h2>
+        <h2 class="heading-section text-pretty">{{ t(TEXT, 'intro.title') }}</h2>
         <p class="mt-1 text-sm text-pretty text-muted">{{ t(TEXT, 'intro.text') }}</p>
     </div>
 </template>

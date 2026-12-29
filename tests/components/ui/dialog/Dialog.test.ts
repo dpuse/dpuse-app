@@ -1,6 +1,6 @@
 // ── External Dependencies & Registrations
 import { nextTick } from 'vue';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
@@ -24,6 +24,25 @@ describe('Dialog', () => {
 
         await wrapper.setProps({ isOpen: false });
         expect(wrapper.find('dialog').element.hasAttribute('open')).toBe(false);
+    });
+
+    // A button that held the opening focus would show its keyboard focus ring at the next key press.
+    it('takes the opening focus itself, not its ✕', () => {
+        const wrapper = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<p>Body.</p>' } });
+
+        expect(document.activeElement).toBe(wrapper.find('dialog').element);
+    });
+
+    // jsdom moves no focus as a dialog opens, so 'showModal' is stood in for to focus the field as a browser does.
+    it('leaves the opening focus on a text field', () => {
+        const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function focusField(this: HTMLDialogElement) {
+            this.setAttribute('open', '');
+            this.querySelector('input')?.focus();
+        });
+        const wrapper = mount(Dialog, { attachTo: document.body, props: { isOpen: true }, slots: { default: '<input type="text" />' } });
+        showModal.mockRestore();
+
+        expect(document.activeElement).toBe(wrapper.find('input').element);
     });
 
     // A screen reader announces a dialog by its name as it opens.

@@ -4,19 +4,21 @@ import type { OtherServiceId } from '../_otherServices';
 import { t } from '@/state/locale';
 import { TEXT } from './ServiceDetail_.json';
 
+// ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type DescribedServiceId = Exclude<OtherServiceId, 'axiom'>; // Axiom's page says what Axiom is used for in the introduction to its list of events.
+
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { serviceId } = defineProps<{ serviceId: OtherServiceId }>();
+const { serviceId } = defineProps<{ serviceId: DescribedServiceId }>();
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const PURPOSE_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
-    axiom: 'axiom.purpose.text',
+const PURPOSE_KEYS: Record<DescribedServiceId, keyof typeof TEXT> = {
     cloudflare: 'cloudflare.purpose.text',
     hanko: 'hanko.purpose.text'
 };
-const RECEIVED_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
-    axiom: 'axiom.received.text',
+const RECEIVED_KEYS: Record<DescribedServiceId, keyof typeof TEXT> = {
     cloudflare: 'cloudflare.received.text',
     hanko: 'hanko.received.text'
 };

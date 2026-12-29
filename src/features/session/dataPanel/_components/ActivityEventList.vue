@@ -309,7 +309,7 @@ function constructSummaryText(event: TelemetryEvent, typeId: string): string {
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-1 flex-col gap-y-3" data-region="ActivityEventList">
+    <div class="flex flex-[1_0_auto] flex-col gap-y-3" data-region="ActivityEventList">
         <p class="px-4 text-sm text-muted">{{ t(TEXT, sessionIsAuthenticated ? 'intro.signedIn.text' : 'intro.guest.text') }}</p>
 
         <BusyBar v-if="countsAreLoading && !eventCount" class="mx-4" />
@@ -334,8 +334,9 @@ function constructSummaryText(event: TelemetryEvent, typeId: string): string {
             <EventVolumeChart v-model:period="selectedPeriod" class="px-4" :days="activityDays" />
 
             <!-- Events ─ The list beside the selected event's detail, or under it as a sheet on a narrow screen. The
-                 empty 'detail-summary' slot is what makes the detail a sheet there. -->
-            <MasterDetailPanel class="min-h-0 flex-1 border-t border-separator" :selected-item="selectedActivityEvent">
+                 empty 'detail-summary' slot is what makes the detail a sheet there. The panel fills the room under the
+                 chart and is never shorter than 20rem. Where that is more than the room, the page around it scrolls. -->
+            <MasterDetailPanel class="min-h-0 flex-[1_0_20rem] border-t border-separator" :selected-item="selectedActivityEvent">
                 <template #master="{ openDetail }">
                     <p v-if="totalCount === 0" class="px-4 pt-3 text-sm">{{ t(TEXT, 'none.text') }}</p>
                     <p v-else-if="shownCount === 0" class="px-4 pt-3 text-sm">{{ t(TEXT, 'none.filtered.text') }}</p>
@@ -357,6 +358,7 @@ function constructSummaryText(event: TelemetryEvent, typeId: string): string {
                              narrow list puts the type and the time on one line and the summary under them. -->
                         <ScrollArea
                             class="flex-1"
+                            parent-can-scroll
                             :scroll-area-padding-bottom="24"
                             :scroll-area-padding-left="8"
                             :scroll-area-padding-right="8"

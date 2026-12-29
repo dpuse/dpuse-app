@@ -5,6 +5,10 @@ import { onMounted, useTemplateRef, watch } from 'vue';
 // ── Local Framework
 import { showModalDialog } from '@/utilities/index.ts';
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const TEXT_FIELD_SELECTOR = "input:not([type='checkbox'], [type='radio']), textarea, [role='textbox']";
+
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 // The behaviour every modal dialog shares, with none of its look. 'Dialog' (content) and 'ConfirmDialog' (a question)
@@ -12,7 +16,12 @@ import { showModalDialog } from '@/utilities/index.ts';
 //
 // 'isOpen' is required rather than defaulting: a dialog that silently fails to open looks identical to a click that
 // did nothing, so the caller has to say.
-const { isOpen } = defineProps<{ isOpen: boolean }>();
+//
+// 'isFocusedOnOpen' puts the opening focus on the dialog itself, for a dialog whose first control is not the one the
+// user came for, such as a close button. A button that holds focus shows its keyboard focus ring at the next key
+// press, even Shift, however the dialog was opened. A text field still takes the opening focus, because the user is
+// about to type there.
+const { isFocusedOnOpen, isOpen } = defineProps<{ isFocusedOnOpen?: boolean; isOpen: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 defineSlots<{ default: () => unknown }>();
 defineExpose({ requestClose });
@@ -26,14 +35,14 @@ const dialogElement = useTemplateRef<HTMLDialogElement>('dialogReference');
 // 'showModal' is what promotes the element to the top layer, and with it comes Escape, focus containment, focus
 // returned to whatever opened it, and the rest of the document marked inert. None of that is reimplemented here.
 onMounted(() => {
-    if (isOpen && dialogElement.value) showModalDialog(dialogElement.value);
+    if (isOpen) openDialog();
 });
 
 watch(
     () => isOpen,
     (newIsOpen) => {
         if (newIsOpen) {
-            if (dialogElement.value) showModalDialog(dialogElement.value);
+            openDialog();
         } else {
             dialogElement.value?.close();
         }
@@ -55,10 +64,19 @@ function handleClose(): void {
 function requestClose(): void {
     dialogElement.value?.close();
 }
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function openDialog(): void {
+    if (!dialogElement.value) return;
+    showModalDialog(dialogElement.value);
+    if (isFocusedOnOpen && document.activeElement?.matches(TEXT_FIELD_SELECTOR) !== true) dialogElement.value.focus();
+}
 </script>
 
 <template>
-    <dialog ref="dialogReference" @cancel="handleClose" @close="handleClose">
+    <!-- A dialog takes focus from a script only with a 'tabindex'. -->
+    <dialog ref="dialogReference" :tabindex="isFocusedOnOpen ? -1 : undefined" @cancel="handleClose" @close="handleClose">
         <slot />
     </dialog>
 </template>

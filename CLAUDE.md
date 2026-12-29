@@ -94,12 +94,13 @@ Design rules:
   its own, so the tab and selection live in the `plg` query parameter, and the detail panel is keyed by item id so each
   selection starts fresh.
 - The Workspace dialog's header (`ManageHeader`) names the section, with the section's icon, and does not change inside
-  a section. It has no back arrow. The trail under it says where the user is: a house, the page the sidebar item
-  shows, then each item opened inside that page. A section starts the trail with `provideManageTrail`, and a list that
-  opens an item adds it with `useManageTrailLevel`, giving its depth and how to close the item. A crumb leads back to
-  its level by closing the item at the next one, and the last crumb is text. The house leads back to the sidebar on a
-  narrow dialog. On a wide one the sidebar is beside the page, so the house stays in place as an icon that cannot be
-  selected. A page inside the dialog has no trail row of its own.
+  a section. Its name is the sidebar's own label for the section, in sentence case ("Manage your data"), not Title Case
+  as other headers' titles are, so the two read as the same thing. It has no back arrow. The trail under it says where
+  the user is: a house, the page the sidebar item shows, then each item opened inside that page. A section starts the
+  trail with `provideManageTrail`, and a list that opens an item adds it with `useManageTrailLevel`, giving its depth
+  and how to close the item. A crumb leads back to its level by closing the item at the next one, and the last crumb is
+  text. The house leads back to the sidebar on a narrow dialog. On a wide one the sidebar is beside the page, so the
+  house stays in place as an icon that cannot be selected. A page inside the dialog has no trail row of its own.
 
 ### Services
 
@@ -542,9 +543,10 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   marks the others. Muted is for a field's label, not a group's. It is in sentence case and never capitals, and starts
   where its rows' text does, after a tick's column where the rows have one, as a select's options do. The line is as
   wide as a row's fill, with 8px above it, and the label has 8px above it and 4px under it, in every list. Where the
-  groups sit inside an expanded section, as the Workspace dialog's sidebar groups do (`ManageListLabel`), the line
-  starts where the labels' text does, so the groups read as part of that section. A label held at the top of a scrolling
-  list shows a line under it only while it is held (`stuck-line`). `OptionList` is the worked example. A menu uses
+  groups sit inside an expanded section, as the Workspace dialog's sidebar groups do (`ManageListItem`,
+  `ManageListLabel`), the rows' text and the labels start under the section's name, and the rows' fill and the line
+  start 8px before that text, so the groups read as part of that section. A label held at the top of a scrolling list
+  shows a line under it only while it is held (`stuck-line`). `OptionList` is the worked example. A menu uses
   `Menu.Group`, which draws the line itself (`menu-group`, `menu-group-label`), so no `Menu.Separator` goes before a
   group.
 - **Headings and labels on the app's own pages** ─ a dialog's page, a detail panel or any other page that is not a
@@ -561,6 +563,9 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
     - **Label** ─ names the one field, chart or figure directly under it: "Browser", "Your ratings", "What uses the
       space". 12px, medium weight, muted, from the `field-label` utility, 4px above what it names. Every field component
       takes the utility, so no label has classes of its own. A label over a message in the chat is the same.
+- **Introductions on the app's own pages** ─ the sentence under a page's title or a section's heading that says what
+  the page or section covers is 14px and muted (`text-sm text-muted`), so the content under it leads. A message that
+  stands in for content, such as an empty list's, stays in the text colour.
 - **Charts in a narrow panel** ─ a row of name, bar and value keeps its three columns only while the bar has room. In a
   panel under 32rem (`@lg`) the name and value share a line and the bar runs the full width under them
   (`WebVitalSummary`).
@@ -656,7 +661,8 @@ named `index` uses its parent folder's name: `dpuse-app.router`.
   `overflow-x-auto overscroll-x-none`, and `overscroll-none` only when it scrolls both ways. `none`, never `contain`,
   which stops the page behind from scrolling but keeps the bounce. The other axis is left alone, so a swipe across a
   list still reaches whatever scrolls that way. `TextEditor` is the exception: inside a scrolling parent it hands the
-  scroll on.
+  scroll on. So does a `ScrollArea` with `parent-can-scroll`, such as a list that can fill the page it scrolls in, because
+  the page could not otherwise be scrolled back.
 - `.dpuse-prose` rules sit in `@layer components`, so a Tailwind utility on an element inside a prose block wins. Vue
   `Transition` classes and the iOS form-field font size in `main.css` sit outside any layer on purpose, so they beat
   utilities.

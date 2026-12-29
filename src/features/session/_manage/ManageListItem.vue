@@ -32,10 +32,11 @@ function handleSelect(): void {
 </script>
 
 <template>
-    <!-- The label lines up under the section's name, clear of its icon. -->
+    <!-- The label lines up under the section's name, clear of its icon, and the fill starts 8px before it, so the item
+         reads as part of the section. -->
     <button
         :aria-current="isCurrent ? 'true' : undefined"
-        class="group mx-2 flex items-baseline gap-x-3 rounded-md py-1 pr-2 pl-9 text-left text-sm/6 focus-visible:-outline-offset-2 disabled:opacity-50"
+        class="group mr-2 ml-9 flex items-baseline gap-x-3 rounded-md px-2 py-1 text-left text-sm/6 focus-visible:-outline-offset-2 disabled:opacity-50"
         :class="[
             isCurrent ? 'state-selected hover:state-selected-hover' : 'not-disabled:hover:state-hover-row',
             isDestructive ? 'text-danger-text' : isCurrent ? 'text-emphasis' : ''

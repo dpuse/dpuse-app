@@ -214,7 +214,7 @@
     --success-text: var(--color-green-700);
     --success-ring: var(--color-green-600);
     --success-border: var(--color-green-200);
-    --success-mark: var(--color-green-500);
+    --success-mark: var(--color-green-800); /* Darker than the good range it sits in. */
 
     --warning: var(--color-amber-50);
     --warning-hover: var(--color-amber-100);
@@ -238,10 +238,12 @@
     --series-8: #6a4ce2;
     --meter-free: var(--color-zinc-200);
     --meter-used: var(--color-zinc-500); /* 4.8:1 on the surface. */
-    /* One step stronger than the tag edges, which are too pale to read as the colours of a scale. */
-    --band-success: var(--color-green-300);
-    --band-warning: var(--color-amber-300);
-    --band-danger: var(--color-red-300);
+    /* Full colours, because pale ones read as pink and orange, not as the red and amber of a scale. An error's mark in
+       the activity chart takes the poor range's red. The green and the red are at least 3:1 on the surface, and the
+       amber is kept lighter, so it cannot be taken for the red. */
+    --band-success: var(--color-green-600);
+    --band-warning: var(--color-amber-500);
+    --band-danger: var(--color-red-600);
     --warning-ring: var(--color-amber-500);
     --warning-border: var(--color-amber-200);
 

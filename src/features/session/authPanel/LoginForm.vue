@@ -49,7 +49,7 @@ function handleSubmit(): void {
 
 <template>
     <div class="flex flex-col gap-y-3">
-        <h2 class="text-2xl font-normal">{{ t(TEXT, 'signIn.title') }}</h2>
+        <h2 class="text-lg font-medium">{{ t(TEXT, 'signIn.title') }}</h2>
 
         <!-- 'novalidate' suppresses the browser's own error bubbles; the fields render the messages themselves. -->
         <form ref="formReference" class="mt-2 flex flex-col gap-y-3" novalidate @submit.prevent="handleSubmit">

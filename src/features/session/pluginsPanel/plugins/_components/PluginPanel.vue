@@ -95,6 +95,7 @@ function constructURLText(url: string): string {
                 class="contain-inline-size"
                 :icon="pluginLocalisedConfig.icon"
                 :icon-dark="pluginLocalisedConfig.iconDark"
+                is-back-hidden
                 :overline="pluginTabLocalisedConfig.label"
                 :title="pluginLocalisedConfig.label"
                 @close="$emit('close')"

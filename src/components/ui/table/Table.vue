@@ -364,7 +364,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                     v-for="leftLeafHeader in leftLeafHeaders"
                                     :key="leftLeafHeader.id"
                                     class="sticky bg-backdrop"
-                                    :class="[isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary', constructHeaderClass(leftLeafHeader.column.id)]"
+                                    :class="[isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-separator', constructHeaderClass(leftLeafHeader.column.id)]"
                                     role="columnheader"
                                     :style="{
                                         left: leftLeafHeader.column.getStart('start') + 'px',
@@ -461,7 +461,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                 <div
                                     v-for="rightLeafHeader in rightLeafHeaders"
                                     :key="rightLeafHeader.id"
-                                    class="sticky shrink-0 border-l border-boundary bg-backdrop"
+                                    class="sticky shrink-0 border-l border-separator bg-backdrop"
                                     :class="constructHeaderClass(rightLeafHeader.column.id)"
                                     role="columnheader"
                                     :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 2 }"
@@ -493,7 +493,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                             <div
                                 v-for="(vRow, i) in virtualRows"
                                 :key="vRow.index"
-                                class="group absolute top-0 flex border-b border-boundary bg-surface"
+                                class="group absolute top-0 flex border-b border-separator bg-surface"
                                 role="row"
                                 :style="{ transform: `translateY(${vRow.start}px)`, height: vRow.size + 'px', minWidth: contentMinWidth, width: '100%' }"
                             >
@@ -507,7 +507,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                     :loading="visibleRowData[i] === undefined"
                                     class="sticky bg-surface group-hover:bg-card"
                                     :class="[
-                                        isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-boundary',
+                                        isCollapsedToPinned ? 'min-w-0 flex-1' : 'shrink-0 border-r border-separator',
                                         { 'state-selected': vRow.index === selectedRowIndex },
                                         constructCellClass?.(leftLeafHeader.column.id, vRow.index)
                                     ]"
@@ -592,7 +592,7 @@ function constructHeaderClass(columnId: string): string | undefined {
                                     :key="rightLeafHeader.id"
                                     :value="visibleRowData[i]?.[rightLeafHeader.column.id]"
                                     :loading="visibleRowData[i] === undefined"
-                                    class="sticky shrink-0 border-l border-boundary bg-surface group-hover:bg-card"
+                                    class="sticky shrink-0 border-l border-separator bg-surface group-hover:bg-card"
                                     :style="{ right: rightLeafHeader.column.getAfter('end') + 'px', width: rightLeafHeader.column.getSize() + 'px', zIndex: 1 }"
                                 >
                                     <template v-if="$slots['cell-value']" #value
