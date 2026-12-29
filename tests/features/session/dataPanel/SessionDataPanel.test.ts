@@ -265,10 +265,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         const wrapper = await mountPanel(undefined);
 
         expect(
-            wrapper
-                .findAll('h4, [data-region="ManageListItem"]')
-                .map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
-                .slice(0, 18)
+            wrapper.findAll('h4, [data-region="ManageListItem"]').map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
         ).toStrictEqual([
             'Overview',
             'This browser',
@@ -286,10 +283,12 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Errors',
             'Performance',
             'Sign-in history',
-            'Stored events',
-            'Axiom'
+            'Third-party services',
+            'Axiom',
+            'Cloudflare',
+            'Hanko'
         ]);
-        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(14); // The other services are not items.
+        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(16);
     });
 
     it('disables the parts of an account for a guest, and what the app cannot show yet for everyone', async () => {
@@ -309,13 +308,13 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(findItemButton(wrapper, 'Sign-in history')?.text()).toBe('Sign-in historyNot available yet');
     });
 
-    it('groups the overview as the list is grouped, then names the other services', async () => {
+    it('groups the overview as the list is grouped', async () => {
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your account', 'Your activity', 'Stored events', 'Other services']);
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your account', 'Your activity', 'Third-party services']);
     });
 
-    it('names each part of the account and the activity in the overview with the service that keeps it', async () => {
+    it('names each part of the account and the activity in the overview with the service that keeps it, and each service alone', async () => {
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
 
@@ -327,7 +326,9 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'ErrorsKept by Axiom',
             'PerformanceKept by Axiom',
             'Sign-in historyKept by Hanko',
-            'AxiomKept by Axiom'
+            'Axiom',
+            'Cloudflare',
+            'Hanko'
         ]);
     });
 
@@ -335,21 +336,30 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = false;
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Actions and page views', 'Errors', 'Performance', 'Axiom']);
+        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual([
+            'Actions and page views',
+            'Errors',
+            'Performance',
+            'Axiom',
+            'Cloudflare',
+            'Hanko'
+        ]);
         await wrapper.find('ul > li button:not([disabled])').trigger('click');
 
         expect(findItemButton(wrapper, 'Actions and page views')?.attributes('aria-current')).toBe('true');
     });
 
-    it('says in the overview what each other service is used for and what it receives', async () => {
+    it('says under each service, and not in the overview, what the service is used for and what it receives', async () => {
         const wrapper = await mountPanel(undefined);
+        expect(wrapper.find('[data-region="ServiceDetail"]').exists()).toBe(false);
 
-        const serviceDetails = wrapper.findAll('[data-region="ServiceDetail"]');
-        expect(wrapper.findAll('h4 + [data-region="ServiceDetail"]')).toHaveLength(3);
-        expect(serviceDetails.map((serviceDetail) => serviceDetail.findAll('dt').map((term) => term.text()))).toStrictEqual(
-            Array.from({ length: 3 }, () => ['Used for', 'Receives'])
-        );
-        expect(serviceDetails[2]?.text()).toContain('Signs you in');
+        await findItemButton(wrapper, 'Hanko')?.trigger('click');
+        expect(wrapper.findAll('[data-region="ServiceDetail"] dt').map((term) => term.text())).toStrictEqual(['Used for', 'Receives']);
+        expect(wrapper.find('[data-region="ServiceDetail"]').text()).toContain('Signs you in');
+
+        await findItemButton(wrapper, 'Cloudflare')?.trigger('click');
+        expect(wrapper.find('[data-region="ServiceDetail"]').text()).toContain('Hosts the app');
+        expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
     });
 
     it('lists every type of event a service stores under the service, and none under a kind of activity', async () => {
@@ -364,6 +374,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         await findItemButton(wrapper, 'Axiom')?.trigger('click');
         await flushPromises();
         expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith(['error', 'interaction', 'page', 'performance'], expect.any(String));
+        expect(wrapper.find('[data-region="ServiceDetail"]').text()).toContain('Records how the app is used');
     });
 });
 

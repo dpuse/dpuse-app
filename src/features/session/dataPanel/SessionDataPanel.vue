@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Lists the user's data by where it is kept: in this browser, in their account and in their activity. Beside the list
-// are the details of the item chosen. The overview covers all three, and names the other services DPUse uses to keep
-// the data. Browser items can be removed one at a time or all together.
+// are the details of the item chosen, and under them the third-party services DPUse uses to keep the data, each with
+// what it is used for and what it receives. The overview covers them all. Browser items can be removed one at a time
+// or all together.
 // Open whether or not the user is signed in, because use without an account keeps data too.
 
 // ── External Dependencies & Registrations
@@ -64,8 +65,8 @@ type RemovableItem =
     | { database: IndexedDatabaseSummary; facts: Fact[]; id: string; label: string; typeId: 'indexedDatabase' }
     | { facts: Fact[]; id: string; label: string; opfsItem: OpfsItemSummary; typeId: 'opfs' };
 
-// What is kept outside the browser, named for what it is: a part of the user's account, a kind of their activity, or the
-// events a service stores, each kept by one service.
+// What is kept outside the browser, named for what it is: a part of the user's account, a kind of their activity, or a
+// third-party service that keeps them.
 interface HeldItem {
     groupId: HeldItemConfig['groupId'];
     id: HeldItemId;
@@ -75,13 +76,13 @@ interface HeldItem {
     serviceLabel: string; // The service that keeps it, which its details and the overview name.
 }
 
-type HeldItemId = ActivityId | 'account' | 'axiomEvents' | 'connections' | 'signIn' | 'signInHistory';
+type HeldItemId = ActivityId | OtherServiceId | 'account' | 'connections' | 'signIn' | 'signInHistory';
 
 interface HeldItemConfig {
-    groupId: 'account' | 'activity' | 'events';
+    groupId: 'account' | 'activity' | 'services';
     id: HeldItemId;
     isUnavailable?: boolean; // Kept by its service, but the app has no way to show it yet.
-    labelKey?: keyof typeof TEXT; // None for a service's stored events, which take the service's name.
+    labelKey?: keyof typeof TEXT; // None for a service, which takes its own name.
     serviceId: OtherServiceId;
 }
 
@@ -145,7 +146,9 @@ const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
     { groupId: 'activity', id: 'errors', labelKey: 'errors.label', serviceId: 'axiom' },
     { groupId: 'activity', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' },
     { groupId: 'activity', id: 'signInHistory', isUnavailable: true, labelKey: 'signInHistory.label', serviceId: 'hanko' },
-    { groupId: 'events', id: 'axiomEvents', serviceId: 'axiom' }
+    { groupId: 'services', id: 'axiom', serviceId: 'axiom' },
+    { groupId: 'services', id: 'cloudflare', serviceId: 'cloudflare' },
+    { groupId: 'services', id: 'hanko', serviceId: 'hanko' }
 ];
 // A service's stored events are listed whole, every type together, apart from the activity pages that make sense of them.
 const STORED_EVENT_TYPE_IDS: TelemetryEventTypeId[] = ['error', 'interaction', 'page', 'performance'];
@@ -210,7 +213,7 @@ const heldItems = computed<HeldItem[]>(() => {
 const heldItemSections = computed(() => [
     { id: 'account', items: heldItems.value.filter((item) => item.groupId === 'account'), label: t(TEXT, 'yourAccount.label') },
     { id: 'activity', items: heldItems.value.filter((item) => item.groupId === 'activity'), label: t(TEXT, 'yourActivity.label') },
-    { id: 'events', items: heldItems.value.filter((item) => item.groupId === 'events'), label: t(TEXT, 'storedEvents.label') }
+    { id: 'services', items: heldItems.value.filter((item) => item.groupId === 'services'), label: t(TEXT, 'services.label') }
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
@@ -223,6 +226,7 @@ const currentItemId = computed(() => {
 const currentStoredItem = computed(() => storedItems.value.find((item) => item.id === currentItemId.value));
 const currentHeldItem = computed(() => heldItems.value.find((item) => item.id === currentItemId.value));
 const currentActivityId = computed(() => ACTIVITY_IDS.find((activityId) => activityId === currentHeldItem.value?.id));
+const currentServiceId = computed(() => OTHER_SERVICE_CONFIGS.find((serviceConfig) => serviceConfig.id === currentHeldItem.value?.id)?.id);
 const currentEntries = computed<StoredEntry[]>(() => {
     switch (currentStoredItem.value?.id) {
         case 'cookies':
@@ -792,9 +796,10 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </SplitterGroup>
         </template>
 
-        <!-- Stored Events ─ The list scrolls by itself under the filter, which stays in view, so it is outside the scroll
-             area the other details share. -->
-        <div v-else-if="currentHeldItem?.groupId === 'events'" class="flex min-h-0 flex-1 flex-col gap-y-5 pt-4">
+        <!-- Stored Events ─ Axiom is the one service whose stored events the app can list. The list scrolls by itself
+             under the filter, which stays in view, so it is outside the scroll area the other details share. -->
+        <div v-else-if="currentServiceId === 'axiom'" class="flex min-h-0 flex-1 flex-col gap-y-5 pt-4">
+            <ServiceDetail class="px-4" :service-id="currentServiceId" />
             <ActivityEventList :type-ids="STORED_EVENT_TYPE_IDS" />
         </div>
 
@@ -811,6 +816,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                 <AccountDetail v-if="currentHeldItem?.id === 'account'" />
                 <ConnectionsDetail v-else-if="currentHeldItem?.id === 'connections'" />
                 <SignInDetail v-else-if="currentHeldItem?.id === 'signIn'" />
+                <ServiceDetail v-else-if="currentServiceId" :service-id="currentServiceId" />
 
                 <!-- Browser Items and Overview -->
                 <template v-else-if="!currentHeldItem">
@@ -917,9 +923,10 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                     </ul>
 
                     <template v-if="currentItemIsOverview">
-                        <!-- Overview Account and Activity ─ What is kept outside the browser has no size the app can
-                             read, so each part is named with the service that keeps it. A part's name opens its
-                             details. A part that cannot be opened stays in its place as a disabled button. -->
+                        <!-- Overview Account, Activity and Services ─ What is kept outside the browser has no size the
+                             app can read, so each part is named with the service that keeps it. A service is named
+                             alone. A name opens its details. A part that cannot be opened stays in its place as a
+                             disabled button. -->
                         <template v-for="section in heldItemSections" :key="section.id">
                             <h3 class="-mb-3 border-t border-separator pt-2 text-xs font-medium text-muted">{{ section.label }}</h3>
                             <ul class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
@@ -932,18 +939,10 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                     >
                                         {{ item.label }}
                                     </button>
-                                    <span class="text-muted">{{ t(TEXT, 'keptBy.text', { service: item.serviceLabel }) }}</span>
+                                    <span v-if="section.id !== 'services'" class="text-muted">{{ t(TEXT, 'keptBy.text', { service: item.serviceLabel }) }}</span>
                                 </li>
                             </ul>
                         </template>
-
-                        <!-- Overview Services ─ Each service outside DPUse that keeps or receives the user's data, with
-                             what it is used for and what it receives. -->
-                        <h3 class="-mb-3 border-t border-separator pt-2 text-xs font-medium text-muted">{{ t(TEXT, 'services.label') }}</h3>
-                        <div v-for="serviceConfig in OTHER_SERVICE_CONFIGS" :key="serviceConfig.id" class="flex flex-col gap-y-1">
-                            <h4 class="text-sm font-medium">{{ serviceConfig.label }}</h4>
-                            <ServiceDetail :service-id="serviceConfig.id" />
-                        </div>
                     </template>
                 </template>
             </div>

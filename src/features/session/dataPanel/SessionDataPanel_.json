@@ -67,7 +67,7 @@
         "overview.label": { "en": "Overview", "es": "Resumen" },
         "path.label": { "en": "Path", "es": "Ruta" },
         "performance.label": { "en": "Performance", "es": "Rendimiento" },
-        "services.label": { "en": "Other services", "es": "Otros servicios" },
+        "services.label": { "en": "Third-party services", "es": "Servicios de terceros" },
         "sessionStorage.label": { "en": "Session storage", "es": "Almacenamiento de sesión" },
         "sessionStorage.text": {
             "en": "Session storage belongs to this tab only, and the browser clears it when the tab closes.",
@@ -82,7 +82,6 @@
         "spaceUsed.label": { "en": "Space used", "es": "Espacio usado" },
         "splitter.aria": { "en": "Resize the entries and the value", "es": "Redimensionar las entradas y el valor" },
         "sqlitePool.label": { "en": "SQLite databases", "es": "Bases de datos SQLite" },
-        "storedEvents.label": { "en": "Stored events", "es": "Eventos almacenados" },
         "unavailable.text": { "en": "Not available in this browser", "es": "No disponible en este navegador" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" },
         "usage.text": { "en": "{used} used of {quota} ({share})", "es": "{used} usados de {quota} ({share})" },
