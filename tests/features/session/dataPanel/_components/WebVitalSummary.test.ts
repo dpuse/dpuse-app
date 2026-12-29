@@ -195,6 +195,21 @@ describe('WebVitalSummary tiles', () => {
         expect(wrapper.findAll('[data-tile]').map((tile) => tile.text())).toStrictEqual(['LCPVery good', 'INPNeeds improvement', 'CLSUnknown', 'FCPUnknown', 'TTFBUnknown']);
         expect(wrapper.find('[data-tile="LCP"] abbr').attributes('title')).toBe('Largest Contentful Paint (LCP)');
     });
+
+    it('scrolls to a vital and moves focus to its heading when its tile is selected', async () => {
+        const scrollIntoView = vi.fn();
+        Element.prototype.scrollIntoView = scrollIntoView; // jsdom has no layout, so it leaves 'scrollIntoView' out.
+        const wrapper = await mountSummary([], undefined, true);
+
+        await wrapper.get('[data-tile="INP"] a').trigger('click');
+
+        const heading = wrapper.findAll('h3').find((item) => item.text() === 'Interaction to Next Paint (INP)');
+        expect(wrapper.get('[data-tile="INP"] a').attributes('href')).toBe(`#${heading?.attributes('id') ?? ''}`);
+        expect(document.activeElement).toBe(heading?.element);
+        expect(scrollIntoView.mock.contexts[0]).toBe(heading?.element.closest('li'));
+        expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+        wrapper.unmount();
+    });
 });
 
 describe('WebVitalSummary descriptions', () => {
@@ -218,6 +233,28 @@ describe('WebVitalSummary parts', () => {
         expect(findLcpRow(wrapper).find('[data-breakdown] h4').text()).toBe('Your breakdown');
         expect(findLcpRow(wrapper).find('[data-breakdown] h4 + p').text()).toBe("Each part is shown at its own 75th percentile, so the parts don't add up to the total.");
         expect(wrapper.findAll('[data-breakdown]')).toHaveLength(4);
+    });
+
+    it('keeps each breakdown closed until the button under the user’s bar is selected, and opens one without the others', async () => {
+        const wrapper = await mountSummary([], undefined, true);
+        const button = findLcpRow(wrapper).get('[data-bar="user"] [data-breakdown-button]');
+        const parts = findLcpRow(wrapper).get('[data-breakdown]');
+
+        expect(button.attributes('aria-label')).toBe('Your breakdown');
+        expect(wrapper.findAll('[data-breakdown-button]')).toHaveLength(4); // Layout shift has no parts, so no button.
+
+        expect(button.attributes('aria-expanded')).toBe('false');
+        expect(button.attributes('aria-controls')).toBe(parts.attributes('id'));
+        expect(parts.isVisible()).toBe(false);
+
+        await button.trigger('click');
+        expect(button.attributes('aria-expanded')).toBe('true');
+        expect(parts.isVisible()).toBe(true);
+        expect(wrapper.findAll('[data-breakdown-button][aria-expanded="true"]')).toHaveLength(1);
+
+        await button.trigger('click');
+        expect(parts.isVisible()).toBe(false);
+        wrapper.unmount();
     });
 
     it('gives each part its own bar against the 75th percentile, with a sliver for a small part and none for an empty one', async () => {
@@ -276,12 +313,14 @@ function findLcpRow(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
     return row;
 }
 
-async function mountSummary(webVitals: WebVitalStatistics[], baselineWebVitals?: WebVitalBaselineStatistics[]): Promise<VueWrapper> {
+// Attached to the document only for a test that reads focus or visibility, which need it.
+async function mountSummary(webVitals: WebVitalStatistics[], baselineWebVitals?: WebVitalBaselineStatistics[], isAttached = false): Promise<VueWrapper> {
     vi.mocked(retrieveWebVitalStatistics).mockResolvedValue({
         baseline: baselineWebVitals ? { measuredAt: '2026-12-01T00:00:00.000Z', webVitals: baselineWebVitals } : null,
         webVitals
     });
-    const wrapper = mount(WebVitalSummary, { global: { stubs: { LibraryDocumentDialog: true } } }); // The library page is fetched from the website.
+    // The library page is fetched from the website.
+    const wrapper = mount(WebVitalSummary, { attachTo: isAttached ? document.body : undefined, global: { stubs: { LibraryDocumentDialog: true } } });
     await flushPromises();
     return wrapper;
 }

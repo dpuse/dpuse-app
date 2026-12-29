@@ -453,6 +453,17 @@
     }
 }
 
+/* The line round the top of a sheet. The line runs along the top and round both corners at full weight, then fades out
+   down the sides, because a side line that reached the foot would be cut off by the screen's rounded corners. A border
+   cannot fade, so the border is transparent and the line is a background behind it, covered by the surface colour
+   everywhere inside the border. */
+@utility sheet-edge {
+    border-color: transparent;
+    background-image: linear-gradient(var(--surface), var(--surface)), linear-gradient(to bottom, var(--separator) 1.5rem, transparent 4rem);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+}
+
 /* Slides up from the bottom edge and back down, for a dialog shown as a sheet. */
 @utility dialog-sheet {
     transform: translateY(100%);

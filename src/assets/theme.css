@@ -115,6 +115,9 @@
     --color-series-8: var(--series-8);
     --color-meter-free: var(--meter-free); /* The unfilled part of a grey meter, such as the free share of a space */
     --color-meter-used: var(--meter-used); /* The filled part of a grey meter, kept grey so the chart colours mark only their series */
+    --color-band-success: var(--band-success); /* The good range of a rating bar */
+    --color-band-warning: var(--band-warning); /* The needs improvement range of a rating bar */
+    --color-band-danger: var(--band-danger); /* The poor range of a rating bar */
 
     --color-danger: var(--danger);
     --color-danger-hover: var(--danger-hover);
@@ -211,7 +214,7 @@
     --success-text: var(--color-green-700);
     --success-ring: var(--color-green-600);
     --success-border: var(--color-green-200);
-    --success-mark: var(--color-green-400);
+    --success-mark: var(--color-green-500);
 
     --warning: var(--color-amber-50);
     --warning-hover: var(--color-amber-100);
@@ -235,6 +238,10 @@
     --series-8: #6a4ce2;
     --meter-free: var(--color-zinc-200);
     --meter-used: var(--color-zinc-500); /* 4.8:1 on the surface. */
+    /* One step stronger than the tag edges, which are too pale to read as the colours of a scale. */
+    --band-success: var(--color-green-300);
+    --band-warning: var(--color-amber-300);
+    --band-danger: var(--color-red-300);
     --warning-ring: var(--color-amber-500);
     --warning-border: var(--color-amber-200);
 
@@ -396,6 +403,11 @@
     --series-8: #9887ef;
     --meter-free: var(--color-zinc-700);
     --meter-used: var(--color-zinc-400);
+    /* The good range keeps the tag edge's green. The amber and red tag edges are both dark browns here, so the two
+       ranges would read as one. A gold and a lighter red differ in hue and in brightness. */
+    --band-success: var(--success-border);
+    --band-warning: var(--color-yellow-800);
+    --band-danger: var(--color-red-800);
     --warning-ring: color-mix(in srgb, var(--color-amber-400) 20%, transparent);
     --warning-border: var(--color-amber-900);
 

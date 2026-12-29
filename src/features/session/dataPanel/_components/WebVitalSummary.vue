@@ -8,11 +8,14 @@
 // user's bar comes first, so a slow vital shows whether the problem is this browser or the app. Every vital is listed,
 // and one with no measurements says so, rather than dropping out. A row of tiles above the vitals gives each one's
 // rating, so the user sees how the app performs without reading a chart. The tiles leave the figures to the charts,
-// because a figure means little to a user who only wants to know how the app is doing.
+// because a figure means little to a user who only wants to know how the app is doing. Each tile is a link to its
+// vital's chart further down the page. A vital's breakdown is closed until asked for, so the page stays short for a user
+// who only wants the ratings and the bars.
 
 // ── External Dependencies & Registrations
-import { useAsyncState } from '@vueuse/core';
-import { computed, ref, shallowRef, useId } from 'vue';
+import { ChartNoAxesColumnIcon, ChevronDownIcon } from '@lucide/vue';
+import { computed, ref, shallowRef, useId, useTemplateRef } from 'vue';
+import { useAsyncState, usePreferredReducedMotion } from '@vueuse/core';
 
 // ── DPUse Framework
 import { AppError } from '@dpuse/dpuse-shared';
@@ -26,12 +29,14 @@ import { localeId, t } from '@/state/locale';
 import { retrieveWebVitalStatistics, type WebVitalBaselineStatistics, type WebVitalPartId, type WebVitalStatistics } from '../_telemetryQuery';
 
 // ── Static Components
+import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import HelpButton from '@/features/library/HelpButton.vue';
 import HelpGuide from '@/features/library/HelpGuide.vue';
 import SelectInput from '@/components/ui/SelectInput.vue';
 import Tag from '@/components/ui/Tag.vue';
+import Tooltip from '@/components/ui/Tooltip.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -212,6 +217,11 @@ const helpId = useId();
 const helpIsExpanded = ref(false);
 
 const tilesLabelId = useId();
+// ── Tile Links ─ Each tile scrolls the page to its vital, whose heading takes the id the tile links to.
+const vitalIdPrefix = useId();
+const vitalHeadingElements = useTemplateRef<HTMLElement[]>('vitalHeading');
+const reducedMotion = usePreferredReducedMotion();
+const expandedBreakdownVitalIds = ref(new Set<WebVitalConfig['id']>()); // Each vital's breakdown opens and closes alone.
 const retrievalFailure = shallowRef<AppFailure>();
 const {
     executeImmediate: loadStatistics,
@@ -289,6 +299,19 @@ function handleRetry(): void {
     void loadStatistics();
 }
 
+function handleToggleBreakdown(vitalId: WebVitalConfig['id']): void {
+    if (!expandedBreakdownVitalIds.value.delete(vitalId)) expandedBreakdownVitalIds.value.add(vitalId);
+}
+
+// Focus goes to the vital's heading, so a keyboard or screen reader user carries on from the vital and not from the
+// tiles. The focus itself does not scroll, because that would jump before the smooth scroll could start.
+function handleShowVital(vitalId: WebVitalConfig['id']): void {
+    const headingElement = vitalHeadingElements.value?.find((element) => element.id === constructVitalElementId(vitalId));
+    if (!headingElement) return;
+    headingElement.focus({ preventScroll: true });
+    headingElement.closest('li')?.scrollIntoView({ behavior: reducedMotion.value === 'reduce' ? 'auto' : 'smooth', block: 'start' });
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A band's size is its percentage of the bar, not its raw width. The bands grow in proportion to their sizes, and sizes
@@ -297,9 +320,9 @@ function constructBands(config: WebVitalConfig): WebVitalBand[] {
     const barLimit = establishBarLimit(config);
     const establishBandSize = (width: number): number => (width / barLimit) * 100;
     return [
-        { colorClass: 'bg-success-border', id: 'good', size: establishBandSize(config.goodLimit), veryGoodShare: config.veryGoodLimit / config.goodLimit },
-        { colorClass: 'bg-warning-border', id: 'needsImprovement', size: establishBandSize(config.poorLimit - config.goodLimit), veryGoodShare: 0 },
-        { colorClass: 'bg-danger-border', id: 'poor', size: establishBandSize(barLimit - config.poorLimit), veryGoodShare: 0 }
+        { colorClass: 'bg-band-success', id: 'good', size: establishBandSize(config.goodLimit), veryGoodShare: config.veryGoodLimit / config.goodLimit },
+        { colorClass: 'bg-band-warning', id: 'needsImprovement', size: establishBandSize(config.poorLimit - config.goodLimit), veryGoodShare: 0 },
+        { colorClass: 'bg-band-danger', id: 'poor', size: establishBandSize(barLimit - config.poorLimit), veryGoodShare: 0 }
     ];
 }
 
@@ -382,6 +405,14 @@ function constructBrowserOption(browserId: string, statistics: WebVitalStatistic
     };
 }
 
+function constructBreakdownElementId(vitalId: WebVitalConfig['id']): string {
+    return `${vitalIdPrefix}-${vitalId}-breakdown`;
+}
+
+function constructVitalElementId(vitalId: WebVitalConfig['id']): string {
+    return `${vitalIdPrefix}-${vitalId}`;
+}
+
 function constructThisBrowserLabel(statistics: WebVitalStatistics | undefined, label: string): string {
     return statistics == null ? t(TEXT, 'browser.current.unmeasured.label') : t(TEXT, 'browser.current.label', { label });
 }
@@ -444,13 +475,21 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
 
             <!-- Tiles ─ Every vital's rating at a glance, before the charts that explain them. A vital with no
                  measurements keeps its tile, with a grey 'Unknown' in place of a rating. Their label has the look and
-                 spacing of the 'Browser' select's label over them, because both name what is directly under them. -->
+                 spacing of the 'Browser' select's label over them, because both name what is directly under them. A
+                 tile is a link to its vital, so a screen reader says it leads somewhere. The click is handled here, so
+                 the link never changes the page's address. -->
             <div class="flex flex-col gap-y-1 text-sm">
                 <span :id="tilesLabelId" class="field-label">{{ t(TEXT, 'tiles.label') }}</span>
                 <ul :aria-labelledby="tilesLabelId" class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
-                    <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col items-start gap-y-1.5 rounded-md border border-separator p-3" :data-tile="row.id">
-                        <abbr class="font-medium no-underline" :title="row.label">{{ row.shortLabel }}</abbr>
-                        <Tag :color="row.status?.color" :text="row.status?.label ?? t(TEXT, 'unknown.text')" />
+                    <li v-for="row in webVitalRows" :key="row.id" :data-tile="row.id">
+                        <a
+                            class="flex flex-col items-start gap-y-1.5 rounded-md border border-separator p-3 hover:state-hover active:state-press"
+                            :href="`#${constructVitalElementId(row.id)}`"
+                            @click.prevent="handleShowVital(row.id)"
+                        >
+                            <abbr class="font-medium no-underline" :title="row.label">{{ row.shortLabel }}</abbr>
+                            <Tag :color="row.status?.color" :text="row.status?.label ?? t(TEXT, 'unknown.text')" />
+                        </a>
                     </li>
                 </ul>
             </div>
@@ -460,14 +499,16 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                  The space around the line is wider than any space inside a vital, so the vitals stand apart. Every
                  vital's chart takes its columns from this one grid, so the names, bars and values line up down the
                  page. In a narrow panel the grid has two columns, for a name and its value, and each bar runs the full
-                 width under them, because three columns would leave a bar too short to read. -->
+                 width under them, because three columns would leave a bar too short to read. A vital that a tile
+                 scrolls to stops with its line just out of view ('-scroll-mt-px'), so its heading is as far under the
+                 header as the top of the page is, and its line never doubles the header's. -->
             <ul class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-5 @lg:grid-cols-[auto_minmax(0,1fr)_auto]">
-                <li v-for="row in webVitalRows" :key="row.id" class="col-span-full grid grid-cols-subgrid gap-y-3 border-t border-separator pt-4 text-sm">
+                <li v-for="row in webVitalRows" :key="row.id" class="col-span-full grid -scroll-mt-px grid-cols-subgrid gap-y-3 border-t border-separator pt-4 text-sm">
                     <!-- Heading ─ The rating sits beside the heading alone, so the text under it runs the full width. A
                          vital with no measurements keeps its rating, as a grey 'Unknown', as its tile does. -->
                     <div class="col-span-full">
                         <div class="flex items-start gap-x-3">
-                            <h3 class="min-w-0 flex-1 heading-section">{{ row.label }}</h3>
+                            <h3 :id="constructVitalElementId(row.id)" ref="vitalHeading" class="min-w-0 flex-1 heading-section" tabindex="-1">{{ row.label }}</h3>
                             <Tag class="flex-none" :color="row.status?.color" data-status :text="row.status?.label ?? t(TEXT, 'unknown.text')" />
                         </div>
                         <p class="mt-2" data-description>{{ row.descriptionText }}</p>
@@ -530,7 +571,38 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                 </div>
                                 <span class="col-start-2 row-start-1 text-right tabular-nums @lg:col-auto @lg:row-auto" data-value>{{ bar.text }}</span>
                             </dd>
-                            <dd class="col-span-full row-start-3 text-muted @lg:col-auto @lg:col-start-2 @lg:row-auto" data-statistics>{{ bar.statisticsText }}</dd>
+                            <!-- Statistics ─ The user's start with the button that opens their breakdown, at the
+                                 end of their first line, so it is directly under the bar the breakdown explains. The
+                                 button is a float, so the text wraps around it and it comes before the text it sits
+                                 beside. Its box is one line high, so the button, which is taller, adds no height to
+                                 the line. The space over the text keeps the button's hover fill clear of the bar. -->
+                            <dd class="col-span-full row-start-3 mt-1 text-muted @lg:col-auto @lg:col-start-2 @lg:row-auto">
+                                <span v-if="bar.id === 'user' && row.parts.length > 0" class="float-right ml-2 flex h-lh items-center">
+                                    <!-- A chart icon with a chevron and no words, as the help button is. The
+                                         icon is a column chart turned on its side, so its bars run across as the
+                                         breakdown's do. The chevron points down, because the breakdown opens under
+                                         the button, and turns up while it is open. -->
+                                    <Tooltip :text="t(TEXT, 'breakdown.label')">
+                                        <ActionWrapper
+                                            :aria-controls="constructBreakdownElementId(row.id)"
+                                            :aria-expanded="expandedBreakdownVitalIds.has(row.id)"
+                                            :aria-label="t(TEXT, 'breakdown.label')"
+                                            class="flex h-7 flex-none items-center gap-x-0.5 rounded-md px-1 hover:state-hover active:state-press"
+                                            data-breakdown-button
+                                            @click="handleToggleBreakdown(row.id)"
+                                        >
+                                            <ChartNoAxesColumnIcon aria-hidden="true" class="size-5 flex-none rotate-90" :stroke-width="1.5" />
+                                            <ChevronDownIcon
+                                                aria-hidden="true"
+                                                class="size-3.5 flex-none transition-transform"
+                                                :class="{ 'rotate-180': expandedBreakdownVitalIds.has(row.id) }"
+                                                :stroke-width="2"
+                                            />
+                                        </ActionWrapper>
+                                    </Tooltip>
+                                </span>
+                                <span data-statistics>{{ bar.statisticsText }}</span>
+                            </dd>
                         </div>
                     </dl>
 
@@ -540,10 +612,16 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                              grey, with a heading and are not read on the same scale. Each part has its own bar and the
                              bars are not stacked, because a stack would read as a sum. A part with any time keeps a
                              sliver of bar, so it never looks like none. The box has columns of its own, so its long
-                             part names do not widen the name column of the bars over it. -->
+                             part names do not widen the name column of the bars over it. The box is closed until
+                             the button under the user's bar opens it, as the help guide is. It is hidden, not
+                             removed, while closed, so the button's 'aria-controls' always names an element. Where the
+                             bars have a column of their own, the box starts under the user's bar and not under the
+                             names, because it opens from the button under that bar. -->
                     <div
                         v-if="row.parts.length > 0"
-                        class="col-span-full grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md bg-backdrop p-3 @lg:grid-cols-[auto_minmax(0,1fr)_auto]"
+                        v-show="expandedBreakdownVitalIds.has(row.id)"
+                        :id="constructBreakdownElementId(row.id)"
+                        class="col-span-full grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md bg-backdrop p-3 @lg:col-span-2 @lg:col-start-2 @lg:grid-cols-[auto_minmax(0,1fr)_auto]"
                         data-breakdown
                     >
                         <h4 class="col-span-full heading-block">{{ t(TEXT, 'breakdown.label') }}</h4>

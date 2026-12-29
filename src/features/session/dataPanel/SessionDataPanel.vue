@@ -45,6 +45,7 @@ import ManageListItem from '../_manage/ManageListItem.vue';
 import ManageListLabel from '../_manage/ManageListLabel.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
+import ScrollEndButtons from '@/components/ui/scroll/ScrollEndButtons.vue';
 import ServiceDetail from './_components/ServiceDetail.vue';
 import SignInDetail from './_components/SignInDetail.vue';
 import TextViewer from '@/components/ui/text/TextViewer.vue';
@@ -246,6 +247,9 @@ const currentEntryStoreId = computed<EntryStoreId | undefined>(() => {
     return itemId === 'cookies' || itemId === 'localStorage' || itemId === 'sessionStorage' ? itemId : undefined;
 });
 const currentItemIsOverview = computed(() => currentItemId.value === OVERVIEW_ID);
+
+// ── Detail Scrolling ─ The element an item's details scroll in, which the back to top button needs.
+const detailScrollElement = shallowRef<HTMLElement>(); // Undefined until the 'ScrollArea' reports its element.
 
 // ── Entry Selection ─ The entry whose value shows under the entries. Cleared whenever another item is chosen.
 const selectedEntryName = ref<string>();
@@ -810,171 +814,184 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
         <!-- Details ─ 'contain-inline-size' keeps the details to the width of the dialog. Without it one long line cut
              with an ellipsis, such as an event's time, widens the scroll area, which grows to fit its content's width,
              and everything in it then runs off the side of a narrow screen. -->
-        <ScrollArea v-else class="flex-1" :scroll-area-padding-right="0">
-            <div class="flex flex-col gap-y-5 px-4 pt-4 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size">
-                <!-- Activity ─ Kept alive and keyed by its kind, so going from one kind to another and back reads nothing
+        <div v-else class="relative flex min-h-0 flex-1 flex-col">
+            <ScrollArea class="flex-1" :scroll-area-padding-right="0" @initialised="detailScrollElement = $event">
+                <!-- An activity's page is long and has a floating button at its foot, so it ends with the space that
+                     lets its last part scroll clear of the button. -->
+                <div
+                    class="flex flex-col gap-y-5 px-4 pt-4 contain-inline-size"
+                    :class="currentActivityId ? 'pb-[calc(5.5rem+var(--dialog-foot-inset))]' : 'pb-[calc(1.5rem+var(--dialog-foot-inset))]'"
+                >
+                    <!-- Activity ─ Kept alive and keyed by its kind, so going from one kind to another and back reads nothing
                      again. Each read counts against a limit. -->
-                <KeepAlive>
-                    <ActivityDetail v-if="currentActivityId" :key="currentActivityId" :activity-id="currentActivityId" />
-                </KeepAlive>
-                <AccountDetail v-if="currentHeldItem?.id === 'account'" />
-                <ConnectionsDetail v-else-if="currentHeldItem?.id === 'connections'" />
-                <SignInDetail v-else-if="currentHeldItem?.id === 'signIn'" />
-                <ServiceDetail v-else-if="currentServiceId" :service-id="currentServiceId" />
+                    <KeepAlive>
+                        <ActivityDetail v-if="currentActivityId" :key="currentActivityId" :activity-id="currentActivityId" />
+                    </KeepAlive>
+                    <AccountDetail v-if="currentHeldItem?.id === 'account'" />
+                    <ConnectionsDetail v-else-if="currentHeldItem?.id === 'connections'" />
+                    <SignInDetail v-else-if="currentHeldItem?.id === 'signIn'" />
+                    <ServiceDetail v-else-if="currentServiceId" :service-id="currentServiceId" />
 
-                <!-- Browser Items and Overview -->
-                <template v-else-if="!currentHeldItem">
-                    <!-- Overview Section Heading ─ The overview has a section for each place the data is kept, named as
+                    <!-- Browser Items and Overview -->
+                    <template v-else-if="!currentHeldItem">
+                        <!-- Overview Section Heading ─ The overview has a section for each place the data is kept, named as
                          the list names it. A section of a page has a section heading, not a list's small muted group
                          label, so it leads the text under it. '-mb-3' takes back most of the column's gap, so a
                          heading sits on its section. -->
-                    <template v-if="currentItemIsOverview">
-                        <!-- Overview Statement ─ Says what the page covers before its first section, so the heading
+                        <template v-if="currentItemIsOverview">
+                            <!-- Overview Statement ─ Says what the page covers before its first section, so the heading
                              under it follows other content and takes a line, as the later sections' headings do. -->
-                        <p class="text-sm">{{ t(TEXT, 'overview.text') }}</p>
-                        <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ t(TEXT, 'browser.label') }}</h3>
-                    </template>
-
-                    <dl v-if="currentStoredItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-                        <template v-for="fact in currentFacts" :key="fact.id">
-                            <dt class="text-muted">{{ fact.label }}</dt>
-                            <dd class="break-all">{{ fact.value }}</dd>
+                            <p class="text-sm">{{ t(TEXT, 'overview.text') }}</p>
+                            <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ t(TEXT, 'browser.label') }}</h3>
                         </template>
-                    </dl>
 
-                    <!-- Overview Bars and Sizes ─ Each bar has its sizes, which are its legend, directly under it. One
+                        <dl v-if="currentStoredItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+                            <template v-for="fact in currentFacts" :key="fact.id">
+                                <dt class="text-muted">{{ fact.label }}</dt>
+                                <dd class="break-all">{{ fact.value }}</dd>
+                            </template>
+                        </dl>
+
+                        <!-- Overview Bars and Sizes ─ Each bar has its sizes, which are its legend, directly under it. One
                              grid holds both bars and both lists, so the lists share their columns and their sizes line
                              up. The last column takes the room left over, so a bar spans the full width while every
                              other column fits its content and the sizes sit just after the longest name. -->
-                    <div v-else class="grid grid-cols-[repeat(4,auto)_minmax(0,1fr)] gap-x-4 gap-y-2">
-                        <template v-for="group in overviewFactGroups" :key="group.id">
-                            <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the
+                        <div v-else class="grid grid-cols-[repeat(4,auto)_minmax(0,1fr)] gap-x-4 gap-y-2">
+                            <template v-for="group in overviewFactGroups" :key="group.id">
+                                <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the
                                      space used across the full width, so its parts can be told apart even when the
                                      space used is a small share. -->
-                            <div v-if="group.id === 'space' && usageMeter" class="col-span-full flex flex-col gap-y-1">
-                                <!-- A label, as the second bar has. The bar's figures are in the list under it, so the
+                                <div v-if="group.id === 'space' && usageMeter" class="col-span-full flex flex-col gap-y-1">
+                                    <!-- A label, as the second bar has. The bar's figures are in the list under it, so the
                                      sentence that sums them up is the meter's value for a screen reader only. -->
-                                <p class="field-label">{{ t(TEXT, 'usage.label') }}</p>
-                                <div
-                                    :aria-label="t(TEXT, 'usage.label')"
-                                    aria-valuemax="100"
-                                    aria-valuemin="0"
-                                    :aria-valuenow="Math.round(usageMeter.share * 100)"
-                                    :aria-valuetext="usageMeter.text"
-                                    class="h-2 overflow-hidden rounded-full bg-meter-free"
-                                    role="meter"
-                                >
-                                    <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
-                                </div>
-                            </div>
-                            <div v-else-if="group.id === 'parts' && usageMeter && usageParts.length > 0" class="col-span-full mt-2 flex flex-col gap-y-1">
-                                <!-- A label, as a field's is, because it names the bar directly under it. -->
-                                <p class="field-label">{{ t(TEXT, 'usageParts.label') }}</p>
-                                <!-- Each part grows in proportion to its size, so the gaps between parts take
-                                         nothing from the shares. -->
-                                <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
+                                    <p class="field-label">{{ t(TEXT, 'usage.label') }}</p>
                                     <div
-                                        v-for="part in visibleUsageParts"
-                                        :key="part.id"
-                                        class="h-full basis-0"
-                                        :class="part.colorClass"
-                                        :style="{ flexGrow: part.size ?? 0 }"
-                                        :title="part.summaryText"
-                                    />
+                                        :aria-label="t(TEXT, 'usage.label')"
+                                        aria-valuemax="100"
+                                        aria-valuemin="0"
+                                        :aria-valuenow="Math.round(usageMeter.share * 100)"
+                                        :aria-valuetext="usageMeter.text"
+                                        class="h-2 overflow-hidden rounded-full bg-meter-free"
+                                        role="meter"
+                                    >
+                                        <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
+                                    </div>
                                 </div>
-                            </div>
+                                <div v-else-if="group.id === 'parts' && usageMeter && usageParts.length > 0" class="col-span-full mt-2 flex flex-col gap-y-1">
+                                    <!-- A label, as a field's is, because it names the bar directly under it. -->
+                                    <p class="field-label">{{ t(TEXT, 'usageParts.label') }}</p>
+                                    <!-- Each part grows in proportion to its size, so the gaps between parts take
+                                         nothing from the shares. -->
+                                    <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
+                                        <div
+                                            v-for="part in visibleUsageParts"
+                                            :key="part.id"
+                                            class="h-full basis-0"
+                                            :class="part.colorClass"
+                                            :style="{ flexGrow: part.size ?? 0 }"
+                                            :title="part.summaryText"
+                                        />
+                                    </div>
+                                </div>
 
-                            <!-- Overview Sizes ─ A size's number and unit are separate columns, and a size in bytes is
+                                <!-- Overview Sizes ─ A size's number and unit are separate columns, and a size in bytes is
                                      padded with a hidden decimal, so the decimal points line up. Numbers and shares are
                                      right-aligned, with digits of one width. The swatches stay in one column, so a row
                                      with no colour keeps the swatch's space, and only the names of OPFS's parts are
                                      indented. A name whose storage has an item in the list opens that item's details.
                                      OPFS's parts open nothing, because its total does. -->
-                            <dl class="col-span-full grid grid-cols-subgrid gap-y-1 text-sm">
-                                <template v-for="fact in group.facts" :key="fact.id">
-                                    <dt class="col-start-1 flex items-start gap-x-2 text-muted">
-                                        <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
-                                        <button
-                                            v-if="fact.targetItemId"
-                                            class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
-                                            :class="{ 'ml-4': fact.isIndented }"
-                                            type="button"
-                                            @click="handleSelectItem(fact.targetItemId)"
-                                        >
-                                            {{ fact.label }}
-                                        </button>
-                                        <span v-else :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
-                                    </dt>
-                                    <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
-                                        <template v-if="fact.sizeParts">
-                                            <span class="text-right tabular-nums"
-                                                >{{ fact.sizeParts.number
-                                                }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{
-                                                    sizePaddingText
-                                                }}</span></span
+                                <dl class="col-span-full grid grid-cols-subgrid gap-y-1 text-sm">
+                                    <template v-for="fact in group.facts" :key="fact.id">
+                                        <dt class="col-start-1 flex items-start gap-x-2 text-muted">
+                                            <span aria-hidden="true" class="mt-[calc((1lh-0.625rem)/2)] size-2.5 flex-none rounded-full" :class="fact.colorClass ?? 'invisible'" />
+                                            <button
+                                                v-if="fact.targetItemId"
+                                                class="text-left text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
+                                                :class="{ 'ml-4': fact.isIndented }"
+                                                type="button"
+                                                @click="handleSelectItem(fact.targetItemId)"
                                             >
-                                            <span>{{ fact.sizeParts.unit }}</span>
-                                        </template>
-                                        <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
-                                    </dd>
-                                    <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
-                                </template>
-                            </dl>
-                        </template>
-                    </div>
-
-                    <!-- Overview -->
-                    <p v-if="!currentStoredItem" class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
-
-                    <!-- IndexedDB and File System ─ Each database or OPFS item is deleted on its own. -->
-                    <ul v-else-if="currentRemovableItems.length > 0" class="flex flex-col gap-y-3">
-                        <li v-for="item in currentRemovableItems" :key="item.id" class="flex items-start gap-x-3">
-                            <div class="flex min-w-0 flex-1 flex-col gap-y-1">
-                                <span class="text-sm font-medium break-all">{{ item.label }}</span>
-                                <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
-                                    <template v-for="fact in item.facts" :key="fact.id">
-                                        <dt class="text-muted">{{ fact.label }}</dt>
-                                        <dd class="break-all">{{ fact.value }}</dd>
+                                                {{ fact.label }}
+                                            </button>
+                                            <span v-else :class="{ 'pl-4': fact.isIndented }">{{ fact.label }}</span>
+                                        </dt>
+                                        <dd class="col-span-2 grid grid-cols-subgrid gap-x-1">
+                                            <template v-if="fact.sizeParts">
+                                                <span class="text-right tabular-nums"
+                                                    >{{ fact.sizeParts.number
+                                                    }}<span v-if="!fact.sizeParts.number.includes(decimalSeparator)" aria-hidden="true" class="invisible">{{
+                                                        sizePaddingText
+                                                    }}</span></span
+                                                >
+                                                <span>{{ fact.sizeParts.unit }}</span>
+                                            </template>
+                                            <span v-else class="col-span-2 text-right">{{ fact.value }}</span>
+                                        </dd>
+                                        <dd v-if="fact.shareText" class="col-start-4 text-right text-muted tabular-nums">{{ fact.shareText }}</dd>
                                     </template>
                                 </dl>
-                            </div>
-                            <IconButton :accessible-label="t(TEXT, 'delete.aria', { label: item.label })" :disabled="removalIsInProgress" size="sm" @click="handleDeleteItem(item)">
-                                <TrashIcon :stroke-width="1.5" />
-                            </IconButton>
-                        </li>
-                    </ul>
+                            </template>
+                        </div>
 
-                    <template v-if="currentItemIsOverview">
-                        <!-- Clear Browser Data ─ Ends the browser's group, because the browser's data is all it
+                        <!-- Overview -->
+                        <p v-if="!currentStoredItem" class="text-sm text-muted">{{ t(TEXT, 'estimate.text') }}</p>
+
+                        <!-- IndexedDB and File System ─ Each database or OPFS item is deleted on its own. -->
+                        <ul v-else-if="currentRemovableItems.length > 0" class="flex flex-col gap-y-3">
+                            <li v-for="item in currentRemovableItems" :key="item.id" class="flex items-start gap-x-3">
+                                <div class="flex min-w-0 flex-1 flex-col gap-y-1">
+                                    <span class="text-sm font-medium break-all">{{ item.label }}</span>
+                                    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
+                                        <template v-for="fact in item.facts" :key="fact.id">
+                                            <dt class="text-muted">{{ fact.label }}</dt>
+                                            <dd class="break-all">{{ fact.value }}</dd>
+                                        </template>
+                                    </dl>
+                                </div>
+                                <IconButton
+                                    :accessible-label="t(TEXT, 'delete.aria', { label: item.label })"
+                                    :disabled="removalIsInProgress"
+                                    size="sm"
+                                    @click="handleDeleteItem(item)"
+                                >
+                                    <TrashIcon :stroke-width="1.5" />
+                                </IconButton>
+                            </li>
+                        </ul>
+
+                        <template v-if="currentItemIsOverview">
+                            <!-- Clear Browser Data ─ Ends the browser's group, because the browser's data is all it
                              removes. -->
-                        <RectangleButton class="self-start" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">
-                            {{ t(TEXT, 'clearAll.label') }}
-                        </RectangleButton>
+                            <RectangleButton class="self-start" :disabled="removalIsInProgress" variant="destructive" @click="handleClearAll">
+                                {{ t(TEXT, 'clearAll.label') }}
+                            </RectangleButton>
 
-                        <!-- Overview Account, Activity and Services ─ What is kept outside the browser has no size the
+                            <!-- Overview Account, Activity and Services ─ What is kept outside the browser has no size the
                              app can read, so each part is named with the service that keeps it. A service is named
                              alone. A name opens its details. A part that cannot be opened stays in its place as a
                              disabled button. -->
-                        <template v-for="section in heldItemSections" :key="section.id">
-                            <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ section.label }}</h3>
-                            <ul class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
-                                <li v-for="item in section.items" :key="item.id" class="col-span-full grid grid-cols-subgrid">
-                                    <button
-                                        class="text-left text-accent not-disabled:hover:text-accent-hover not-disabled:hover:underline not-disabled:hover:decoration-accent-hover/40 not-disabled:hover:underline-offset-2 disabled:opacity-50"
-                                        :disabled="item.isDisabled"
-                                        type="button"
-                                        @click="handleSelectItem(item.id)"
-                                    >
-                                        {{ item.label }}
-                                    </button>
-                                    <span v-if="section.id !== 'services'" class="text-muted">{{ t(TEXT, 'keptBy.text', { service: item.serviceLabel }) }}</span>
-                                </li>
-                            </ul>
+                            <template v-for="section in heldItemSections" :key="section.id">
+                                <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ section.label }}</h3>
+                                <ul class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
+                                    <li v-for="item in section.items" :key="item.id" class="col-span-full grid grid-cols-subgrid">
+                                        <button
+                                            class="text-left text-accent not-disabled:hover:text-accent-hover not-disabled:hover:underline not-disabled:hover:decoration-accent-hover/40 not-disabled:hover:underline-offset-2 disabled:opacity-50"
+                                            :disabled="item.isDisabled"
+                                            type="button"
+                                            @click="handleSelectItem(item.id)"
+                                        >
+                                            {{ item.label }}
+                                        </button>
+                                        <span v-if="section.id !== 'services'" class="text-muted">{{ t(TEXT, 'keptBy.text', { service: item.serviceLabel }) }}</span>
+                                    </li>
+                                </ul>
+                            </template>
                         </template>
                     </template>
-                </template>
-            </div>
-        </ScrollArea>
+                </div>
+            </ScrollArea>
+            <ScrollEndButtons v-if="currentActivityId" class="absolute right-5 bottom-[calc(1.5rem+var(--dialog-foot-inset))]" is-top-only :scroll-element="detailScrollElement" />
+        </div>
 
         <!-- Footer ─ A store's clear button, fixed at the bottom so it stays in view however long the store's entries
                  are. A store with nothing in it keeps its button, disabled. -->

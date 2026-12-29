@@ -68,6 +68,17 @@ describe('ScrollEndButtons', () => {
         expect(wrapper.get('button[aria-label="Scroll to top"]').attributes('disabled')).toBeDefined();
         expect(wrapper.get('button[aria-label="Scroll to bottom"]').attributes('disabled')).toBeUndefined();
     });
+
+    it('leaves out the bottom button when only the top one is wanted', async () => {
+        const scrollElement = buildScrollElement(300, 1000);
+        const wrapper = mount(ScrollEndButtons, { props: { isTopOnly: true, scrollElement: undefined } });
+        await wrapper.setProps({ scrollElement });
+        scrollElement.dispatchEvent(new Event('scroll'));
+        await nextTick();
+
+        expect(isButtonShown(wrapper, 'Scroll to top')).toBe(true);
+        expect(wrapper.find('button[aria-label="Scroll to bottom"]').exists()).toBe(false);
+    });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
