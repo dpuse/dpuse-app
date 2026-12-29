@@ -527,11 +527,33 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 - **Group labels** ─ a label that names a group of rows in a list, a menu, a select's open list or a sidebar has one
   look. The line goes above the group, between it and the group before, and never under the label, so the label sits
   directly on its own rows and no group is boxed between two lines. The first group has no line, and neither does a
-  group that follows a separator. The label is 12px, medium weight and muted (`text-xs font-medium text-muted`), in
-  sentence case and never capitals, and starts where its rows' text does. The line is as wide as a row's fill. A label
-  held at the top of a scrolling list shows a line under it only while it is held (`stuck-line`). `OptionList` is the
-  worked example. A menu uses `Menu.Group`, which draws the line itself (`menu-group`, `menu-group-label`), so no
-  `Menu.Separator` goes before a group.
+  group that follows a separator. The label is 12px and semibold in the darkest text colour, from the `group-label`
+  utility, because it is the smallest heading: it is smaller than its rows, so weight and colour mark it where size
+  marks the others. Muted is for a field's label, not a group's. It is in sentence case and never capitals, and starts
+  where its rows' text does, after a tick's column where the rows have one, as a select's options do. The line is as
+  wide as a row's fill, with 8px above it, and the label has 8px above it and 4px under it, in every list. Where the
+  groups sit inside an expanded section, as the Workspace dialog's sidebar groups do (`ManageListLabel`), the line
+  starts where the labels' text does, so the groups read as part of that section. A label held at the top of a scrolling
+  list shows a line under it only while it is held (`stuck-line`). `OptionList` is the worked example. A menu uses
+  `Menu.Group`, which draws the line itself (`menu-group`, `menu-group-label`), so no `Menu.Separator` goes before a
+  group.
+- **Headings and labels on the app's own pages** ─ a dialog's page, a detail panel or any other page that is not a
+  document has three levels under its title, each with one look everywhere. Every heading, the title
+  included, is medium weight in the text colour, so size alone marks its level: 18px for the title, then 16px and
+  14px. Never semibold or the darkest text colour, which would outweigh the title. A group label is only for a list
+  the user picks from.
+    - **Section heading** ─ names a section of the page, such as the data overview's "Your account", a web vital or the
+      Studio home's "Workflow". 16px, medium weight, in the text colour, from the `heading-section` utility. A section
+      that follows other content has a line above it the full width of the content, never under its heading, with 20px
+      above the line and the heading 16px under it. An empty list's title (`EmptyPlaceholder`) takes the same utility.
+    - **Block heading** ─ names a block inside a section, such as a box or one item of several: "Breakdown", a
+      connection's name. 14px, medium weight, in the text colour, from the `heading-block` utility.
+    - **Label** ─ names the one field, chart or figure directly under it: "Browser", "Your ratings", "What uses the
+      space". 12px, medium weight, muted, from the `field-label` utility, 4px above what it names. Every field component
+      takes the utility, so no label has classes of its own. A label over a message in the chat is the same.
+- **Charts in a narrow panel** ─ a row of name, bar and value keeps its three columns only while the bar has room. In a
+  panel under 32rem (`@lg`) the name and value share a line and the bar runs the full width under them
+  (`WebVitalSummary`).
 - **Disabled** ─ `opacity-50` over the element's normal look, for every disabled control, link, menu item, step and
   breadcrumb, so icons, borders and text fade together in both appearances. Never a grey text colour instead. Where the
   element's own opacity does another job, such as showing the splitter's buttons, or its fill must stay solid, as the

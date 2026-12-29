@@ -33,6 +33,7 @@ const TEXT = {
 const { closeDialog } = useDialogs();
 const containerElement = useTemplateRef<HTMLDivElement>('container');
 const flowConstructed = ref(false);
+const flowIsReturning = ref(false); // True from Back on the password step until Hanko reaches the first step again, so the busy bar shows in between.
 const signInFailure = shallowRef<AppFailure | undefined>();
 const handleIdEntered = ref<((identifier: string) => Promise<void>) | undefined>(undefined);
 const handlePasswordBack = ref<(() => Promise<void>) | undefined>(undefined);
@@ -104,10 +105,8 @@ async function handleLoginFlowStateChange(state: AnyState): Promise<void> {
         case 'onboarding_create_passkey':
             return handleLoginFlowOnboardingCreatePasskeyState(state);
         case 'success':
-            uiStateId.value = undefined;
-            handleIdEntered.value = undefined;
-            handlePasswordEntered.value = undefined;
-            handlePasswordBack.value = undefined;
+            // The form stays on screen while the dialog closes. Clearing it here would show the 'serviceUnavailable'
+            // text until the URL changes and the dialog has gone.
             destroyFlow();
             closeDialog(); // Signed in, so the dialog has finished its job and takes itself off the URL.
             return;
@@ -123,6 +122,7 @@ function handleLoginFlowInitState(state: State<'login_init'>): void {
     const input = action.inputs.email ?? action.inputs.identifier;
     if (!input) throw new Error('No sign in identifier or email.');
     uiStateId.value = 'enterId';
+    flowIsReturning.value = false;
     handleIdEntered.value = async (identifier: string): Promise<void> => {
         const result = await action.run({ [input.name]: identifier });
         if (result.error) console.log(result.error, result);
@@ -154,9 +154,12 @@ function handleLoginFlowPasswordState(state: State<'login_password'>): void {
     };
     handlePasswordBack.value = async (): Promise<void> => {
         uiStateId.value = undefined;
+        flowIsReturning.value = true;
         const action = state.actions.back;
         const result = await action.run();
-        if (result.error) console.log(result.error, result);
+        if (!result.error) return;
+        console.log(result.error, result);
+        flowIsReturning.value = false;
     };
 }
 
@@ -223,8 +226,9 @@ function onAfterEnter(): void {
                         @submit="handlePasswordEntered"
                     />
 
-                    <!-- Busy Bar ─ Hanko sets up the sign-in flow over the network before any form can show. -->
-                    <BusyBar v-else-if="!flowConstructed" />
+                    <!-- Busy Bar ─ Hanko sets up the sign-in flow, and goes back to its first step, over the network, so
+                         no form can show until it answers. -->
+                    <BusyBar v-else-if="!flowConstructed || flowIsReturning" />
 
                     <div v-else>{{ t(TEXT, 'serviceUnavailable.error') }}</div>
                 </Transition>

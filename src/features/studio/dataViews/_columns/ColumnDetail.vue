@@ -704,7 +704,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                 <div class="flex flex-col gap-y-4">
                     <!-- Values ─ The audit's counts, labelled with their numbers, so colour is never the only cue. -->
                     <div v-if="shownValueSegments.length > 0">
-                        <h3 class="m-0 text-sm font-medium">{{ t(TEXT, 'valueChart.label') }}</h3>
+                        <h3 class="m-0 heading-section">{{ t(TEXT, 'valueChart.label') }}</h3>
                         <span aria-hidden="true" class="mt-1.5 flex h-2 w-full gap-0.5 overflow-hidden rounded-full">
                             <span
                                 v-for="segment in shownValueSegments"
@@ -806,7 +806,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
 
             <!-- Values ─ Invalid values first, because they are the ones to act on, then the valid values. Each block has
                  one heading that says what it shows, and a line above it, so no block needs a second level of heading. -->
-            <div v-else-if="currentTabId === 'values'" class="flex flex-col divide-y divide-separator *:py-3 *:first:pt-0 *:last:pb-0">
+            <div v-else-if="currentTabId === 'values'" class="flex flex-col divide-y divide-separator *:pt-4 *:pb-5 *:first:pt-0 *:last:pb-0">
                 <section v-if="(columnConfig?.invalidValueCount ?? 0) > 0">
                     <SectionHeading :count-text="invalidCountText" :title="t(TEXT, 'invalidValues.title')" />
                     <!-- The examples stand in for the bars when the engine has no counts for the invalid values: an
@@ -837,11 +837,11 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
 
                 <!-- Edges ─ Side by side when the panel is wide, because each list is short. Stacked, the second list has
                      the same line and space above it as every other block. -->
-                <div v-if="edgeChartLists.length > 0" class="grid grid-cols-1 gap-x-8 gap-y-3" :class="{ '@xl:grid-cols-2': edgeChartLists.length > 1 }">
+                <div v-if="edgeChartLists.length > 0" class="grid grid-cols-1 gap-x-8 gap-y-5" :class="{ '@xl:grid-cols-2': edgeChartLists.length > 1 }">
                     <section
                         v-for="list in edgeChartLists"
                         :key="list.id"
-                        class="not-first:border-t not-first:border-separator not-first:pt-3 @xl:not-first:border-t-0 @xl:not-first:pt-0"
+                        class="not-first:border-t not-first:border-separator not-first:pt-4 @xl:not-first:border-t-0 @xl:not-first:pt-0"
                     >
                         <SectionHeading :count-text="list.countText" :icon="list.icon" :subtitle="list.label" :title="t(TEXT, 'validValues.title')" />
                         <CountBarList :bar-color-class="VALID_BAR_COLOR_CLASS" class="mt-1.5" :rows="list.rows" />

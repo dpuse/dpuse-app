@@ -80,7 +80,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
 <template>
     <div data-region="SelectInput">
         <!-- Label -->
-        <label :for="selectId" :class="labelHidden ? 'sr-only' : 'mb-1 block text-xs font-medium text-muted'">{{ label }}</label>
+        <label :for="selectId" :class="labelHidden ? 'sr-only' : 'mb-1 block field-label'">{{ label }}</label>
 
         <!-- Select ─ The browser's own control, for its keyboard, screen reader and touch support. 'select-picker' drops
              its arrow for a chevron drawn over it, and styles the open list where the browser allows. 'items-center'

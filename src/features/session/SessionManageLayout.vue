@@ -49,9 +49,9 @@ const { currentDialogId, openDialog } = useDialogs();
 
 // A guest has no account to manage, so that section is disabled.
 const sections = computed<Section[]>(() => [
-    { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.title') },
-    { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.title') },
-    { component: SessionPluginsPanel, icon: CableIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.title') }
+    { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.label') },
+    { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.label') },
+    { component: SessionPluginsPanel, icon: CableIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') }
 ]);
 const currentSection = computed(() => sections.value.find((section) => section.id === currentDialogId.value));
 
@@ -110,8 +110,8 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                                     :aria-controls="constructSectionListId(section.id)"
                                     :aria-disabled="section.id === currentSection?.id"
                                     :aria-expanded="section.id === currentSection?.id"
-                                    class="flex min-w-0 flex-1 items-center gap-x-2 rounded-md p-2 text-left font-medium focus-visible:-outline-offset-2 disabled:opacity-50"
-                                    :class="section.id === currentSection?.id ? 'cursor-default text-emphasis' : 'not-disabled:hover:state-hover-row'"
+                                    class="flex min-w-0 flex-1 items-center gap-x-2 rounded-md p-2 text-left heading-section focus-visible:-outline-offset-2 disabled:opacity-50"
+                                    :class="section.id === currentSection?.id ? 'cursor-default' : 'not-disabled:hover:state-hover-row'"
                                     :disabled="section.isDisabled"
                                     type="button"
                                     @click="handleOpenSection(section.id)"

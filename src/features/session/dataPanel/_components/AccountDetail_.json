@@ -1,9 +1,10 @@
 {
     "TEXT": {
         "accountId.label": { "en": "Account ID", "es": "ID de cuenta" },
+        "connections.label": { "en": "Connections", "es": "Conexiones" },
         "intro.text": {
-            "en": "DPUse keeps your account for as long as you have one, along with your preferences.",
-            "es": "DPUse guarda tu cuenta mientras la tengas, junto con tus preferencias."
+            "en": "DPUse keeps your account for as long as you have one. It holds your account ID and the services you've connected, and nothing else.",
+            "es": "DPUse guarda tu cuenta mientras la tengas. Contiene tu ID de cuenta y los servicios que has conectado, y nada más."
         },
         "manageAccount.label": { "en": "Manage your account", "es": "Administrar tu cuenta" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" }

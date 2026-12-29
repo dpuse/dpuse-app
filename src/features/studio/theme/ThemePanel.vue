@@ -59,10 +59,10 @@ const STATE_SURFACES = [
                         class="min-w-0 rounded-lg border border-boundary bg-surface p-4 text-content"
                         :class="mode.className"
                     >
-                        <h2 :id="`theme-${mode.id}`" class="font-medium text-emphasis">{{ t(TEXT, mode.titleKey) }}</h2>
+                        <h2 :id="`theme-${mode.id}`" class="text-lg font-medium">{{ t(TEXT, mode.titleKey) }}</h2>
 
                         <!-- Colours -->
-                        <h3 class="mt-4 text-sm font-medium text-emphasis">{{ t(TEXT, 'colours.title') }}</h3>
+                        <h3 class="mt-4 heading-section">{{ t(TEXT, 'colours.title') }}</h3>
                         <div v-for="group in THEME_TOKEN_GROUPS" :key="group.id" class="mt-3">
                             <p v-if="group.note" class="text-xs text-muted">{{ group.note }}</p>
                             <ul class="mt-2 flex flex-col gap-2">
@@ -78,7 +78,7 @@ const STATE_SURFACES = [
                         </div>
 
                         <!-- States -->
-                        <h3 class="mt-6 text-sm font-medium text-emphasis">{{ t(TEXT, 'states.title') }}</h3>
+                        <h3 class="mt-6 heading-section">{{ t(TEXT, 'states.title') }}</h3>
                         <div v-for="layer in STATE_LAYERS" :key="layer.id" class="mt-3">
                             <code class="font-mono text-xs text-emphasis">{{ layer.className }}</code>
                             <div class="mt-1 grid grid-cols-3 gap-2">
@@ -94,7 +94,7 @@ const STATE_SURFACES = [
                         </div>
 
                         <!-- Components -->
-                        <h3 class="mt-6 mb-3 text-sm font-medium text-emphasis">{{ t(TEXT, 'components.title') }}</h3>
+                        <h3 class="mt-6 mb-3 heading-section">{{ t(TEXT, 'components.title') }}</h3>
                         <ComponentSamples />
                     </section>
                 </div>

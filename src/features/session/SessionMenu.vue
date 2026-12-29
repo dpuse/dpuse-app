@@ -240,7 +240,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     <div class="flex flex-1 flex-col">
                         <div class="flex flex-col">
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
-                            <div class="mb-2 text-xs font-medium text-muted">{{ t(TEXT, 'appearance.label') }}</div>
+                            <div class="mb-1 field-label">{{ t(TEXT, 'appearance.label') }}</div>
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
                         </div>
                         <!-- Appearance Choices ─ One bordered group with a line between its segments, as the website's appearance
@@ -265,7 +265,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
 
                     <div v-if="isFullScreenSupported" class="flex flex-none flex-col">
-                        <div class="mb-2 text-xs font-medium text-muted">{{ t(TEXT, 'fullScreen.label') }}</div>
+                        <div class="mb-1 field-label">{{ t(TEXT, 'fullScreen.label') }}</div>
                         <!-- Full Screen ─ Bordered as the appearance choices are, so the two controls on the row match. -->
                         <ActionWrapper
                             class="flex flex-col items-center justify-center rounded-md border border-separator px-3 py-1.75 hover:state-hover active:state-press dark:text-content"
@@ -278,9 +278,10 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </div>
 
-                <!-- Languages -->
-                <Separator class="mt-4" />
-                <div class="mt-2 text-xs font-medium text-muted">{{ t(TEXT, 'language.label') }}</div>
+                <!-- Languages ─ A group, spaced as a group in a list is: 8px above its line, the label 8px under the line
+                     and 4px above its first row. -->
+                <Separator class="mt-2" />
+                <div class="mt-2 group-label">{{ t(TEXT, 'language.label') }}</div>
                 <ItemButton
                     v-for="lang in SUPPORTED_LANGUAGES"
                     :key="lang.id"
@@ -302,9 +303,10 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </template> -->
 
-                <!-- Workspace -->
-                <Separator class="mt-4" />
-                <div class="mt-2 text-xs font-medium text-muted">{{ t(TEXT, 'workspace.label') }}</div>
+                <!-- Workspace ─ A group, spaced as the languages are. '-mb-1' takes back half of the first button's margin,
+                     so the label sits 4px above it. -->
+                <Separator class="mt-2" />
+                <div class="mt-2 -mb-1 group-label">{{ t(TEXT, 'workspace.label') }}</div>
 
                 <!-- Manage Account -->
                 <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManageAccount">
@@ -325,7 +327,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     {{ t(TEXT, 'managePlugins.label') }}
                 </RectangleButton>
 
-                <Separator class="mt-4 mb-2" />
+                <Separator class="my-2" />
 
                 <!-- Reload -->
                 <RectangleButton v-if="isPWA" class="mt-2 min-w-50 justify-start" variant="guarded" @click="handleReloadApp">{{ t(TEXT, 'reload.label') }}</RectangleButton>

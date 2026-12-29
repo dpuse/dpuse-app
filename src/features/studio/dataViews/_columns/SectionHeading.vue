@@ -13,7 +13,7 @@ const { countText, icon, subtitle, title } = defineProps<{
 </script>
 
 <template>
-    <h3 class="m-0 flex justify-between gap-x-4 text-sm font-medium text-emphasis" data-region="SectionHeading">
+    <h3 class="m-0 flex justify-between gap-x-4 heading-section" data-region="SectionHeading">
         <span>
             {{ title }}
             <span v-if="subtitle" class="font-normal text-muted">– {{ subtitle }}</span>

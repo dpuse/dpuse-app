@@ -25,8 +25,8 @@ describe('SessionManageLayout', () => {
     it('shows the section the URL names, and opens it in the sidebar', async () => {
         const { wrapper } = await mountLayout('?dlg=data');
 
-        expect(findSectionButton(wrapper, 'Manage Your Data').attributes('aria-expanded')).toBe('true');
-        expect(findSectionButton(wrapper, 'Manage Your Plugins').attributes('aria-expanded')).toBe('false');
+        expect(findSectionButton(wrapper, 'Manage your data').attributes('aria-expanded')).toBe('true');
+        expect(findSectionButton(wrapper, 'Manage your plugins').attributes('aria-expanded')).toBe('false');
         await vi.waitFor(() => {
             expect(wrapper.find('[data-section="data"]').exists()).toBe(true);
         });
@@ -36,7 +36,7 @@ describe('SessionManageLayout', () => {
         const { router, wrapper } = await mountLayout('?dlg=data&studio=1');
         const sidebar = wrapper.find('nav').element;
 
-        await openSection(wrapper, 'Manage Your Plugins', 'plugins');
+        await openSection(wrapper, 'Manage your plugins', 'plugins');
 
         expect(router.currentRoute.value.query).toEqual({ dlg: 'plugins', studio: '1' });
         expect(wrapper.find('nav').element).toBe(sidebar);
@@ -50,8 +50,8 @@ describe('SessionManageLayout', () => {
         });
         await wrapper.find('[data-section="data"]').setValue('kept');
 
-        await openSection(wrapper, 'Manage Your Plugins', 'plugins');
-        await openSection(wrapper, 'Manage Your Data', 'data');
+        await openSection(wrapper, 'Manage your plugins', 'plugins');
+        await openSection(wrapper, 'Manage your data', 'data');
 
         expect(wrapper.find<HTMLInputElement>('[data-section="data"]').element.value).toBe('kept');
     });
@@ -60,8 +60,8 @@ describe('SessionManageLayout', () => {
         sessionIsAuthenticated.value = false;
         const { wrapper } = await mountLayout('?dlg=data');
 
-        expect(findSectionButton(wrapper, 'Manage Your Account').attributes('disabled')).toBeDefined();
-        expect(findSectionButton(wrapper, 'Manage Your Plugins').attributes('disabled')).toBeUndefined();
+        expect(findSectionButton(wrapper, 'Manage your account').attributes('disabled')).toBeDefined();
+        expect(findSectionButton(wrapper, 'Manage your plugins').attributes('disabled')).toBeUndefined();
     });
 
     it('draws the line under the sidebar’s title only while its sections are scrolled', async () => {

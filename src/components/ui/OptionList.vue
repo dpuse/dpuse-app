@@ -78,14 +78,14 @@ function handleConfirm(): void {
                     v-if="optionGroup.label"
                     class="contents stuck-line-scope [--stuck-line-offset:--spacing(7)] after:mx-2 after:mt-2 after:block after:border-t after:border-separator last:after:hidden"
                 >
-                    <!-- Group Label ─ Small, muted and medium weight, so the options lead and the label only names their
-                         group. It stays at the top of the list once its options scroll under it, so a long list always
-                         says which group is in view. '-top-2' holds it against the list's edge, because a browser would
-                         otherwise stop it inside the list's padding. It is filled with the list's ground, so it hides
-                         the label it takes over from, and drawn over the list's top fade, which would otherwise wash
-                         it out. 'stuck-line' fades it in over the label held before it, and draws a line under it
-                         only while it is held at the top, to mark the edge the options pass under. -->
-                    <ListboxGroupLabel class="stuck-line sticky -top-2 z-2 mx-2 bg-(--scroll-fade-color,var(--surface)) px-2 pt-2 pb-1 text-xs font-medium text-muted">{{
+                    <!-- Group Label ─ Small and semibold in the darkest text colour, as every group label is. It stays
+                         at the top of the list once its options scroll under it, so a long list always says which group
+                         is in view. '-top-2' holds it against the list's edge, because a browser would otherwise stop
+                         it inside the list's padding. It is filled with the list's ground, so it hides the label it
+                         takes over from, and drawn over the list's top fade, which would otherwise wash it out.
+                         'stuck-line' fades it in over the label held before it, and draws a line under it only while it
+                         is held at the top, to mark the edge the options pass under. -->
+                    <ListboxGroupLabel class="stuck-line sticky -top-2 z-2 mx-2 bg-(--scroll-fade-color,var(--surface)) px-2 pt-2 pb-1 group-label">{{
                         optionGroup.label
                     }}</ListboxGroupLabel>
                     <ListboxItem v-for="option in optionGroup.options" :key="option.id" :class="OPTION_CLASSES" :disabled="option.isDisabled" :value="option.id">

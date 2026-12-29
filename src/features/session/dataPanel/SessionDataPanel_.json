@@ -64,6 +64,10 @@
         "localStorage.label": { "en": "Local storage", "es": "Almacenamiento local" },
         "opfsOther.label": { "en": "Other (OPFS)", "es": "Otros (OPFS)" },
         "overview.label": { "en": "Overview", "es": "Resumen" },
+        "overview.text": {
+            "en": "DPUse keeps data in this browser, in your account and with third-party services. This page shows what's kept in each place.",
+            "es": "DPUse guarda datos en este navegador, en tu cuenta y en servicios de terceros. Esta página muestra qué se guarda en cada lugar."
+        },
         "path.label": { "en": "Path", "es": "Ruta" },
         "performance.label": { "en": "Interface performance", "es": "Rendimiento de la interfaz" },
         "services.label": { "en": "Third-party services", "es": "Servicios de terceros" },
@@ -82,6 +86,7 @@
         "sqlitePool.label": { "en": "SQLite databases", "es": "Bases de datos SQLite" },
         "unavailable.text": { "en": "Not available in this browser", "es": "No disponible en este navegador" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" },
+        "usage.label": { "en": "How much space is used", "es": "Cuánto espacio se usa" },
         "usage.text": { "en": "{used} used of {quota} ({share})", "es": "{used} usados de {quota} ({share})" },
         "usagePart.text": { "en": "{label} {size} ({share})", "es": "{label} {size} ({share})" },
         "usagePart.unknown.text": { "en": "{label} unknown", "es": "{label} desconocido" },

@@ -26,8 +26,8 @@ import contextConfigData from '@/features/session/pluginsPanel/context/_data/con
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The parts of a saved account connection the app uses to build its connection.
-export type ConnectionAccountConfig = Pick<AccountConnectionConfig, 'connectorId' | 'id'>;
+// The parts of a saved account connection the app uses to build its connection, and to show the user what is kept.
+export type ConnectionAccountConfig = Pick<AccountConnectionConfig, 'connectorId' | 'externalAccountId' | 'id'>;
 
 // Where a retrieval has got to. Until it is 'ready', an empty list means still loading, not empty.
 export type RetrievalStatus = { typeId: 'failed'; failure: AppFailure } | { typeId: 'pending' } | { typeId: 'ready' };

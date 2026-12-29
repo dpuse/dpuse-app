@@ -33,7 +33,7 @@ defineEmits<{ add: [] }>();
         </svg>
         <!-- A level-two heading, because the placeholder stands directly under the page's title, with no section heading
              between them. -->
-        <h2 class="mt-3 text-sm font-semibold text-content">{{ t(TEXT, 'empty.title', { label: messageItemLabel }) }}</h2>
+        <h2 class="mt-3 heading-section">{{ t(TEXT, 'empty.title', { label: messageItemLabel }) }}</h2>
         <p class="mt-1 text-sm text-muted">{{ description }}</p>
         <!-- 'contain-inline-size' keeps the label's full width out of the width the scroll area grows to fit, so the
              button can only be as wide as the pane. -->

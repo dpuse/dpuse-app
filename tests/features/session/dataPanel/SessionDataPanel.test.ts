@@ -35,7 +35,8 @@ describe('SessionDataPanel usage bars', () => {
     it('shows the space used against the space allowed', async () => {
         const wrapper = await mountPanel({ indexedDatabaseUsage: 60 * MEBIBYTE, quota: 1000 * MEBIBYTE, usage: 100 * MEBIBYTE });
 
-        expect(wrapper.text()).toContain(`${formatSize(100 * MEBIBYTE)} used of ${formatSize(1000 * MEBIBYTE)} (10.0%)`);
+        expect(wrapper.text()).toContain('How much space is used');
+        expect(wrapper.find('[role="meter"]').attributes('aria-valuetext')).toBe(`${formatSize(100 * MEBIBYTE)} used of ${formatSize(1000 * MEBIBYTE)} (10.0%)`);
     });
 
     it('splits the space used into every kind of storage in the list, in its order and even when empty, with OPFS split by what keeps it', async () => {
@@ -253,7 +254,7 @@ describe('SessionDataPanel usage bars', () => {
     it('draws neither bar where the browser cannot estimate its storage', async () => {
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.text()).not.toContain('used of');
+        expect(wrapper.find('[role="meter"]').exists()).toBe(false);
         expect(wrapper.find('[role="img"]').exists()).toBe(false);
     });
 });
@@ -305,6 +306,12 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
         expect(findItemButton(wrapper, 'Sessions')?.attributes('disabled')).toBeUndefined();
+    });
+
+    it('opens the overview with a statement of what the page covers', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        expect(wrapper.text()).toContain("This page shows what's kept in each place.");
     });
 
     it('groups the overview as the list is grouped', async () => {

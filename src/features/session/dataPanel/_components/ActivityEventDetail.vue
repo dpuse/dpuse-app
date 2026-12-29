@@ -35,7 +35,7 @@ const detailIsSheet = inject(gridDetailIsSheetKey, ref(false));
             </div>
 
             <!-- Fields ─ Names and values have no spaces to wrap at, so they break anywhere. -->
-            <h4 class="border-t border-separator pt-2 text-xs font-medium text-muted">{{ t(TEXT, 'fields.label') }}</h4>
+            <h4 class="mt-2 border-t border-separator pt-4 heading-section">{{ t(TEXT, 'fields.label') }}</h4>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 font-mono text-xs">
                 <template v-for="field in activityEvent.fields" :key="field.name">
                     <dt class="text-muted">{{ field.name }}</dt>

@@ -402,7 +402,7 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
 </script>
 
 <template>
-    <div class="flex flex-col gap-y-5" data-region="WebVitalSummary">
+    <div class="@container flex flex-col gap-y-5" data-region="WebVitalSummary">
         <!-- Intro and Help ─ The help button sits at the end of the intro, where reading ends and directly over the
              guide it opens. The guide to the charts opens in place under the two, so the user keeps their figures in
              view. -->
@@ -446,7 +446,7 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                  measurements keeps its tile, with a grey 'Unknown' in place of a rating. Their label has the look and
                  spacing of the 'Browser' select's label over them, because both name what is directly under them. -->
             <div class="flex flex-col gap-y-1 text-sm">
-                <span :id="tilesLabelId" class="text-xs font-medium text-muted">{{ t(TEXT, 'tiles.label') }}</span>
+                <span :id="tilesLabelId" class="field-label">{{ t(TEXT, 'tiles.label') }}</span>
                 <ul :aria-labelledby="tilesLabelId" class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
                     <li v-for="row in webVitalRows" :key="row.id" class="flex flex-col items-start gap-y-1.5 rounded-md border border-separator p-3" :data-tile="row.id">
                         <abbr class="font-medium no-underline" :title="row.label">{{ row.shortLabel }}</abbr>
@@ -455,24 +455,22 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                 </ul>
             </div>
 
-            <!-- Vitals ─ Each is a section of the page, not a row of a list, so it has a heading and a line above it and
-                 no fill. Its heading is larger and darker than the text under it, and the space around the line is wider
-                 than any space inside a vital, so the vitals stand apart. The first follows the browser it is measured
-                 in, with no line between them. Every vital's
-                 chart takes its columns from this one grid, so the names, bars and values line up down the page. -->
-            <ul class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-6">
-                <li
-                    v-for="row in webVitalRows"
-                    :key="row.id"
-                    class="col-span-full grid grid-cols-subgrid gap-y-3 text-sm not-first:border-t not-first:border-separator not-first:pt-6"
-                >
-                    <div class="col-span-full flex items-start gap-x-3">
-                        <div class="min-w-0 flex-1">
-                            <h3 class="text-base font-semibold text-emphasis">{{ row.label }}</h3>
-                            <p>{{ row.descriptionText }}</p>
-                            <span class="mt-1 block text-muted">{{ row.rangesText }}</span>
+            <!-- Vitals ─ Each is a section of the page, not a row of a list, so it has a section heading and a line
+                 above it and no fill. The first has its line too, because the browser and the ratings come before it.
+                 The space around the line is wider than any space inside a vital, so the vitals stand apart. Every
+                 vital's chart takes its columns from this one grid, so the names, bars and values line up down the
+                 page. In a narrow panel the grid has two columns, for a name and its value, and each bar runs the full
+                 width under them, because three columns would leave a bar too short to read. -->
+            <ul class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-5 @lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+                <li v-for="row in webVitalRows" :key="row.id" class="col-span-full grid grid-cols-subgrid gap-y-3 border-t border-separator pt-4 text-sm">
+                    <!-- Heading ─ The rating sits beside the heading alone, so the text under it runs the full width. -->
+                    <div class="col-span-full">
+                        <div class="flex items-start gap-x-3">
+                            <h3 class="min-w-0 flex-1 heading-section">{{ row.label }}</h3>
+                            <Tag v-if="row.status" class="flex-none" :color="row.status.color" data-status :text="row.status.label" />
                         </div>
-                        <Tag v-if="row.status" class="flex-none" :color="row.status.color" data-status :text="row.status.label" />
+                        <p data-description>{{ row.descriptionText }}</p>
+                        <span class="mt-1 block text-muted">{{ row.rangesText }}</span>
                     </div>
 
                     <!-- Chart ─ The names and values fit their content and every bar starts and ends at the same
@@ -480,12 +478,15 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                              show left to right: good, needs improvement, poor. The darker start of the good band is
                              DPUse's very good range. A marker whose value is past the end of the bar is drawn as an
                              arrow at the end, because a marker there would say the value is at the end.
-                             The markers sit outside the bands' rounded clip, so one at either end stays whole. -->
+                             The markers sit outside the bands' rounded clip, so one at either end stays whole. In a
+                             narrow panel a bar's name and value share a line, with the bar and then its statistics
+                             under them. The bar and its value then take their places in the row's own grid
+                             ('contents'), because they are not on one line. -->
                     <dl class="col-span-full grid grid-cols-subgrid gap-y-0.5">
                         <div v-for="bar in row.bars" :key="bar.id" class="col-span-full grid grid-cols-subgrid items-center not-first:mt-2" :data-bar="bar.id">
-                            <dt>{{ bar.label }}</dt>
-                            <dd class="col-span-2 grid grid-cols-subgrid items-center">
-                                <div :aria-label="row.summaryText" class="relative py-1" role="img">
+                            <dt class="col-start-1 row-start-1">{{ bar.label }}</dt>
+                            <dd class="contents @lg:col-span-2 @lg:grid @lg:grid-cols-subgrid @lg:items-center">
+                                <div :aria-label="row.summaryText" class="relative col-span-full row-start-2 py-1 @lg:col-auto @lg:row-auto" role="img">
                                     <div class="flex h-2 gap-0.5 overflow-hidden rounded-full">
                                         <div
                                             v-for="band in row.bands"
@@ -526,9 +527,9 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                         />
                                     </template>
                                 </div>
-                                <span class="text-right tabular-nums" data-value>{{ bar.text }}</span>
+                                <span class="col-start-2 row-start-1 text-right tabular-nums @lg:col-auto @lg:row-auto" data-value>{{ bar.text }}</span>
                             </dd>
-                            <dd class="col-start-2 text-muted" data-statistics>{{ bar.statisticsText }}</dd>
+                            <dd class="col-span-full row-start-3 text-muted @lg:col-auto @lg:col-start-2 @lg:row-auto" data-statistics>{{ bar.statisticsText }}</dd>
                         </div>
                     </dl>
 
@@ -539,20 +540,25 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                              bars are not stacked, because a stack would read as a sum. A part with any time keeps a
                              sliver of bar, so it never looks like none. -->
                     <div v-if="row.parts.length > 0" class="col-span-full grid grid-cols-subgrid gap-y-1 rounded-md bg-backdrop p-3" data-breakdown>
-                        <h4 class="col-span-full font-medium">{{ t(TEXT, 'breakdown.label') }}</h4>
+                        <h4 class="col-span-full heading-block">{{ t(TEXT, 'breakdown.label') }}</h4>
                         <p class="col-span-full mb-1 text-muted">{{ t(TEXT, 'breakdown.text') }}</p>
                         <dl class="col-span-full grid grid-cols-subgrid gap-y-0.5">
-                            <div v-for="part in row.parts" :key="part.id" class="col-span-full grid grid-cols-subgrid items-center">
-                                <dt>{{ part.label }}</dt>
-                                <dd class="col-span-2 grid grid-cols-subgrid items-center">
-                                    <span aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-meter-free">
+                            <!-- Part ─ In a narrow panel its name and value share a line and its bar runs under them, as
+                                 a vital's bars do. -->
+                            <div v-for="part in row.parts" :key="part.id" class="col-span-full grid grid-cols-subgrid items-center not-first:mt-1.5 @lg:not-first:mt-0">
+                                <dt class="col-start-1 row-start-1">{{ part.label }}</dt>
+                                <dd class="contents @lg:col-span-2 @lg:grid @lg:grid-cols-subgrid @lg:items-center">
+                                    <span
+                                        aria-hidden="true"
+                                        class="col-span-full row-start-2 my-1 h-2 overflow-hidden rounded-full bg-meter-free @lg:col-auto @lg:row-auto @lg:my-0"
+                                    >
                                         <span
                                             class="block h-full rounded-full bg-meter-used"
                                             :data-part="part.id"
                                             :style="{ width: part.share > 0 ? `max(${part.share * 100}%, 0.25rem)` : '0' }"
                                         />
                                     </span>
-                                    <span class="text-right tabular-nums">{{ part.text }}</span>
+                                    <span class="col-start-2 row-start-1 text-right tabular-nums @lg:col-auto @lg:row-auto">{{ part.text }}</span>
                                 </dd>
                             </div>
                         </dl>

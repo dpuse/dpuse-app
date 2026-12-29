@@ -201,7 +201,7 @@ describe('WebVitalSummary descriptions', () => {
     it('says under each vital’s name what it measures', async () => {
         const wrapper = await mountSummary([]);
 
-        expect(wrapper.findAll('li h3 + p').map((description) => description.text())).toStrictEqual([
+        expect(wrapper.findAll('li [data-description]').map((description) => description.text())).toStrictEqual([
             'The time until the largest image or block of text is visible, which indicates when the main content has loaded.',
             'The delay between an interaction, such as selecting a button or pressing a key, and the next visual update. It indicates how responsive the app feels.',
             'A score for how much visible content shifts unexpectedly. A lower score means a more stable page.',

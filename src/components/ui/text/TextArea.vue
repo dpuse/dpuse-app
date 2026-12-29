@@ -46,7 +46,7 @@ function handleClear(): void {
 <template>
     <div data-region="TextArea">
         <!-- Label -->
-        <label v-if="label" :for="textAreaId" :class="labelHidden ? 'sr-only' : 'mb-1 block text-sm font-medium text-muted'">{{ label }}</label>
+        <label v-if="label" :for="textAreaId" :class="labelHidden ? 'sr-only' : 'mb-1 block field-label'">{{ label }}</label>
 
         <div class="relative">
             <!-- Input -->

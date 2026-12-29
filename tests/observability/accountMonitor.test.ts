@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // ── Local Framework
+import { connectionAccountConfigs } from '@/state/configs';
 import type { useMonitorSocket } from '@/observability/monitorSocket';
 import { accountId, expiresAt } from '@/state/session';
 
@@ -26,6 +27,7 @@ await import('@/observability/accountMonitor');
 describe('accountMonitor', () => {
     afterEach(() => {
         accountId.value = undefined;
+        connectionAccountConfigs.value = [];
         expiresAt.value = undefined;
     });
 
@@ -46,5 +48,13 @@ describe('accountMonitor', () => {
 
     it('does not reconnect when signed out', () => {
         expect(socketOptions.current?.canReconnect?.()).toBe(false);
+    });
+
+    it("keeps each connection's ids, and nothing else the account sends with it", () => {
+        const connection = { connectorId: 'dpuse-connector-dropbox', externalAccountId: 'dbid:1', id: 'connection-1' };
+
+        socketOptions.current?.onMessage({ config: { connections: [{ ...connection, extra: 'dropped' }] } });
+
+        expect(connectionAccountConfigs.value).toStrictEqual([connection]);
     });
 });

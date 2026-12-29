@@ -65,7 +65,7 @@ function describeValidity(element: HTMLInputElement | null | undefined): string 
 <template>
     <div :class="attributes.class" data-region="TextInput" :style="attributes.style as string">
         <!-- Label -->
-        <label v-if="label" :for="textInputId" :class="labelHidden ? 'sr-only' : 'mb-1 block text-xs font-medium text-muted'">{{ label }}</label>
+        <label v-if="label" :for="textInputId" :class="labelHidden ? 'sr-only' : 'mb-1 block field-label'">{{ label }}</label>
 
         <!-- Input -->
         <input

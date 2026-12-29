@@ -824,9 +824,16 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
 
                 <!-- Browser Items and Overview -->
                 <template v-else-if="!currentHeldItem">
-                    <!-- Overview Group Label ─ The overview has a group for each place the data is kept, named as the
-                         list names it. '-mb-3' takes back most of the column's gap, so a label sits on its group. -->
-                    <h3 v-if="currentItemIsOverview" class="-mb-3 text-xs font-medium text-muted">{{ t(TEXT, 'browser.label') }}</h3>
+                    <!-- Overview Section Heading ─ The overview has a section for each place the data is kept, named as
+                         the list names it. A section of a page has a section heading, not a list's small muted group
+                         label, so it leads the text under it. '-mb-3' takes back most of the column's gap, so a
+                         heading sits on its section. -->
+                    <template v-if="currentItemIsOverview">
+                        <!-- Overview Statement ─ Says what the page covers before its first section, so the heading
+                             under it follows other content and takes a line, as the later sections' headings do. -->
+                        <p class="text-sm">{{ t(TEXT, 'overview.text') }}</p>
+                        <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ t(TEXT, 'browser.label') }}</h3>
+                    </template>
 
                     <dl v-if="currentStoredItem" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                         <template v-for="fact in currentFacts" :key="fact.id">
@@ -844,14 +851,25 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                             <!-- Usage Bars ─ The first shows how full the space allowed is. The second stretches the
                                      space used across the full width, so its parts can be told apart even when the
                                      space used is a small share. -->
-                            <div v-if="group.id === 'space' && usageMeter" class="col-span-full flex flex-col gap-y-1.5">
-                                <p class="text-sm">{{ usageMeter.text }}</p>
-                                <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-meter-free">
+                            <div v-if="group.id === 'space' && usageMeter" class="col-span-full flex flex-col gap-y-1">
+                                <!-- A label, as the second bar has. The bar's figures are in the list under it, so the
+                                     sentence that sums them up is the meter's value for a screen reader only. -->
+                                <p class="field-label">{{ t(TEXT, 'usage.label') }}</p>
+                                <div
+                                    :aria-label="t(TEXT, 'usage.label')"
+                                    aria-valuemax="100"
+                                    aria-valuemin="0"
+                                    :aria-valuenow="Math.round(usageMeter.share * 100)"
+                                    :aria-valuetext="usageMeter.text"
+                                    class="h-2 overflow-hidden rounded-full bg-meter-free"
+                                    role="meter"
+                                >
                                     <div class="h-full rounded-full bg-meter-used" :style="{ width: usageMeter.share > 0 ? `max(${usageMeter.share * 100}%, 0.5rem)` : '0' }" />
                                 </div>
                             </div>
-                            <div v-else-if="group.id === 'parts' && usageMeter && usageParts.length > 0" class="col-span-full mt-2 flex flex-col gap-y-1.5">
-                                <p class="text-sm">{{ t(TEXT, 'usageParts.label') }}</p>
+                            <div v-else-if="group.id === 'parts' && usageMeter && usageParts.length > 0" class="col-span-full mt-2 flex flex-col gap-y-1">
+                                <!-- A label, as a field's is, because it names the bar directly under it. -->
+                                <p class="field-label">{{ t(TEXT, 'usageParts.label') }}</p>
                                 <!-- Each part grows in proportion to its size, so the gaps between parts take
                                          nothing from the shares. -->
                                 <div :aria-label="usagePartsSummaryText" class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img">
@@ -938,7 +956,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                              alone. A name opens its details. A part that cannot be opened stays in its place as a
                              disabled button. -->
                         <template v-for="section in heldItemSections" :key="section.id">
-                            <h3 class="-mb-3 border-t border-separator pt-2 text-xs font-medium text-muted">{{ section.label }}</h3>
+                            <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ section.label }}</h3>
                             <ul class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
                                 <li v-for="item in section.items" :key="item.id" class="col-span-full grid grid-cols-subgrid">
                                     <button

@@ -167,14 +167,14 @@ function handleRetryMarkedTool(): void {
                         </div>
 
                         <div v-for="(errorText, errorIndex) in message.errors" :key="`${message.id}-error-${errorIndex}`" class="mx-auto mt-3 max-w-prose pb-4">
-                            <div class="mb-1 text-xs font-medium tracking-wide text-danger-text">{{ t(TEXT, 'error.title') }}</div>
+                            <div class="mb-1 text-xs font-medium text-danger-text">{{ t(TEXT, 'error.title') }}</div>
                             <div class="text-sm whitespace-pre-line text-danger-text">{{ errorText }}</div>
                         </div>
 
                         <!-- Sits with the question it belongs to, so it stays put once the conversation moves past it.
                              Carries the step label's own classes, so it lands where a real answer would have. -->
                         <div v-if="hasNoAnswer(message)" class="mx-auto mt-3 max-w-prose pb-4">
-                            <div class="mb-1 text-xs font-medium tracking-wide text-subtle">{{ t(TEXT, 'noAnswer.title') }}</div>
+                            <div class="mb-1 field-label">{{ t(TEXT, 'noAnswer.title') }}</div>
                             <div class="text-sm text-subtle">
                                 {{ t(TEXT, 'noAnswer.text') }}
                             </div>
@@ -185,12 +185,12 @@ function handleRetryMarkedTool(): void {
                         <div class="mx-auto mt-3 max-w-prose">
                             <div v-for="step in getMessageSteps(message)" :key="step.type" class="pb-4">
                                 <template v-if="step.type === 'thinking'">
-                                    <div class="mb-3 text-xs font-medium tracking-wide text-subtle">{{ t(TEXT, 'thinking.title') }}</div>
+                                    <div class="mb-3 field-label">{{ t(TEXT, 'thinking.title') }}</div>
                                     <div v-for="part in step.parts" :key="part.content" class="text-sm text-subtle">{{ part.content }}</div>
                                 </template>
                                 <template v-else>
-                                    <PendingLabel v-if="isResponseStreaming(message)" class="mb-1 text-xs font-medium tracking-wide text-subtle" />
-                                    <div v-else class="mb-3 text-xs font-medium tracking-wide text-subtle">{{ responseHeading(message) }}</div>
+                                    <PendingLabel v-if="isResponseStreaming(message)" class="mb-1 field-label" />
+                                    <div v-else class="mb-3 field-label">{{ responseHeading(message) }}</div>
                                     <div v-for="part in step.parts" :key="part.content" class="dpuse-chat-prose text-sm" v-html="renderMarkdown(part.content)" />
                                 </template>
                             </div>
@@ -201,12 +201,12 @@ function handleRetryMarkedTool(): void {
                 <!-- Sits after the thread rather than inside it: a send that was refused never became a message, so
                      there is no message to key it to. Cleared by the next send, which is the attempt it describes. -->
                 <div v-if="sendFailure" class="mx-auto mt-3 max-w-prose pb-4">
-                    <div class="mb-1 text-xs font-medium tracking-wide text-danger-text">{{ t(TEXT, 'error.title') }}</div>
+                    <div class="mb-1 text-xs font-medium text-danger-text">{{ t(TEXT, 'error.title') }}</div>
                     <div class="text-sm whitespace-pre-line text-danger-text">{{ sendFailure }}</div>
                 </div>
 
                 <div v-if="responseIsPending" class="mx-auto mt-3 max-w-prose pb-4">
-                    <PendingLabel class="mb-1 text-xs font-medium tracking-wide text-subtle" />
+                    <PendingLabel class="mb-1 field-label" />
                 </div>
             </ScrollArea>
 

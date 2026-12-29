@@ -30,7 +30,7 @@ const socket = useMonitorSocket<AccountMessage>({
         accountConfigStatus.value = { typeId: 'pending' }; // Data from a previous connection can't be trusted as current until the next one has proven itself.
     },
     onMessage: (message) => {
-        connectionAccountConfigs.value = (message.config?.connections ?? []).map(({ connectorId, id }) => ({ connectorId, id }));
+        connectionAccountConfigs.value = (message.config?.connections ?? []).map(({ connectorId, externalAccountId, id }) => ({ connectorId, externalAccountId, id }));
         accountConfigStatus.value = { typeId: 'ready' };
     },
     // Raised at app level because no screen shows the account's connections on their own. The failed status stops

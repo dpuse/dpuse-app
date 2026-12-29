@@ -49,8 +49,13 @@ const sections = computed((): { id: string; configs: typeof workflowOptionConfig
         <Separator />
         <ScrollArea class="flex-1" scroll-area-padding-bottom="var(--vertical-scroll-bottom-screen-inset)">
             <div class="@container max-w-4xl pl-page">
-                <section v-for="section in sections" :key="section.id" :aria-labelledby="`${headingIdPrefix}-${section.id}`" class="mt-6 first:mt-4">
-                    <h2 :id="`${headingIdPrefix}-${section.id}`" class="mb-4 border-b border-separator pb-1.5">{{ t(TEXT, section.titleKey) }}</h2>
+                <section
+                    v-for="section in sections"
+                    :key="section.id"
+                    :aria-labelledby="`${headingIdPrefix}-${section.id}`"
+                    class="mt-5 border-t border-separator pt-4 first:mt-4 first:border-t-0 first:pt-0"
+                >
+                    <h2 :id="`${headingIdPrefix}-${section.id}`" class="mb-2 heading-section">{{ t(TEXT, section.titleKey) }}</h2>
                     <div class="grid grid-cols-1 gap-4 @min-[33rem]:grid-cols-2 @min-[50rem]:grid-cols-3">
                         <!-- A section with a single card puts its text beside the card on wide screens, rather than
                              above it. -->

@@ -405,7 +405,7 @@ function isTypedChoiceChanged(choice: ReadingOptionsChoice, draftOptionId: strin
                     <!-- Fixed Settings ─ In place of the selects, for an item whose source says how it is read. -->
                     <dl v-if="fixedSettings.length > 0" class="flex flex-col gap-y-3">
                         <div v-for="fixedSetting in fixedSettings" :key="fixedSetting.label" :class="FIELD_ROW_CLASSES">
-                            <dt class="mb-1 text-xs font-medium text-muted">{{ fixedSetting.label }}</dt>
+                            <dt class="mb-1 field-label">{{ fixedSetting.label }}</dt>
                             <dd class="text-sm text-content">{{ fixedSetting.value }}</dd>
                         </div>
                     </dl>

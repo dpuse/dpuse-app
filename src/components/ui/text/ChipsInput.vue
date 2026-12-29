@@ -82,7 +82,7 @@ function commitPendingText(): void {
 <template>
     <div :class="attributes.class" data-region="ChipsInput" :style="attributes.style as string">
         <!-- Label -->
-        <label v-if="label" :class="labelHidden ? 'sr-only' : 'mb-1 block text-xs font-medium text-muted'" :for="chipsInputId">{{ label }}</label>
+        <label v-if="label" :class="labelHidden ? 'sr-only' : 'mb-1 block field-label'" :for="chipsInputId">{{ label }}</label>
 
         <!-- Box ─ Looks like one text field, and takes the field's focus ring on its own border, because the field
              inside it has no border to show one on. The field fills the room the chips leave, so a press there goes
