@@ -406,7 +406,7 @@
     /* The good range keeps the tag edge's green. The amber and red tag edges are both dark browns here, so the two
        ranges would read as one. A gold and a lighter red differ in hue and in brightness. */
     --band-success: var(--success-border);
-    --band-warning: var(--color-yellow-800);
+    --band-warning: var(--color-yellow-700);
     --band-danger: var(--color-red-800);
     --warning-ring: color-mix(in srgb, var(--color-amber-400) 20%, transparent);
     --warning-border: var(--color-amber-900);

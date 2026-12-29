@@ -17,6 +17,7 @@ import { AppError, formatNumberAsStorageSize, formatNumberAsStorageSizeParts, fo
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
 import { closeStoreForRemoval } from '@/services/storeUse';
+import { provideManageTrail } from '../_manage/manageSection';
 import { resetWorkspaceStoreQueries } from '@/services/workspaceStore';
 import { sessionIsAuthenticated } from '@/state/session';
 import { TEXT } from './SessionDataPanel_.json';
@@ -295,6 +296,7 @@ const currentRemovableItems = computed<RemovableItem[]>(() => {
     }
 });
 const currentItemLabel = computed(() => currentStoredItem.value?.label ?? currentHeldItem.value?.label ?? t(TEXT, 'overview.label'));
+provideManageTrail(() => ({ id: currentItemId.value, label: currentItemLabel.value }));
 
 const currentFacts = computed<Fact[]>(() => {
     const item = currentStoredItem.value;
@@ -732,7 +734,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
         </template>
     </ManageList>
 
-    <ManageHeader :title="currentItemLabel" />
+    <ManageHeader />
 
     <!-- Loading and Failure ─ Only before the first snapshot arrives. Later reads keep the last snapshot on
          screen. -->

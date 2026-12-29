@@ -204,11 +204,11 @@ async function handleToggleWindowExpansion(): Promise<void> {
 <template>
     <dialog
         ref="dialogReference"
-        class="hidden size-auto flex-col overflow-hidden border-separator bg-surface p-0 text-content shadow-md backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
+        class="hidden size-auto flex-col overflow-hidden bg-surface p-0 text-content backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
         :class="
             viewportIsWide
-                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-boundary backdrop:bg-transparent'
-                : 'fixed inset-x-0 top-auto bottom-0 mx-auto my-0 max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-w-sm rounded-t-2xl border-x border-t border-b-0 backdrop:bg-overlay'
+                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-boundary shadow-md backdrop:bg-transparent'
+                : 'fixed inset-x-0 top-auto bottom-0 m-0 max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-w-none rounded-t-3xl border border-b-0 sheet-edge shadow-sheet backdrop:bg-overlay'
         "
         @cancel="handleCancel"
     >
@@ -220,8 +220,11 @@ async function handleToggleWindowExpansion(): Promise<void> {
              'size-auto' undoes the UA's 'fit-content' on both axes. They are not the same thing here: with 'top'
              auto, 'height: auto' already shrink-wraps, while WebKit sizing a 'fit-content' column flex container drops
              the body — 'flex-1' against a zero basis — to nothing and leaves the header alone on screen. Width matters
-             for the same reason in reverse: the sheet spans 'inset-x-0' and is meant to fill that up to 'max-w-sm',
-             which 'fit-content' would shrink to the content instead.
+             for the same reason in reverse: the sheet spans 'inset-x-0' and is meant to fill it, which 'fit-content'
+             would shrink to the content instead. 'max-w-none' undoes the UA's maximum width, which would keep the
+             sheet clear of the screen's sides.
+             The sheet has the look of 'Dialog' shown as a sheet: edge to edge, with its rounded top, fading line
+             ('sheet-edge') and shadow.
              'border-b-0' because the UA's 'border: solid' leaves a medium bottom border the old div never had.
              The scrim: wide, the menu is a small popover anchored to the avatar button and the backdrop only has to
              swallow the click that dismisses it, so it stays clear. Narrow, the menu is a sheet over most of the

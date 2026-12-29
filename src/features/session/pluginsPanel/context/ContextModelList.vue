@@ -9,9 +9,8 @@ import type { ComponentBaseConfig, ContextConfig, LocalisedConfig } from '@dpuse
 // ── Local Framework
 import { GRID_DETAIL_MASTER_LIST_WIDTH } from '@/components/ui/grid/gridDetail';
 import type { GridListItem } from './_context';
-import type { TaskTrailContent } from '@/components/ui/taskTrail';
 import { TEXT } from './ContextModelList_.json';
-import { usePluginsRoute } from '../usePluginsRoute';
+import { useManageTrailLevel } from '@/features/session/_manage/manageSection';
 import { usePluginsSelection } from '../usePluginsSelection';
 import { localeId, t } from '@/state/locale';
 
@@ -20,32 +19,12 @@ import ConfigCard from '@/components/ui/config/ConfigCard.vue';
 import ContextModelPanel from './ContextModelPanel.vue';
 import GridDetailPanel from '@/components/ui/grid/GridDetailPanel.vue';
 import SelectPlaceholder from '@/components/ui/placeholder/SelectPlaceholder.vue';
-import TaskTrail from '@/components/ui/TaskTrail.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
 const { contextLocalisedConfig } = defineProps<{ contextLocalisedConfig: LocalisedConfig<ContextConfig> }>();
 
-// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-const { openTab } = usePluginsRoute();
-
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-// Leads back to the list of contexts, as the Context tab does when selected again.
-const trail = computed((): TaskTrailContent => ({
-    items: [
-        {
-            id: 'contexts',
-            label: t(TEXT, 'contexts.label'),
-            select: (): void => {
-                openTab('contexts');
-            }
-        },
-        { id: contextLocalisedConfig.id, label: contextLocalisedConfig.label }
-    ],
-    label: t(TEXT, 'trail.aria')
-}));
 
 const modelReferencesByArea = computed<GridListItem<LocalisedConfig<ComponentBaseConfig>>[]>(() => {
     const items: GridListItem<LocalisedConfig<ComponentBaseConfig>>[] = [];
@@ -69,6 +48,14 @@ const {
     (item) => !item.isHeader,
     'modelId'
 );
+// The open model is a crumb in the dialog's trail, after its context, and the context's crumb closes the model.
+useManageTrailLevel(
+    2,
+    () => activeModelReference.value && { id: activeModelReference.value.id, label: activeModelReference.value.label },
+    () => {
+        if (activeModelReference.value) selectItem(activeModelReference.value); // Selecting the open model again closes it.
+    }
+);
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -79,10 +66,6 @@ function handleSelectModel(modelReference: GridListItem<LocalisedConfig<Componen
 
 <template>
     <div class="flex min-h-0 flex-1 flex-col">
-        <div class="flex h-10 flex-none items-center border-b border-separator px-page text-sm">
-            <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
-        </div>
-
         <GridDetailPanel
             :selected-item="activeModelReference"
             class="min-h-0 flex-1"

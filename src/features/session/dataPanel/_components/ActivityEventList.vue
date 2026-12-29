@@ -16,6 +16,7 @@ import { AppError } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import { sessionIsAuthenticated } from '@/state/session';
 import { TEXT } from './ActivityEventList_.json';
+import { useManageTrailLevel } from '@/features/session/_manage/manageSection';
 import { type ActivityDay, type ActivityEvent, type ActivityPeriod, TONE_IDS, TONE_LABEL_CLASSES, TONE_MARK_CLASSES, type ToneId, TYPE_TONE_IDS } from './activityEvent';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { dateLocaleId, localeId, t } from '@/state/locale';
@@ -159,6 +160,14 @@ const listHeight = computed(() => `${String(virtualizer.value.getTotalSize())}px
 // ── Selection
 const selectedEventId = ref<string>();
 const selectedActivityEvent = computed(() => activityEvents.value.find((activityEvent) => activityEvent.id === selectedEventId.value));
+// The open event is a crumb in the dialog's trail, named by its type, and the crumb before it closes the event.
+useManageTrailLevel(
+    1,
+    () => selectedActivityEvent.value && { id: selectedActivityEvent.value.id, label: selectedActivityEvent.value.typeLabel },
+    () => {
+        selectedEventId.value = undefined;
+    }
+);
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

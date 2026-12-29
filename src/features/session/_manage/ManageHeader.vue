@@ -1,34 +1,66 @@
 <script setup lang="ts">
-// The header over a section's details in the manage dialog. It names the item shown, and on a narrow dialog adds the way
-// back to the sidebar.
+// The header over a section's details in the manage dialog. It names the section, with the section's icon, and does not
+// change while the user moves through the section. The trail under it says where they are: the page the sidebar item
+// shows, then each item opened inside it. The house leads back to the sidebar on a narrow dialog.
 
 // ── External Dependencies & Registrations
-import { ArrowBigLeftIcon } from '@lucide/vue';
-import { inject } from 'vue';
+import { computed, inject } from 'vue';
 
 // ── Local Framework
-import { manageContextKey } from './manageSection';
 import { t } from '@/state/locale';
+import type { TaskTrailContent } from '@/components/ui/taskTrail';
 import { TEXT } from './ManageHeader_.json';
+import { manageContextKey, manageTrailKey } from './manageSection';
 
 // ── Static Components
-import IconButton from '@/components/ui/action/IconButton.vue';
-
-// ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
-
-const { title } = defineProps<{ title: string }>();
+import HomeIcon from '@/components/icons/HomeIcon.vue';
+import TaskTrail from '@/components/ui/TaskTrail.vue';
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const manageContext = inject(manageContextKey, null); // Absent in a unit test of a section by itself.
+const manageTrail = inject(manageTrailKey, null);
+
+// ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const currentSection = computed(() => manageContext?.currentSection.value);
+
+// A wide dialog shows the sidebar beside the details, so the house has nowhere to lead and is text. A crumb leads back
+// to its own level by closing the item open at the next one. The last crumb is where the user is, so it is text.
+const trail = computed((): TaskTrailContent => {
+    const levels = Object.entries(manageTrail?.levels.value ?? {})
+        .toSorted(([depthA], [depthB]) => Number(depthA) - Number(depthB))
+        .flatMap(([, level]) => (level ? [level] : []));
+    const crumbs = manageTrail ? [manageTrail.page(), ...levels.map((level) => level.crumb)] : [];
+    return {
+        items: [
+            {
+                icon: HomeIcon,
+                id: 'manageSidebar',
+                isLabelHidden: true,
+                label: t(TEXT, 'workspace.aria'),
+                ...(manageContext?.isNarrow.value === true && { select: manageContext.closeDetail })
+            },
+            ...crumbs.map((crumb, index) => ({ id: `manageLevel${String(index)}:${crumb.id}`, label: crumb.label, select: levels[index]?.leave }))
+        ],
+        label: t(TEXT, 'trail.aria')
+    };
+});
 </script>
 
 <template>
-    <!-- The right padding keeps the title clear of the dialog's close button, and the height lines it up with it. -->
-    <div class="flex h-15 flex-none items-center gap-x-1 border-b border-separator pr-14 pl-page" data-region="ManageHeader">
-        <IconButton v-if="manageContext?.isNarrow.value" :accessible-label="t(TEXT, 'back.aria')" class="-ml-2" size="sm" @click="manageContext.closeDetail">
-            <ArrowBigLeftIcon stroke-width="1.25" />
-        </IconButton>
-        <h2 class="min-w-0 truncate text-lg font-medium">{{ title }}</h2>
+    <!-- One line, under the trail, and none between the section's name and the trail, as in the library's header. The
+         right padding keeps the name clear of the dialog's close button, and the height lines it up with it. The trail
+         is drawn 8px up into the header, so the two rows read as one header. -->
+    <div class="flex flex-none flex-col border-b border-separator" data-region="ManageHeader">
+        <div class="flex h-15 flex-none items-center gap-x-2 pr-14 pl-page">
+            <template v-if="currentSection">
+                <component :is="currentSection.icon" aria-hidden="true" class="size-5 flex-none text-accent" :stroke-width="1.5" />
+                <h2 class="min-w-0 truncate text-lg font-medium">{{ currentSection.label }}</h2>
+            </template>
+        </div>
+        <div class="-mt-2 flex h-10 flex-none items-center px-page text-sm">
+            <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
+        </div>
     </div>
 </template>

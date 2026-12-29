@@ -10,6 +10,7 @@ import type { ContextConfig, LocalisedConfig } from '@dpuse/dpuse-shared';
 import type { PluginTabConfig } from '@/features/session/pluginsPanel/usePluginTabs';
 import { TEXT } from './ContextList_.json';
 import { useCardRowHeight } from '@/components/ui/config/configCard';
+import { useManageTrailLevel } from '@/features/session/_manage/manageSection';
 import { usePluginsSelection } from '../usePluginsSelection';
 import { contextConfigs, contextConfigStatus } from '@/state/configs';
 import { localeId, t } from '@/state/locale';
@@ -36,6 +37,14 @@ const {
     dataSource: contextLocalisedConfigsDataSource,
     selectItem
 } = usePluginsSelection(contextLocalisedConfigs, () => contextConfigStatus.value.typeId !== 'pending');
+// The open context is a crumb in the dialog's trail, and the crumb before it leads back to the list of contexts.
+useManageTrailLevel(
+    1,
+    () => selectedContextLocalisedConfig.value && { id: selectedContextLocalisedConfig.value.id, label: selectedContextLocalisedConfig.value.label },
+    () => {
+        if (selectedContextLocalisedConfig.value) selectItem(selectedContextLocalisedConfig.value); // Selecting the open context again closes it and its model.
+    }
+);
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 

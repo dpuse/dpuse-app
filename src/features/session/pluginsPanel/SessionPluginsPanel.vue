@@ -5,6 +5,7 @@ import { type Component, computed, onBeforeUnmount } from 'vue';
 
 // ── Local Framework
 import { assertDefined } from '@/utilities/index.ts';
+import { provideManageTrail } from '../_manage/manageSection';
 import { replaceRouteQuery } from '@/router';
 import { t } from '@/state/locale';
 import { TEXT } from './SessionPluginsPanel_.json';
@@ -48,6 +49,7 @@ const currentTabPanelProperties = computed(() =>
 );
 const pluginTabItems = computed(() => pluginTabLocalisedConfigs.value.map(({ id, label }) => ({ id, label: id === HOME_TAB_ID ? t(TEXT, 'home.label') : label })));
 const currentPluginTabLabel = computed(() => pluginTabItems.value.find((item) => item.id === currentPluginTabLocalisedConfig.value.id)?.label ?? '');
+provideManageTrail(() => ({ id: currentPluginTabLocalisedConfig.value.id, label: currentPluginTabLabel.value }));
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -78,7 +80,7 @@ function handleSelectTab(pluginTabItem: { id: string }): void {
         />
     </ManageList>
 
-    <ManageHeader :title="currentPluginTabLabel" />
+    <ManageHeader />
 
     <!-- The lists and details pad their foot clear of the session button and the pill, which float over a studio screen
          but not over a dialog, so the padding is cut to the page's own, plus the home indicator's height where the

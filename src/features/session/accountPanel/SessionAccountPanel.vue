@@ -3,6 +3,7 @@
 import { type Component, computed, ref } from 'vue';
 
 // ── Local Framework
+import { provideManageTrail } from '../_manage/manageSection';
 import { assertDefined, defineLazyComponent } from '@/utilities';
 
 // ── Static Components
@@ -59,6 +60,7 @@ const OPTION_COMPONENT_MAP: Record<string, Component> = {
 
 const selectedOptionId = ref(INITIAL_OPTION_ID); // TODO: Use route to set this!
 const selectedOptionConfig = computed(() => assertDefined(OPTION_CONFIGS.find((config) => config.id === selectedOptionId.value)));
+provideManageTrail(() => ({ id: selectedOptionConfig.value.id, label: selectedOptionConfig.value.title ?? selectedOptionConfig.value.label }));
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -87,7 +89,7 @@ function handleSelectOption(optionId: string): void {
                         </RectangleButton> -->
     </ManageList>
 
-    <ManageHeader :title="selectedOptionConfig.title ?? selectedOptionConfig.label" />
+    <ManageHeader />
     <!-- Option ─ 'contain-inline-size' keeps the option to the width of the dialog. Without it one long line cut with an
          ellipsis widens the scroll area, which grows to fit its content's width, and runs off a narrow screen. -->
     <ScrollArea class="flex-1" :scroll-area-padding-right="0">

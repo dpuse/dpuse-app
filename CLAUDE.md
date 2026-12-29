@@ -93,6 +93,13 @@ Design rules:
 - The plugins dialog's master-detail tabs use `GridDetailPanel` with `usePluginsSelection()`. A dialog has no routes of
   its own, so the tab and selection live in the `plg` query parameter, and the detail panel is keyed by item id so each
   selection starts fresh.
+- The Workspace dialog's header (`ManageHeader`) names the section, with the section's icon, and does not change inside
+  a section. It has no back arrow. The trail under it says where the user is: a house, the page the sidebar item
+  shows, then each item opened inside that page. A section starts the trail with `provideManageTrail`, and a list that
+  opens an item adds it with `useManageTrailLevel`, giving its depth and how to close the item. A crumb leads back to
+  its level by closing the item at the next one, and the last crumb is text. The house leads back to the sidebar on a
+  narrow dialog. On a wide one the sidebar is beside the page, so the house stays in place as an icon that cannot be
+  selected. A page inside the dialog has no trail row of its own.
 
 ### Services
 

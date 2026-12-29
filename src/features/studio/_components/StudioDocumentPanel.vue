@@ -15,7 +15,13 @@ import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
-const { icon, iconDark, overline, title } = defineProps<{ icon?: string | null; iconDark?: string | null; overline?: string; title: string }>();
+const { icon, iconDark, isBackHidden, overline, title } = defineProps<{
+    icon?: string | null;
+    iconDark?: string | null;
+    isBackHidden?: boolean; // The screen has its own way back, such as a trail, so the header is text and never a link.
+    overline?: string;
+    title: string;
+}>();
 
 defineSlots<{
     actions?(): unknown; // Rendered at the right of the title row.
@@ -34,6 +40,7 @@ const detailWidth = inject(gridDetailWidthKey, null); // Absent where no panel i
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
+const headerLeadsBack = computed(() => !panesAreSplit.value && !isBackHidden); // Side by side, the list is in view and there is nothing to go back to.
 const iconIsPresent = computed(() => [icon, iconDark].some((svg) => svg != null && svg !== ''));
 const { width: actionsWidth } = useElementSize(actionsElement);
 const widthButtonIsShown = computed(() => detailWidth?.isOffered.value === true);
@@ -57,19 +64,19 @@ function handleToggleWidth(): void {
     >
         <!-- Header -->
         <div class="relative">
-            <ActionWrapper class="group block w-full min-w-0 cursor-pointer text-left" :class="{ 'pointer-events-none': panesAreSplit }" @click="$emit('close')">
+            <ActionWrapper class="group block w-full min-w-0 cursor-pointer text-left" :class="{ 'pointer-events-none': !headerLeadsBack }" @click="$emit('close')">
                 <!-- Overline with optional back icon. -->
                 <div
                     v-if="overline"
                     class="flex min-w-0 items-center gap-x-0.5 text-sm leading-tight"
                     :class="
-                        panesAreSplit
+                        !headerLeadsBack
                             ? 'text-muted'
                             : 'text-accent group-hover:text-accent-hover group-hover:underline group-hover:decoration-accent-hover/40 group-hover:underline-offset-2'
                     "
                     :style="{ marginRight: headerMarginRight }"
                 >
-                    <ArrowLeftIcon v-if="!panesAreSplit" class="size-4 flex-none" :stroke-width="1.75" />
+                    <ArrowLeftIcon v-if="headerLeadsBack" class="size-4 flex-none" :stroke-width="1.75" />
                     <span class="min-w-0 truncate">{{ overline }} </span>
                 </div>
 

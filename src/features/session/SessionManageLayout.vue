@@ -60,6 +60,7 @@ const masterDetailPanelComponent = useTemplateRef<{ closeDetail: () => void; isN
 const hasPluginInUrl = route.query.dlg === 'plugins' && route.query.plg != null; // A link to a plugin opens on it, not on the sidebar, on a narrow dialog.
 const hasRestoredSelection = restoredSelectionId.value !== undefined; // The Assistant's link back opens on the item the dialog closed on, as a link to a plugin does.
 provide(manageContextKey, {
+    currentSection,
     isNarrow: computed(() => masterDetailPanelComponent.value?.isNarrow ?? false),
     closeDetail: () => masterDetailPanelComponent.value?.closeDetail(),
     openDetail: () => masterDetailPanelComponent.value?.openDetail()

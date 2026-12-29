@@ -151,6 +151,7 @@ function handleRetryMarkedTool(): void {
                 class="max-w-prose contain-inline-size"
                 :icon="modelReference.icon"
                 :icon-dark="modelReference.iconDark"
+                is-back-hidden
                 :overline="t(TEXT, 'models.label')"
                 :title="modelReference.label"
                 @close="$emit('close')"

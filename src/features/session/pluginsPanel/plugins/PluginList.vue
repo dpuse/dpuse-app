@@ -8,6 +8,7 @@ import { localiseConfigs, type LocalisedConfig } from '@dpuse/dpuse-shared';
 // ── Local Framework
 import { TEXT } from './PluginList_.json';
 import { useCardRowHeight } from '@/components/ui/config/configCard';
+import { useManageTrailLevel } from '@/features/session/_manage/manageSection';
 import { usePluginsSelection } from '../usePluginsSelection';
 import { assertDefined, defineLazyComponent } from '@/utilities/index.ts';
 import { configStatus, connectorConfigs, cookbookConfigs, presenterConfigs, toolConfigs } from '@/state/configs';
@@ -51,6 +52,14 @@ const {
     dataSource: pluginLocalisedConfigsDataSource,
     selectItem
 } = usePluginsSelection(pluginLocalisedConfigs, () => configStatus.value.typeId !== 'pending');
+// The open plugin is a crumb in the dialog's trail, and the crumb before it closes the plugin.
+useManageTrailLevel(
+    1,
+    () => pluginLocalisedConfigActive.value && { id: pluginLocalisedConfigActive.value.id, label: pluginLocalisedConfigActive.value.label },
+    () => {
+        if (pluginLocalisedConfigActive.value) selectItem(pluginLocalisedConfigActive.value); // Selecting the open plugin again closes it.
+    }
+);
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 

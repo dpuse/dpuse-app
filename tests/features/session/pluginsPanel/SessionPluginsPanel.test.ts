@@ -28,7 +28,7 @@ describe('SessionPluginsPanel', () => {
         const { wrapper } = await mountPanel('?dlg=plugins&plg=contexts/default');
 
         expect(wrapper.find('[data-region="ManageListItem"][aria-current="true"]').text()).toBe('Contexts');
-        expect(wrapper.find('h2').text()).toBe('Contexts');
+        expect(wrapper.get('[data-region="TaskTrail"]').text()).toContain('Contexts');
         expect(wrapper.find('context-list-stub').exists()).toBe(true);
         expect(wrapper.find('plugin-list-stub').exists()).toBe(false);
     });
