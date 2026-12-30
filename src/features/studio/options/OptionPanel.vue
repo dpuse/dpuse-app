@@ -11,9 +11,9 @@ import { isPWA, isSafariBrowser } from '@/state/device';
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import ConfigIcon from '@/components/ui/config/ConfigIcon.vue';
+import HomeIcon from '@/components/icons/HomeIcon.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import Separator from '@/components/ui/Separator.vue';
-import StudioHomeIcon from '@/components/icons/StudioHomeIcon.vue';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -80,7 +80,9 @@ function constructOptionStateClass(optionId: string): string {
                         :to="{ name: 'studio', query: route.query }"
                         @click="handleComplete"
                     >
-                        <StudioHomeIcon aria-hidden="true" />
+                        <!-- Home Icon ─ Cropped to the edges of the house, with a thinner line, because the other options' icons
+                             fill their box and it would look smaller and heavier beside them. -->
+                        <HomeIcon aria-hidden="true" stroke-width="1.25" viewBox="1.62 2.09 20.76 19.54" />
                     </ActionWrapper>
                 </div>
 

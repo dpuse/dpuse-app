@@ -106,7 +106,7 @@ const iconGroups = computed((): IconGroup[] => [
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Labels an icon with its file's name as words, such as 'Studio Home' for 'StudioHomeIcon.vue'.
+// Labels an icon with its file's name as words, such as 'User Silhouette' for 'UserSilhouetteIcon.vue'.
 function constructComponentItems(components: Record<string, Component>, suffixPattern: RegExp): IconItem[] {
     return Object.entries(components).map(([path, component]) => {
         const id = path.slice(path.lastIndexOf('/') + 1, -'.vue'.length);
