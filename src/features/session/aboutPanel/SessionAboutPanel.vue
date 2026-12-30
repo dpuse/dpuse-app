@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // What the user is running: the Workbench, the engine and the API, each with its version and what it does. None is a
-// plugin, so they have a section of their own in the manage dialog. In development it also has the app's icons and theme,
-// for whoever is working on them.
+// plugin, so they have a section of their own in the manage dialog. The app's icons and theme are pages beside it.
 
 // ── External Dependencies & Registrations
 import { useQuery } from '@tanstack/vue-query';
@@ -25,9 +24,9 @@ import ManageListItem from '../_manage/ManageListItem.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import WorkbenchLogo from '@/components/branding/WorkbenchLogo.vue';
 
-// ── Dynamic Components ─ Development only. Production builds drop the branch, so the pages are never built.
-const IconsPanel = import.meta.env.DEV ? defineLazyComponent(() => import('./icons/IconsPanel.vue'), 'IconsPanel') : undefined;
-const ThemePanel = import.meta.env.DEV ? defineLazyComponent(() => import('./theme/ThemePanel.vue'), 'ThemePanel') : undefined;
+// ── Dynamic Components
+const IconsPanel = defineLazyComponent(() => import('./icons/IconsPanel.vue'), 'IconsPanel');
+const ThemePanel = defineLazyComponent(() => import('./theme/ThemePanel.vue'), 'ThemePanel');
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -41,8 +40,8 @@ interface Page {
 
 const PAGES: Page[] = [
     { id: 'summary', labelKey: 'summary.label' },
-    ...(IconsPanel ? [{ id: 'icons', component: IconsPanel, labelKey: 'icons.label' } as const] : []),
-    ...(ThemePanel ? [{ id: 'theme', component: ThemePanel, labelKey: 'theme.label' } as const] : [])
+    { id: 'icons', component: IconsPanel, labelKey: 'icons.label' },
+    { id: 'theme', component: ThemePanel, labelKey: 'theme.label' }
 ];
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -70,8 +69,7 @@ function handleSelectPage(pageId: Page['id']): void {
 </script>
 
 <template>
-    <!-- Items ─ Only the summary in production. Its item is still needed, because selecting it is what shows the page on a
-         narrow dialog. -->
+    <!-- Items -->
     <ManageList section-id="about">
         <ManageListItem v-for="page in PAGES" :key="page.id" :is-current="page.id === currentPageId" :label="t(TEXT, page.labelKey)" @select="handleSelectPage(page.id)" />
     </ManageList>

@@ -16,7 +16,7 @@ describe('parseThemeTokens', () => {
                 /* Status ─ for tags. */
                 --color-info: var(--info);
             }
-            :root { --surface: white; --info: blue; }
+            :root, .light { --surface: white; --info: blue; }
             .dark { --surface: black; }
             .dark { --info: navy; }
         `;
@@ -37,5 +37,18 @@ describe('parseThemeTokens', () => {
 
         expect(tokens.length).toBeGreaterThan(0);
         expect(tokens.filter((token) => token.lightValue == null || token.darkValue == null)).toEqual([]);
+    });
+});
+
+describe('theme.css', () => {
+    it('gives a light part of a dark page back every colour that dark mode softens and the light tokens use', () => {
+        const themeCss = readFileSync('src/assets/theme.css', 'utf-8').replaceAll(/\/\*[\s\S]*?\*\//g, '');
+        const softenedColors = new Set(Array.from(themeCss.matchAll(/(--color-[a-z]+-\d+): oklch/g), ([, name]) => name));
+        const lightTokens = /:root,\s*\.light\s*\{([^}]*)\}/.exec(themeCss)?.[1] ?? '';
+        const lightColors = new Set(Array.from(lightTokens.matchAll(/var\((--color-[a-z]+-\d+)\)/g), ([, name]) => name));
+        const restoredColors = new Set(Array.from(themeCss.matchAll(/(--color-[a-z]+-\d+): --theme\(\1 inline\)/g), ([, name]) => name));
+
+        expect(restoredColors.size).toBeGreaterThan(0);
+        expect(restoredColors).toEqual(softenedColors.intersection(lightColors));
     });
 });

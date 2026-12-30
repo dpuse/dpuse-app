@@ -1,8 +1,9 @@
 /* The app theme: fonts, shadows, motion and the colour tokens for light and dark mode. Imported by 'main.css', so it
    is built into the same stylesheet. */
 
-/* Use class-based dark mode ('.dark' on '<html>', set by 'appearance.ts') instead of prefers-color-scheme. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Use class-based dark mode ('.dark' on '<html>', set by 'appearance.ts') instead of prefers-color-scheme.
+   '.light' marks a part of the page that stays light in dark mode, such as the light column of the theme page. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
 
 /* Fonts, shadows, animations and easing. The pending letter dims rather than vanishes: at full transparency the trough
    between waves reads as a flicker, and the word stops being readable while it waits. Its duration must match
@@ -157,7 +158,8 @@
 
 /* Light mode colors. 'color-scheme' follows the app's appearance rather than the OS, so native scrollbars and form
    controls match the page. */
-:root {
+:root,
+.light {
     color-scheme: light;
 
     --backdrop: var(--color-zinc-50);
@@ -329,7 +331,8 @@
    instead, which are cleaner than tints of the option's blue. A selection there takes the pill's tints, so the pill
    and the selection match as they do under every other option. 'useStudioOptionTint' names the option on screen on
    the page's root. Light mode only, because the dark pill is a neutral grey. */
-:root:not(.dark)[data-studio-option='dataViews'] {
+:root:not(.dark)[data-studio-option='dataViews'],
+[data-studio-option='dataViews'] .light {
     --pill-tint: var(--pill-blue);
     --pill-hover-tint: var(--pill-blue-hover);
     --pill-border-tint: var(--pill-blue-border);
@@ -457,7 +460,7 @@
    dialog. The session menu is marked 'data-dialog-surface' instead, because 'dialog-backdrop' would also dim the page
    behind it, which a wide session menu leaves clear. The '--color-' tokens are set again because the page's root has
    already worked them out from the page's greys. */
-.dark .dialog-backdrop,
+.dark .dialog-backdrop:not(:where(.light *)),
 .dark [data-dialog-surface] {
     --backdrop: var(--color-zinc-800);
     --surface: var(--color-zinc-900);
@@ -561,4 +564,20 @@
     --color-rose-800: oklch(45.5% 0.094 13.697);
     --color-rose-900: oklch(41% 0.08 10.272);
     --color-rose-950: oklch(27.1% 0.052 12.094);
+}
+
+/* A part of the page that stays light in dark mode takes Tailwind's own colours back, for the steps the light tokens
+   use. 'inline' writes in Tailwind's value, because a 'var()' here would only read the softened one. */
+.light {
+    --color-amber-500: --theme(--color-amber-500 inline);
+    --color-amber-600: --theme(--color-amber-600 inline);
+    --color-amber-800: --theme(--color-amber-800 inline);
+    --color-blue-700: --theme(--color-blue-700 inline);
+    --color-green-600: --theme(--color-green-600 inline);
+    --color-green-700: --theme(--color-green-700 inline);
+    --color-green-800: --theme(--color-green-800 inline);
+    --color-red-600: --theme(--color-red-600 inline);
+    --color-red-700: --theme(--color-red-700 inline);
+    --color-violet-400: --theme(--color-violet-400 inline);
+    --color-violet-600: --theme(--color-violet-600 inline);
 }

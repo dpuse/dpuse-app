@@ -9,7 +9,7 @@ export interface ThemeTokenGroup {
 
 export interface ThemeToken {
     id: string; // The Tailwind colour name: 'card' for 'bg-card'.
-    variableId: string; // The variable that ':root' and '.dark' set. A swatch must read this one, because the '--color-*' token is resolved once at the root and never sees a '.dark' wrapper.
+    variableId: string; // The variable that '.light' and '.dark' set. A swatch must read this one, because the '--color-*' token is resolved once at the root and never sees a '.dark' wrapper.
     note: string | undefined;
     lightValue: string | undefined;
     darkValue: string | undefined;
@@ -24,7 +24,7 @@ const TOKEN_PATTERN = /--color-([\w-]+): var\(--([\w-]+)\);(.*)/g; // The last g
 // Reads the colour tokens straight from 'theme.css', so the theme page lists a new token without being edited.
 export function parseThemeTokens(css: string): ThemeTokenGroup[] {
     const uncommentedCss = css.replaceAll(/\/\*[\s\S]*?\*\//g, '');
-    const lightValues = readDeclarations(uncommentedCss, /:root\s*\{([^}]*)\}/g);
+    const lightValues = readDeclarations(uncommentedCss, /:root,\s*\.light\s*\{([^}]*)\}/g);
     const darkValues = readDeclarations(uncommentedCss, /\.dark\s*\{([^}]*)\}/g);
     const tokenBlock = /@theme inline\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
 

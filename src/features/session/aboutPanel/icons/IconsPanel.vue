@@ -1,10 +1,9 @@
 <script setup lang="ts">
 // Every icon the app uses, grouped by where it is used. Each group is read from what the app itself draws its icons
-// from, so a new icon shows here without this page being edited. Development only, because it reads the app's source
-// files. That is also why it can use other features' private files.
+// from, so a new icon shows here without this page being edited. Only the Lucide icons are a list kept by hand. Showing
+// every feature's icons is also why it uses other features' private files.
 
 // ── External Dependencies & Registrations
-import * as lucideIcons from '@lucide/vue'; // The whole module, because its 'icons' table leaves out aliases the app uses, such as 'TriangleAlertIcon'.
 import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
 import { type Component, computed } from 'vue';
@@ -19,7 +18,7 @@ import { DATA_FORMAT_ICON_CONFIGS } from '@/features/studio/dataViews/_component
 import { TEXT } from './IconsPanel_.json';
 import { usePluginTabs } from '@/features/session/pluginsPanel/usePluginTabs';
 import { connectorConfigs, contextConfig, cookbookConfigs, presenterConfigs, toolConfigs } from '@/state/configs';
-import { constructLucideIconLabel, readLucideIconNames } from './_lucideIconNames';
+import { constructLucideIconLabel, LUCIDE_ICONS } from './_lucideIcons';
 import { localeId, t } from '@/state/locale';
 import { resolveNeutralColor, useStudioOptions } from '@/features/studio/options/useStudioOptions';
 
@@ -59,10 +58,9 @@ const APP_ICON_ITEMS: IconItem[] = [
 ];
 
 // ── Lucide
-const APP_SOURCES = import.meta.glob<string>('@/**/*.{ts,vue}', { eager: true, import: 'default', query: '?raw' });
-const LUCIDE_ITEMS = readLucideIconNames(Object.values(APP_SOURCES)).map((name): IconItem => ({
+const LUCIDE_ITEMS = Object.entries(LUCIDE_ICONS).map(([name, component]): IconItem => ({
     id: name,
-    component: (lucideIcons as unknown as Partial<Record<string, Component>>)[`${name}Icon`],
+    component,
     componentProps: { strokeWidth: 1.5 },
     label: constructLucideIconLabel(name)
 }));

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // ── Local Framework
-import { appearanceIsDark } from '@/state/appearance';
 import { parseThemeTokens } from './_themeTokens';
 import { t } from '@/state/locale';
 import { TEXT } from './ThemePanel_.json';
@@ -15,7 +14,7 @@ import themeCss from '@/assets/theme.css?raw';
 
 // Each mode is a column wrapped in its own class, so both show at once whatever the app's appearance.
 const THEME_MODES = [
-    { id: 'light', className: '', titleKey: 'light.title', valueKey: 'lightValue' },
+    { id: 'light', className: 'light', titleKey: 'light.title', valueKey: 'lightValue' },
     { id: 'dark', className: 'dark', titleKey: 'dark.title', valueKey: 'darkValue' }
 ] as const;
 
@@ -37,11 +36,7 @@ const STATE_SURFACES = [
 
 <template>
     <!-- '@container', because the page is in a dialog, whose width decides whether the two columns fit side by side. -->
-    <div class="@container flex flex-col gap-4" data-region="ThemePanel">
-        <!-- Light Column Notice ─ Light mode sets no class of its own, so the '.dark' palette on '<html>' also
-             reaches the light column and softens its stronger colours. -->
-        <p v-if="appearanceIsDark" class="rounded-md bg-warning px-3 py-2 text-sm text-warning-text">{{ t(TEXT, 'lightColumn.text') }}</p>
-
+    <div class="@container" data-region="ThemePanel">
         <!-- Columns ─ Each sets '--color-content' again, because the heading utilities read it and it is otherwise resolved
              once, at the page's root, in the app's own appearance. -->
         <div class="grid gap-4 @2xl:grid-cols-2">
