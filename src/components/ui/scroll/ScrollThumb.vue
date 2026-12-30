@@ -18,6 +18,8 @@ import { useEventListener, useMutationObserver, useResizeObserver, useTimeoutFn 
 
 const MIN_THUMB_LENGTH = 32;
 const HIDE_DELAY_MS = 1500;
+const ARROW_KEY_STEP = 40; // px, about what browsers scroll for one press.
+const PAGE_KEY_SHARE = 0.875; // Of the view, so the last lines read stay in sight after a page is turned.
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -157,6 +159,40 @@ function handleScroll(): void {
     handleShowThumbs();
 }
 
+// ── Keyboard Handlers ────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The keys a browser scrolls with. Safari gives a scrolling area no keyboard focus of its own, so there this track is
+// the only way to scroll text that holds nothing to focus.
+function handleKeyDown(keyboardEvent: KeyboardEvent): void {
+    if (!scrollElement || keyboardEvent.altKey || keyboardEvent.ctrlKey || keyboardEvent.metaKey) return; // Left to the browser, which has its own shortcuts, such as going back.
+    const scrollOffset = getScrollOffsetFromKey(keyboardEvent.key, scrollElement);
+    if (scrollOffset === undefined) return;
+    keyboardEvent.preventDefault(); // Otherwise the browser also scrolls whatever is around the area.
+    setScrollOffset(scrollElement, scrollOffset);
+}
+
+function getScrollOffsetFromKey(key: string, element: HTMLElement): number | undefined {
+    const scrollOffset = getScrollOffset(element);
+    const scrollRange = getScrollableRange(getScrollSize(element), getClientSize(element));
+    const pageStep = getClientSize(element) * PAGE_KEY_SHARE;
+    switch (key) {
+        case isVertical ? 'ArrowDown' : 'ArrowRight':
+            return clampFromZero(scrollOffset + ARROW_KEY_STEP, scrollRange);
+        case isVertical ? 'ArrowUp' : 'ArrowLeft':
+            return clampFromZero(scrollOffset - ARROW_KEY_STEP, scrollRange);
+        case 'PageDown':
+            return clampFromZero(scrollOffset + pageStep, scrollRange);
+        case 'PageUp':
+            return clampFromZero(scrollOffset - pageStep, scrollRange);
+        case 'Home':
+            return 0;
+        case 'End':
+            return scrollRange;
+        default:
+            return undefined;
+    }
+}
+
 // ── Wheel Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Both directions, so a plain mouse wheel over the horizontal track still scrolls the content up and down.
@@ -240,7 +276,7 @@ function clampFromZero(value: number, max: number): number {
 <template>
     <!-- Track ─ The vertical track is as wide as the page margin, 16px, so it never lies over content, such as the
          actions at the right of a document's title, and takes their clicks. The thumb, 10px at most on hover, fits
-         inside it. -->
+         inside it. It stays visible while the keyboard is on it, so its focus ring never fades out. -->
     <div
         v-if="visible"
         ref="track"
@@ -251,13 +287,14 @@ function clampFromZero(value: number, max: number): number {
         :aria-valuenow="Math.round(scrollPercent)"
         aria-valuemin="0"
         aria-valuemax="100"
-        class="group pointer-events-auto absolute cursor-pointer transition-opacity duration-200 ease-[ease] focus-visible:-outline-offset-2"
+        class="group pointer-events-auto absolute cursor-pointer transition-opacity duration-200 ease-[ease] focus-visible:opacity-100 focus-visible:-outline-offset-2"
         :class="[isVertical ? 'inset-y-0 right-0 w-4' : 'inset-x-0 bottom-0 h-6', thumbsShown ? 'opacity-100' : 'opacity-0']"
         :style="isVertical ? { bottom: crossInsetEnd + 'px', top: insetStart + 'px' } : { left: insetStart + 'px', right: crossInsetEnd + 'px' }"
         @pointerdown="handlePointerDown"
         @touchstart.passive="handleTouchStart"
         @mouseenter="handleShowThumbs"
         @focusin="handleShowThumbs"
+        @keydown="handleKeyDown"
         @wheel.passive="handleWheel"
     >
         <div
