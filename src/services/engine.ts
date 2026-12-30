@@ -3,6 +3,7 @@ import { AppError } from '@dpuse/dpuse-shared';
 import type { EngineRuntime, EngineWorker } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import { formatLocaleId } from '@/state/locale';
 import { getSessionToken } from '@/services/auth';
 import { raiseFailure } from '@/state/errors';
 import { assertDefined, shareLoad } from '@/utilities/index.ts';
@@ -59,10 +60,12 @@ async function loadEngineWorker(): Promise<EngineWorker> {
     return {
         initialise: engineWorker.initialise,
         // The engine hands a request's options to the connector, which sends the token to the DPUse API's proxy. The
-        // token is read for each request, because the user can sign in or out after the engine has loaded.
+        // token is read for each request, because the user can sign in or out after the engine has loaded. So is the format
+        // locale, which decides whether '03/04' is April or March where a file does not show it.
         processRequest: (id, config, options, callback): Promise<unknown> => {
             const sessionAccessToken = getSessionToken();
-            return engineWorker.processRequest(id, config, sessionAccessToken == null ? options : { ...options, sessionAccessToken }, callback);
+            const requestOptions = { ...options, formatLocaleId: formatLocaleId.value };
+            return engineWorker.processRequest(id, config, sessionAccessToken == null ? requestOptions : { ...requestOptions, sessionAccessToken }, callback);
         }
     };
 }

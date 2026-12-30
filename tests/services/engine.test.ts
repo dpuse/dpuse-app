@@ -8,6 +8,7 @@ import type { ConnectionConfig, EngineConfig, EngineWorker } from '@dpuse/dpuse-
 import { establishEngineWorker } from '@/services/engine';
 import { getSessionToken } from '@/services/auth';
 import { hasReportedAppError } from '@/observability/errorTracking';
+import { AUTOMATIC_ID, selectedRegionId } from '@/state/locale';
 import { configStatus, engineConfig } from '@/state/configs';
 
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
@@ -32,7 +33,7 @@ describe('establishEngineWorker', () => {
     });
 
     // Runs after the failed load, because a loaded engine stays for the life of the page.
-    it("adds the signed-in user's session token to each request, and none for a guest", async () => {
+    it("adds the user's region format to each request, and a signed-in user's session token", async () => {
         const processRequest = vi.fn<EngineWorker['processRequest']>().mockResolvedValue(undefined);
         const engineRuntime = { invokeWorker: (): EngineWorker => ({ initialise: vi.fn<EngineWorker['initialise']>().mockResolvedValue(), processRequest }) };
         vi.doMock('https://engine-eu.dpuse.app/engine_v1.0.1/dpuse-engine.es.js', () => ({ engineRuntime }));
@@ -42,8 +43,13 @@ describe('establishEngineWorker', () => {
         const engineWorker = await establishEngineWorker();
         await engineWorker.processRequest('listNodes', connectionConfig, { requestId: 'guest' });
         vi.mocked(getSessionToken).mockReturnValue('session-token');
+        selectedRegionId.value = 'GB';
         await engineWorker.processRequest('listNodes', connectionConfig, { requestId: 'signedIn' });
+        selectedRegionId.value = AUTOMATIC_ID;
 
-        expect(processRequest.mock.calls.map((call) => call[2])).toStrictEqual([{ requestId: 'guest' }, { requestId: 'signedIn', sessionAccessToken: 'session-token' }]);
+        expect(processRequest.mock.calls.map((call) => call[2])).toStrictEqual([
+            { formatLocaleId: 'en-US', requestId: 'guest' },
+            { formatLocaleId: 'en-GB', requestId: 'signedIn', sessionAccessToken: 'session-token' }
+        ]);
     });
 });

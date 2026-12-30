@@ -56,16 +56,16 @@
             "es": "Algunas fechas ponen primero el día y otras el mes. Revise el orden de fecha."
         },
         "formatIssue.dateOrderUnproven.text": {
-            "en": "No date shows whether the day or the month comes first, so your browser's setting is used. Check the date order.",
-            "es": "Ninguna fecha muestra si va primero el día o el mes, así que se usa la configuración del navegador. Revise el orden de fecha."
+            "en": "No date shows whether the day or the month comes first, so your region's order is used. Check the date order.",
+            "es": "Ninguna fecha muestra si va primero el día o el mes, así que se usa el orden de su región. Revise el orden de fecha."
         },
         "formatIssue.decimalSeparatorMixed.text": {
             "en": "Some values use a decimal comma and others a decimal point. Check the decimal separator.",
             "es": "Algunos valores usan coma decimal y otros punto decimal. Revise el separador decimal."
         },
         "formatIssue.decimalSeparatorUnproven.text": {
-            "en": "No value shows whether a comma or a point marks the decimals, so your browser's setting is used. Check the decimal separator.",
-            "es": "Ningún valor muestra si los decimales se marcan con coma o con punto, así que se usa la configuración del navegador. Revise el separador decimal."
+            "en": "No value shows whether a comma or a point marks the decimals, so your region's separator is used. Check the decimal separator.",
+            "es": "Ningún valor muestra si los decimales se marcan con coma o con punto, así que se usa el separador de su región. Revise el separador decimal."
         },
         "formatIssue.decimalSeparatorWeaklyProven.text": {
             "en": "Only a few values show the decimal separator, yet they decide how many more are read. Check the decimal separator.",
