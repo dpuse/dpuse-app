@@ -62,9 +62,9 @@ import {
     type SavedItemReading
 } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { constructFittedColumnWidth, HEADER_MENU_WIDTH_PX, HEADER_TAB_INSET_PX } from '@/components/ui/table/tableColumnWidth';
-import { dateLocaleId, localeId, t } from '@/state/locale';
 import { findAccessNeededFolderName, requestLocalFolderAccessByName } from '@/features/studio/dataViews/_localFolders';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
 
 // ── Static Components
@@ -350,7 +350,11 @@ const percentageColumnIndexes = computed(
 const numberFormats = computed(() =>
     columnConfigs.value.map((columnConfig) => {
         const minimumFractionDigits = columnConfig.validMaxDecimals ?? 0;
-        return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: Math.max(minimumFractionDigits, MAX_FRACTION_DIGITS), minimumFractionDigits, useGrouping: false });
+        return new Intl.NumberFormat(formatLocaleId.value, {
+            maximumFractionDigits: Math.max(minimumFractionDigits, MAX_FRACTION_DIGITS),
+            minimumFractionDigits,
+            useGrouping: false
+        });
     })
 );
 
@@ -835,17 +839,17 @@ function formatStoreValue(value: StoreValue, columnConfig: ColumnAuditConfig, nu
     if (numberFormat != null && columnConfig.dataTypeId === 'numeric' && (typeof value === 'number' || typeof value === 'bigint')) return numberFormat.format(value);
     if (value instanceof Date) {
         const formatOptions = columnConfig.dataSubtypeId == null ? undefined : DATE_FORMAT_OPTIONS[columnConfig.dataSubtypeId];
-        return new Intl.DateTimeFormat(dateLocaleId.value, formatOptions ?? DATE_TIME_FORMAT_OPTIONS).format(value);
+        return new Intl.DateTimeFormat(formatLocaleId.value, formatOptions ?? DATE_TIME_FORMAT_OPTIONS).format(value);
     }
     return String(value);
 }
 
 function constructRecordsText(recordCount: number): string {
-    return t(TEXT, recordCount === 1 ? 'record.one.text' : 'record.other.text', { count: new Intl.NumberFormat(localeId.value).format(recordCount) });
+    return t(TEXT, recordCount === 1 ? 'record.one.text' : 'record.other.text', { count: new Intl.NumberFormat(formatLocaleId.value).format(recordCount) });
 }
 
 function constructShortRecordsText(recordCount: number): string {
-    return t(TEXT, recordCount === 1 ? 'record.short.one.text' : 'record.short.other.text', { count: new Intl.NumberFormat(localeId.value).format(recordCount) });
+    return t(TEXT, recordCount === 1 ? 'record.short.one.text' : 'record.short.other.text', { count: new Intl.NumberFormat(formatLocaleId.value).format(recordCount) });
 }
 
 function constructRunningLoadText(records: string, percentageText: string | undefined): string {
@@ -906,7 +910,7 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                 <ul class="flex flex-col gap-y-1">
                     <!-- Load Errors ─ How many records were left out, then where each is and what is wrong with it. -->
                     <li v-if="loadErrorCount > 0">
-                        {{ t(TEXT, loadErrorCount === 1 ? 'loadError.one.text' : 'loadError.other.text', { count: new Intl.NumberFormat(localeId).format(loadErrorCount) }) }}
+                        {{ t(TEXT, loadErrorCount === 1 ? 'loadError.one.text' : 'loadError.other.text', { count: new Intl.NumberFormat(formatLocaleId).format(loadErrorCount) }) }}
                     </li>
                     <li v-for="item in loadErrorItems" :key="item.key" class="pl-4">
                         <span v-if="item.lineText" class="mr-2 text-muted">{{ item.lineText }}</span><span v-if="item.fieldText" class="mr-2 text-muted">{{ item.fieldText }}</span
@@ -918,19 +922,19 @@ function constructCountId(count: number): 'one' | 'other' | 'zero' {
                     <li v-if="unlistedLoadErrorCount > 0" class="pl-4 text-muted">
                         {{
                             t(TEXT, unlistedLoadErrorCount === 1 ? 'loadError.unlisted.one.text' : 'loadError.unlisted.other.text', {
-                                count: new Intl.NumberFormat(localeId).format(unlistedLoadErrorCount)
+                                count: new Intl.NumberFormat(formatLocaleId).format(unlistedLoadErrorCount)
                             })
                         }}
                     </li>
                     <li v-if="loadReplacementCharacterCount > 0">
                         {{
                             t(TEXT, loadReplacementCharacterCount === 1 ? 'unreadable.one.text' : 'unreadable.other.text', {
-                                count: new Intl.NumberFormat(localeId).format(loadReplacementCharacterCount)
+                                count: new Intl.NumberFormat(formatLocaleId).format(loadReplacementCharacterCount)
                             })
                         }}
                     </li>
                     <li v-for="item in invalidValueItems" :key="item.id">
-                        {{ t(TEXT, 'invalid.text', { count: new Intl.NumberFormat(localeId).format(item.count), label: item.label }) }}
+                        {{ t(TEXT, 'invalid.text', { count: new Intl.NumberFormat(formatLocaleId).format(item.count), label: item.label }) }}
                         <RouterLink class="ml-1" :to="{ name: 'item', query: route.query, state: { columnIndex: Number(item.id) } }">{{
                             t(TEXT, 'invalid.check.label')
                         }}</RouterLink>

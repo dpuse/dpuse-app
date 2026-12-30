@@ -10,7 +10,7 @@ import type { ItemReading } from '@/features/studio/dataViews/_state/dataViewCol
 import { TEXT } from './PreviewColumnTable_.json';
 import { COLUMN_VALUE_SEGMENTS, type ColumnValueCounts, constructColumnFacts, constructColumnValueCounts, constructDecimalLengthParts } from './previewColumnRows';
 import { constructMostCommonFormat, constructPreviewColumnHeaders, constructPreviewColumnIcons, constructPreviewColumnRows } from './previewColumnRows';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 import { type PreviewColumnRow, THIN_SPACE } from './previewColumnRows';
 
 // ── Static Components
@@ -52,7 +52,7 @@ const { isAuditComplete, isLabelShown, itemReading, rowLimit } = defineProps<{
 
 const columnHeaders = computed(() => constructPreviewColumnHeaders());
 const columnIcons = computed(() => constructPreviewColumnIcons(itemReading));
-const numberFormat = computed(() => new Intl.NumberFormat(localeId.value));
+const numberFormat = computed(() => new Intl.NumberFormat(formatLocaleId.value));
 
 // One row per column of the item: its name, its type and marks, its values, then its other facts. A derived column,
 // such as a column of units, only holds values for another column, so it gets no row.

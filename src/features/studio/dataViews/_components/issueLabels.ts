@@ -6,7 +6,7 @@ import { formatNumberAsDecimalNumber, type SampleIssue } from '@dpuse/dpuse-shar
 
 // ── Local Framework
 import { TEXT } from './issueLabels_.json';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -75,5 +75,5 @@ function constructValueName(value: string | undefined): string | undefined {
 }
 
 function formatCount(count: number): string {
-    return formatNumberAsDecimalNumber(count, 0, 0, localeId.value);
+    return formatNumberAsDecimalNumber(count, 0, 0, formatLocaleId.value);
 }

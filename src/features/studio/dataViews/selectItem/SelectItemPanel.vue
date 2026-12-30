@@ -181,9 +181,9 @@ import { type DataViewStoreConfig, INVESTIGATE_STORE_CONNECTOR_ID } from '@/feat
 import { type DecoderLoadStateId, decoderLoadStateId, recordDecoderLoaded, trackDecoderRead } from './_decoderLoad';
 import { findConnectionLocalisedConfig, toolConfigs } from '@/state/configs';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 import { holdStore, isStoreConnection, openStore, storeTakeover } from '@/services/storeUse';
 import { isDataViewLoaded, listDataViewStoreConfigs, parseDataViewSampleRecords, resolveStoreConnectorId } from '@/features/studio/dataViews/_state/dataViewStore';
-import { localeId, t } from '@/state/locale';
 import { renameConnectionNode, writeConnectionFile } from './_fileActions';
 import { useItemChange, wasItemRefreshRequested } from '@/features/studio/dataViews/_components/itemChange';
 
@@ -827,7 +827,13 @@ const parserOptions = computed<SelectOption[]>(() => {
         for (const { id } of groupToolConfigs) groupedParserIds.add(id);
         const groupLabel = constructDataFormatLabel(groupDataFormatId);
         return sortOptionsByLabel(
-            groupToolConfigs.map(({ id, label }): SelectOption => ({ groupLabel, id, isDisabled: !usableParserIds.has(id), label, tag: id === defaultParserId.value ? defaultTag : undefined }))
+            groupToolConfigs.map(({ id, label }): SelectOption => ({
+                groupLabel,
+                id,
+                isDisabled: !usableParserIds.has(id),
+                label,
+                tag: id === defaultParserId.value ? defaultTag : undefined
+            }))
         );
     });
 });
@@ -1193,7 +1199,7 @@ const auditChoices = computed<AuditChoice[]>(() => {
         byteLimit,
         id: String(byteLimit),
         isDisabled: byteLimit >= itemSize,
-        label: formatNumberAsStorageSize(byteLimit)
+        label: formatNumberAsStorageSize(byteLimit, 1, formatLocaleId.value)
     }));
     return [...sizeChoices, { byteLimit: undefined, id: 'all', isDisabled: false, label: t(TEXT, 'audit.all.label') }];
 });
@@ -1353,7 +1359,16 @@ watch(
 // retry of the item, and a new selection or retry clears the item's last failure. A new read choice keeps the current
 // preview on show while the item is read again, so the toolbar, and the select the user is on, stay in place.
 watch(
-    [activeConnectionObjectConfig, itemAttempt, selectedDataFormatId, selectedEncodingId, selectedParserId, selectedStructurePath, selectedValueDelimiterId, delimitedTextReadingKey],
+    [
+        activeConnectionObjectConfig,
+        itemAttempt,
+        selectedDataFormatId,
+        selectedEncodingId,
+        selectedParserId,
+        selectedStructurePath,
+        selectedValueDelimiterId,
+        delimitedTextReadingKey
+    ],
     async ([newActiveItem, newItemAttempt], oldValues) => {
         const currentRequestId = ++previewRequestId.value;
         itemFailure.value = undefined;
@@ -1443,17 +1458,7 @@ watch([activeItemReading, previewIsSelectable], ([itemReading]) => {
 // watched, because it is shown in the status bar, not the toolbar. Its record count changes with every progress
 // message, and a fit for each one kept the app too busy to show the audit's result when it arrived.
 watch(
-    [
-        previewToolbarWidth,
-        previewFormatText,
-        shownReadChoiceIds,
-        parserIsChoosable,
-        storeIsChoosable,
-        previewHeadersAreChoosable,
-        auditIsRunning,
-        columnSearchIsShown,
-        localeId
-    ],
+    [previewToolbarWidth, previewFormatText, shownReadChoiceIds, parserIsChoosable, storeIsChoosable, previewHeadersAreChoosable, auditIsRunning, columnSearchIsShown, localeId],
     fitPreviewToolbar,
     { flush: 'post' }
 );
@@ -2108,7 +2113,9 @@ function restoreReadChoices(readingChoiceConfig: ReadingChoiceConfig | undefined
     selectedValueDelimiterId.value = readingChoiceConfig?.valueDelimiterId;
     otherValueDelimiterIsShown.value = false;
     const otherTexts =
-        readingChoiceConfig?.valueDelimiterId != null && isOtherValueDelimiterId(readingChoiceConfig.valueDelimiterId) ? listValueDelimiterCharacters(readingChoiceConfig.valueDelimiterId) : [];
+        readingChoiceConfig?.valueDelimiterId != null && isOtherValueDelimiterId(readingChoiceConfig.valueDelimiterId)
+            ? listValueDelimiterCharacters(readingChoiceConfig.valueDelimiterId)
+            : [];
     const [firstOtherText = ''] = otherTexts;
     draftOtherValueDelimiter.value = otherTexts.length === 1 ? firstOtherText : ''; // The toolbar's field holds one typed delimiter.
     restoreDelimitedTextChoices(readingChoiceConfig?.delimitedTextReadingConfig ?? DEFAULT_DELIMITED_TEXT_READING_CONFIG);
@@ -2469,7 +2476,7 @@ function constructEncodingSourceText(encodingSourceId: EncodingSourceId | undefi
 }
 
 function formatPercent(level: number): string {
-    return new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 }).format(level);
+    return new Intl.NumberFormat(formatLocaleId.value, { style: 'percent', maximumFractionDigits: 0 }).format(level);
 }
 
 // A file recognised as something other than data, such as a PDF or an image, has no format, so the type the preview
@@ -2688,7 +2695,8 @@ function resolveRecordDelimiterId(optionId: string): RecordDelimiterId | undefin
 // the one typed, once there is one.
 function resolveValueDelimiterId(optionId: string): ValueDelimiterId | undefined {
     if (optionId === AUTO_OPTION_ID) return detectedValueDelimiterId.value;
-    if (optionId === OTHER_OPTION_ID) return selectedValueDelimiterId.value != null && isOtherValueDelimiterId(selectedValueDelimiterId.value) ? selectedValueDelimiterId.value : undefined;
+    if (optionId === OTHER_OPTION_ID)
+        return selectedValueDelimiterId.value != null && isOtherValueDelimiterId(selectedValueDelimiterId.value) ? selectedValueDelimiterId.value : undefined;
     return VALUE_DELIMITER_CONFIGS.find(({ id }) => id === optionId)?.id;
 }
 
@@ -3047,7 +3055,7 @@ function establishFirstPreviewTabId(itemReading: ItemReading): PreviewTabId {
 }
 
 function formatCount(count: number): string {
-    return formatNumberAsDecimalNumber(count, 0, 0, localeId.value);
+    return formatNumberAsDecimalNumber(count, 0, 0, formatLocaleId.value);
 }
 
 function constructRecordsText(recordCount: number): string {
@@ -3628,7 +3636,10 @@ function loadFolderNodes(connectionConfig: LocalisedConfig<ConnectionConfig> | u
                         <EllipsisIcon v-else aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     </template>
                     <template #record-delimiter-icon="{ optionId }">
-                        <RecordDelimiterIcon v-if="resolveRecordDelimiterId(optionId)" :record-delimiter-id="assertDefined(resolveRecordDelimiterId(optionId), 'Expected a record delimiter.')" />
+                        <RecordDelimiterIcon
+                            v-if="resolveRecordDelimiterId(optionId)"
+                            :record-delimiter-id="assertDefined(resolveRecordDelimiterId(optionId), 'Expected a record delimiter.')"
+                        />
                         <!-- 'Other…' has no line ending of its own, so it takes a generic icon: a line between two records. -->
                         <EllipsisIcon v-else-if="optionId === OTHER_OPTION_ID" aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                         <span v-else aria-hidden="true" class="size-4.5 flex-none" />

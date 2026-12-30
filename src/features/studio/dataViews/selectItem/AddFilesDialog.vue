@@ -11,7 +11,7 @@ import { AppError, findNodeErrorId } from '@dpuse/dpuse-shared';
 import { isValidNodeName } from './_fileActions';
 import { raiseAppFailure } from '@/state/errors';
 import { TEXT } from './AddFilesDialog_.json';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
@@ -74,7 +74,7 @@ onChooseFiles((fileList) => {
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const percentFormat = computed(() => new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 0, style: 'percent' }));
+const percentFormat = computed(() => new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 0, style: 'percent' }));
 
 // ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

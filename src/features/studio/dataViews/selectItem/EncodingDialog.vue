@@ -14,7 +14,7 @@ import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import type { TableFeatureSet } from '@/components/ui/table/tableFeatures.ts';
 import { TEXT } from './EncodingDialog_.json';
 import { viewportIsWide } from '@/state/device';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 import { PILL_CLASSES, SEGMENT_GROUP_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
@@ -96,7 +96,7 @@ const previewStatusText = computed(() => {
     if (preview.value == null) return t(TEXT, 'preview.pending.text');
     const count = preview.value.replacementCharacterCount;
     if (count == null || count === 0) return t(TEXT, 'unreadable.none.text');
-    return t(TEXT, count === 1 ? 'unreadable.one.text' : 'unreadable.other.text', { count: formatNumberAsDecimalNumber(count, 0, 0, localeId.value) });
+    return t(TEXT, count === 1 ? 'unreadable.one.text' : 'unreadable.other.text', { count: formatNumberAsDecimalNumber(count, 0, 0, formatLocaleId.value) });
 });
 const useIsDisabled = computed(() => previewHasFailed.value || selectedOptionId.value === initialOptionId); // Using the encoding already in use would change nothing, and one that could not be read cannot be used.
 // ── Table ─ The records under the text, so the user sees the names and values as the table will show them. Columns are

@@ -19,9 +19,9 @@ import { useQueryFailure } from '@/services/queryClient';
 import { useUnsavedWork } from '@/state/unsavedWork';
 import { cancelEventQueryRetrieval, constructNewEventQueryConfig, useDeleteEventQuery, useEventQueries, useUpdateEventQuery } from './_eventQueries';
 import { constructContextDiagramRoute, readContextDiagramFocus, useContextDiagramFocus } from './_contextDiagramFocus';
+import { contentLocaleId, localeId, t } from '@/state/locale';
 import type { ContextAreaConfig, ContextEntityConfig, ContextEventConfig, ContextModelReferenceConfig } from './_contextDiagramFocus';
 import { ignoreReportedNavigationFailure, navigationPendingDepth } from '@/router';
-import { localeId, t } from '@/state/locale';
 
 // ── Static Components
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
@@ -254,7 +254,7 @@ async function handleSaveNewEventQuery(): Promise<void> {
 
     newEventQueryDialogIsOpen.value = false;
     try {
-        const eventQueryConfig = await addEventQuery(constructNewEventQueryConfig(contextEventReference, localeId.value, draftLabel.value.trim(), draftDescription.value));
+        const eventQueryConfig = await addEventQuery(constructNewEventQueryConfig(contextEventReference, contentLocaleId.value, draftLabel.value.trim(), draftDescription.value));
         updateEventQueryIdParameter(eventQueryConfig.id); // The save has already put it in the list.
     } catch (error) {
         // Announced rather than shown in the diagram, which is still correct.

@@ -4,7 +4,7 @@ import { type MaybeRefOrGetter, toValue } from 'vue';
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 
 // ── DPUse Framework
-import { DEFAULT_LOCALE_ID } from '@dpuse/dpuse-shared';
+import { resolveLocaleText } from '@dpuse/dpuse-shared';
 import type { ContextModelConfig, LocaleId } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
@@ -41,7 +41,7 @@ export async function loadContextModelConfig(modelId: string): Promise<ContextMo
 // declares it optional — this still has to cope with that being 'undefined' at runtime. A missing translation falls
 // back to the default locale, as 'localiseConfig' does.
 export function localiseText(value: string | Partial<Record<string, string>> | undefined, localeId: LocaleId): string {
-    return typeof value === 'string' ? value : (value?.[localeId] ?? value?.[DEFAULT_LOCALE_ID] ?? '');
+    return typeof value === 'string' ? value : (resolveLocaleText(value, localeId) ?? '');
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

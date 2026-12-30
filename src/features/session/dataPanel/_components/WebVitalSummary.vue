@@ -25,7 +25,7 @@ import { getBrowserId } from '@/observability/eventTracking';
 import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import { TEXT } from './WebVitalSummary_.json';
 import { type AppFailure, raiseFailure } from '@/state/errors';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 import { retrieveWebVitalStatistics, type WebVitalBaselineStatistics, type WebVitalPartId, type WebVitalStatistics } from '../_telemetryQuery';
 
 // ── Static Components
@@ -352,7 +352,7 @@ function constructBars(config: WebVitalConfig, statistics: WebVitalStatistics | 
     const barLimit = establishBarLimit(config);
     const measurementCount = statistics?.measurementCount ?? 0;
     const measurementCountText = t(TEXT, measurementCount === 1 ? 'measurement.one.text' : 'measurement.other.text', {
-        count: new Intl.NumberFormat(localeId.value).format(measurementCount)
+        count: new Intl.NumberFormat(formatLocaleId.value).format(measurementCount)
     });
     const establishPosition = (value: number): number => Math.min(Math.max(value / barLimit, 0), 1);
     const sources: { countText: string | undefined; figures: WebVitalBaselineStatistics | undefined; id: WebVitalBar['id']; label: string }[] = [
@@ -414,7 +414,7 @@ function constructBrowserOption(browserId: string, statistics: WebVitalStatistic
     return {
         id: browserId,
         label: browserId === THIS_BROWSER_ID ? constructThisBrowserLabel(statistics, label) : label,
-        tag: statistics == null ? undefined : new Intl.DateTimeFormat(localeId.value, { dateStyle: 'medium' }).format(new Date(statistics.lastMeasuredAt))
+        tag: statistics == null ? undefined : new Intl.DateTimeFormat(formatLocaleId.value, { dateStyle: 'medium' }).format(new Date(statistics.lastMeasuredAt))
     };
 }
 
@@ -441,7 +441,7 @@ function establishBrowserId(statistics: WebVitalStatistics): string {
 function formatValue(value: number | null | undefined, isUnitless: boolean): string {
     if (value == null) return t(TEXT, 'unknown.text');
     const options: Intl.NumberFormatOptions = isUnitless ? { maximumFractionDigits: 3 } : { maximumFractionDigits: 0, style: 'unit', unit: 'millisecond' };
-    return new Intl.NumberFormat(localeId.value, options).format(value);
+    return new Intl.NumberFormat(formatLocaleId.value, options).format(value);
 }
 </script>
 

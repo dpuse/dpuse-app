@@ -32,7 +32,7 @@ import { COMPLETE_AMOUNT_COLOR_CLASS, formatStatusPercentage, PART_AMOUNT_COLOR_
 import { constructDataFormatLabel, constructRecordDelimiterLabel, constructValueDelimiterLabel } from './readingLabels';
 import { constructLoadTimingParts, findDataViewLoadTiming } from '@/features/studio/dataViews/_state/dataViewStore';
 import type { DataViewConnection, DataViewStepId } from '@/features/studio/dataViews/_state/dataViewSummary';
-import { dateLocaleId, localeId, t } from '@/state/locale';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -210,7 +210,7 @@ const itemDetailSection = computed<DetailSection | undefined>(() => {
         details: [
             { isOptional: true, labelKey: 'detail.description.label', value: itemDescription.value },
             { labelKey: 'detail.fileType.label', value: itemIsFile.value ? (itemReading?.fileType?.mime ?? connectionNodeConfig.mimeType) : null },
-            { labelKey: 'detail.size.label', value: connectionNodeConfig.size == null ? undefined : formatNumberAsStorageSize(connectionNodeConfig.size) },
+            { labelKey: 'detail.size.label', value: connectionNodeConfig.size == null ? undefined : formatNumberAsStorageSize(connectionNodeConfig.size, 1, formatLocaleId.value) },
             { labelKey: 'detail.lastModified.label', value: connectionNodeConfig.lastModifiedAt == null ? undefined : formatDateTime(connectionNodeConfig.lastModifiedAt) }
         ]
     };
@@ -377,14 +377,14 @@ function constructEncodingCandidateText(id: string, confidenceLevel: number | un
     if (UNDECODABLE_ENCODING_IDS.has(id)) kindId = 'undecodable';
     else if (NON_BROWSER_ENCODING_IDS.has(id)) kindId = 'extended';
     if (confidenceLevel == null) return kindId === 'candidate' ? id : t(TEXT, `detail.encodingCandidates.${kindId}Unrated.text`, { encoding: id });
-    const confidence = new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
+    const confidence = new Intl.NumberFormat(formatLocaleId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
     return t(TEXT, `detail.encodingCandidates.${kindId}.text`, { confidence, encoding: id });
 }
 
 function constructEncodingSourceText(encodingSourceId: ReadingConfig['encodingSourceId'], confidenceLevel: number | undefined): string | undefined {
     if (encodingSourceId == null) return;
     if (encodingSourceId !== 'detection' || confidenceLevel == null) return t(TEXT, `encodingSource.${encodingSourceId}.text`);
-    const confidence = new Intl.NumberFormat(localeId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
+    const confidence = new Intl.NumberFormat(formatLocaleId.value, { style: 'percent', maximumFractionDigits: 0 }).format(confidenceLevel);
     return t(TEXT, 'encodingSource.detection.text', { confidence });
 }
 
@@ -433,13 +433,14 @@ function constructValueDelimiterValue({ dataFormatId, valueDelimiterId }: SavedI
 function constructAuditedAmountText(auditConfig: ContentAuditConfig): string | null {
     if (auditConfig.byteCount === 0) return null;
     const itemSize = connectionNodeConfig?.size ?? 0;
-    if (itemSize === 0) return formatNumberAsStorageSize(auditConfig.byteCount);
-    if (auditConfig.isComplete) return t(TEXT, 'detail.auditedAmount.complete.text', { amount: formatNumberAsStorageSize(itemSize), percentage: formatStatusPercentage(100) });
+    if (itemSize === 0) return formatNumberAsStorageSize(auditConfig.byteCount, 1, formatLocaleId.value);
+    if (auditConfig.isComplete)
+        return t(TEXT, 'detail.auditedAmount.complete.text', { amount: formatNumberAsStorageSize(itemSize, 1, formatLocaleId.value), percentage: formatStatusPercentage(100) });
     const percentage = formatStatusPercentage(Math.min((auditConfig.byteCount / itemSize) * 100, 100));
     return t(TEXT, 'detail.auditedAmount.part.text', {
-        amount: formatNumberAsStorageSize(auditConfig.byteCount),
+        amount: formatNumberAsStorageSize(auditConfig.byteCount, 1, formatLocaleId.value),
         percentage,
-        total: formatNumberAsStorageSize(itemSize)
+        total: formatNumberAsStorageSize(itemSize, 1, formatLocaleId.value)
     });
 }
 
@@ -570,7 +571,7 @@ function constructDurationDetail(milliseconds: number, parts: DurationPart[]): D
 }
 
 function formatCount(count: number): string {
-    return formatNumberAsDecimalNumber(count, 0, 0, localeId.value);
+    return formatNumberAsDecimalNumber(count, 0, 0, formatLocaleId.value);
 }
 
 function formatOptionalCount(count: number | undefined): string | undefined {
@@ -582,14 +583,14 @@ function formatOptionalCount(count: number | undefined): string | undefined {
 // before it started, and a source that holds typed values has no parser. A time under 0.01 seconds reads as under that
 // limit, so a quick step does not read as 0.
 function formatTimingDuration(milliseconds: number | undefined): string {
-    const secondsFormat = new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' });
+    const secondsFormat = new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' });
     if (milliseconds == null) return secondsFormat.format(0);
     const seconds = milliseconds / 1000;
     return seconds < 0.01 ? `<${secondsFormat.format(0.01)}` : secondsFormat.format(seconds);
 }
 
 function formatDateTime(timestamp: number): string {
-    return new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
+    return new Intl.DateTimeFormat(formatLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
 }
 </script>
 

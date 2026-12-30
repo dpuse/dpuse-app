@@ -12,7 +12,7 @@ import { findAccessNeededFolderName } from '@/features/studio/dataViews/_localFo
 import { listItemStructureEntries } from '@/features/studio/dataViews/_state/dataViews';
 import { raiseFailure } from '@/state/errors';
 import { TEXT } from './StructureTree_.json';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
@@ -327,7 +327,7 @@ function constructPathKey(path: StructurePath): string {
 }
 
 function formatCount(count: number): string {
-    return formatNumberAsDecimalNumber(count, 0, 0, localeId.value);
+    return formatNumberAsDecimalNumber(count, 0, 0, formatLocaleId.value);
 }
 
 function assertPart(part: StructurePart | undefined): StructurePart {

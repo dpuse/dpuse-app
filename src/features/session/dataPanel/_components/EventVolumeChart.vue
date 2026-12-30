@@ -10,7 +10,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 // ── Local Framework
 import { TEXT } from './EventVolumeChart_.json';
 import { type ActivityDay, type ActivityPeriod, TONE_IDS, TONE_MARK_CLASSES, type ToneId } from './activityEvent';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
@@ -46,7 +46,7 @@ const chosenIndexes = computed(() => {
 // Every bar is drawn against the busiest day, so the tallest fills the chart.
 const chartDays = computed<ChartDay[]>(() => {
     const highestTotal = Math.max(1, ...days.map((day) => day.total));
-    const formatter = new Intl.NumberFormat(localeId.value);
+    const formatter = new Intl.NumberFormat(formatLocaleId.value);
     return days.map((day, index) => ({
         accessibleLabel: t(TEXT, day.total === 1 ? 'day.one.aria' : 'day.other.aria', { count: formatter.format(day.total), day: day.label }),
         id: day.id,

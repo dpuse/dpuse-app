@@ -34,7 +34,7 @@ import {
     queryDataViewRecords
 } from '@/features/studio/dataViews/_state/dataViewStore';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -256,7 +256,7 @@ describe('InvestigateDataPanel', () => {
             offset: 0,
             sorts: []
         });
-        const expectedDateText = new Intl.DateTimeFormat(localeId.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(Date.UTC(2026, 9, 28));
+        const expectedDateText = new Intl.DateTimeFormat(formatLocaleId.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(Date.UTC(2026, 9, 28));
         expect(page).toEqual({ rows: [{ c0: '7', c1: expectedDateText }], totalCount: 1 });
     });
 
@@ -545,7 +545,7 @@ describe('InvestigateDataPanel', () => {
         const wrapper = mountPanel();
         await settle();
 
-        const count = new Intl.NumberFormat(localeId.value).format(312);
+        const count = new Intl.NumberFormat(formatLocaleId.value).format(312);
         const mismatchText = wrapper.find('[role="status"]').text();
         expect(mismatchText).toContain(t(TEXT, 'invalid.text', { count, label: 'Id' }));
         expect(mismatchText).not.toContain('Day');
@@ -1026,5 +1026,5 @@ function findStoreSelect(wrapper: ReturnType<typeof mount>): DOMWrapper<HTMLSele
 }
 
 function constructRecordsText(recordCount: number): string {
-    return t(TEXT, recordCount === 1 ? 'record.one.text' : 'record.other.text', { count: new Intl.NumberFormat(localeId.value).format(recordCount) });
+    return t(TEXT, recordCount === 1 ? 'record.one.text' : 'record.other.text', { count: new Intl.NumberFormat(formatLocaleId.value).format(recordCount) });
 }

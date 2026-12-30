@@ -43,7 +43,8 @@
                 "label": { "en": "Age" },
                 "labelPlural": { "en": "Ages" },
                 "description": {
-                    "en": "This dimension categorises people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow: - OR - Classifies people by their age groups or specific ages. Calculated based on the Date of Birth of the employee. The dimension is usually represented by three grouping levels: This dimension categorises people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow: - OR - Classifies people by their age groups or specific ages. Calculated based on the Date of Birth of the employee. The dimension is usually represented by three grouping levels: This dimension categorises people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow:"
+                    "en": "This dimension categorises people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow: - OR - Classifies people by their age groups or specific ages. Calculated based on the Date of Birth of the employee. The dimension is usually represented by three grouping levels: This dimension categorises people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow: - OR - Classifies people by their age groups or specific ages. Calculated based on the Date of Birth of the employee. The dimension is usually represented by three grouping levels: This dimension categorises people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow:",
+                    "en-US": "This dimension categorizes people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow: - OR - Classifies people by their age groups or specific ages. Calculated based on the Date of Birth of the employee. The dimension is usually represented by three grouping levels: This dimension categorizes people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow: - OR - Classifies people by their age groups or specific ages. Calculated based on the Date of Birth of the employee. The dimension is usually represented by three grouping levels: This dimension categorizes people based on their age. Ages are commonly reported in whole years and grouped into ten and/or five year intervals. A standard age hierarchy is as follow:"
                 },
                 "hierarchies": [
                     {
@@ -149,7 +150,7 @@
                     {
                         "id": "edu",
                         "label": { "en": "Education" },
-                        "description": { "en": "Education-specific brackets. See: https://chatgpt.com/c/68baa209-e514-8321-9f44-a880cd80087e" },
+                        "description": { "en": "Education-specific brackets." },
                         "type": null,
                         "levels": [],
                         "children": [
@@ -179,7 +180,7 @@
                     {
                         "id": "finSrv",
                         "label": { "en": "Financial Services" },
-                        "description": { "en": "Linked to typical financial needs and risk profiles. See: https://chatgpt.com/c/68baa209-e514-8321-9f44-a880cd80087e" },
+                        "description": { "en": "Linked to typical financial needs and risk profiles." },
                         "type": null,
                         "levels": [],
                         "children": [
@@ -192,7 +193,8 @@
                         "id": "hlthCare",
                         "label": { "en": "Healthcare / Public Health" },
                         "description": {
-                            "en": "Standardized for epidemiology and reporting. Matches WHO/CDC reporting brackets. See: https://chatgpt.com/c/68baa209-e514-8321-9f44-a880cd80087e"
+                            "en": "Standardised for epidemiology and reporting. Matches WHO/CDC reporting brackets.",
+                            "en-US": "Standardized for epidemiology and reporting. Matches WHO/CDC reporting brackets."
                         },
                         "type": null,
                         "levels": [],
@@ -205,7 +207,7 @@
                     {
                         "id": "medAdv",
                         "label": { "en": "Media / Advertising (Nielsen, Comscore)" },
-                        "description": { "en": "Used for audience measurement. See: https://chatgpt.com/c/68baa209-e514-8321-9f44-a880cd80087e" },
+                        "description": { "en": "Used for audience measurement." },
                         "type": null,
                         "levels": [],
                         "children": [
@@ -217,7 +219,11 @@
                     {
                         "id": "mktRet",
                         "label": { "en": "Marketing / Retail" },
-                        "description": { "en": "Focuses on life stages and buying behavior. See: https://chatgpt.com/c/68baa209-e514-8321-9f44-a880cd80087e" },
+                        "description": {
+                            "en": "Focuses on life stages and buying behaviour.",
+                            "en-CA": "Focuses on life stages and buying behaviour.",
+                            "en-US": "Focuses on life stages and buying behavior."
+                        },
                         "type": null,
                         "levels": [],
                         "children": [
@@ -260,7 +266,8 @@
                 "label": { "en": "Gender" },
                 "labelPlural": { "en": "Genders" },
                 "description": {
-                    "en": "This dimension categorises people based on their gender. Depending on the use it may represent biological sexes, gender roles or gender identities. A minimal gender hierarchy is as follows: - OR - Classifies people by their reported gender. Standard categories are: This dimension categorises people based on their gender. Depending on the use it may represent biological sexes, gender roles or gender identities. A minimal gender hierarchy is as follows:"
+                    "en": "This dimension categorises people based on their gender. Depending on the use it may represent biological sexes, gender roles or gender identities. A minimal gender hierarchy is as follows: - OR - Classifies people by their reported gender. Standard categories are: This dimension categorises people based on their gender. Depending on the use it may represent biological sexes, gender roles or gender identities. A minimal gender hierarchy is as follows:",
+                    "en-US": "This dimension categorizes people based on their gender. Depending on the use it may represent biological sexes, gender roles or gender identities. A minimal gender hierarchy is as follows: - OR - Classifies people by their reported gender. Standard categories are: This dimension categorizes people based on their gender. Depending on the use it may represent biological sexes, gender roles or gender identities. A minimal gender hierarchy is as follows:"
                 },
                 "hierarchies": [
                     {
@@ -286,7 +293,8 @@
                 "label": { "en": "Generation" },
                 "labelPlural": { "en": "Generations" },
                 "description": {
-                    "en": "This dimension categorises people based on their membership of a cohort of individuals who were born during a specific period of time."
+                    "en": "This dimension categorises people based on their membership of a cohort of individuals who were born during a specific period of time.",
+                    "en-US": "This dimension categorizes people based on their membership of a cohort of individuals who were born during a specific period of time."
                 },
                 "hierarchies": [
                     {
@@ -492,8 +500,8 @@
             },
             {
                 "id": "organisationType",
-                "label": { "en": "Organisation Type" },
-                "labelPlural": { "en": "Organisation Types" },
+                "label": { "en": "Organisation Type", "en-US": "Organization Type" },
+                "labelPlural": { "en": "Organisation Types", "en-US": "Organization Types" },
                 "description": {
                     "en": "..."
                 },
@@ -501,8 +509,8 @@
             },
             {
                 "id": "organisationalUnitType",
-                "label": { "en": "Organisational Unit Type" },
-                "labelPlural": { "en": "Organisational Unit Types" },
+                "label": { "en": "Organisational Unit Type", "en-US": "Organizational Unit Type" },
+                "labelPlural": { "en": "Organisational Unit Types", "en-US": "Organizational Unit Types" },
                 "description": {
                     "en": "..."
                 },
@@ -539,10 +547,11 @@
         "entities": [
             {
                 "id": "organisation",
-                "label": { "en": "Organisation" },
-                "labelPlural": { "en": "Organisations" },
+                "label": { "en": "Organisation", "en-US": "Organization" },
+                "labelPlural": { "en": "Organisations", "en-US": "Organizations" },
                 "description": {
-                    "en": "Each occurrence of this entity represents a single organisation. An organisation is said to come into existence when it is incorporated or when another entity chooses to recognise it for some purpose. It will no longer exist if it is dissolved or if no other entities choose to recognise it.\n\nThere need only be one occurrence of this entity for each organisation no matter how many other entities reference it over time.\n\nAn organisation usually has a type that defines its function or purpose.\n\nIt is not uncommon for there to be formal relationships between organisations. A common example is a global organisation which is comprised of multiple subsidiaries. We may refer to the regional organisations as sections or divisions. However, for the sake of this module, we define each entity independently. Other modules will address the structural relationship between different organisations."
+                    "en": "Each occurrence of this entity represents a single organisation. An organisation is said to come into existence when it is incorporated or when another entity chooses to recognise it for some purpose. It will no longer exist if it is dissolved or if no other entities choose to recognise it.\n\nThere need only be one occurrence of this entity for each organisation no matter how many other entities reference it over time.\n\nAn organisation usually has a type that defines its function or purpose.\n\nIt is not uncommon for there to be formal relationships between organisations. A common example is a global organisation which is comprised of multiple subsidiaries. We may refer to the regional organisations as sections or divisions. However, for the sake of this module, we define each entity independently. Other modules will address the structural relationship between different organisations.",
+                    "en-US": "Each occurrence of this entity represents a single organization. An organization is said to come into existence when it is incorporated or when another entity chooses to recognize it for some purpose. It will no longer exist if it is dissolved or if no other entities choose to recognize it.\n\nThere need only be one occurrence of this entity for each organization no matter how many other entities reference it over time.\n\nAn organization usually has a type that defines its function or purpose.\n\nIt is not uncommon for there to be formal relationships between organizations. A common example is a global organization which is comprised of multiple subsidiaries. We may refer to the regional organizations as sections or divisions. However, for the sake of this module, we define each entity independently. Other modules will address the structural relationship between different organizations."
                 },
                 "dataItems": [{ "id": "name", "label": { "en": "Name" }, "type": "string", "entityTypeId": "organisationType" }],
                 "events": [
@@ -550,47 +559,57 @@
                         "id": "activation",
                         "labelAction": { "en": "Incorporation" },
                         "labelState": { "en": "Incorporated" },
-                        "description": { "en": "The moment the organisation was incorporated. Optional if there is an incorporation event; otherwise, it is mandatory." }
+                        "description": {
+                            "en": "The moment the organisation was incorporated. Optional if there is an incorporation event; otherwise, it is mandatory.",
+                            "en-US": "The moment the organization was incorporated. Optional if there is an incorporation event; otherwise, it is mandatory."
+                        }
                     },
                     {
                         "id": "recognition",
                         "labelAction": { "en": "Recognition" },
                         "description": {
-                            "en": "The moment the organisation was recognised for informational purposes. Optional if there is an incorporation event; otherwise, it is mandatory."
+                            "en": "The moment the organisation was recognised for informational purposes. Optional if there is an incorporation event; otherwise, it is mandatory.",
+                            "en-US": "The moment the organization was recognized for informational purposes. Optional if there is an incorporation event; otherwise, it is mandatory."
                         }
                     },
                     {
                         "id": "modification",
                         "labelAction": { "en": "Modification" },
-                        "description": { "en": "The moment the organisations characteristics took on the specified values." }
+                        "description": {
+                            "en": "The moment the organisation's characteristics took on the specified values.",
+                            "en-US": "The moment the organization's characteristics took on the specified values."
+                        }
                     },
                     {
                         "id": "derecognition",
                         "labelAction": { "en": "Derecognition" },
                         "description": {
-                            "en": "The moment the organisations's recognition was revoked for informational purposes. Optional if there is an dissolution event; otherwise, it is mandatory."
+                            "en": "The moment the organisation's recognition was revoked for informational purposes. Optional if there is a dissolution event; otherwise, it is mandatory.",
+                            "en-US": "The moment the organization's recognition was revoked for informational purposes. Optional if there is a dissolution event; otherwise, it is mandatory."
                         }
                     },
                     {
                         "id": "deactivation",
                         "labelAction": { "en": "Dissolution" },
-                        "labelState": { "en": "Disolved" },
-                        "description": { "en": "The moment the organisation was disolved." }
+                        "labelState": { "en": "Dissolved" },
+                        "description": { "en": "The moment the organisation was dissolved.", "en-US": "The moment the organization was dissolved." }
                     },
                     {
                         "id": "deletion",
                         "labelAction": { "en": "Deletion" },
                         "description": {
-                            "en": "The moment the organisations's details were deleted. An occurrence of this event will cause all other events for the organization to be disregarded."
+                            "en": "The moment the organisation's details were deleted. An occurrence of this event will cause all other events for the organisation to be disregarded.",
+                            "en-US": "The moment the organization's details were deleted. An occurrence of this event will cause all other events for the organization to be disregarded."
                         }
                     }
                 ],
                 "primaryMeasures": [
                     {
                         "id": "openingCount",
-                        "label": { "en": "Opening Organisation Count" },
+                        "label": { "en": "Opening Organisation Count", "en-US": "Opening Organization Count" },
                         "description": {
-                            "en": "The number of organisations at the moment the reporting period opened. This count is carried forward from the previous reporting period and is equal to the closing count for that period."
+                            "en": "The number of organisations at the moment the reporting period opened. This count is carried forward from the previous reporting period and is equal to the closing count for that period.",
+                            "en-US": "The number of organizations at the moment the reporting period opened. This count is carried forward from the previous reporting period and is equal to the closing count for that period."
                         },
                         "events": [
                             { "open": "incorporation", "close": "dissolution" },
@@ -600,85 +619,104 @@
                     },
                     {
                         "id": "openingGrowth",
-                        "label": { "en": "Opening Organisation Growth" },
+                        "label": { "en": "Opening Organisation Growth", "en-US": "Opening Organization Growth" },
                         "description": {
-                            "en": "The number of organisations incorporated or recognised the moment the reporting period started. These organisations are not included in the opening count but are included in the starting count."
+                            "en": "The number of organisations incorporated or recognised the moment the reporting period started. These organisations are not included in the opening count but are included in the starting count.",
+                            "en-US": "The number of organizations incorporated or recognized the moment the reporting period started. These organizations are not included in the opening count but are included in the starting count."
                         },
                         "events": [{ "first": ["incorporation", "recognition"] }]
                     },
                     {
                         "id": "startingCount",
-                        "label": { "en": "Starting Organisation Count" },
-                        "description": { "en": "The number of organisations at the moment the reporting period started." }
+                        "label": { "en": "Starting Organisation Count", "en-US": "Starting Organization Count" },
+                        "description": {
+                            "en": "The number of organisations at the moment the reporting period started.",
+                            "en-US": "The number of organizations at the moment the reporting period started."
+                        }
                     },
                     {
                         "id": "interveningGrowth",
-                        "label": { "en": "Intervening Organisation Growth" },
+                        "label": { "en": "Intervening Organisation Growth", "en-US": "Intervening Organization Growth" },
                         "description": {
-                            "en": "The number of organisations incorporated or recognised during the reporting period but after the moment the reporting period started."
+                            "en": "The number of organisations incorporated or recognised during the reporting period but after the moment the reporting period started.",
+                            "en-US": "The number of organizations incorporated or recognized during the reporting period but after the moment the reporting period started."
                         }
                     },
                     {
                         "id": "growth",
-                        "label": { "en": "Organisation Growth" },
-                        "description": { "en": "The total number of organisations incorporated or recognised during the reporting period." }
+                        "label": { "en": "Organisation Growth", "en-US": "Organization Growth" },
+                        "description": {
+                            "en": "The total number of organisations incorporated or recognised during the reporting period.",
+                            "en-US": "The total number of organizations incorporated or recognized during the reporting period."
+                        }
                     },
                     {
                         "id": "duringCount",
-                        "label": { "en": "During Organisation Count" },
+                        "label": { "en": "During Organisation Count", "en-US": "During Organization Count" },
                         "description": {
-                            "en": "A count of the number of organisations during the reporting period. In most cases, each organisation will be counted once; however, if it were derecognised and then recognised again within the period, it would be counted twice."
+                            "en": "A count of the number of organisations during the reporting period. In most cases, each organisation will be counted once; however, if it were derecognised and then recognised again within the period, it would be counted twice.",
+                            "en-US": "A count of the number of organizations during the reporting period. In most cases, each organization will be counted once; however, if it were derecognized and then recognized again within the period, it would be counted twice."
                         }
                     },
                     {
                         "id": "weightedCount",
-                        "label": { "en": "Weighted Organisation Count" },
+                        "label": { "en": "Weighted Organisation Count", "en-US": "Weighted Organization Count" },
                         "description": {
-                            "en": "A weighted count of the number of organisations during the reporting period. If an organisation is active for the entire period, it will be counted as 1; if it is active for half the period, it will be counted as 0.5."
+                            "en": "A weighted count of the number of organisations during the reporting period. If an organisation is active for the entire period, it will be counted as 1; if it is active for half the period, it will be counted as 0.5.",
+                            "en-US": "A weighted count of the number of organizations during the reporting period. If an organization is active for the entire period, it will be counted as 1; if it is active for half the period, it will be counted as 0.5."
                         }
                     },
                     {
                         "id": "decline",
-                        "label": { "en": "Organisation Decline" },
-                        "description": { "en": "The total number of organisations dissolved or derecognised during the reporting period." }
+                        "label": { "en": "Organisation Decline", "en-US": "Organization Decline" },
+                        "description": {
+                            "en": "The total number of organisations dissolved or derecognised during the reporting period.",
+                            "en-US": "The total number of organizations dissolved or derecognized during the reporting period."
+                        }
                     },
                     {
                         "id": "interveningDecline",
-                        "label": { "en": "Intervening Organisation Decline" },
+                        "label": { "en": "Intervening Organisation Decline", "en-US": "Intervening Organization Decline" },
                         "description": {
-                            "en": "The number of organisations dissolved or derecognised during the reporting period but before the moment the reporting period ended."
+                            "en": "The number of organisations dissolved or derecognised during the reporting period but before the moment the reporting period ended.",
+                            "en-US": "The number of organizations dissolved or derecognized during the reporting period but before the moment the reporting period ended."
                         }
                     },
                     {
                         "id": "endingCount",
-                        "label": { "en": "Ending Organisation Count" },
-                        "description": { "en": "The number of organisations at the moment the reporting period ended." }
+                        "label": { "en": "Ending Organisation Count", "en-US": "Ending Organization Count" },
+                        "description": {
+                            "en": "The number of organisations at the moment the reporting period ended.",
+                            "en-US": "The number of organizations at the moment the reporting period ended."
+                        }
                     },
                     {
                         "id": "closingDecline",
-                        "label": { "en": "Closing Organisation Decline" },
+                        "label": { "en": "Closing Organisation Decline", "en-US": "Closing Organization Decline" },
                         "description": {
-                            "en": "The number of organisations dissolved or derecognised the moment the reporting period ended. These organisations are not included in the closing count but are included in the ending count."
+                            "en": "The number of organisations dissolved or derecognised the moment the reporting period ended. These organisations are not included in the closing count but are included in the ending count.",
+                            "en-US": "The number of organizations dissolved or derecognized the moment the reporting period ended. These organizations are not included in the closing count but are included in the ending count."
                         },
                         "events": [{ "last": ["derecognition", "dissolution"] }]
                     },
                     {
                         "id": "closingCount",
-                        "label": { "en": "Closing Organisation Count" },
+                        "label": { "en": "Closing Organisation Count", "en-US": "Closing Organization Count" },
                         "description": {
-                            "en": "The number of organisations at the moment the reporting period closed. This count is carried forward to the next reporting period and is equal to the opening count for that period."
+                            "en": "The number of organisations at the moment the reporting period closed. This count is carried forward to the next reporting period and is equal to the opening count for that period.",
+                            "en-US": "The number of organizations at the moment the reporting period closed. This count is carried forward to the next reporting period and is equal to the opening count for that period."
                         }
                     }
                 ]
             },
             {
                 "id": "organisationalUnit",
-                "label": { "en": "Organisational Unit" },
-                "labelPlural": { "en": "Organisational Units" },
-                "description": { "en": "Describe organisational units..." },
+                "label": { "en": "Organisational Unit", "en-US": "Organizational Unit" },
+                "labelPlural": { "en": "Organisational Units", "en-US": "Organizational Units" },
+                "description": { "en": "Describe organisational units...", "en-US": "Describe organizational units..." },
                 "dataItems": [
                     { "id": "name", "label": { "en": "Name" }, "type": "string" },
-                    { "id": "orgUnitTyp", "label": { "en": "Organisational Unit Type" } }
+                    { "id": "orgUnitTyp", "label": { "en": "Organisational Unit Type", "en-US": "Organizational Unit Type" } }
                 ],
                 "events": [],
                 "primaryMeasures": [
@@ -751,7 +789,8 @@
                 "label": { "en": "Person" },
                 "labelPlural": { "en": "People" },
                 "description": {
-                    "en": "Each occurrence of this entity represents a single person. A person is said to come into existence when they are born or when another entity chooses to recognise them for some purpose. They will no longer exist if they are deceased or if no entities choose to recognise them. A person may participate in different roles (e.g. acquaintance, colleague, contact, contractor, employee, relation...) at different times. There need only be one occurrence of this entity for each person, no matter how many roles they play across time.\n\nEach occurrence of this entity represents a single person. A person is said to come into existence when they are born or when we chooses to recognise them for informational purposes. They will no longer exist if they are deceased or if we choose not to recognise them. A person may participate in different roles (e.g. acquaintance, colleague, contact, contractor, employee, relation...) at different times. There need only be one occurrence of this entity for each person, no matter how many roles they play across time."
+                    "en": "Each occurrence of this entity represents a single person. A person is said to come into existence when they are born or when another entity chooses to recognise them for some purpose. They will no longer exist if they are deceased or if no entities choose to recognise them. A person may participate in different roles (e.g. acquaintance, colleague, contact, contractor, employee, relation...) at different times. There need only be one occurrence of this entity for each person, no matter how many roles they play across time.\n\nEach occurrence of this entity represents a single person. A person is said to come into existence when they are born or when we chooses to recognise them for informational purposes. They will no longer exist if they are deceased or if we choose not to recognise them. A person may participate in different roles (e.g. acquaintance, colleague, contact, contractor, employee, relation...) at different times. There need only be one occurrence of this entity for each person, no matter how many roles they play across time.",
+                    "en-US": "Each occurrence of this entity represents a single person. A person is said to come into existence when they are born or when another entity chooses to recognize them for some purpose. They will no longer exist if they are deceased or if no entities choose to recognize them. A person may participate in different roles (e.g. acquaintance, colleague, contact, contractor, employee, relation...) at different times. There need only be one occurrence of this entity for each person, no matter how many roles they play across time.\n\nEach occurrence of this entity represents a single person. A person is said to come into existence when they are born or when we chooses to recognize them for informational purposes. They will no longer exist if they are deceased or if we choose not to recognize them. A person may participate in different roles (e.g. acquaintance, colleague, contact, contractor, employee, relation...) at different times. There need only be one occurrence of this entity for each person, no matter how many roles they play across time."
                 },
                 "dataItems": [
                     { "id": "entId", "label": { "en": "Entity Id" }, "description": { "en": "The unique identifier assigned to the person." } },
@@ -807,7 +846,10 @@
                     {
                         "id": "recognition",
                         "labelAction": { "en": "Recognition" },
-                        "description": { "en": "The moment the person was recognised for informational purposes." }
+                        "description": {
+                            "en": "The moment the person was recognised for informational purposes.",
+                            "en-US": "The moment the person was recognized for informational purposes."
+                        }
                     },
                     {
                         "id": "modification",
@@ -818,7 +860,8 @@
                         "id": "derecognition",
                         "labelAction": { "en": "Derecognition" },
                         "description": {
-                            "en": "The moment the person's recognition was revoked for informational purposes. The moment from which the person was no longer recognised."
+                            "en": "The moment the person's recognition was revoked for informational purposes. The moment from which the person was no longer recognised.",
+                            "en-US": "The moment the person's recognition was revoked for informational purposes. The moment from which the person was no longer recognized."
                         }
                     },
                     {
@@ -842,7 +885,10 @@
                     {
                         "id": "startingInCount",
                         "label": { "en": "Person Starting In Count" },
-                        "description": { "en": "The number of people recognised at the first moment of a reporting period." }
+                        "description": {
+                            "en": "The number of people recognised at the first moment of a reporting period.",
+                            "en-US": "The number of people recognized at the first moment of a reporting period."
+                        }
                     },
                     {
                         "id": "startingCount",
@@ -852,7 +898,7 @@
                     {
                         "id": "duringInCount",
                         "label": { "en": "Person During In Count" },
-                        "description": { "en": "The number of people recognised during a reporting period." }
+                        "description": { "en": "The number of people recognised during a reporting period.", "en-US": "The number of people recognized during a reporting period." }
                     },
                     {
                         "id": "duringCount",
@@ -867,7 +913,10 @@
                     {
                         "id": "duringOutCount",
                         "label": { "en": "Person During Out Count" },
-                        "description": { "en": "The number of people derecognised during a reporting period." }
+                        "description": {
+                            "en": "The number of people derecognised during a reporting period.",
+                            "en-US": "The number of people derecognized during a reporting period."
+                        }
                     },
                     {
                         "id": "endingCount",
@@ -877,7 +926,10 @@
                     {
                         "id": "endingOutCount",
                         "label": { "en": "Person Ending Out Count" },
-                        "description": { "en": "The number of people derecognised at the last moment of a reporting period." }
+                        "description": {
+                            "en": "The number of people derecognised at the last moment of a reporting period.",
+                            "en-US": "The number of people derecognized at the last moment of a reporting period."
+                        }
                     },
                     {
                         "id": "closingCount",
@@ -956,8 +1008,11 @@
         "secondaryMeasures": [
             {
                 "id": "averageOrgUnitCount",
-                "label": { "en": "Average Organisational Unit Count" },
-                "description": { "en": "The average number of organisational units across the organisations over the reporting period." },
+                "label": { "en": "Average Organisational Unit Count", "en-US": "Average Organizational Unit Count" },
+                "description": {
+                    "en": "The average number of organisational units across the organisations over the reporting period.",
+                    "en-US": "The average number of organizational units across the organizations over the reporting period."
+                },
                 "formula": "AVG(orgUnit.endingCount / org.endingCount)"
             }
         ]
@@ -1032,16 +1087,16 @@
                 "description": { "en": "Person engagement description..." },
                 "parents": [{ "entityTypeId": "organisation" }, { "entityTypeId": "person" }],
                 "dataItems": [
-                    { "id": "cstCtr", "label": { "en": "Cost Center" } },
+                    { "id": "cstCtr", "label": { "en": "Cost Centre", "en-CA": "Cost Centre", "en-US": "Cost Center" } },
                     { "id": "empSts", "label": { "en": "Employment Status" } },
                     { "id": "empTyp", "label": { "en": "Employment Type" } },
                     { "id": "empAtt", "label": { "en": "Employment Attendance" } },
                     { "id": "jobTen", "label": { "en": "Job Tenure" } },
                     { "id": "loc", "label": { "en": "Location" } },
                     { "id": "locTen", "label": { "en": "Location Tenure" } },
-                    { "id": "orgTen", "label": { "en": "Organisation Tenure" } },
-                    { "id": "orgUnit", "label": { "en": "Organisational Unit" } },
-                    { "id": "orgUnitTen", "label": { "en": "Organisational Unit Tenure" } },
+                    { "id": "orgTen", "label": { "en": "Organisation Tenure", "en-US": "Organization Tenure" } },
+                    { "id": "orgUnit", "label": { "en": "Organisational Unit", "en-US": "Organizational Unit" } },
+                    { "id": "orgUnitTen", "label": { "en": "Organisational Unit Tenure", "en-US": "Organizational Unit Tenure" } },
                     { "id": "payAmt", "label": { "en": "Payment Amount" } },
                     { "id": "payGrd", "label": { "en": "Payment Grade" } },
                     { "id": "posTen", "label": { "en": "Position Tenure" } },

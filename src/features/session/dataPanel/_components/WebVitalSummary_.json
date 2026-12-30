@@ -43,6 +43,8 @@
         "help.questionResult.text": { "en": "{label} {value} ({status})", "es": "{label} {value} ({status})" },
         "help.ranges.text": {
             "en": "The colours show the ranges: dark green is very good, green is good, yellow needs improvement and red is poor. The block beside each figure shows the range it falls in.",
+            "en-CA": "The colours show the ranges: dark green is very good, green is good, yellow needs improvement and red is poor. The block beside each figure shows the range it falls in.",
+            "en-US": "The colors show the ranges: dark green is very good, green is good, yellow needs improvement and red is poor. The block beside each figure shows the range it falls in.",
             "es": "Los colores muestran los rangos: el verde oscuro es muy bueno, el verde es bueno, el amarillo necesita mejorar y el rojo es deficiente. El bloque junto a cada cifra muestra el rango en el que se encuentra."
         },
         "help.spread.text": {

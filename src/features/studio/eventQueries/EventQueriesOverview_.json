@@ -15,7 +15,12 @@
         "newEventQuery.title": { "en": "New Event Query", "es": "Nueva consulta de eventos" },
         "noSelection.diagram.text": { "en": "Select a node in the diagram.", "es": "Selecciona un nodo en el diagrama." },
         "noSelection.text": { "en": "Select an event query from the list.", "es": "Selecciona una consulta de eventos de la lista." },
-        "retrieval.cancelled.text": { "en": "Loading event queries was cancelled.", "es": "Se canceló la carga de las consultas de eventos." },
+        "retrieval.cancelled.text": {
+            "en": "Loading event queries was cancelled.",
+            "en-CA": "Loading event queries was cancelled.",
+            "en-US": "Loading event queries was canceled.",
+            "es": "Se canceló la carga de las consultas de eventos."
+        },
         "retrieval.retry.label": { "en": "Retry", "es": "Reintentar" }
     }
 }

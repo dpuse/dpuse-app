@@ -15,7 +15,12 @@
             "en": "Select a data view from the list, or add a new one.",
             "es": "Selecciona una vista de datos de la lista o añade una nueva."
         },
-        "retrieval.cancelled.text": { "en": "Loading data views was cancelled.", "es": "Se canceló la carga de las vistas de datos." },
+        "retrieval.cancelled.text": {
+            "en": "Loading data views was cancelled.",
+            "en-CA": "Loading data views was cancelled.",
+            "en-US": "Loading data views was canceled.",
+            "es": "Se canceló la carga de las vistas de datos."
+        },
         "retrieval.retry.label": { "en": "Retry", "es": "Reintentar" }
     }
 }

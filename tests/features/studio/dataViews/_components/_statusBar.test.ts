@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 // ── Local Framework
-import { localeId } from '@/state/locale';
+import { formatLocaleId } from '@/state/locale';
 import { formatElapsedDuration, formatFinishedDuration, formatStatusPercentage } from '@/features/studio/dataViews/_components/_statusBar';
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -42,9 +42,9 @@ describe('formatFinishedDuration', () => {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function formatNumber(value: number): string {
-    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 2 }).format(value);
 }
 
 function formatSeconds(seconds: number): string {
-    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' }).format(seconds);
+    return new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' }).format(seconds);
 }

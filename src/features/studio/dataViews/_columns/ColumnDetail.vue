@@ -19,7 +19,7 @@ import {
     type PreviewColumnRow
 } from './previewColumnRows';
 import { type ColumnType, constructColumnTypeId, type SavedItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 import { TAB_CLASSES, TAB_LABEL_CLASSES, TAB_SELECTED_CLASSES, TAB_UNSELECTED_CLASSES } from '@/components/ui/action/action';
 
 // ── Static Components
@@ -154,7 +154,7 @@ const detectedTypeText = computed(() => {
     const type = constructColumnTypeLabel(detectedColumnType);
     const typeSource = isTypeDeclared.value ? 'declared' : 'detected';
     if (misfitCount.value === 0) return t(TEXT, `${typeSource}.text`, { type });
-    const count = new Intl.NumberFormat(localeId.value).format(misfitCount.value);
+    const count = new Intl.NumberFormat(formatLocaleId.value).format(misfitCount.value);
     return t(TEXT, misfitCount.value === 1 ? `${typeSource}.misfit.one.text` : `${typeSource}.misfit.other.text`, { count, type });
 });
 const declaredTypeText = computed(() => (isTypeDeclared.value && detectedTypeText.value == null ? t(TEXT, 'declared.type.text') : undefined));
@@ -182,7 +182,7 @@ const valueSegments = computed(() => {
         nullCount: headers.value.nullValueText,
         validCount: t(TEXT, 'legend.valid.label')
     };
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const segmentCounts = COLUMN_VALUE_SEGMENTS.map((segment) => counts[segment.id] ?? 0);
     const totalCount = segmentCounts.reduce((total, count) => total + count, 0);
     const hasPercents = segmentCounts.filter((count) => count > 0).length > 1; // With only one kind of value, every share is 100% and says nothing.
@@ -204,7 +204,7 @@ const formatChartRows = computed(() => constructChartRows(formatRows.value, FORM
 const otherFormatsText = computed(() => {
     const otherRows = formatRows.value.slice(FORMAT_ROW_COUNT);
     if (otherRows.length === 0) return;
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const valueCount = otherRows.reduce((total, row) => total + row.count, 0);
     const values = t(TEXT, valueCount === 1 ? 'valueCount.one.text' : 'valueCount.other.text', { count: numberFormat.format(valueCount) });
     const parameters = { count: numberFormat.format(otherRows.length), listed: numberFormat.format(FORMAT_ROW_COUNT), total: numberFormat.format(formatRows.value.length), values };
@@ -216,7 +216,7 @@ const otherFormatsText = computed(() => {
 const lengthText = computed(() => {
     const { dataTypeId, validMaxSize: maxSize, validMinSize: minSize } = columnConfig.value ?? {};
     if (dataTypeId !== 'string' || minSize == null || maxSize == null) return;
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     return minSize === maxSize
         ? t(TEXT, 'length.same.text', { length: numberFormat.format(minSize) })
         : t(TEXT, 'length.text', { maximum: numberFormat.format(maxSize), minimum: numberFormat.format(minSize) });
@@ -280,7 +280,7 @@ const invalidChartRows = computed((): CountBarRow[] => {
 // the middle, and the far values have a paler bar at each end. Counts the engine estimated from a sample say 'about'.
 const binsAreLogScale = computed(() => columnConfig.value?.validValueBinScaleId === 'log');
 const histogramBars = computed((): ValueHistogramBar[] => {
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const axisFormat = axisNumberFormat.value;
     const outliers = columnConfig.value?.validValueBinOutliers;
     const formatCount = (count: number): string =>
@@ -320,7 +320,7 @@ const axisNumberFormat = computed(() => {
     const largestPower = Math.floor(Math.log10(largest));
     const widthPower = Math.floor(Math.log10(width));
     const significantDigits = Math.min(21, Math.max(1, largestPower - widthPower + 1));
-    return new Intl.NumberFormat(localeId.value, { maximumSignificantDigits: significantDigits, notation: 'compact' });
+    return new Intl.NumberFormat(formatLocaleId.value, { maximumSignificantDigits: significantDigits, notation: 'compact' });
 });
 const hasValueBins = computed(() => histogramBars.value.length > 0);
 // ── Edges ─ The lowest and highest valid values for every column, text in alphabetical order, which the engine keeps
@@ -339,7 +339,7 @@ const edgeChartLists = computed(() => {
               { icon: ArrowUpWideNarrowIcon, id: 'highest', label: t(TEXT, 'highest.title'), values: highestValues }
           ];
     const largestCount = Math.max(0, ...lists.flatMap((list) => list.values.map(([, count]) => count)));
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     return lists
         .filter((list) => list.values.length > 0)
         .map(({ icon, id, label, values }) => ({
@@ -364,7 +364,7 @@ const frequencyRows = computed((): CountBarRow[] => {
     const otherIndex = rows.findIndex((row) => row.barPercent == null);
     if (otherIndex === -1) return rows;
     const mostFrequentRows = rows.slice(0, otherIndex);
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const otherCount = (columnConfig.value?.validValueCount ?? 0) - mostFrequentRows.map((row): number => row.count).reduce((total, count) => total + count, 0);
     const otherDistinctCount = (validDistinctValueCount.value ?? 0) - mostFrequentRows.length;
     const label = constructOtherValuesLabel(otherDistinctCount, mostFrequentRows.length > 0, countsAreEstimated.value);
@@ -379,7 +379,7 @@ const uniformCountText = computed(() => {
     const count = listedRows[0]?.count ?? (columnConfig.value?.validSingleValueCount === distinctCount ? 1 : undefined);
     const isUniform = count != null && distinctCount != null && distinctCount > 1 && listedRows.every((row) => row.count === count);
     if (!isUniform || (columnConfig.value?.validValueCount ?? 0) !== distinctCount * count) return;
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     return t(TEXT, count === 1 ? 'uniformCount.one.text' : 'uniformCount.other.text', { count: numberFormat.format(count), distinctCount: numberFormat.format(distinctCount) });
 });
 
@@ -388,7 +388,7 @@ const uniformCountText = computed(() => {
 const seenOnceText = computed(() => {
     const count = columnConfig.value?.validSingleValueCount;
     if (count == null || count === 0 || uniformCountText.value != null) return;
-    return t(TEXT, count === 1 ? 'seenOnce.one.text' : 'seenOnce.other.text', { count: new Intl.NumberFormat(localeId.value).format(count) });
+    return t(TEXT, count === 1 ? 'seenOnce.one.text' : 'seenOnce.other.text', { count: new Intl.NumberFormat(formatLocaleId.value).format(count) });
 });
 
 // ── Headings ─ Each section's title, with its counts apart on the right, in line with the counts of its rows. The
@@ -430,7 +430,7 @@ const unitText = computed(() => {
 // problem is not hidden.
 const detailTabs = computed(() => {
     const invalidCount = columnConfig.value?.invalidValueCount ?? 0;
-    const invalidCountText = invalidCount > 0 ? t(TEXT, 'tab.invalidCount.label', { count: new Intl.NumberFormat(localeId.value).format(invalidCount) }) : undefined;
+    const invalidCountText = invalidCount > 0 ? t(TEXT, 'tab.invalidCount.label', { count: new Intl.NumberFormat(formatLocaleId.value).format(invalidCount) }) : undefined;
     return [
         { icon: InfoIcon, id: 'overview' as const, invalidCountText: undefined, isShown: true, label: t(TEXT, 'tab.overview.label') }, // An icon, as the data view's details tab is, so all three tabs fit on a phone.
         { id: 'values' as const, invalidCountText, isShown: valueCount.value > 0, label: t(TEXT, 'tab.values.label') },
@@ -517,7 +517,7 @@ function formatLogEdge(value: string): string {
     const number = Number(value);
     const size = Math.abs(number);
     const isCompact = number === 0 || (size >= LOG_COMPACT_MIN && size < LOG_COMPACT_MAX);
-    return new Intl.NumberFormat(localeId.value, { maximumSignificantDigits: 2, notation: isCompact ? 'compact' : 'scientific' }).format(number);
+    return new Intl.NumberFormat(formatLocaleId.value, { maximumSignificantDigits: 2, notation: isCompact ? 'compact' : 'scientific' }).format(number);
 }
 
 // A date, or a date and time at midnight, as its date alone.
@@ -532,13 +532,13 @@ function formatBinValue(value: string): string {
     if (/^\d{4}-\d{2}-\d{2}T/u.test(value)) return value.slice(0, 16).replace('T', ' ');
     if (/^\d{2}:\d{2}/u.test(value)) return value.slice(0, 8);
     const number = Number(value);
-    return Number.isNaN(number) || /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : new Intl.NumberFormat(localeId.value, { maximumSignificantDigits: 12 }).format(number);
+    return Number.isNaN(number) || /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : new Intl.NumberFormat(formatLocaleId.value, { maximumSignificantDigits: 12 }).format(number);
 }
 
 // How many of the values a lowest or highest list shows: of how many distinct ones, or just how many when there were
 // too many to count.
 function constructEdgeCountText(shownCount: number): string {
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const distinctCount = validDistinctValueCount.value;
     const shown = numberFormat.format(shownCount);
     if (distinctCount == null) return t(TEXT, 'edgeCount.shown.text', { shown });
@@ -547,13 +547,13 @@ function constructEdgeCountText(shownCount: number): string {
 
 // '4 whole digits', '1 decimal place' or '0 to 2 decimal places'.
 function constructDigitRangeText(subject: 'decimalPlaces' | 'wholeDigits', minimum: number, maximum: number): string {
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     if (minimum !== maximum) return t(TEXT, `${subject}.range.text`, { maximum: numberFormat.format(maximum), minimum: numberFormat.format(minimum) });
     return t(TEXT, maximum === 1 ? `${subject}.one.text` : `${subject}.other.text`, { count: numberFormat.format(maximum) });
 }
 
 function constructValueCountText(count: number, distinctCount: number | undefined, isEstimated = false): string {
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const values = { count: numberFormat.format(count), distinctCount: numberFormat.format(distinctCount ?? 0) };
     if (distinctCount == null) return t(TEXT, count === 1 ? 'valueCount.one.text' : 'valueCount.other.text', values);
     if (isEstimated) return t(TEXT, 'valueCount.distinct.estimated.text', values);
@@ -580,7 +580,7 @@ function constructCountRows(
     counts: Record<string, number> = {},
     compareIds: (left: string, right: string) => number = compareText
 ): { count: number; countText: string; id: string }[] {
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     return Object.entries(counts)
         .toSorted((left, right) => right[1] - left[1] || compareIds(left[0], right[0]))
         .map(([id, count]) => ({ count, countText: numberFormat.format(count), id }));
@@ -589,7 +589,7 @@ function constructCountRows(
 // A share of all values, to one decimal place. A share that would round to 0% or 100% says '<0.1%' or '>99.9%'
 // instead, so a few bad values among many never read as none, and many never read as all.
 function formatSharePercent(count: number, totalCount: number): string {
-    const percentFormat = new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 1, style: 'percent' });
+    const percentFormat = new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 1, style: 'percent' });
     const share = count / totalCount;
     if (share < MIN_SHOWN_SHARE) return t(TEXT, 'legend.percent.below.text', { percent: percentFormat.format(MIN_SHOWN_SHARE) });
     if (share > 1 - MIN_SHOWN_SHARE) return t(TEXT, 'legend.percent.above.text', { percent: percentFormat.format(1 - MIN_SHOWN_SHARE) });
@@ -627,7 +627,7 @@ function constructValueChartRows(
     const listedRows = [...frequentRows, ...leastRows];
     const otherDistinctCount = distinctCount - listedRows.length;
     if (otherDistinctCount <= 0) return listedRows.map((row) => constructBarRow(row));
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const otherCount = totalCount - listedRows.reduce((total, row) => total + row.count, 0);
     const otherRow = {
         barPercent: undefined,
@@ -642,7 +642,7 @@ function constructValueChartRows(
 // The label of the line that sums the values not listed. With no values listed, as when every value is too long to
 // list, the line sums them all, so it does not call them 'other'.
 function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: boolean, isEstimated: boolean): string {
-    const values = { count: new Intl.NumberFormat(localeId.value).format(otherDistinctCount) };
+    const values = { count: new Intl.NumberFormat(formatLocaleId.value).format(otherDistinctCount) };
     if (hasListedRows) return t(TEXT, isEstimated ? 'otherValues.estimated.text' : 'otherValues.text', values);
     if (isEstimated) return t(TEXT, 'valueCount.estimated.text', values);
     return t(TEXT, otherDistinctCount === 1 ? 'valueCount.one.text' : 'valueCount.other.text', values);
@@ -788,12 +788,12 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                          code. -->
                     <label v-if="nullWordReading != null" class="mt-2 flex items-start gap-x-1.5">
                         <Checkbox :disabled="isTypeDisabled" :model-value="nullWordReading === 'empty'" @update:model-value="emit('update:nullWordsAreEmpty', $event)" />
-                        {{ t(TEXT, 'nullWords.label', { count: new Intl.NumberFormat(localeId).format(columnConfig?.nullWordValueCount ?? 0) }) }}
+                        {{ t(TEXT, 'nullWords.label', { count: new Intl.NumberFormat(formatLocaleId).format(columnConfig?.nullWordValueCount ?? 0) }) }}
                     </label>
                     <!-- Blank Values ─ Off by default, because a blank value can be data, and databases keep it as written. -->
                     <label v-if="blankValueReading != null" class="mt-2 flex items-start gap-x-1.5">
                         <Checkbox :disabled="isTypeDisabled" :model-value="blankValueReading === 'empty'" @update:model-value="emit('update:blankValuesAreEmpty', $event)" />
-                        {{ t(TEXT, 'blankValues.label', { count: new Intl.NumberFormat(localeId).format(columnConfig?.blankValueCount ?? 0) }) }}
+                        {{ t(TEXT, 'blankValues.label', { count: new Intl.NumberFormat(formatLocaleId).format(columnConfig?.blankValueCount ?? 0) }) }}
                     </label>
                     <!-- Ignore ─ The column stays in the preview, so it can still be checked, but a load leaves it out. -->
                     <label class="mt-2 flex items-start gap-x-1.5">
@@ -825,13 +825,13 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                     />
                     <ValueHistogram v-if="hasValueBins" :bar-color-class="VALID_BAR_COLOR_CLASS" :bars="histogramBars" class="mt-2" :label="t(TEXT, 'histogram.aria')" />
                     <p v-else-if="hasTooManyValues" class="mt-1 mb-0 text-muted">
-                        {{ t(TEXT, 'tooManyValues.text', { limit: new Intl.NumberFormat(localeId).format(COUNTED_VALUE_LIMIT) }) }}
+                        {{ t(TEXT, 'tooManyValues.text', { limit: new Intl.NumberFormat(formatLocaleId).format(COUNTED_VALUE_LIMIT) }) }}
                     </p>
                     <p v-else-if="uniformCountText" class="mt-1 mb-0 text-muted">{{ uniformCountText }}</p>
                     <CountBarList v-else :bar-color-class="VALID_BAR_COLOR_CLASS" class="mt-1.5" :rows="frequencyRows" />
                     <p v-if="seenOnceText" class="mt-1.5 mb-0 text-muted">{{ seenOnceText }}</p>
                     <p v-if="countsAreEstimated" class="mt-1.5 mb-0 text-muted">
-                        {{ t(TEXT, 'estimatedCounts.text', { limit: new Intl.NumberFormat(localeId).format(ESTIMATED_VALUE_LIMIT) }) }}
+                        {{ t(TEXT, 'estimatedCounts.text', { limit: new Intl.NumberFormat(formatLocaleId).format(ESTIMATED_VALUE_LIMIT) }) }}
                     </p>
                 </section>
 

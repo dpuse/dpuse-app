@@ -8,7 +8,7 @@ import { computed } from 'vue';
 import { accountId } from '@/state/session';
 import { TEXT } from './ManagePersonalDetailsPanel_.json';
 import { useAccountUser } from './_useAccountUser';
-import { dateLocaleId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import BusyBar from '@/components/ui/BusyBar.vue';
@@ -31,7 +31,7 @@ const facts = computed(() => [
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function formatDate(time: string | undefined): string {
-    return time == null ? t(TEXT, 'unknown.text') : new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(time));
+    return time == null ? t(TEXT, 'unknown.text') : new Intl.DateTimeFormat(formatLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(time));
 }
 </script>
 

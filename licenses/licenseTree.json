@@ -1,5 +1,5 @@
 {
-  "version": "1.1.176",
+  "version": "1.1.177",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -363,7 +363,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.303"
+          "version": "1.0.305"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -439,8 +439,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.303",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.303.tgz",
+      "version": "1.0.305",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.305.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -1214,8 +1214,8 @@
       }
     },
     "@fontsource-variable/inter": {
-      "version": "6.0.1",
-      "resolved": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-6.0.1.tgz",
+      "version": "6.0.2",
+      "resolved": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-6.0.2.tgz",
       "overridden": false
     },
     "@formkit/drag-and-drop": {

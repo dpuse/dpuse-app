@@ -8,7 +8,7 @@ import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 
 <template>
     <div class="flex h-full items-center justify-center overflow-y-auto overscroll-y-none">
-        <RectangleButton @click="localeId = 'en'">English</RectangleButton>
-        <RectangleButton @click="localeId = 'es'">Español</RectangleButton>
+        <RectangleButton @click="localeId = 'en'">English (UK)</RectangleButton>
+        <RectangleButton @click="localeId = 'es'">Español (España)</RectangleButton>
     </div>
 </template>

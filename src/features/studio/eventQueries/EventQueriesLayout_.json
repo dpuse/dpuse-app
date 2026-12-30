@@ -1,11 +1,11 @@
 {
     "TEXT": {
-        "contextualiseData.title": { "en": "Contextualise Data", "es": "Contextualizar datos" },
+        "contextualiseData.title": { "en": "Contextualise Data", "en-US": "Contextualize Data", "es": "Contextualizar datos" },
         "diagram.label": { "en": "Context", "es": "Contexto" },
         "list.label": { "en": "Event queries", "es": "Consultas de eventos" },
         "trail.aria": { "en": "Level of the context shown", "es": "Nivel del contexto mostrado" },
         "trail.empty.list.text": { "en": "Select or create an event query", "es": "Selecciona o crea una consulta de eventos" },
         "trail.empty.none.text": { "en": "Create an event query", "es": "Crea una consulta de eventos" },
-        "views.aria": { "en": "Contextualise data views", "es": "Vistas de contextualizar datos" }
+        "views.aria": { "en": "Contextualise data views", "en-US": "Contextualize data views", "es": "Vistas de contextualizar datos" }
     }
 }

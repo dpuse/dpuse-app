@@ -13,8 +13,8 @@ import { FoldHorizontalIcon, FunnelIcon, GalleryVerticalEndIcon, GraphStarIcon, 
 import { HardDriveIcon, HashIcon, InfoIcon, ItalicIcon, KeyRoundIcon, LandmarkIcon, LanguagesIcon } from '@lucide/vue';
 import { LayoutGridIcon, LayoutListIcon, LinkIcon, ListTreeIcon, LoaderCircleIcon, MailIcon } from '@lucide/vue';
 import { Maximize2Icon, MaximizeIcon, MinusIcon, MonitorIcon, MoonIcon, MoveRightIcon, NetworkIcon } from '@lucide/vue';
-import { PaletteIcon, PencilIcon, PlusIcon, RefreshCwIcon, RepeatIcon, RouterIcon, RulerIcon } from '@lucide/vue';
-import { SaveIcon, ScanTextIcon, SearchIcon, SeparatorVerticalIcon, SheetIcon, ShrinkIcon } from '@lucide/vue';
+import { PaletteIcon, PencilIcon, PlusIcon, PuzzleIcon, RefreshCwIcon, RepeatIcon, RouterIcon } from '@lucide/vue';
+import { RulerIcon, SaveIcon, ScanTextIcon, SearchIcon, SeparatorVerticalIcon, SheetIcon, ShrinkIcon } from '@lucide/vue';
 import { SlidersHorizontalIcon, SpaceIcon, SquareDashedIcon, SquareIcon, SquarePenIcon, StarIcon } from '@lucide/vue';
 import { SunIcon, TagsIcon, Tally5Icon, TextAlignStartIcon, TextIcon, ToggleLeftIcon, TrashIcon } from '@lucide/vue';
 import { TriangleAlertIcon, TypeIcon, UnderlineIcon, UploadIcon, UserCogIcon, UserRoundKeyIcon } from '@lucide/vue';
@@ -104,6 +104,7 @@ export const LUCIDE_ICONS = {
     PaletteIcon,
     PencilIcon,
     PlusIcon,
+    PuzzleIcon,
     RefreshCwIcon,
     RepeatIcon,
     RouterIcon,

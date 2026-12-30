@@ -5,7 +5,7 @@
 import { formatNumberAsDecimalNumber } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
-import { localeId } from '@/state/locale';
+import { formatLocaleId } from '@/state/locale';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -21,7 +21,7 @@ export const PART_AMOUNT_COLOR_CLASS = 'bg-[color-mix(in_srgb,var(--color-accent
 export function formatStatusPercentage(percentage: number): string {
     const shownPercentage = Math.floor(percentage * 100) / 100;
     const isTooSmallToShow = percentage > 0 && shownPercentage === 0;
-    const percentageText = formatNumberAsDecimalNumber(isTooSmallToShow ? 0.01 : shownPercentage, 2, 0, localeId.value);
+    const percentageText = formatNumberAsDecimalNumber(isTooSmallToShow ? 0.01 : shownPercentage, 2, 0, formatLocaleId.value);
     return isTooSmallToShow ? `<${percentageText}` : percentageText;
 }
 
@@ -42,5 +42,5 @@ export function formatFinishedDuration(milliseconds: number): string {
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function constructSecondsFormat(): Intl.NumberFormat {
-    return new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' });
+    return new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'unit', unit: 'second' });
 }

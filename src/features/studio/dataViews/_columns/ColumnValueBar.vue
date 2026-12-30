@@ -5,7 +5,7 @@ import { computed } from 'vue';
 // ── Local Framework
 import { TEXT } from './ColumnValueBar_.json';
 import { COLUMN_VALUE_SEGMENTS, type ColumnValueCounts } from '@/features/studio/dataViews/_columns/previewColumnRows';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -27,7 +27,7 @@ const shownSegments = computed(() =>
 // The rows below show only the preview, so the text says how many records the counts cover.
 const countsText = computed(() => {
     const { blankCount, emptyCount, invalidCount, nullCount, validCount } = columnValueCounts;
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const recordCount = validCount + invalidCount + blankCount + emptyCount + nullCount;
     return t(TEXT, 'counts.text', {
         blank: numberFormat.format(blankCount),

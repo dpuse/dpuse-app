@@ -50,7 +50,7 @@ const STUDIO_OPTION_CONFIGS: StudioOptionConfig[] = [
     },
     {
         id: 'eventQueries',
-        label: { en: 'Contextualise Data', es: 'Contextualizar datos' },
+        label: { en: 'Contextualise Data', 'en-US': 'Contextualize Data', es: 'Contextualizar datos' },
         description: {
             en: 'Bring data from several views together by mapping it to the events in a context model, such as a hire, a sale or a support case. Data from different systems then shares one meaning, so it can be combined and compared.',
             es: 'Reúne datos de varias vistas asignándolos a los eventos de un modelo de contexto, como una contratación, una venta o un caso de soporte. Así, los datos de distintos sistemas comparten un mismo significado y pueden combinarse y compararse.'

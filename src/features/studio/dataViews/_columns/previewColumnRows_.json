@@ -31,7 +31,7 @@
         "dataSubtype.dateTime.label": { "en": "Date time", "es": "Fecha y hora" },
         "dataSubtype.decimal.label": { "en": "Decimal", "es": "Decimal" },
         "dataSubtype.email.label": { "en": "Email", "es": "Correo electrónico" },
-        "dataSubtype.hexColor.label": { "en": "Hex colour", "es": "Color hexadecimal" },
+        "dataSubtype.hexColor.label": { "en": "Hex colour", "en-CA": "Hex colour", "en-US": "Hex color", "es": "Color hexadecimal" },
         "dataSubtype.iban.label": { "en": "IBAN", "es": "IBAN" },
         "dataSubtype.integer.label": { "en": "Integer", "es": "Entero" },
         "dataSubtype.ipRange.label": { "en": "IP range", "es": "Rango de IP" },

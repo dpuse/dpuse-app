@@ -1,9 +1,13 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
+import auFlagURL from 'flag-icons/flags/4x3/au.svg';
+import caFlagURL from 'flag-icons/flags/4x3/ca.svg';
 import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
-import { CableIcon, ExpandIcon, HardDriveIcon, InfoIcon, MonitorIcon, MoonIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
+import inFlagURL from 'flag-icons/flags/4x3/in.svg';
+import usFlagURL from 'flag-icons/flags/4x3/us.svg';
 import { type Component, computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
+import { ExpandIcon, HardDriveIcon, InfoIcon, MonitorIcon, MoonIcon, PuzzleIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
 import { useConfirmDialog, useEventListener, useFullscreen } from '@vueuse/core';
 
 // ── DPUse Framework
@@ -11,13 +15,16 @@ import { formatNumberAsDuration, SUPPORTED_LANGUAGES } from '@dpuse/dpuse-shared
 
 // ── Local Framework
 import { appearance } from '@/state/appearance';
+import type { SelectOption } from '@/components/ui/SelectInput.vue';
 import { showModalDialog } from '@/utilities/index.ts';
 import { signOut } from '@/services/auth';
 import { unsavedWorkIsPresent } from '@/state/unsavedWork';
 import { useDialogs } from '@/state/dialogs';
-import { emailAddress, expiresIn, lifetime, sessionIsAuthenticated, setSessionExpiryTimer } from '@/state/session';
+import { AUTOMATIC_ID, automaticLocaleId, automaticRegionId, formatLocaleId, localeId } from '@/state/locale';
+import { constructRegionOptions, getRegionLabel } from '@/state/regions';
+import { expiresIn, lifetime, sessionIsAuthenticated, setSessionExpiryTimer } from '@/state/session';
 import { isPWA, viewportIsWide } from '@/state/device';
-import { localeId, t } from '@/state/locale';
+import { n, selectedLanguageId, selectedRegionId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -38,14 +45,16 @@ const TEXT = {
     'dark.label': { en: 'Dark', es: 'Oscura' },
     'expand.label': { en: 'Expand', es: 'Expandir' },
     'fullScreen.label': { en: 'Screen', es: 'Pantalla' },
+    'language.automatic.label': { en: 'Automatic: {language}', es: 'Automático: {language}' },
     'language.label': { en: 'Language', es: 'Idioma' },
     'light.label': { en: 'Light', es: 'Clara' },
     'manageAccount.label': { en: 'Manage your account', es: 'Administrar tu cuenta' },
     'manageData.label': { en: 'Manage your data', es: 'Administrar tus datos' },
     'managePlugins.label': { en: 'Manage your plugins', es: 'Gestionar tus complementos' },
+    'region.automatic.label': { en: 'Automatic: {region}', es: 'Automática: {region}' },
+    'region.automatic.unknown.label': { en: 'Automatic', es: 'Automática' },
+    'region.label': { en: 'Region', es: 'Región' },
     'reload.label': { en: 'Reload', es: 'Recargar' },
-    'signedIn.label': { en: 'Signed in', es: 'Sesión iniciada' },
-    'signedOut.label': { en: 'Not signed in', es: 'Sin iniciar sesión' },
     'signInRegister.label': { en: 'Sign in / Register', es: 'Iniciar sesión / Registrarse' },
     'signOut.confirm.text': {
         en: 'Unsaved changes to a data view that uses a connection from your account will be lost.',
@@ -54,7 +63,7 @@ const TEXT = {
     'signOut.confirm.title': { en: 'Sign Out?', es: '¿Desconectar?' },
     'signOut.label': { en: 'Sign out', es: 'Desconectar' },
     'system.label': { en: 'System', es: 'Sistema' },
-    'workspace.label': { en: 'Workspace', es: 'Espacio de trabajo' }
+    'workspace.title': { en: 'Workspace', es: 'Espacio de trabajo' }
 };
 
 // The appearance choices, in the order the chooser shows them.
@@ -65,8 +74,13 @@ const APPEARANCE_OPTIONS: { icon: Component; id: 'auto' | 'dark' | 'light'; text
 ];
 
 // Each flag is imported by name, so the build ships only these from 'flag-icons' and not all of its flags.
-const FLAG_URLS: Record<(typeof SUPPORTED_LANGUAGES)[number]['flag'], string> = { es: esFlagURL, gb: gbFlagURL };
+const FLAG_URLS: Record<(typeof SUPPORTED_LANGUAGES)[number]['flag'], string> = { au: auFlagURL, ca: caFlagURL, es: esFlagURL, gb: gbFlagURL, in: inFlagURL, us: usFlagURL };
 const LANGUAGE_FLAG_URLS: Record<string, string> = Object.fromEntries(SUPPORTED_LANGUAGES.map((language) => [language.id, FLAG_URLS[language.flag]]));
+
+// What the region's example shows. The day is over 12, the time is in the evening and the number is over a million, so
+// that every difference between regions shows: the order of the date, the 24 hour clock and how digits are grouped.
+const EXAMPLE_DATE = new Date(2026, 11, 31, 18, 56);
+const EXAMPLE_NUMBER = 1_234_567.89;
 
 // A Workspace row has the look of a row in the Workspace dialog's sidebar.
 const ROW_CLASSES = 'flex w-full flex-none items-center gap-x-2 rounded-md px-2 py-1 text-left text-sm/6 focus-visible:-outline-offset-2';
@@ -83,8 +97,23 @@ const { openDialog } = useDialogs();
 const { store: currentAppearance } = appearance;
 const { isFullscreen: screenIsFullscreen, toggle: toggleFullscreen } = useFullscreen();
 
-// ── Heading ─ Whose account the menu is for. A session's claims need not carry an email address.
-const headingText = computed(() => (sessionIsAuthenticated.value === true ? (emailAddress.value ?? t(TEXT, 'signedIn.label')) : t(TEXT, 'signedOut.label')));
+// ── Language & Region ─ The automatic option names what it stands for, so the user need not guess.
+const languageOptions = computed<SelectOption[]>(() => {
+    const language = SUPPORTED_LANGUAGES.find(({ id }) => id === automaticLocaleId)?.label ?? automaticLocaleId;
+    return [{ hasSeparatorAfter: true, id: AUTOMATIC_ID, label: t(TEXT, 'language.automatic.label', { language }) }, ...SUPPORTED_LANGUAGES];
+});
+const regionOptions = computed<SelectOption[]>(() => {
+    const label =
+        automaticRegionId == null ? t(TEXT, 'region.automatic.unknown.label') : t(TEXT, 'region.automatic.label', { region: getRegionLabel(automaticRegionId, localeId.value) });
+    return [{ hasSeparatorAfter: true, id: AUTOMATIC_ID, label }, ...constructRegionOptions(localeId.value)];
+});
+
+// ── Region Example ─ The chosen region's date, time and number, because a region's name does not say how it writes them.
+const regionExample = computed(() => {
+    const date = new Intl.DateTimeFormat(formatLocaleId.value, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(EXAMPLE_DATE);
+    const time = new Intl.DateTimeFormat(formatLocaleId.value, { timeStyle: 'short' }).format(EXAMPLE_DATE);
+    return [date, time, n(EXAMPLE_NUMBER)].join(' · ');
+});
 
 // ── Sign Out Confirmation ─ Signing out removes the account's connections, so a draft that uses one is discarded.
 const { cancel: cancelSignOut, confirm: confirmSignOut, isRevealed: signOutConfirmIsOpen, reveal: revealSignOutConfirm } = useConfirmDialog();
@@ -93,7 +122,7 @@ const elapsed = computed(() => {
     return lifetime.value == null || lifetime.value === 0 ? 0 : ((lifetime.value - (expiresIn.value ?? 0)) / lifetime.value) * 100;
 });
 
-const formattedExpiresIn = computed(() => formatNumberAsDuration(expiresIn.value, 'second', localeId.value));
+const formattedExpiresIn = computed(() => formatNumberAsDuration(expiresIn.value, 'second', formatLocaleId.value));
 
 // ── Initialisation ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -164,10 +193,13 @@ async function handleSetAppearance(mode: 'dark' | 'light' | 'auto'): Promise<voi
 }
 
 function handleSetLanguage(id: string): void {
-    const language = SUPPORTED_LANGUAGES.find((supportedLanguage) => supportedLanguage.id === id);
-    if (!language) return;
-    localeId.value = language.id;
+    selectedLanguageId.value = id;
     emit('continue');
+}
+
+// The menu stays open, so the user sees the example under the select change.
+function handleSetRegion(id: string): void {
+    selectedRegionId.value = id;
 }
 
 async function handleSignInRegister(): Promise<void> {
@@ -222,9 +254,13 @@ async function handleToggleWindowExpansion(): Promise<void> {
              screen, so it dims. 'starting:' fades it in, because the backdrop has no state before the dialog is shown.
              The comments stay inside the root: above it they would be sibling root nodes, making this multi-root and
              costing the transition classes the parent applies here. -->
-        <!-- Header ─ 55px high over its line, with a medium-weight title, as every dialog's header is. -->
+        <!-- Header ─ 55px high over its line, with a medium-weight title, as every dialog's header is. The Workspace logo
+             leads the title, as it does in the dialog the menu's rows open. -->
         <div class="flex h-14 flex-none items-center justify-between border-b border-b-separator bg-card pr-3 pl-4">
-            <span class="min-w-0 truncate text-lg font-medium">{{ headingText }}</span>
+            <div class="flex min-w-0 items-center gap-x-2 text-lg font-medium">
+                <WorkspaceLogo aria-hidden="true" class="size-5 flex-none" />
+                <span class="min-w-0 truncate">{{ t(TEXT, 'workspace.title') }}</span>
+            </div>
             <CloseButton @click="emit('continue')" />
         </div>
 
@@ -286,16 +322,35 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     class="mx-2"
                     :label="t(TEXT, 'language.label')"
                     label-hidden
-                    :model-value="localeId"
-                    :options="SUPPORTED_LANGUAGES"
+                    :model-value="selectedLanguageId"
+                    :options="languageOptions"
                     @update:model-value="handleSetLanguage"
                 >
                     <!-- See https://github.com/lipis/flag-icons. -->
                     <template #icon><img alt="" class="h-4 w-5.5 object-fill ring-1 ring-black/10 dark:ring-white/10" :src="LANGUAGE_FLAG_URLS[localeId]" /></template>
                     <template #option-icon="{ option }">
-                        <img alt="" class="mt-[calc((1lh-1rem)/2)] h-4 w-5.5 flex-none object-fill ring-1 ring-black/10 dark:ring-white/10" :src="LANGUAGE_FLAG_URLS[option.id]" />
+                        <img
+                            alt=""
+                            class="mt-[calc((1lh-1rem)/2)] h-4 w-5.5 flex-none object-fill ring-1 ring-black/10 dark:ring-white/10"
+                            :src="LANGUAGE_FLAG_URLS[option.id] ?? LANGUAGE_FLAG_URLS[automaticLocaleId]"
+                        />
                     </template>
                 </SelectInput>
+
+                <!-- Region ─ Spaced as the language is, and with no line between them, because the two are set together. -->
+                <div aria-hidden="true" class="px-2 pt-3 pb-1 group-label">{{ t(TEXT, 'region.label') }}</div>
+                <SelectInput
+                    class="mx-2"
+                    :description="regionExample"
+                    :label="t(TEXT, 'region.label')"
+                    label-hidden
+                    :model-value="selectedRegionId"
+                    :options="regionOptions"
+                    @update:model-value="handleSetRegion"
+                />
+
+                <!-- Region Example ─ Hidden from screen readers, because the select reads it out as its description. -->
+                <div aria-hidden="true" class="px-2 pt-1 text-xs text-muted" data-region="RegionExample">{{ regionExample }}</div>
 
                 <!-- Expiry Timer -->
                 <!-- <template v-if="sessionIsAuthenticated">
@@ -306,19 +361,17 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </template> -->
 
-                <!-- Workspace ─ A group, with its label spaced as the language's is and 4px above its first row. The
-                     Workspace logo leads the label, as it leads the title of the dialog these rows open. It is a small
-                     mark, no taller than the label's text, so the label stays a label and is not read as a row. It is
-                     centred in the column of the rows' icons, which are wider, so the label starts where the rows'
-                     text does. -->
-                <Separator class="mx-2 mt-3" />
-                <div class="flex items-center gap-x-2 px-2 pt-2 pb-1 group-label">
-                    <WorkspaceLogo aria-hidden="true" class="mx-0.5 size-3.5 flex-none" />
-                    {{ t(TEXT, 'workspace.label') }}
-                </div>
+                <!-- Workspace ─ A group with no label, because each row says what it manages. Its line has 12px above it,
+                     after a box, and 8px under it, before a row. -->
+                <Separator class="mx-2 mt-3 mb-2" />
 
-                <!-- Manage Account -->
-                <ActionWrapper v-if="sessionIsAuthenticated" class="hover:state-hover-row active:state-press" :class="ROW_CLASSES" @click="handleManageAccount">
+                <!-- Manage Account ─ Disabled while signed out, as it is in the dialog's sidebar, because a guest has no account. -->
+                <ActionWrapper
+                    class="not-disabled:hover:state-hover-row not-disabled:active:state-press"
+                    :class="ROW_CLASSES"
+                    :disabled="sessionIsAuthenticated !== true"
+                    @click="handleManageAccount"
+                >
                     <UserCogIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'manageAccount.label') }}
                 </ActionWrapper>
@@ -332,7 +385,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 <!-- Manage Plugins ─ Shown signed out too, because plugins need no account. Its icon is the one the dialog's
                      sidebar shows, so the two read as the same thing. -->
                 <ActionWrapper class="hover:state-hover-row active:state-press" :class="ROW_CLASSES" @click="handleManagePlugins">
-                    <CableIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
+                    <PuzzleIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'managePlugins.label') }}
                 </ActionWrapper>
 

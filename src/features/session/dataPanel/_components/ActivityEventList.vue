@@ -29,7 +29,7 @@ import {
     TYPE_TONE_IDS
 } from './activityEvent';
 import { type AppFailure, raiseFailure } from '@/state/errors';
-import { dateLocaleId, localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 import { retrieveTelemetryEventCounts, retrieveTelemetryEvents, type TelemetryEvent, type TelemetryEventFilter, type TelemetryEventTypeId } from '../_telemetryQuery';
 
 // ── Static Components
@@ -99,7 +99,7 @@ const selectedTypeIds = ref<TelemetryEventTypeId[]>([...typeIds]);
 const selectedPeriod = ref<ActivityPeriod>();
 const legendItems = computed<EventLegendItem<TelemetryEventTypeId>[]>(() =>
     typeIds.map((typeId) => ({
-        countText: new Intl.NumberFormat(localeId.value).format(establishCount([typeId], undefined)),
+        countText: new Intl.NumberFormat(formatLocaleId.value).format(establishCount([typeId], undefined)),
         id: typeId,
         isSelected: selectedTypeIds.value.includes(typeId),
         label: t(TEXT, TYPE_LABEL_KEYS[typeId]),
@@ -110,7 +110,7 @@ const legendItems = computed<EventLegendItem<TelemetryEventTypeId>[]>(() =>
 const activityDays = computed<ActivityDay[]>(() => {
     const endTime = eventCount.value?.endTime;
     if (endTime == null) return [];
-    const formatter = new Intl.DateTimeFormat(dateLocaleId.value, { day: 'numeric', month: 'short' });
+    const formatter = new Intl.DateTimeFormat(formatLocaleId.value, { day: 'numeric', month: 'short' });
     const lastDay = new Date(endTime);
     return Array.from({ length: KEPT_DAY_COUNT + 1 }, (_, index) => {
         const day = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() - KEPT_DAY_COUNT + index);
@@ -122,7 +122,7 @@ const activityDays = computed<ActivityDay[]>(() => {
 const totalCount = computed(() => establishCount(typeIds, undefined));
 const shownCount = computed(() => establishCount(selectedTypeIds.value, selectedPeriod.value));
 const countText = computed(() => {
-    const formatter = new Intl.NumberFormat(localeId.value);
+    const formatter = new Intl.NumberFormat(formatLocaleId.value);
     return t(TEXT, totalCount.value === 1 ? 'showing.one.text' : 'showing.other.text', { shown: formatter.format(shownCount.value), total: formatter.format(totalCount.value) });
 });
 // Unset until the counts arrive, and while no type is chosen, when there is nothing to read.
@@ -251,7 +251,7 @@ function constructActivityEvent(event: TelemetryEvent, index: number): ActivityE
         fields: constructFields(event),
         id: `${event._time}-${String(index)}`, // Two events can share a time, so the position keeps the id unique.
         summaryText: constructSummaryText(event, typeId),
-        timeText: new Intl.DateTimeFormat(dateLocaleId.value, timeFormat).format(new Date(event._time)),
+        timeText: new Intl.DateTimeFormat(formatLocaleId.value, timeFormat).format(new Date(event._time)),
         toneId: knownTypeId == null ? 'performance' : TYPE_TONE_IDS[knownTypeId],
         typeLabel: knownTypeId == null ? typeId : t(TEXT, TYPE_LABEL_KEYS[knownTypeId])
     };
@@ -301,7 +301,7 @@ function constructSummaryText(event: TelemetryEvent, typeId: string): string {
         }
         case 'performance': {
             const name = typeof event.name === 'string' ? event.name : '';
-            const value = typeof event.perfValue === 'number' ? new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 2 }).format(event.perfValue) : '';
+            const value = typeof event.perfValue === 'number' ? new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 2 }).format(event.perfValue) : '';
             return t(TEXT, 'performance.text', { name, value });
         }
         default:

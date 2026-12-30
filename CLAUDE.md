@@ -98,12 +98,12 @@ Design rules:
   as other headers' titles are, so the two read as the same thing. The last section, "About DPUse", is read, not
   managed, so its label does not start with "Manage your". It holds what the user is running, such as the Workbench's
   and the engine's versions, which belong to no other section. The header has no back arrow. The trail under it says
-  where the user is: the Workspace logo, the page the sidebar item shows, then each item opened inside that page. A
-  section starts the trail with `provideManageTrail`, and a list that opens an item adds it with `useManageTrailLevel`,
-  giving its depth and how to close the item. A crumb leads back to its level by closing the item at the next one, and
-  the last crumb is text. The logo leads back to the sidebar on a narrow dialog. On a wide one the sidebar is beside the
-  page, so the logo stays in place as an icon that cannot be selected. A page inside the dialog has no trail row of its
-  own.
+  where the user is: the home icon, as the library's trail starts, the page the sidebar item shows, then each item
+  opened inside that page. A section starts the trail with `provideManageTrail`, and a list that opens an item adds it
+  with `useManageTrailLevel`, giving its depth and how to close the item. A crumb leads back to its level by closing the
+  item at the next one, and the last crumb is text. The home icon leads back to the sidebar on a narrow dialog. On a
+  wide one the sidebar is beside the page, so it stays in place as an icon that cannot be selected. A page inside the
+  dialog has no trail row of its own.
 
 ### Services
 
@@ -250,6 +250,17 @@ Using the strings:
 - **Whole phrases.** A phrase containing a name is one entry with a placeholder (`"{label} Website"`), used as
   `t(TEXT, 'website.label', { label })`. Never place a variable beside a translated word, because word order differs
   between languages.
+- **Language for words, region for formats.** `localeId` chooses the text. Every date, time and number is formatted in
+  `formatLocaleId`, which adds the user's region to the language, never in `localeId` or the browser's default. A list
+  of words (`Intl.ListFormat`) and sorting follow `localeId`. Both settings start on 'auto', which follows the browser
+  and is saved as itself, on the device (`src/state/locale.ts`).
+- **British first, other Englishes where they differ.** `en` is British English, and serves every English browser the app
+  has no closer match for. A string whose American spelling differs also has an `en-US` entry after its `en` one. No
+  other string does, because `en-US` falls back to `en`. Canadian English reads `en-US` before `en`, so a string takes an
+  `en-CA` entry only where Canada keeps the British spelling ("colour", "behaviour", "labour", "centre", "cancelled").
+  Australian and Indian English match the British text. Read a label with `t` or the dpuse-shared `resolveLocaleText`,
+  which know this order. Text the user writes, such as a data view's name, is saved under `contentLocaleId`, so every
+  English shares it.
 - **No raw ids on screen.** Turn ids into labels with the dpuse-shared helpers, passing `localeId.value`:
   `constructConnectorCategoryConfig`, `constructConnectorUsageConfig`, `getComponentStatus`. Hide a status tag whose
   label is empty.
@@ -315,11 +326,14 @@ dialog is one grey lighter than the page and its header one lighter again, becau
 and the lighter header is what marks the dialog from the page. The session menu takes a dialog's dark greys through
 `data-dialog-surface`, not `dialog-backdrop`, which would also dim the page behind it.
 
-The session menu follows the dialogs too. Its header is 55px with a medium-weight title. Its Workspace choices are plain
-list rows, inset 8px, as the Workspace dialog's sidebar rows are. The language is a select (`SelectInput`), so the menu
-keeps its height however many languages there are. All its labels take `group-label`, Appearance and Screen included,
-because there they head groups. Only signing in or out and reloading are filled buttons, because they are actions, not
-choices. A line has 12px between it and a box or button, and 8px between it and a row.
+The session menu follows the dialogs too. Its header is 55px with a medium-weight title, "Workspace", led by the
+Workspace logo, as the Workspace dialog's sidebar is. Its Workspace choices have no group label and are plain list rows,
+inset 8px, as the Workspace dialog's sidebar rows are. The language and the region are selects (`SelectInput`), so the
+menu keeps its height however many there are. A muted line under the region shows a date, a time and a number written
+its way, because a region's name does not say how it writes them, so choosing a region leaves the menu open. All its
+labels take `group-label`, Appearance and Screen included, because there they head groups. Only signing in or out and
+reloading are filled buttons, because they are actions, not choices. A line has 12px between it and a box or button, and
+8px between it and a row.
 
 A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
 no padding at its foot. It sets `--dialog-foot-inset` to the indicator's height on a sheet, and the variable is `0px`

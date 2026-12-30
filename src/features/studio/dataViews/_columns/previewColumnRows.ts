@@ -8,7 +8,7 @@ import type { ColumnAuditConfig, DataSubtypeId, DataTypeId } from '@dpuse/dpuse-
 import { TEXT } from './previewColumnRows_.json';
 import { type ColumnType, constructColumnTypeId, type ItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { DATA_SUBTYPE_ICONS, DATA_TYPE_ICONS } from './columnTypeIcons';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -148,7 +148,7 @@ export function constructPreviewColumnHeaders(): PreviewColumnRow {
 // column's type, as the engine counts them when it chooses. A column with no sampled values has none to count. A fact
 // that does not apply to the column's type, such as a date order for text, is left blank.
 export function constructPreviewColumnRows(itemReading: Pick<ItemReading, 'columnConfigs' | 'hasHeaders'>): PreviewColumnRow[] {
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     return itemReading.columnConfigs.map((columnConfig, index) => {
         const { count, total } = countColumnValues(columnConfig, itemReading.hasHeaders === true);
         const isNumeric = columnConfig.dataTypeId === 'numeric';
@@ -219,7 +219,7 @@ export function constructPreviewColumnIcons(itemReading: Pick<ItemReading, 'colu
 export function constructDecimalLengthParts(columnConfig: ColumnAuditConfig): DecimalLengthParts | undefined {
     const { decimalSeparatorId = '.', dataTypeId, validMaxDecimals, validMaxWholeDigits, validMinDecimals, validMinWholeDigits } = columnConfig;
     if (dataTypeId !== 'numeric' || validMaxDecimals == null || validMaxDecimals === 0) return;
-    const numberFormat = new Intl.NumberFormat(localeId.value);
+    const numberFormat = new Intl.NumberFormat(formatLocaleId.value);
     const wholeDigitsText = formatRange(validMinWholeDigits, validMaxWholeDigits, numberFormat);
     if (wholeDigitsText === '') return;
     return { decimalsText: formatRange(validMinDecimals, validMaxDecimals, numberFormat), separator: decimalSeparatorId, wholeDigitsText };

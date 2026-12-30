@@ -4,8 +4,12 @@
 // every feature's icons is also why it uses other features' private files.
 
 // ── External Dependencies & Registrations
+import auFlagURL from 'flag-icons/flags/4x3/au.svg';
+import caFlagURL from 'flag-icons/flags/4x3/ca.svg';
 import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
+import inFlagURL from 'flag-icons/flags/4x3/in.svg';
+import usFlagURL from 'flag-icons/flags/4x3/us.svg';
 import { type Component, computed } from 'vue';
 
 // ── DPUse Framework
@@ -47,7 +51,7 @@ interface IconItem {
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const FLAG_URLS: Record<(typeof SUPPORTED_LANGUAGES)[number]['flag'], string> = { es: esFlagURL, gb: gbFlagURL };
+const FLAG_URLS: Record<(typeof SUPPORTED_LANGUAGES)[number]['flag'], string> = { au: auFlagURL, ca: caFlagURL, es: esFlagURL, gb: gbFlagURL, in: inFlagURL, us: usFlagURL };
 const SIGN_IN_LOGO_NAMES = new Set(['AppleLogo', 'GitHubLogo', 'GoogleLogo', 'MicrosoftLogo']);
 
 // ── Logos & App Icons ─ Named after their files.

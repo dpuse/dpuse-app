@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // The header over a section's details in the manage dialog. It names the section, with the section's icon, and does not
 // change while the user moves through the section. The trail under it says where they are: the page the sidebar item
-// shows, then each item opened inside it. The Workspace logo, which is also beside the
-// sidebar's title, leads back to the sidebar on a narrow dialog.
+// shows, then each item opened inside it. The home icon at its start leads back to the sidebar on a narrow dialog.
 
 // ── External Dependencies & Registrations
 import { computed, inject } from 'vue';
@@ -14,8 +13,8 @@ import { TEXT } from './ManageHeader_.json';
 import { manageContextKey, manageTrailKey } from './manageSection';
 
 // ── Static Components
+import HomeIcon from '@/components/icons/HomeIcon.vue';
 import TaskTrail from '@/components/ui/TaskTrail.vue';
-import WorkspaceLogo from '@/components/branding/WorkspaceLogo.vue';
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -26,7 +25,7 @@ const manageTrail = inject(manageTrailKey, null);
 
 const currentSection = computed(() => manageContext?.currentSection.value);
 
-// A wide dialog shows the sidebar beside the details, so the logo has nowhere to lead and is text. A crumb leads back
+// A wide dialog shows the sidebar beside the details, so the home icon has nowhere to lead and is text. A crumb leads back
 // to its own level by closing the item open at the next one. The last crumb is where the user is, so it is text.
 const trail = computed((): TaskTrailContent => {
     const levels = Object.entries(manageTrail?.levels.value ?? {})
@@ -36,7 +35,7 @@ const trail = computed((): TaskTrailContent => {
     return {
         items: [
             {
-                icon: WorkspaceLogo,
+                icon: HomeIcon,
                 id: 'manageSidebar',
                 isLabelHidden: true,
                 label: t(TEXT, 'workspace.aria'),
@@ -60,7 +59,7 @@ const trail = computed((): TaskTrailContent => {
     <div class="flex flex-none flex-col border-b border-separator bg-card pb-1.5" data-region="ManageHeader">
         <div class="flex h-13.75 flex-none items-center gap-x-2 pr-14 pl-page">
             <template v-if="currentSection">
-                <component :is="currentSection.icon" aria-hidden="true" class="size-5 flex-none text-accent" :stroke-width="1.5" />
+                <component :is="currentSection.icon" aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                 <h2 class="min-w-0 truncate text-lg font-medium">{{ currentSection.label }}</h2>
             </template>
         </div>

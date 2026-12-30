@@ -24,8 +24,8 @@ import { TEXT } from './SessionDataPanel_.json';
 import type { ActivityId, TelemetryEventTypeId } from './_telemetryQuery';
 import { type AppFailure, raiseAppFailure, raiseFailure } from '@/state/errors';
 import { clearBrowserStorage, clearCookies, clearLocalStorage, clearSessionStorage } from './_browserStorage';
-import { dateLocaleId, localeId, t } from '@/state/locale';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
+import { formatLocaleId, localeId, t } from '@/state/locale';
 import type { IndexedDatabaseSummary, OpfsItemSummary, OpfsItemTypeId } from './_browserStorage';
 import { keepAssistantReturnSelection, takeRestoredSelectionId } from '@/state/assistantHandoff';
 import { OTHER_SERVICE_CONFIGS, type OtherServiceId } from './_otherServices';
@@ -267,7 +267,7 @@ const currentRemovableItems = computed<RemovableItem[]>(() => {
         case 'indexedDatabase':
             return (snapshot.value?.indexedDatabases ?? []).map((database) => ({
                 database,
-                facts: [{ id: 'version', label: t(TEXT, 'version.label'), value: formatNumberAsWholeNumber(database.version, localeId.value) }],
+                facts: [{ id: 'version', label: t(TEXT, 'version.label'), value: formatNumberAsWholeNumber(database.version, formatLocaleId.value) }],
                 id: `indexedDatabase:${database.name}`,
                 label: database.name,
                 typeId: 'indexedDatabase'
@@ -299,27 +299,35 @@ const currentFacts = computed<Fact[]>(() => {
         case 'cookies': {
             const cookies = snapshot.value?.cookies;
             return [
-                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: cookies ? formatNumberAsWholeNumber(cookies.length, localeId.value) : t(TEXT, 'unavailable.text') }
+                {
+                    id: 'itemCount',
+                    label: t(TEXT, 'itemCount.label'),
+                    value: cookies ? formatNumberAsWholeNumber(cookies.length, formatLocaleId.value) : t(TEXT, 'unavailable.text')
+                }
             ];
         }
         case 'localStorage':
         case 'sessionStorage': {
             const storageItems = (item.id === 'localStorage' ? snapshot.value?.localStorageItems : snapshot.value?.sessionStorageItems) ?? [];
             return [
-                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: formatNumberAsWholeNumber(storageItems.length, localeId.value) },
+                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: formatNumberAsWholeNumber(storageItems.length, formatLocaleId.value) },
                 { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(sumEntrySizes(storageItems)) }
             ];
         }
         case 'indexedDatabase':
             return [
                 { id: 'size', label: t(TEXT, 'size.label'), value: formatSize(snapshot.value?.estimate?.indexedDatabaseUsage) },
-                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: formatNumberAsWholeNumber(snapshot.value?.indexedDatabases.length ?? 0, localeId.value) }
+                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: formatNumberAsWholeNumber(snapshot.value?.indexedDatabases.length ?? 0, formatLocaleId.value) }
             ];
         case 'opfs': {
             const opfsItems = snapshot.value?.opfsItems;
             return [
                 { id: 'size', label: t(TEXT, 'size.label'), value: opfsItems ? formatSize(opfsUsage.value) : t(TEXT, 'unavailable.text') },
-                { id: 'itemCount', label: t(TEXT, 'itemCount.label'), value: opfsItems ? formatNumberAsWholeNumber(opfsItems.length, localeId.value) : t(TEXT, 'unavailable.text') }
+                {
+                    id: 'itemCount',
+                    label: t(TEXT, 'itemCount.label'),
+                    value: opfsItems ? formatNumberAsWholeNumber(opfsItems.length, formatLocaleId.value) : t(TEXT, 'unavailable.text')
+                }
             ];
         }
     }
@@ -343,7 +351,7 @@ const opfsUsage = computed(() => {
 
 // A size in bytes is a whole number, so it is padded with a hidden decimal, in the locale's own form, to line its digits
 // up with the others.
-const decimalSeparator = computed(() => new Intl.NumberFormat(localeId.value).formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.');
+const decimalSeparator = computed(() => new Intl.NumberFormat(formatLocaleId.value).formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.');
 const sizePaddingText = computed(() => `${decimalSeparator.value}0`);
 
 const usageMeter = computed<UsageMeter | undefined>(() => {
@@ -647,20 +655,20 @@ function formatQuotaShare(size: number | undefined): string | undefined {
 // Always one decimal place, so the shares line up in the list's right-aligned column. A share too small to show says
 // so, because '0.0%' would read as empty.
 function formatShare(share: number): string {
-    const formatter = new Intl.NumberFormat(localeId.value, { maximumFractionDigits: 1, minimumFractionDigits: 1, style: 'percent' });
+    const formatter = new Intl.NumberFormat(formatLocaleId.value, { maximumFractionDigits: 1, minimumFractionDigits: 1, style: 'percent' });
     return share > 0 && share < MINIMUM_SHOWN_SHARE ? t(TEXT, 'share.small.text', { share: formatter.format(MINIMUM_SHOWN_SHARE) }) : formatter.format(share);
 }
 
 function formatSizeParts(size: number | undefined): StorageSizeParts | undefined {
-    return formatNumberAsStorageSizeParts(size, 1, localeId.value);
+    return formatNumberAsStorageSizeParts(size, 1, formatLocaleId.value);
 }
 
 function formatSize(size: number | undefined): string {
-    return size == null ? t(TEXT, 'unknown.text') : formatNumberAsStorageSize(size, 1, localeId.value);
+    return size == null ? t(TEXT, 'unknown.text') : formatNumberAsStorageSize(size, 1, formatLocaleId.value);
 }
 
 function formatDate(milliseconds: number | undefined): string {
-    return milliseconds == null ? t(TEXT, 'unknown.text') : new Intl.DateTimeFormat(dateLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(milliseconds);
+    return milliseconds == null ? t(TEXT, 'unknown.text') : new Intl.DateTimeFormat(formatLocaleId.value, { dateStyle: 'medium', timeStyle: 'short' }).format(milliseconds);
 }
 
 function constructOpfsItemLabel(opfsItem: OpfsItemSummary): string {

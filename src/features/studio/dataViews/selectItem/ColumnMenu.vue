@@ -4,7 +4,7 @@ import { type Component, computed } from 'vue';
 
 // ── Local Framework
 import { TEXT } from './ColumnMenu_.json';
-import { localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
@@ -69,7 +69,7 @@ const typeGroups = computed((): MenuChoiceGroup[] => {
     return groups;
 });
 
-const nullWordsLabel = computed(() => t(TEXT, 'nullWords.label', { count: new Intl.NumberFormat(localeId.value).format(nullWordValueCount) }));
+const nullWordsLabel = computed(() => t(TEXT, 'nullWords.label', { count: new Intl.NumberFormat(formatLocaleId.value).format(nullWordValueCount) }));
 </script>
 
 <template>

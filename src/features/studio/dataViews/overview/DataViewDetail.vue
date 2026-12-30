@@ -16,7 +16,7 @@ import { renderMarkdown } from '@/services/useMarkedTool';
 import { restoreItemReading } from '@/features/studio/dataViews/_state/dataViewColumns';
 import { TEXT } from './DataViewDetail_.json';
 import { useUnsavedWork } from '@/state/unsavedWork';
-import { localeId, t } from '@/state/locale';
+import { contentLocaleId, t } from '@/state/locale';
 import { useDataView, useUpdateDataView } from '@/features/studio/dataViews/_state/dataViews';
 
 // ── Static Components
@@ -92,8 +92,8 @@ async function handleSaveEdits(): Promise<void> {
     try {
         await updateDataView({
             ...storedDataViewConfig,
-            label: label === '' ? storedDataViewConfig.label : { ...storedDataViewConfig.label, [localeId.value]: label },
-            description: { ...storedDataViewConfig.description, [localeId.value]: editedDescription.value }
+            label: label === '' ? storedDataViewConfig.label : { ...storedDataViewConfig.label, [contentLocaleId.value]: label },
+            description: { ...storedDataViewConfig.description, [contentLocaleId.value]: editedDescription.value }
         });
     } catch (error) {
         // Announced rather than shown in the panel: the panel still shows the saved data view, which is still correct.

@@ -14,7 +14,7 @@ import { raiseAppFailure } from '@/state/errors';
 import { renderMarkdown } from '@/services/useMarkedTool';
 import { TEXT } from './EventQueryPanel_.json';
 import { useUnsavedWork } from '@/state/unsavedWork';
-import { localeId, t } from '@/state/locale';
+import { contentLocaleId, localeId, t } from '@/state/locale';
 import { localiseText, useContextModel } from '@/state/contextModels';
 import { useEventQuery, useUpdateEventQuery } from './_eventQueries';
 
@@ -120,8 +120,8 @@ async function handleSaveEdits(): Promise<void> {
     try {
         await updateEventQuery({
             ...storedEventQueryConfig,
-            label: label === '' ? storedEventQueryConfig.label : { ...storedEventQueryConfig.label, [localeId.value]: label },
-            description: { ...storedEventQueryConfig.description, [localeId.value]: editedDescription.value }
+            label: label === '' ? storedEventQueryConfig.label : { ...storedEventQueryConfig.label, [contentLocaleId.value]: label },
+            description: { ...storedEventQueryConfig.description, [contentLocaleId.value]: editedDescription.value }
         });
     } catch (error) {
         // Announced rather than shown in the panel: the panel still shows the saved event query, which is still correct.

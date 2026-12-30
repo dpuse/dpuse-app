@@ -102,7 +102,7 @@ describe('App', () => {
             const cardLinks = wrapper.findAll('[data-region="ConfigCard"] a').map((link) => [link.attributes('aria-label'), link.attributes('href')]);
             expect(cardLinks).toStrictEqual([
                 ['Step 1: Establish Data Views', '/dataViews?studio=1'],
-                ['Step 2: Contextualise Data', '/eventQueries?studio=1'],
+                ['Step 2: Contextualize Data', '/eventQueries?studio=1'],
                 ['Step 3: Explore Presentations', '/presentations?studio=1'],
                 ['Build Data Apps', '/dataApps?studio=1']
             ]);

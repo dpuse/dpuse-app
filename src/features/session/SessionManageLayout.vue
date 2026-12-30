@@ -6,7 +6,7 @@
 // ── External Dependencies & Registrations
 import { useRoute } from 'vue-router';
 import { useScroll } from '@vueuse/core';
-import { CableIcon, ChevronRightIcon, HardDriveIcon, InfoIcon, UserCogIcon } from '@lucide/vue';
+import { ChevronRightIcon, HardDriveIcon, InfoIcon, PuzzleIcon, UserCogIcon } from '@lucide/vue';
 import { type Component, computed, provide, shallowRef, useTemplateRef } from 'vue';
 
 // ── Local Framework
@@ -53,7 +53,7 @@ const { currentDialogId, openDialog } = useDialogs();
 const sections = computed<Section[]>(() => [
     { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.label') },
     { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.label') },
-    { component: SessionPluginsPanel, icon: CableIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') },
+    { component: SessionPluginsPanel, icon: PuzzleIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') },
     { component: SessionAboutPanel, icon: InfoIcon, id: 'about', isDisabled: false, label: t(TEXT, 'about.label') }
 ]);
 const currentSection = computed(() => sections.value.find((section) => section.id === currentDialogId.value));
@@ -92,7 +92,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
         <!-- Sidebar -->
         <template #master>
             <div class="flex min-h-0 flex-1 flex-col bg-backdrop [--scroll-fade-color:var(--backdrop)]">
-                <!-- Title ─ The name the session menu gives these four. 55px high over its line, as every dialog's
+                <!-- Title ─ The session menu's own title. 55px high over its line, as every dialog's
                      header is and as the name's row in the header beside it is, so the two titles share a line. The
                      line under it shows only while the sections are scrolled, to mark the edge they pass under. At the
                      top the title and its sections read as one list, which a line would split. The border is always
@@ -123,13 +123,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                                     type="button"
                                     @click="handleOpenSection(section.id)"
                                 >
-                                    <component
-                                        :is="section.icon"
-                                        aria-hidden="true"
-                                        class="size-5 flex-none"
-                                        :class="section.id === currentSection?.id ? 'text-accent' : 'text-muted'"
-                                        :stroke-width="1.5"
-                                    />
+                                    <component :is="section.icon" aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
                                     <span class="min-w-0 flex-1 truncate">{{ section.label }}</span>
                                     <ChevronRightIcon
                                         aria-hidden="true"

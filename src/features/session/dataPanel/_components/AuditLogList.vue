@@ -17,7 +17,7 @@ import { type ActivityDay, type ActivityEvent, type ActivityPeriod, type EventLe
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { AUDIT_LOG_GROUP_IDS, AUDIT_LOG_GROUP_TONE_IDS, AUDIT_LOG_TYPE_CONFIGS, type AuditLogGroupId } from './auditLogType';
 import { type AuditLog, retrieveAuditLogs } from '../_auditLogQuery';
-import { dateLocaleId, localeId, t } from '@/state/locale';
+import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
 import ActivityEventDetail from './ActivityEventDetail.vue';
@@ -78,7 +78,7 @@ const selectedGroupIds = ref<AuditLogGroupId[]>([...AUDIT_LOG_GROUP_IDS]);
 const selectedPeriod = ref<ActivityPeriod>();
 const legendItems = computed<EventLegendItem<AuditLogGroupId>[]>(() =>
     AUDIT_LOG_GROUP_IDS.map((groupId) => ({
-        countText: new Intl.NumberFormat(localeId.value).format(auditLogEvents.value.filter((event) => event.groupId === groupId).length),
+        countText: new Intl.NumberFormat(formatLocaleId.value).format(auditLogEvents.value.filter((event) => event.groupId === groupId).length),
         id: groupId,
         isSelected: selectedGroupIds.value.includes(groupId),
         label: t(TEXT, GROUP_LABEL_KEYS[groupId]),
@@ -90,7 +90,7 @@ const selectedGroupEvents = computed(() => auditLogEvents.value.filter((event) =
 const activityDays = computed<ActivityDay[]>(() => {
     const endTime = retrieval.value?.endTime;
     if (endTime == null) return [];
-    const formatter = new Intl.DateTimeFormat(dateLocaleId.value, { day: 'numeric', month: 'short' });
+    const formatter = new Intl.DateTimeFormat(formatLocaleId.value, { day: 'numeric', month: 'short' });
     return Array.from({ length: SHOWN_DAY_COUNT + 1 }, (_, index) => {
         const day = constructShownDay(endTime, index);
         const id = constructDayId(day);
@@ -104,7 +104,7 @@ const shownEvents = computed(() => {
     return selectedGroupEvents.value.filter((event) => period == null || (event.dayId >= period.startDayId && event.dayId <= period.endDayId));
 });
 const countText = computed(() => {
-    const formatter = new Intl.NumberFormat(localeId.value);
+    const formatter = new Intl.NumberFormat(formatLocaleId.value);
     const total = auditLogEvents.value.length;
     return t(TEXT, total === 1 ? 'showing.one.text' : 'showing.other.text', { shown: formatter.format(shownEvents.value.length), total: formatter.format(total) });
 });
@@ -156,7 +156,7 @@ function constructAuditLogEvent(auditLog: AuditLog): AuditLogEvent {
         groupId,
         id: auditLog.id,
         summaryText: auditLog.meta_source_ip,
-        timeText: new Intl.DateTimeFormat(dateLocaleId.value, timeFormat).format(createdAt),
+        timeText: new Intl.DateTimeFormat(formatLocaleId.value, timeFormat).format(createdAt),
         toneId: AUDIT_LOG_GROUP_TONE_IDS[groupId],
         typeLabel: t(TEXT, labelKey)
     };
