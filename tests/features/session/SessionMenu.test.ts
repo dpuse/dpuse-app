@@ -33,13 +33,42 @@ describe('SessionMenu', () => {
         expect(findSelectedLabel(wrapper, 'Region')).toBe('Automatic: United States');
     });
 
-    it('changes the language and closes', async () => {
+    it('changes the language, and stays open to show the region that follows it', async () => {
         const wrapper = mount(SessionMenu);
 
         await findSelect(wrapper, 'Language').setValue('es');
 
         expect(localeId.value).toBe('es');
+        expect(wrapper.emitted('continue')).toBeUndefined();
+    });
+
+    it('changes the appearance, and stays open', async () => {
+        const wrapper = mount(SessionMenu);
+
+        await findButton(wrapper, 'Dark').trigger('click');
+        expect(findButton(wrapper, 'Dark').attributes('aria-pressed')).toBe('true');
+
+        await findButton(wrapper, 'System').trigger('click');
+        expect(findButton(wrapper, 'System').attributes('aria-pressed')).toBe('true');
+        expect(wrapper.emitted('continue')).toBeUndefined();
+    });
+
+    it('closes once it opens a dialog', async () => {
+        const wrapper = mount(SessionMenu);
+
+        await findButton(wrapper, 'Manage your data').trigger('click');
+        await flushPromises();
+
         expect(wrapper.emitted('continue')).toHaveLength(1);
+    });
+
+    it('names the country of a chosen language as the automatic region', async () => {
+        const wrapper = mount(SessionMenu);
+
+        await findSelect(wrapper, 'Language').setValue('en');
+
+        expect(findSelectedLabel(wrapper, 'Region')).toBe('Automatic: United Kingdom');
+        expect(findRegionExample(wrapper)).toBe('31/12/2026 · 18:56 · 1,234,567.89');
     });
 
     it('changes the region without changing the language, and stays open to show its example', async () => {
@@ -66,19 +95,19 @@ describe('SessionMenu', () => {
     it('offers to manage the account only once the user has signed in', async () => {
         sessionIsAuthenticated.value = false;
         const wrapper = mount(SessionMenu);
-        expect(findAccountButton(wrapper).attributes('disabled')).toBeDefined();
+        expect(findButton(wrapper, 'Manage your account').attributes('disabled')).toBeDefined();
 
         sessionIsAuthenticated.value = true;
         await flushPromises();
-        expect(findAccountButton(wrapper).attributes('disabled')).toBeUndefined();
+        expect(findButton(wrapper, 'Manage your account').attributes('disabled')).toBeUndefined();
     });
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function findAccountButton(wrapper: VueWrapper): DOMWrapper<HTMLButtonElement> {
-    const button = wrapper.findAll('button').find((candidate) => candidate.text() === 'Manage your account');
-    if (!button) throw new Error('No account button.');
+function findButton(wrapper: VueWrapper, label: string): DOMWrapper<HTMLButtonElement> {
+    const button = wrapper.findAll('button').find((candidate) => candidate.text() === label);
+    if (!button) throw new Error(`No '${label}' button.`);
     return button;
 }
 

@@ -6,7 +6,7 @@ import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
 import inFlagURL from 'flag-icons/flags/4x3/in.svg';
 import usFlagURL from 'flag-icons/flags/4x3/us.svg';
-import { type Component, computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue';
+import { type Component, computed, onMounted, onUnmounted, useTemplateRef } from 'vue';
 import { ExpandIcon, HardDriveIcon, InfoIcon, MonitorIcon, MoonIcon, PuzzleIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
 import { useConfirmDialog, useEventListener, useFullscreen } from '@vueuse/core';
 
@@ -104,7 +104,9 @@ const languageOptions = computed<SelectOption[]>(() => {
 });
 const regionOptions = computed<SelectOption[]>(() => {
     const label =
-        automaticRegionId == null ? t(TEXT, 'region.automatic.unknown.label') : t(TEXT, 'region.automatic.label', { region: getRegionLabel(automaticRegionId, localeId.value) });
+        automaticRegionId.value == null
+            ? t(TEXT, 'region.automatic.unknown.label')
+            : t(TEXT, 'region.automatic.label', { region: getRegionLabel(automaticRegionId.value, localeId.value) });
     return [{ hasSeparatorAfter: true, id: AUTOMATIC_ID, label }, ...constructRegionOptions(localeId.value)];
 });
 
@@ -186,18 +188,16 @@ function handleReloadApp(): void {
     location.reload();
 }
 
-async function handleSetAppearance(mode: 'dark' | 'light' | 'auto'): Promise<void> {
+// The menu stays open after a setting changes, so the user sees its effect and can change another. Only what leads
+// somewhere else closes it.
+function handleSetAppearance(mode: 'dark' | 'light' | 'auto'): void {
     appearance.value = mode;
-    await nextTick();
-    emit('continue');
 }
 
 function handleSetLanguage(id: string): void {
     selectedLanguageId.value = id;
-    emit('continue');
 }
 
-// The menu stays open, so the user sees the example under the select change.
 function handleSetRegion(id: string): void {
     selectedRegionId.value = id;
 }
@@ -216,9 +216,17 @@ async function handleSignOut(): Promise<void> {
     emit('continue');
 }
 
+// Safari draws a page that fills the screen over a dialog that was already open, which hides the menu and leaves the page
+// blocked. Opening the menu again puts it back on top. Focus is put back where it was, with a ring only if it had one,
+// because opening moves it.
 async function handleToggleWindowExpansion(): Promise<void> {
+    const focusedElement = document.activeElement;
+    const focusIsVisible = focusedElement?.matches(':focus-visible') ?? false;
     await toggleFullscreen();
-    emit('continue');
+    if (!screenIsFullscreen.value || !dialogElement.value) return;
+    dialogElement.value.close();
+    showModalDialog(dialogElement.value);
+    if (focusedElement instanceof HTMLElement) focusedElement.focus({ focusVisible: focusIsVisible });
 }
 </script>
 <template>
@@ -279,8 +287,8 @@ async function handleToggleWindowExpansion(): Promise<void> {
                         </div>
                         <!-- Appearance Choices ─ One bordered group with a line between its segments, as the website's appearance
                              switch is, so the three read as one choice. The chosen segment takes the floating pill's
-                             colours, as the selected view in a toolbar does. Each is a toggle button, not a radio button,
-                             because choosing one closes the menu, which arrow keys in a radio group must not do. -->
+                             colours, as the selected view in a toolbar does. Each is a toggle button, not a radio button, so
+                             arrow keys do not change the whole app's look on the way to a choice. -->
                         <div :aria-label="t(TEXT, 'appearance.label')" class="flex overflow-hidden rounded-md border border-separator" role="group">
                             <ActionWrapper
                                 v-for="option in APPEARANCE_OPTIONS"

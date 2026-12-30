@@ -142,7 +142,7 @@ describe('formatLocaleId', () => {
     it('takes the first region the browser lists, whatever its language', async () => {
         const locale = await loadLocale(['en', 'zh-Hant-TW', 'de-DE']);
 
-        expect(locale.automaticRegionId).toBe('TW');
+        expect(locale.automaticRegionId.value).toBe('TW');
     });
 
     it('reads the region of a tag that is not a valid locale', async () => {
@@ -166,11 +166,36 @@ describe('formatLocaleId', () => {
         expect(locale.formatLocaleId.value).toBe('en-GB');
     });
 
-    it('keeps the region when the language changes', async () => {
-        const locale = await loadLocale(['en-GB']);
+    it('takes the country of a chosen language while the region is automatic', async () => {
+        const locale = await loadLocale(['en-NZ']);
 
-        locale.localeId.value = 'es';
-        expect(locale.formatLocaleId.value).toBe('es-GB');
+        locale.selectedLanguageId.value = 'en-US';
+        expect(locale.formatLocaleId.value).toBe('en-US');
+
+        locale.selectedLanguageId.value = 'en';
+        expect(locale.formatLocaleId.value).toBe('en-GB');
+
+        locale.selectedLanguageId.value = 'es';
+        expect(locale.formatLocaleId.value).toBe('es-ES');
+    });
+
+    it('keeps the browser’s region while the language is automatic, and returns to it', async () => {
+        const locale = await loadLocale(['es-MX']);
+        expect(locale.formatLocaleId.value).toBe('es-MX');
+
+        locale.selectedLanguageId.value = 'en-US';
+        expect(locale.formatLocaleId.value).toBe('en-US');
+
+        locale.selectedLanguageId.value = locale.AUTOMATIC_ID;
+        expect(locale.formatLocaleId.value).toBe('es-MX');
+    });
+
+    it('keeps a chosen region when the language changes', async () => {
+        const locale = await loadLocale(['en-GB']);
+        locale.selectedRegionId.value = 'DE';
+
+        locale.selectedLanguageId.value = 'es';
+        expect(locale.formatLocaleId.value).toBe('es-DE');
     });
 
     it('keeps a chosen region after a reload, and writes numbers its way', async () => {

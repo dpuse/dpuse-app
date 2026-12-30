@@ -26,13 +26,16 @@ export const selectedRegionId = useLocalStorage<string>('dpuse-region', AUTOMATI
 
 // ── Browser Settings
 export const automaticLocaleId = establishBrowserLocaleId();
-export const automaticRegionId = establishBrowserRegionId(); // Undefined when the browser lists only languages, such as 'en'.
+const browserRegionId = establishBrowserRegionId(); // Undefined when the browser lists only languages, such as 'en'.
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The language of the app's text. A saved language the app does not offer counts as automatic.
+// Undefined while the language is automatic. A saved language the app does not offer counts as automatic.
+const selectedLanguage = computed(() => SUPPORTED_LANGUAGES.find((language) => language.id === selectedLanguageId.value));
+
+// The language of the app's text.
 export const localeId = computed<LocaleId>({
-    get: () => SUPPORTED_LANGUAGES.find((language) => language.id === selectedLanguageId.value)?.id ?? automaticLocaleId,
+    get: () => selectedLanguage.value?.id ?? automaticLocaleId,
     set: (languageId) => (selectedLanguageId.value = languageId)
 });
 
@@ -40,10 +43,15 @@ export const localeId = computed<LocaleId>({
 // written in one shows in the others.
 export const contentLocaleId = computed<LocaleId>(() => (localeId.value.startsWith('en-') ? 'en' : localeId.value));
 
+// The region used until the user chooses one. A language the user chose brings its own country, which its flag names, so
+// 'English (US)' gives American dates. An automatic language leaves the region to the browser, because the app may not
+// offer the browser's exact language: 'es-MX' shows the text for Spain but keeps Mexico's formats.
+export const automaticRegionId = computed(() => selectedLanguage.value?.flag.toUpperCase() ?? browserRegionId);
+
 // The locale that dates, times and numbers are formatted in. The language chooses the words, and the region chooses how
 // a value is written: 'en-GB' shows '18:56' where 'en-US' shows '6:56 PM'.
 export const formatLocaleId = computed(() => {
-    const regionId = REGION_IDS.includes(selectedRegionId.value) ? selectedRegionId.value : automaticRegionId;
+    const regionId = REGION_IDS.includes(selectedRegionId.value) ? selectedRegionId.value : automaticRegionId.value;
     return constructFormatLocaleId(localeId.value, regionId);
 });
 
@@ -82,7 +90,7 @@ function establishBrowserLocaleId(): LocaleId {
     return DEFAULT_LOCALE_ID;
 }
 
-// The first region the browser lists, whatever its language, because the app's language and region are independent. Read
+// The first region the browser lists, whatever its language, because any region says more about the user than none. Read
 // with a pattern because 'Intl.Locale' throws on a tag such as 'en-US@posix', which Chromium can list on Linux.
 function establishBrowserRegionId(): string | undefined {
     for (const languageId of navigator.languages) {

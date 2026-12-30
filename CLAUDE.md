@@ -252,8 +252,9 @@ Using the strings:
   between languages.
 - **Language for words, region for formats.** `localeId` chooses the text. Every date, time and number is formatted in
   `formatLocaleId`, which adds the user's region to the language, never in `localeId` or the browser's default. A list
-  of words (`Intl.ListFormat`) and sorting follow `localeId`. Both settings start on 'auto', which follows the browser
-  and is saved as itself, on the device (`src/state/locale.ts`).
+  of words (`Intl.ListFormat`) and sorting follow `localeId`. Both settings start on 'auto', which is saved as
+  itself, on the device (`src/state/locale.ts`). An automatic language follows the browser. An automatic region follows
+  a language the user chose, and the browser when the language is automatic too.
 - **British first, other Englishes where they differ.** `en` is British English, and serves every English browser the app
   has no closer match for. A string whose American spelling differs also has an `en-US` entry after its `en` one. No
   other string does, because `en-US` falls back to `en`. Canadian English reads `en-US` before `en`, so a string takes an
@@ -330,10 +331,11 @@ The session menu follows the dialogs too. Its header is 55px with a medium-weigh
 Workspace logo, as the Workspace dialog's sidebar is. Its Workspace choices have no group label and are plain list rows,
 inset 8px, as the Workspace dialog's sidebar rows are. The language and the region are selects (`SelectInput`), so the
 menu keeps its height however many there are. A muted line under the region shows a date, a time and a number written
-its way, because a region's name does not say how it writes them, so choosing a region leaves the menu open. All its
-labels take `group-label`, Appearance and Screen included, because there they head groups. Only signing in or out and
-reloading are filled buttons, because they are actions, not choices. A line has 12px between it and a box or button, and
-8px between it and a row.
+its way, because a region's name does not say how it writes them. Changing a setting (Appearance, Screen, Language or
+Region) leaves the menu open, so the user sees its effect and can change another. Only what leads somewhere else, or
+signing in or out, closes it. All its labels take `group-label`, Appearance and Screen included, because there they head
+groups. Only signing in or out and reloading are filled buttons, because they are actions, not choices. A line has 12px
+between it and a box or button, and 8px between it and a row.
 
 A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
 no padding at its foot. It sets `--dialog-foot-inset` to the indicator's height on a sheet, and the variable is `0px`
