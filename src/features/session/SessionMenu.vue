@@ -350,7 +350,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                 />
 
                 <!-- Region Example ─ Hidden from screen readers, because the select reads it out as its description. -->
-                <div aria-hidden="true" class="px-2 pt-1 text-xs text-muted" data-region="RegionExample">{{ regionExample }}</div>
+                <div aria-hidden="true" class="px-[calc(--spacing(4.5)+1px)] pt-1 text-xs text-muted" data-region="RegionExample">{{ regionExample }}</div>
 
                 <!-- Expiry Timer -->
                 <!-- <template v-if="sessionIsAuthenticated">
