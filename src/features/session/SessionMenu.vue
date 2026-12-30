@@ -6,7 +6,7 @@ import esFlagURL from 'flag-icons/flags/4x3/es.svg';
 import gbFlagURL from 'flag-icons/flags/4x3/gb.svg';
 import inFlagURL from 'flag-icons/flags/4x3/in.svg';
 import usFlagURL from 'flag-icons/flags/4x3/us.svg';
-import { type Component, computed, onMounted, onUnmounted, useTemplateRef } from 'vue';
+import { type Component, computed, onMounted, onUnmounted, useId, useTemplateRef } from 'vue';
 import { ExpandIcon, HardDriveIcon, InfoIcon, MonitorIcon, MoonIcon, PuzzleIcon, ShrinkIcon, SunIcon, UserCogIcon } from '@lucide/vue';
 import { useConfirmDialog, useEventListener, useFullscreen } from '@vueuse/core';
 
@@ -92,6 +92,7 @@ const emit = defineEmits<{ continue: [] }>();
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const dialogElement = useTemplateRef<HTMLDialogElement>('dialogReference');
+const titleId = useId(); // Names the menu after its title, so a screen reader announces the title as the menu opens.
 const isFullScreenSupported = document.fullscreenEnabled; // Stricter than 'useFullscreen', which only checks the API exists: this is also false where the page may not go fullscreen.
 const { openDialog } = useDialogs();
 const { store: currentAppearance } = appearance;
@@ -232,10 +233,11 @@ async function handleToggleWindowExpansion(): Promise<void> {
 <template>
     <dialog
         ref="dialogReference"
+        :aria-labelledby="titleId"
         class="hidden size-auto flex-col overflow-hidden bg-surface p-0 text-content backdrop:transition-colors backdrop:duration-200 backdrop:ease-[ease] open:flex motion-reduce:backdrop:transition-none starting:open:backdrop:bg-transparent"
         :class="
             viewportIsWide
-                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-3 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-1.5rem)] rounded-md border border-separator shadow-md backdrop:bg-transparent'
+                ? 'fixed top-auto right-auto bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.5rem)] left-4 m-0 max-h-[calc(100vh-var(--safe-bottom-offset)-2.5rem-0.5rem-1rem)] w-sm max-w-[calc(100vw-2rem)] rounded-md border border-separator shadow-md backdrop:bg-transparent'
                 : 'fixed inset-x-0 top-auto bottom-0 m-0 max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-w-none rounded-t-3xl border border-b-0 sheet-edge shadow-sheet backdrop:bg-overlay'
         "
         data-dialog-surface
@@ -267,7 +269,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
         <div class="flex h-14 flex-none items-center justify-between border-b border-b-separator bg-card pr-3 pl-4">
             <div class="flex min-w-0 items-center gap-x-2 text-lg font-medium">
                 <WorkspaceLogo aria-hidden="true" class="size-5 flex-none" />
-                <span class="min-w-0 truncate">{{ t(TEXT, 'workspace.title') }}</span>
+                <span :id="titleId" class="min-w-0 truncate">{{ t(TEXT, 'workspace.title') }}</span>
             </div>
             <CloseButton @click="emit('continue')" />
         </div>

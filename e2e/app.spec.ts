@@ -32,7 +32,7 @@ test.describe('App', () => {
     test('keeps the Workspace menu open, and on top, while its settings change', async ({ page }) => {
         await page.goto('/');
         await page.getByRole('button', { name: /^Workspace/u }).click();
-        const menu = page.locator('dialog', { has: page.locator('[data-region="RegionExample"]') });
+        const menu = page.getByRole('dialog', { name: 'Workspace' });
 
         await menu.getByRole('button', { name: 'Dark' }).click();
         await menu.getByLabel('Language').selectOption('en');
