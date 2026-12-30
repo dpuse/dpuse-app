@@ -91,12 +91,13 @@ function handleOpenSection(sectionId: ManageSectionId): void {
         <!-- Sidebar -->
         <template #master>
             <div class="flex min-h-0 flex-1 flex-col bg-backdrop [--scroll-fade-color:var(--backdrop)]">
-                <!-- Title ─ The name the session menu gives these four. As tall as the header beside it, so the two titles
-                     share a line. The line under it shows only while the sections are scrolled, to mark the edge they
-                     pass under. At the top the title and its sections read as one list, which a line would split. The
-                     border is always there, clear until it shows, so the title never moves. -->
+                <!-- Title ─ The name the session menu gives these four. 55px high over its line, as every dialog's
+                     header is and as the name's row in the header beside it is, so the two titles share a line. The
+                     line under it shows only while the sections are scrolled, to mark the edge they pass under. At the
+                     top the title and its sections read as one list, which a line would split. The border is always
+                     there, clear until it shows, so the title never moves. -->
                 <h2
-                    class="flex h-15 flex-none items-center border-b pr-14 pl-page text-lg font-medium transition-colors duration-200"
+                    class="flex h-14 flex-none items-center border-b pr-14 pl-page text-lg font-medium transition-colors duration-200"
                     :class="sidebarScrollTop > 0 ? 'border-separator' : 'border-transparent'"
                 >
                     {{ t(TEXT, 'workspace.title') }}

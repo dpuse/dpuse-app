@@ -111,12 +111,13 @@ function handleScrollContent(event: Event): void {
 
         <!-- Close Button ─ With no header row the body starts at the top, so as it scrolls it passes under the ✕, which
              then takes the look of a neutral control floating over content, as a sheet's ✕ does. The border is always
-             there, clear until it shows, so the button never changes size. Beside a title it sits 8px down, which
-             centres it in the 55px header. -->
+             there, clear until it shows, so the button never changes size. It sits 8px down, which centres it in the
+             55px header, whether 'Dialog' draws that header from its title or the content draws its own, as the
+             Workspace dialog does. -->
         <CloseButton
             ref="closeButtonReference"
             class="absolute right-[calc(env(safe-area-inset-right)+12px)] border transition-[background-color,border-color,box-shadow] duration-200 md:right-3"
-            :class="[title ? 'top-2' : 'top-3', contentIsUnderCloseButton ? 'border-separator bg-surface shadow-md' : 'border-transparent']"
+            :class="['top-2', contentIsUnderCloseButton ? 'border-separator bg-surface shadow-md' : 'border-transparent']"
             @click="handleRequestClose"
         />
     </DialogBase>

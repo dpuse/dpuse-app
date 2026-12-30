@@ -304,6 +304,23 @@ would be cut off by the screen's rounded corners. They do not fade just below th
 header look detached from its content. It has no line at the foot, which runs off the screen. Only what floats (a menu, a popover, a select's list, a centred dialog from `md` up) keeps
 clear of the screen's edges.
 
+Every dialog's header is 55px high over its line, with the ✕ 8px from the top. The Workspace dialog draws its own
+(`ManageHeader`), because a sidebar runs beside it: the same 55px row for the section's name, with the trail's row added
+under it, and the sidebar's title is 55px too, so the two titles share a line.
+
+A dialog's header (`DialogHeader`, and the Workspace dialog's `ManageHeader`) and the session menu's take `bg-card` and
+draw their line in `border-separator`. In the light appearance the header is the body's white. In the dark one the
+dialog is one grey lighter than the page and its header one lighter again, because a shadow hardly shows on near-black
+and the lighter header is what marks the dialog from the page. The session menu takes a dialog's dark greys through
+`data-dialog-surface`, not `dialog-backdrop`, which would also dim the page behind it.
+
+The session menu follows the dialogs too. Its header is 55px with a medium-weight title. Its language and Workspace
+choices are plain list rows, inset 8px, as the Workspace dialog's sidebar rows are. All its labels take `group-label`,
+Appearance and Screen included, because there they head groups. Only signing in or out and reloading are filled buttons,
+because they are actions, not choices. Its lines are the exception to a line being as wide as a row's fill: they are
+inset 16px, because the menu mixes rows with boxes and buttons, and a wider line would stick out past those. A line has
+12px between it and a box or button, and 8px between it and a row.
+
 A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
 no padding at its foot. It sets `--dialog-foot-inset` to the indicator's height on a sheet, and the variable is `0px`
 anywhere else. A dialog body adds it to the padding under its last content

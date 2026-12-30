@@ -25,7 +25,6 @@ import { localeId, t } from '@/state/locale';
 import ActionWrapper from '@/components/ui/action/ActionWrapper.vue';
 import CloseButton from '@/components/ui/action/CloseButton.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
-import ItemButton from '@/components/ui/action/ItemButton.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollAreaFit from '@/components/ui/scroll/ScrollArea.vue';
 import Separator from '@/components/ui/Separator.vue';
@@ -37,7 +36,6 @@ const TEXT = {
     'appearance.label': { en: 'Appearance', es: 'Apariencia' },
     'collapse.label': { en: 'Collapse', es: 'Contraer' },
     'dark.label': { en: 'Dark', es: 'Oscura' },
-    'display.label': { en: 'Display', es: 'Pantalla' },
     'expand.label': { en: 'Expand', es: 'Expandir' },
     'fullScreen.label': { en: 'Screen', es: 'Pantalla' },
     'language.label': { en: 'Language', es: 'Idioma' },
@@ -72,6 +70,9 @@ const APPEARANCE_OPTIONS: { icon: Component; id: 'auto' | 'dark' | 'light'; text
 
 // Each flag is imported by name, so the build ships only these from 'flag-icons' and not all of its flags.
 const FLAG_URLS: Record<(typeof SUPPORTED_LANGUAGES)[number]['flag'], string> = { es: esFlagURL, gb: gbFlagURL };
+
+// A language or Workspace row has the look of a row in the Workspace dialog's sidebar.
+const ROW_CLASSES = 'flex w-full flex-none items-center gap-x-2 rounded-md px-2 py-1 text-left text-sm/6 focus-visible:-outline-offset-2';
 
 // ── Options, Props, Slots & Emits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -240,19 +241,23 @@ async function handleToggleWindowExpansion(): Promise<void> {
              screen, so it dims. 'starting:' fades it in, because the backdrop has no state before the dialog is shown.
              The comments stay inside the root: above it they would be sibling root nodes, making this multi-root and
              costing the transition classes the parent applies here. -->
-        <div class="flex items-center justify-between border-b border-b-boundary bg-card pt-3 pr-3 pb-2 pl-4">
-            <span class="min-w-0 truncate text-lg">{{ headingText }}</span>
+        <!-- Header ─ 55px high over its line, with a medium-weight title, as every dialog's header is. -->
+        <div class="flex h-14 flex-none items-center justify-between border-b border-b-separator bg-card pr-3 pl-4">
+            <span class="min-w-0 truncate text-lg font-medium">{{ headingText }}</span>
             <CloseButton @click="emit('continue')" />
         </div>
 
         <ScrollAreaFit class="flex-1" :scroll-area-padding-right="0">
-            <div class="flex flex-col px-4 pt-2 pb-12">
-                <!-- Display -->
-                <div class="mt-1 flex gap-x-6">
+            <!-- The rows are inset 8px. Everything else, the lines included, is inset 8px more, so it starts where the
+                 rows' flags and icons do, under the title. A line as wide as a row's fill would stick out past the
+                 boxes and buttons beside it. A sheet's foot also clears the iPhone's home indicator. -->
+            <div class="flex flex-col px-2 pt-2" :class="viewportIsWide ? 'pb-4' : 'pb-[calc(1rem+env(safe-area-inset-bottom))]'">
+                <!-- Display ─ Its labels take the look of the group labels, because in this menu they head groups too. -->
+                <div class="flex gap-x-6 px-2">
                     <div class="flex flex-1 flex-col">
                         <div class="flex flex-col">
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
-                            <div class="mb-1 field-label">{{ t(TEXT, 'appearance.label') }}</div>
+                            <div class="mb-1 group-label">{{ t(TEXT, 'appearance.label') }}</div>
                             <!-- <div class="border-boundary h-px flex-1 border-t" /> -->
                         </div>
                         <!-- Appearance Choices ─ One bordered group with a line between its segments, as the website's appearance
@@ -277,7 +282,7 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
 
                     <div v-if="isFullScreenSupported" class="flex flex-none flex-col">
-                        <div class="mb-1 field-label">{{ t(TEXT, 'fullScreen.label') }}</div>
+                        <div class="mb-1 group-label">{{ t(TEXT, 'fullScreen.label') }}</div>
                         <!-- Full Screen ─ Bordered as the appearance choices are, so the two controls on the row match. -->
                         <ActionWrapper
                             class="flex flex-col items-center justify-center rounded-md border border-separator px-3 py-1.75 hover:state-hover active:state-press dark:text-content"
@@ -290,21 +295,22 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </div>
 
-                <!-- Languages ─ A group, spaced as a group in a list is: 8px above its line, the label 8px under the line
-                     and 4px above its first row. -->
-                <Separator class="mt-2" />
-                <div class="mt-2 group-label">{{ t(TEXT, 'language.label') }}</div>
-                <ItemButton
+                <!-- Languages ─ A group, spaced as a group in a list is: the label is 8px under the line and 4px above its
+                     first row. Its line has 12px above it, not 8px, because a box's border looks closer to a line than
+                     a row's text does. -->
+                <Separator class="mx-2 mt-3" />
+                <div class="px-2 pt-2 pb-1 group-label">{{ t(TEXT, 'language.label') }}</div>
+                <ActionWrapper
                     v-for="lang in SUPPORTED_LANGUAGES"
                     :key="lang.id"
-                    class="mt-1 flex w-full flex-none items-center gap-x-2 text-sm"
-                    :is-active="localeId === lang.id"
+                    :aria-pressed="localeId === lang.id"
+                    :class="[ROW_CLASSES, localeId === lang.id ? 'pointer-events-none state-selected' : 'hover:state-hover-row active:state-press']"
                     @click="handleSetLanguage(lang.id)"
                 >
                     <!-- See https://github.com/lipis/flag-icons. -->
                     <img :src="FLAG_URLS[lang.flag]" class="h-4 w-5.5 object-fill ring-1 ring-black/10 dark:ring-white/10" :alt="lang.label" />
                     <div>{{ lang.label }}</div>
-                </ItemButton>
+                </ActionWrapper>
 
                 <!-- Expiry Timer -->
                 <!-- <template v-if="sessionIsAuthenticated">
@@ -315,49 +321,54 @@ async function handleToggleWindowExpansion(): Promise<void> {
                     </div>
                 </template> -->
 
-                <!-- Workspace ─ A group, spaced as the languages are. '-mb-1' takes back half of the first button's margin,
-                     so the label sits 4px above it. -->
-                <Separator class="mt-2" />
-                <div class="mt-2 -mb-1 group-label">{{ t(TEXT, 'workspace.label') }}</div>
+                <!-- Workspace ─ A group, spaced as the languages are, with 8px between their last row and its
+                     line. Each icon has 4px more after it than a flag has, because it is that much narrower, so the
+                     names in both groups line up. -->
+                <Separator class="mx-2 mt-2" />
+                <div class="px-2 pt-2 pb-1 group-label">{{ t(TEXT, 'workspace.label') }}</div>
 
                 <!-- Manage Account -->
-                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManageAccount">
-                    <UserCogIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
+                <ActionWrapper v-if="sessionIsAuthenticated" class="hover:state-hover-row active:state-press" :class="ROW_CLASSES" @click="handleManageAccount">
+                    <UserCogIcon aria-hidden="true" class="mr-1 size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'manageAccount.label') }}
-                </RectangleButton>
+                </ActionWrapper>
 
                 <!-- Manage Data ─ Shown signed out too, because use without an account keeps data in this browser as well. -->
-                <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManageData">
-                    <HardDriveIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
+                <ActionWrapper class="hover:state-hover-row active:state-press" :class="ROW_CLASSES" @click="handleManageData">
+                    <HardDriveIcon aria-hidden="true" class="mr-1 size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'manageData.label') }}
-                </RectangleButton>
+                </ActionWrapper>
 
                 <!-- Manage Plugins ─ Shown signed out too, because plugins need no account. Its icon is the one the dialog's
                      sidebar shows, so the two read as the same thing. -->
-                <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleManagePlugins">
-                    <CableIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
+                <ActionWrapper class="hover:state-hover-row active:state-press" :class="ROW_CLASSES" @click="handleManagePlugins">
+                    <CableIcon aria-hidden="true" class="mr-1 size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'managePlugins.label') }}
-                </RectangleButton>
+                </ActionWrapper>
 
                 <!-- About ─ Shown signed out too. Last, because it is read, not managed. -->
-                <RectangleButton class="mt-2 flex min-w-50 items-center justify-start gap-x-2" @click="handleOpenAbout">
-                    <InfoIcon aria-hidden="true" class="size-4.5 flex-none text-muted" :stroke-width="1.6" />
+                <ActionWrapper class="hover:state-hover-row active:state-press" :class="ROW_CLASSES" @click="handleOpenAbout">
+                    <InfoIcon aria-hidden="true" class="mr-1 size-4.5 flex-none text-muted" :stroke-width="1.6" />
                     {{ t(TEXT, 'about.label') }}
-                </RectangleButton>
+                </ActionWrapper>
 
-                <Separator class="my-2" />
+                <!-- Session ─ A group with no label. Its line has 8px above it, after a row, and with the first button's
+                     margin 12px under it, before a box. -->
+                <Separator class="mx-2 mt-2 mb-1" />
 
                 <!-- Reload -->
-                <RectangleButton v-if="isPWA" class="mt-2 min-w-50 justify-start" variant="guarded" @click="handleReloadApp">{{ t(TEXT, 'reload.label') }}</RectangleButton>
+                <RectangleButton v-if="isPWA" class="mx-2 mt-2 min-w-50 justify-start" variant="guarded" @click="handleReloadApp">{{ t(TEXT, 'reload.label') }}</RectangleButton>
 
                 <!-- Sign In / Sign Out -->
-                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 min-w-50 justify-start" variant="guarded" @click="handleSignOut">{{
+                <RectangleButton v-if="sessionIsAuthenticated" class="mx-2 mt-2 min-w-50 justify-start" variant="guarded" @click="handleSignOut">{{
                     t(TEXT, 'signOut.label')
                 }}</RectangleButton>
-                <RectangleButton v-if="sessionIsAuthenticated" class="mt-2 min-w-50 justify-start" variant="guarded" @click="handleSignOutAndRemove">{{
+                <RectangleButton v-if="sessionIsAuthenticated" class="mx-2 mt-2 min-w-50 justify-start" variant="guarded" @click="handleSignOutAndRemove">{{
                     t(TEXT, 'signOutAndRemove.label')
                 }}</RectangleButton>
-                <RectangleButton v-else class="mt-2 min-w-50 justify-start" variant="primary" @click="handleSignInRegister">{{ t(TEXT, 'signInRegister.label') }}</RectangleButton>
+                <RectangleButton v-else class="mx-2 mt-2 min-w-50 justify-start" variant="primary" @click="handleSignInRegister">{{
+                    t(TEXT, 'signInRegister.label')
+                }}</RectangleButton>
             </div>
         </ScrollAreaFit>
 

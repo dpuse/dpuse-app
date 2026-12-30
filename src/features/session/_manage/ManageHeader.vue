@@ -50,16 +50,20 @@ const trail = computed((): TaskTrailContent => {
 
 <template>
     <!-- One line, under the trail, and none between the section's name and the trail, as in the library's header. The
-         right padding keeps the name clear of the dialog's close button, and the height lines it up with it. The trail
-         is drawn 14px up into the header, so the two rows read as one header. -->
-    <div class="flex flex-none flex-col border-b border-separator" data-region="ManageHeader">
-        <div class="flex h-15 flex-none items-center gap-x-2 pr-14 pl-page">
+         name's row is 55px high, as every dialog's header is, so the name, its icon and the dialog's close button are
+         placed as in any other dialog, and the right padding keeps the name clear of that button. The trail's row is
+         added under it, so only the trail makes this header taller. The trail is drawn 12px up into the name's row, so
+         the two rows read as one header, and has 6px under it before the line, as the library's trail has. 'bg-card' is
+         the fill of every dialog's header: the body's white in the light appearance, and in the dark one a grey lighter
+         than the body, which marks the dialog from the near-black page. -->
+    <div class="flex flex-none flex-col border-b border-separator bg-card pb-1.5" data-region="ManageHeader">
+        <div class="flex h-13.75 flex-none items-center gap-x-2 pr-14 pl-page">
             <template v-if="currentSection">
                 <component :is="currentSection.icon" aria-hidden="true" class="size-5 flex-none text-accent" :stroke-width="1.5" />
                 <h2 class="min-w-0 truncate text-lg font-medium">{{ currentSection.label }}</h2>
             </template>
         </div>
-        <div class="-mt-3.5 flex h-8.5 flex-none items-center px-page text-sm">
+        <div class="-mt-3 flex h-8.5 flex-none items-center px-page text-sm">
             <TaskTrail class="min-w-0 flex-1" v-bind="trail" />
         </div>
     </div>
