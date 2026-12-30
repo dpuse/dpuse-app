@@ -105,7 +105,7 @@ const toneClass = computed(() => (tone ? TONE_CLASSES[tone] : undefined));
                         : [
                               'h-9 w-full max-w-full min-w-0 items-center truncate rounded-md border pr-8 text-sm transition-colors disabled:opacity-50',
                               $slots.icon ? 'pl-9' : 'pl-2.5',
-                              toneClass ?? 'border-boundary bg-surface',
+                              toneClass ?? 'border-separator bg-surface',
                               isDefault ? 'text-muted italic' : 'text-content',
                               // A select always draws its option's whole label, so the label is made see-through and
                               // the closed label is drawn over it. The options keep their colour for the open list.

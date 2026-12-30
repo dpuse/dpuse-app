@@ -68,15 +68,15 @@ function handleConfirm(): void {
             class="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-y-none py-2 [--scroll-fade-inset:--spacing(2)] focus-visible:-outline-offset-2"
         >
             <template v-for="optionGroup in optionGroups" :key="optionGroup.id">
-                <!-- Group ─ It ends with a space and a line, as wide as a row's fill, that divide it from the group after,
-                     so each label sits directly on its own options. The last group has no line, because the list's
-                     edge already ends it. The group has no box of its own ('contents'), so its label is held by the
-                     list and not by the group: a label that has reached the top stays there until the next group's
-                     label takes its place. A label held by its own group would be pushed up and out of the list as
-                     the group ended, and that movement draws the eye. -->
+                <!-- Group ─ It ends with a space and a line, inset 16px as every line in a list is, that divide it from
+                     the group after, so each label sits directly on its own options. The last group has no line,
+                     because the list's edge already ends it. The group has no box of its own ('contents'), so its label
+                     is held by the list and not by the group: a label that has reached the top stays there until the
+                     next group's label takes its place. A label held by its own group would be pushed up and out of the
+                     list as the group ended, and that movement draws the eye. -->
                 <ListboxGroup
                     v-if="optionGroup.label"
-                    class="contents stuck-line-scope [--stuck-line-offset:--spacing(7)] after:mx-2 after:mt-2 after:block after:border-t after:border-separator last:after:hidden"
+                    class="contents stuck-line-scope [--stuck-line-offset:--spacing(7)] after:mx-4 after:mt-2 after:block after:border-t after:border-separator last:after:hidden"
                 >
                     <!-- Group Label ─ Small and semibold in the darkest text colour, as every group label is. It stays
                          at the top of the list once its options scroll under it, so a long list always says which group
@@ -104,10 +104,10 @@ function handleConfirm(): void {
                         </span>
                         <slot name="option-note" :option="option" />
                     </ListboxItem>
-                    <!-- Separator ─ As wide as a row's fill, so the line and the selected row share their edges. A group
-                         after it has no bottom margin to clear, because the group's label brings its own space above
-                         it and the two would otherwise add up. -->
-                    <hr v-if="option.hasSeparatorAfter" aria-hidden="true" class="m-2 border-separator [&:has(+[role=group])]:mb-0" />
+                    <!-- Separator ─ Inset 16px, as every line in a list is, so it starts where the rows' text does. A
+                         group after it has no bottom margin to clear, because the group's label brings its own space
+                         above it and the two would otherwise add up. -->
+                    <hr v-if="option.hasSeparatorAfter" aria-hidden="true" class="mx-4 my-2 border-separator [&:has(+[role=group])]:mb-0" />
                 </template>
             </template>
         </ListboxContent>

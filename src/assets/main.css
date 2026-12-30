@@ -528,7 +528,7 @@
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     max-inline-size: min(24rem, 100vw - --spacing(8));
-    padding: --spacing(2); /* Rows and lines inset 8px from every edge, as in 'OptionList'. */
+    padding: --spacing(2); /* Rows inset 8px from every edge, as in 'OptionList'. Lines are inset 8px more. */
 }
 @utility menu-item {
     align-items: flex-start; /* An icon stays beside the first line of a label that wraps. */
@@ -677,11 +677,11 @@
         bottom: 0;
         content: '';
         height: 1px;
-        left: 0;
+        left: --spacing(2); /* With the label's own 8px inset, 16px from the list's edge, as every line in a list is. */
         opacity: 0;
         pointer-events: none;
         position: absolute;
-        right: 0;
+        right: --spacing(2);
     }
 }
 /* The animations are named only in a browser with view timelines. Without one an animation would run once on the
@@ -750,13 +750,23 @@
    above it, as a group's line in 'OptionList' has, so a group label is spaced the same in every list. */
 @utility menu-group {
     &:not(:first-child) {
-        border-top: 1px solid var(--color-separator);
+        @apply menu-group-line;
         margin-top: --spacing(2);
     }
     :is(.menu-separator, .menu-group-label) + & {
-        border-top-width: 0;
+        background-image: none;
         margin-top: 0;
+        padding-top: 0;
     }
+}
+/* The line above a group. It is drawn as a background, because a border is as wide as the group's rows, and a line is
+   inset 8px more than they are: 16px from the menu's edge. */
+@utility menu-group-line {
+    background-image: linear-gradient(var(--color-separator), var(--color-separator));
+    background-position: top center;
+    background-repeat: no-repeat;
+    background-size: calc(100% - --spacing(4)) 1px;
+    padding-top: 1px;
 }
 /* The label of a group of rows in a list, a menu or a sidebar. It is the smallest heading. It is smaller than its rows' text,
    so size cannot mark it as the larger headings are marked. Semibold and the darkest text colour do. Muted is for a
@@ -778,7 +788,7 @@
 @utility menu-separator {
     border-color: var(--color-separator);
     border-top-width: 1px;
-    margin: --spacing(1) 0;
+    margin: --spacing(1) --spacing(2); /* With the menu's padding, 16px from its edge. */
 }
 
 /* Styles a select's open list as a menu. 'base-select' makes the list and its options styleable through
@@ -849,7 +859,7 @@
        so it takes none. One selector, because a second rule to take the line away would lose to this one on
        specificity. */
     .select-picker :not(hr) + optgroup {
-        border-top: 1px solid var(--color-separator);
+        @apply menu-group-line;
         margin-top: --spacing(2);
     }
     .select-picker option {

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.174",
+  "version": "1.1.175",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -1530,13 +1530,13 @@
       }
     },
     "@tanstack/vue-virtual": {
-      "version": "3.14.5",
-      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.5.tgz",
+      "version": "3.14.6",
+      "resolved": "https://registry.npmjs.org/@tanstack/vue-virtual/-/vue-virtual-3.14.6.tgz",
       "overridden": false,
       "dependencies": {
         "@tanstack/virtual-core": {
-          "version": "3.22.3",
-          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.3.tgz",
+          "version": "3.22.4",
+          "resolved": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.22.4.tgz",
           "overridden": false
         },
         "vue": {
@@ -3823,7 +3823,7 @@
         "@nuxt/kit": {},
         "@nuxt/schema": {},
         "@tanstack/vue-virtual": {
-          "version": "3.14.5"
+          "version": "3.14.6"
         },
         "@vueuse/core": {
           "version": "14.4.0",

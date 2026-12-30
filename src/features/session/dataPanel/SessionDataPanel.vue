@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Lists the user's data by where it is kept: in this browser, in their account and in their activity. Beside the list
-// are the details of the item chosen, and under them the third-party services DPUse uses to keep the data, each with
-// what it is used for and what it receives. The overview covers them all. Browser items can be removed one at a time
-// or all together.
-// Open whether or not the user is signed in, because use without an account keeps data too.
+// Lists the user's data from what is stored to what it says: what this browser keeps, the services they have connected,
+// the histories of their sessions and their use of the app, and the analysis worked out from the latter. Beside the
+// list are the details of the item chosen. The overview covers them all, with the third-party services that keep the
+// data. Browser items can be removed one at a time or all together. Open whether or not the user is signed in, because
+// use without an account keeps data too.
 
 // ── External Dependencies & Registrations
 import { TrashIcon } from '@lucide/vue';
@@ -32,9 +32,9 @@ import { OTHER_SERVICE_CONFIGS, type OtherServiceId } from './_otherServices';
 import { removeIndexedDatabase, removeOpfsItem, retrieveBrowserStorageSnapshot } from './_browserStorage';
 
 // ── Static Components
-import AccountDetail from './_components/AccountDetail.vue';
 import ActivityDetail from './_components/ActivityDetail.vue';
 import ActivityEventList from './_components/ActivityEventList.vue';
+import AuditLogList from './_components/AuditLogList.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
 import ConnectionsDetail from './_components/ConnectionsDetail.vue';
@@ -47,8 +47,7 @@ import ManageListLabel from '../_manage/ManageListLabel.vue';
 import RectangleButton from '@/components/ui/action/RectangleButton.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
 import ScrollEndButtons from '@/components/ui/scroll/ScrollEndButtons.vue';
-import ServiceDetail from './_components/ServiceDetail.vue';
-import SignInDetail from './_components/SignInDetail.vue';
+import ServiceList from './_components/ServiceList.vue';
 import TextViewer from '@/components/ui/text/TextViewer.vue';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -68,8 +67,8 @@ type RemovableItem =
     | { database: IndexedDatabaseSummary; facts: Fact[]; id: string; label: string; typeId: 'indexedDatabase' }
     | { facts: Fact[]; id: string; label: string; opfsItem: OpfsItemSummary; typeId: 'opfs' };
 
-// What is kept outside the browser, named for what it is: a part of the user's account, a kind of their activity, or a
-// third-party service that keeps them.
+// What is kept outside the browser, named for what it is: the user's connections, a history of what they did, or an
+// analysis of one.
 interface HeldItem {
     groupId: HeldItemConfig['groupId'];
     id: HeldItemId;
@@ -78,12 +77,12 @@ interface HeldItem {
     serviceLabel: string; // The service that keeps it, which its details and the overview name.
 }
 
-type HeldItemId = ActivityId | OtherServiceId | 'account' | 'connections' | 'signIn';
+type HeldItemId = ActivityId | 'connections' | 'sessionHistory' | 'usageHistory';
 
 interface HeldItemConfig {
-    groupId: 'account' | 'activity' | 'services';
+    groupId: 'activity' | 'analysis' | 'connections';
     id: HeldItemId;
-    labelKey?: keyof typeof TEXT; // None for a service, which takes its own name.
+    labelKey: keyof typeof TEXT;
     serviceId: OtherServiceId;
 }
 
@@ -137,20 +136,15 @@ const CLEAR_LABEL_KEYS: Record<EntryStoreId, keyof typeof TEXT> = {
 // connectors give them.
 const DEXIE_STORE_DATABASE_NAME = 'dpuse-store';
 const DUCKDB_STORE_DATABASE_NAME = 'default';
-const ACTIVITY_IDS: ActivityId[] = ['actions', 'errors', 'performance'];
-// Each group in alphabetical order. An account's parts exist only while signed in.
+const ACTIVITY_IDS: ActivityId[] = ['performance'];
+// Each group in alphabetical order. Connections belong to an account, so they exist only while signed in.
 const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
-    { groupId: 'account', id: 'account', labelKey: 'account.label', serviceId: 'cloudflare' },
-    { groupId: 'account', id: 'connections', labelKey: 'connections.label', serviceId: 'cloudflare' },
-    { groupId: 'account', id: 'signIn', labelKey: 'signIn.label', serviceId: 'hanko' },
-    { groupId: 'activity', id: 'actions', labelKey: 'actions.label', serviceId: 'axiom' },
-    { groupId: 'activity', id: 'errors', labelKey: 'errors.label', serviceId: 'axiom' },
-    { groupId: 'activity', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' },
-    { groupId: 'services', id: 'axiom', serviceId: 'axiom' },
-    { groupId: 'services', id: 'cloudflare', serviceId: 'cloudflare' },
-    { groupId: 'services', id: 'hanko', serviceId: 'hanko' }
+    { groupId: 'connections', id: 'connections', labelKey: 'connections.label', serviceId: 'cloudflare' },
+    { groupId: 'activity', id: 'sessionHistory', labelKey: 'sessionHistory.label', serviceId: 'hanko' },
+    { groupId: 'activity', id: 'usageHistory', labelKey: 'usageHistory.label', serviceId: 'axiom' },
+    { groupId: 'analysis', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' }
 ];
-// A service's stored events are listed whole, every type together, apart from the activity pages that make sense of them.
+// The usage history lists every type of event together, apart from the analysis pages that make sense of them.
 const STORED_EVENT_TYPE_IDS: TelemetryEventTypeId[] = ['error', 'interaction', 'page', 'performance'];
 const GRIP_DOT_COUNT = 3; // As on the app's pane splitter.
 const MINIMUM_SHOWN_SHARE = 0.001; // The smallest share one decimal place shows: 0.1%.
@@ -200,7 +194,7 @@ const storedItems = computed<StoredItem[]>(() => {
     ];
 });
 
-// ── Held Elsewhere ─ A guest has no account, so its parts are disabled.
+// ── Held Elsewhere ─ A guest has no account, so their connections are disabled.
 const heldItems = computed<HeldItem[]>(() => {
     const isGuest = sessionIsAuthenticated.value !== true;
     return HELD_ITEM_CONFIGS.map(({ groupId, id, labelKey, serviceId }) => {
@@ -208,16 +202,16 @@ const heldItems = computed<HeldItem[]>(() => {
         return {
             groupId,
             id,
-            isDisabled: groupId === 'account' && isGuest,
-            label: labelKey == null ? serviceLabel : t(TEXT, labelKey),
+            isDisabled: groupId === 'connections' && isGuest,
+            label: t(TEXT, labelKey),
             serviceLabel
         };
     });
 });
 const heldItemSections = computed(() => [
-    { id: 'account', items: heldItems.value.filter((item) => item.groupId === 'account'), label: t(TEXT, 'yourAccount.label') },
+    { id: 'connections', items: heldItems.value.filter((item) => item.groupId === 'connections'), label: t(TEXT, 'yourConnections.label') },
     { id: 'activity', items: heldItems.value.filter((item) => item.groupId === 'activity'), label: t(TEXT, 'yourActivity.label') },
-    { id: 'services', items: heldItems.value.filter((item) => item.groupId === 'services'), label: t(TEXT, 'services.label') }
+    { id: 'analysis', items: heldItems.value.filter((item) => item.groupId === 'analysis'), label: t(TEXT, 'activityAnalysis.label') }
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
@@ -230,7 +224,6 @@ const currentItemId = computed(() => {
 const currentStoredItem = computed(() => storedItems.value.find((item) => item.id === currentItemId.value));
 const currentHeldItem = computed(() => heldItems.value.find((item) => item.id === currentItemId.value));
 const currentActivityId = computed(() => ACTIVITY_IDS.find((activityId) => activityId === currentHeldItem.value?.id));
-const currentServiceId = computed(() => OTHER_SERVICE_CONFIGS.find((serviceConfig) => serviceConfig.id === currentHeldItem.value?.id)?.id);
 const currentEntries = computed<StoredEntry[]>(() => {
     switch (currentStoredItem.value?.id) {
         case 'cookies':
@@ -494,7 +487,7 @@ async function handleDeleteItem(item: RemovableItem): Promise<void> {
         switch (item.typeId) {
             case 'indexedDatabase':
                 await removeIndexedDatabase(item.database.name);
-                await resetWorkspaceStoreQueries(); // The database may have been a workspace store, whose work would otherwise still show.
+                await resetWorkspaceStoreQueries(); // The database may have been the workspace store, whose work would otherwise still show.
                 break;
             case 'opfs':
                 await removeOpfsItem(item.opfsItem);
@@ -806,12 +799,16 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </SplitterGroup>
         </template>
 
-        <!-- Stored Events ─ Axiom is the one service whose stored events the app can list. The list scrolls by itself
-             under the filter, which stays in view, so it is outside the scroll area the other details share. On a
-             screen too short for the filter, the chart and a usable list, the list keeps a minimum height and the whole
-             page scrolls. The list's introduction says what Axiom is used for, so the page has no 'ServiceDetail'. -->
-        <div v-else-if="currentServiceId === 'axiom'" class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none pt-4 focus-visible:-outline-offset-2">
-            <ActivityEventList :type-ids="STORED_EVENT_TYPE_IDS" />
+        <!-- Histories ─ Each list scrolls by itself under its filter, which stays in view, so it is outside the scroll
+             area the other details share. On a screen too short for the filter, the chart and a usable list, the list
+             keeps a minimum height and the whole page scrolls. The session history shows example events, until DPUse
+             can read the user's own from Hanko. -->
+        <div
+            v-else-if="currentHeldItem?.id === 'sessionHistory' || currentHeldItem?.id === 'usageHistory'"
+            class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none pt-4 focus-visible:-outline-offset-2"
+        >
+            <AuditLogList v-if="currentHeldItem.id === 'sessionHistory'" />
+            <ActivityEventList v-else :type-ids="STORED_EVENT_TYPE_IDS" />
         </div>
 
         <!-- Details ─ 'contain-inline-size' keeps the details to the width of the dialog. Without it one long line cut
@@ -819,21 +816,18 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
              and everything in it then runs off the side of a narrow screen. -->
         <div v-else class="relative flex min-h-0 flex-1 flex-col">
             <ScrollArea class="flex-1" :scroll-area-padding-right="0" @initialised="detailScrollElement = $event">
-                <!-- An activity's page is long and has a floating button at its foot, so it ends with the space that
+                <!-- An analysis page is long and has a floating button at its foot, so it ends with the space that
                      lets its last part scroll clear of the button. -->
                 <div
                     class="flex flex-col gap-y-5 px-4 pt-4 contain-inline-size"
                     :class="currentActivityId ? 'pb-[calc(5.5rem+var(--dialog-foot-inset))]' : 'pb-[calc(1.5rem+var(--dialog-foot-inset))]'"
                 >
-                    <!-- Activity ─ Kept alive and keyed by its kind, so going from one kind to another and back reads nothing
-                     again. Each read counts against a limit. -->
+                    <!-- Analysis ─ Kept alive and keyed by its kind, so going from one kind to another and back reads
+                         nothing again. Each read counts against a limit. -->
                     <KeepAlive>
                         <ActivityDetail v-if="currentActivityId" :key="currentActivityId" :activity-id="currentActivityId" />
                     </KeepAlive>
-                    <AccountDetail v-if="currentHeldItem?.id === 'account'" />
-                    <ConnectionsDetail v-else-if="currentHeldItem?.id === 'connections'" />
-                    <SignInDetail v-else-if="currentHeldItem?.id === 'signIn'" />
-                    <ServiceDetail v-else-if="currentServiceId" :service-id="currentServiceId" />
+                    <ConnectionsDetail v-if="currentHeldItem?.id === 'connections'" />
 
                     <!-- Browser Items and Overview -->
                     <template v-else-if="!currentHeldItem">
@@ -969,13 +963,13 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                 {{ t(TEXT, 'clearAll.label') }}
                             </RectangleButton>
 
-                            <!-- Overview Account, Activity and Services ─ What is kept outside the browser has no size the
-                             app can read, so each part is named with the service that keeps it. A service is named
-                             alone. A name opens its details. A part that cannot be opened stays in its place as a
-                             disabled button. -->
+                            <!-- Overview Connections, Activity and Analysis ─ What is kept outside the browser has no
+                                 size the app can read, so each part is named with the service that keeps it. A name
+                                 opens its details. A part that cannot be opened stays in its place as a disabled
+                                 button. -->
                             <template v-for="section in heldItemSections" :key="section.id">
                                 <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ section.label }}</h3>
-                                <ul class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
+                                <ul class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm" data-held>
                                     <li v-for="item in section.items" :key="item.id" class="col-span-full grid grid-cols-subgrid">
                                         <button
                                             class="text-left text-accent not-disabled:hover:text-accent-hover not-disabled:hover:underline not-disabled:hover:decoration-accent-hover/40 not-disabled:hover:underline-offset-2 disabled:opacity-50"
@@ -985,10 +979,15 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                         >
                                             {{ item.label }}
                                         </button>
-                                        <span v-if="section.id !== 'services'" class="text-muted">{{ t(TEXT, 'keptBy.text', { service: item.serviceLabel }) }}</span>
+                                        <span class="text-muted">{{ t(TEXT, 'keptBy.text', { service: item.serviceLabel }) }}</span>
                                     </li>
                                 </ul>
                             </template>
+
+                            <!-- Overview Services ─ Who holds the user's data, so they can see what each service
+                                 receives. -->
+                            <h3 class="-mb-3 border-t border-separator pt-4 heading-section">{{ t(TEXT, 'services.label') }}</h3>
+                            <ServiceList />
                         </template>
                     </template>
                 </div>

@@ -82,12 +82,26 @@ interface WebVitalBand {
 // user's and the user's each take a bar of their own, one above the other on the same scale, so the two are compared by
 // position and neither marker hides the other.
 interface WebVitalBar {
+    countText: string | undefined; // The number of measurements, for the user's bar only.
+    figures: WebVitalFigure[]; // The median and 95th percentile, shown under the bar.
     id: 'allUsers' | 'user';
     label: string;
     marker: WebVitalMarker | undefined; // None until the value is known.
     range: WebVitalRange | undefined; // None until both of its ends are known.
-    statisticsText: string; // The median and 95th percentile behind the bar, and for the user's the number of measurements.
+    value: WebVitalFigure; // The 75th percentile, shown at the end of the bar.
+}
+
+interface WebVitalFigure {
+    block: WebVitalBlock;
+    id: 'median' | 'percentile75' | 'percentile95';
     text: string;
+}
+
+// The small block before a figure, in the colour of the range the figure falls in, so the user sees each figure's
+// rating without finding its place on the bar.
+interface WebVitalBlock {
+    colorClass: string;
+    label: string | undefined; // The range's name, because colour alone does not reach every user. None for an unknown figure.
 }
 
 interface WebVitalMarker {
@@ -200,12 +214,18 @@ const WEB_VITAL_CONFIGS: WebVitalConfig[] = [
 
 // The bar runs a quarter past the poor limit, so the poor range has room to show. A value beyond its end sits at the end.
 const BAR_POOR_BAND_SHARE = 0.25;
+const BLOCK_COLOR_CLASSES: Record<WebVitalStatus['id'], string> = {
+    good: 'bg-band-success',
+    needsImprovement: 'bg-band-warning',
+    poor: 'bg-band-danger',
+    veryGood: 'bg-success-mark'
+};
 const MARKER_CLASSES = 'h-4 w-1 rounded-full bg-emphasis ring-1 ring-surface'; // Edged in the surface colour, so it shows on any band.
 // The arrow that stands for a marker whose value is past the end of the bar.
 const MARKER_ARROW = { classes: 'h-4 w-2 fill-emphasis', path: 'M0 0 8 8 0 16Z', viewBox: '0 0 8 16' };
 // ── Help ─ How to read a chart, a line for each thing drawn, and the library page that says more.
 const HELP_TEXT_KEYS: (keyof typeof TEXT)[] = ['help.marker.text', 'help.ranges.text', 'help.spread.text', 'help.breakdown.text'];
-const HELP_PAGE = { anchor: 'review-your-activity', slug: 'settings/manage-data' };
+const HELP_PAGE = { anchor: 'analyse-your-activity', slug: 'settings/manage-data' };
 
 const THIS_BROWSER_ID = getBrowserId();
 const UNKNOWN_BROWSER_ID = 'unknown'; // Stands for events recorded before browsers had an id, which all share one entry.
@@ -285,7 +305,7 @@ const webVitalRows = computed<WebVitalRow[]>(() =>
 const assistantQuestionText = computed(() => {
     const resultTexts: string[] = [];
     for (const row of webVitalRows.value) {
-        const value = row.bars.find((bar) => bar.id === 'user')?.text;
+        const value = row.bars.find((bar) => bar.id === 'user')?.value.text;
         if (value !== undefined && row.status) resultTexts.push(t(TEXT, 'help.questionResult.text', { label: row.shortLabel, status: row.status.label, value }));
     }
     return resultTexts.length === 0
@@ -331,42 +351,35 @@ function constructBands(config: WebVitalConfig): WebVitalBand[] {
 function constructBars(config: WebVitalConfig, statistics: WebVitalStatistics | undefined, baselineStatistics: WebVitalBaselineStatistics | undefined): WebVitalBar[] {
     const barLimit = establishBarLimit(config);
     const measurementCount = statistics?.measurementCount ?? 0;
-    const userStatisticTexts = {
-        count: new Intl.NumberFormat(localeId.value).format(measurementCount),
-        median: formatValue(statistics?.median, config.isUnitless),
-        percentile95: formatValue(statistics?.percentile95, config.isUnitless)
-    };
-    const allUsersStatisticTexts = {
-        median: formatValue(baselineStatistics?.median, config.isUnitless),
-        percentile95: formatValue(baselineStatistics?.percentile95, config.isUnitless)
-    };
+    const measurementCountText = t(TEXT, measurementCount === 1 ? 'measurement.one.text' : 'measurement.other.text', {
+        count: new Intl.NumberFormat(localeId.value).format(measurementCount)
+    });
     const establishPosition = (value: number): number => Math.min(Math.max(value / barLimit, 0), 1);
-    const establishRange = (median: number | null | undefined, percentile95: number | null | undefined): WebVitalRange | undefined =>
-        median == null || percentile95 == null ? undefined : { end: establishPosition(percentile95), start: establishPosition(median) };
-    const values: { id: WebVitalBar['id']; label: string; range: WebVitalRange | undefined; statisticsText: string; value: number | undefined }[] = [
-        {
-            id: 'allUsers',
-            label: t(TEXT, 'allUsers.label'),
-            range: establishRange(baselineStatistics?.median, baselineStatistics?.percentile95),
-            statisticsText: t(TEXT, 'allUsersStatistics.text', allUsersStatisticTexts),
-            value: baselineStatistics?.percentile75
-        },
-        {
-            id: 'user',
-            label: t(TEXT, 'user.label'),
-            range: establishRange(statistics?.median, statistics?.percentile95),
-            statisticsText: t(TEXT, measurementCount === 1 ? 'userStatistics.one.text' : 'userStatistics.other.text', userStatisticTexts),
-            value: statistics?.percentile75
-        }
+    const sources: { countText: string | undefined; figures: WebVitalBaselineStatistics | undefined; id: WebVitalBar['id']; label: string }[] = [
+        { countText: undefined, figures: baselineStatistics, id: 'allUsers', label: t(TEXT, 'allUsers.label') },
+        { countText: measurementCountText, figures: statistics, id: 'user', label: t(TEXT, 'user.label') }
     ];
-    return values.map(({ id, label, range, statisticsText, value }) => ({
-        id,
-        label,
-        marker: value == null ? undefined : { isBeyond: value > barLimit, position: establishPosition(value) },
-        range,
-        statisticsText,
-        text: formatValue(value, config.isUnitless)
-    }));
+    return sources.map(({ countText, figures, id, label }) => {
+        const { median, percentile75, percentile95 } = figures ?? {};
+        return {
+            countText,
+            figures: [
+                { block: constructBlock(config, median), id: 'median', text: t(TEXT, 'median.text', { value: formatValue(median, config.isUnitless) }) },
+                { block: constructBlock(config, percentile95), id: 'percentile95', text: t(TEXT, 'percentile95.text', { value: formatValue(percentile95, config.isUnitless) }) }
+            ],
+            id,
+            label,
+            marker: percentile75 == null ? undefined : { isBeyond: percentile75 > barLimit, position: establishPosition(percentile75) },
+            range: median == null || percentile95 == null ? undefined : { end: establishPosition(percentile95), start: establishPosition(median) },
+            value: { block: constructBlock(config, percentile75), id: 'percentile75', text: formatValue(percentile75, config.isUnitless) }
+        };
+    });
+}
+
+function constructBlock(config: WebVitalConfig, value: number | null | undefined): WebVitalBlock {
+    if (value == null) return { colorClass: 'bg-meter-free', label: undefined };
+    const status = constructStatus(config, value);
+    return { colorClass: BLOCK_COLOR_CLASSES[status.id], label: status.label };
 }
 
 // Each part's bar is drawn against the vital's 75th percentile, so the longest bar shows where the time goes. A part is
@@ -547,10 +560,11 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                             </template>
                                         </div>
                                     </div>
-                                    <!-- Range ─ From the median to the 95th percentile, under the marker. -->
+                                    <!-- Range ─ From the median to the 95th percentile, under the marker. Edged in the surface
+                                         colour, as the marker is, so it shows on the dark very good range. -->
                                     <span
                                         v-if="bar.range"
-                                        class="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-emphasis"
+                                        class="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-emphasis ring-1 ring-surface"
                                         data-range
                                         :style="{ left: `${bar.range.start * 100}%`, width: `${(bar.range.end - bar.range.start) * 100}%` }"
                                     />
@@ -575,7 +589,20 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                         />
                                     </template>
                                 </div>
-                                <span class="col-start-2 row-start-1 text-right tabular-nums @lg:col-auto @lg:row-auto" data-value>{{ bar.text }}</span>
+                                <span class="col-start-2 row-start-1 text-right tabular-nums @lg:col-auto @lg:row-auto" data-value>
+                                    <Tooltip :text="bar.value.block.label">
+                                        <span class="whitespace-nowrap">
+                                            <span
+                                                :aria-hidden="bar.value.block.label === undefined"
+                                                :aria-label="bar.value.block.label"
+                                                class="mr-1.5 inline-block size-2.5 rounded-xs"
+                                                :class="bar.value.block.colorClass"
+                                                :data-block="bar.value.id"
+                                                role="img"
+                                            />{{ bar.value.text }}</span
+                                        >
+                                    </Tooltip>
+                                </span>
                             </dd>
                             <!-- Statistics ─ The user's end with the button that opens their breakdown, level with
                                  their last line, where reading ends, as the help button ends the intro. The button has
@@ -585,7 +612,25 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                                  high, so the button, which is taller, adds no height to the line. The space over the
                                  text keeps the button's hover fill clear of the bar. -->
                             <dd class="col-span-full row-start-3 mt-1 flex items-end gap-x-2 text-muted @lg:col-auto @lg:col-start-2 @lg:row-auto">
-                                <span class="min-w-0 flex-1" data-statistics>{{ bar.statisticsText }}</span>
+                                <span class="min-w-0 flex-1" data-statistics>
+                                    <!-- A block stands on the text's baseline and is as tall as its capitals. -->
+                                    <template v-for="(figure, index) in bar.figures" :key="figure.id">
+                                        <template v-if="index > 0">{{ ' · ' }}</template>
+                                        <Tooltip :text="figure.block.label">
+                                            <span class="whitespace-nowrap">
+                                                <span
+                                                    :aria-hidden="figure.block.label === undefined"
+                                                    :aria-label="figure.block.label"
+                                                    class="mr-1.5 inline-block size-2.5 rounded-xs"
+                                                    :class="figure.block.colorClass"
+                                                    :data-block="figure.id"
+                                                    role="img"
+                                                />{{ figure.text }}</span
+                                            >
+                                        </Tooltip>
+                                    </template>
+                                    <template v-if="bar.countText !== undefined">{{ ` · ${bar.countText}` }}</template>
+                                </span>
                                 <span v-if="bar.id === 'user' && row.parts.length > 0" class="flex h-lh flex-none items-center">
                                     <!-- A chart icon with a chevron and no words, as the help button is. The
                                          icon is a column chart turned on its side, so its bars run across as the

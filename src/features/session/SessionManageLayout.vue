@@ -22,6 +22,7 @@ import { constructSectionListId, manageContextKey, type ManageSectionId } from '
 // ── Static Components
 import MasterDetailPanel from '@/components/ui/MasterDetailPanel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
+import WorkspaceLogo from '@/components/branding/WorkspaceLogo.vue';
 
 // ── Dynamic Components
 const SessionAboutPanel = defineLazyComponent(() => import('./aboutPanel/SessionAboutPanel.vue'), 'SessionAboutPanel');
@@ -95,12 +96,14 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                      header is and as the name's row in the header beside it is, so the two titles share a line. The
                      line under it shows only while the sections are scrolled, to mark the edge they pass under. At the
                      top the title and its sections read as one list, which a line would split. The border is always
-                     there, clear until it shows, so the title never moves. -->
+                     there, clear until it shows, so the title never moves. The Workspace logo leads it, in line with
+                     the sections' icons under it and at their size. -->
                 <h2
-                    class="flex h-14 flex-none items-center border-b pr-14 pl-page text-lg font-medium transition-colors duration-200"
+                    class="flex h-14 flex-none items-center gap-x-2 border-b pr-14 pl-page text-lg font-medium transition-colors duration-200"
                     :class="sidebarScrollTop > 0 ? 'border-separator' : 'border-transparent'"
                 >
-                    {{ t(TEXT, 'workspace.title') }}
+                    <WorkspaceLogo aria-hidden="true" class="size-5 flex-none" />
+                    <span class="min-w-0 truncate">{{ t(TEXT, 'workspace.title') }}</span>
                 </h2>
 
                 <!-- Sections ─ 'contain-inline-size' stops a long label widening the scroll area, which grows to fit its

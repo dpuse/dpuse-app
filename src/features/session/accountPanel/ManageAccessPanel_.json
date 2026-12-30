@@ -1,0 +1,72 @@
+{
+    "TEXT": {
+        "authenticatorApp.label": {
+            "en": "Authenticator app",
+            "es": "Aplicación de autenticación"
+        },
+        "createdAt.label": {
+            "en": "Added",
+            "es": "Añadida"
+        },
+        "identities.label": {
+            "en": "Linked sign-ins",
+            "es": "Inicios de sesión vinculados"
+        },
+        "identities.none.text": {
+            "en": "You haven't linked another provider, such as Google.",
+            "es": "No has vinculado otro proveedor, como Google."
+        },
+        "intro.text": {
+            "en": "The ways you can sign in to DPUse. Hanko keeps these details. You can't change them here yet.",
+            "es": "Las formas en que puedes iniciar sesión en DPUse. Hanko guarda estos datos. Todavía no puedes cambiarlos aquí."
+        },
+        "lastUsedAt.label": {
+            "en": "Last used",
+            "es": "Último uso"
+        },
+        "notSetUp.text": {
+            "en": "Not set up",
+            "es": "Sin configurar"
+        },
+        "other.label": {
+            "en": "Other ways to sign in",
+            "es": "Otras formas de iniciar sesión"
+        },
+        "passkey.unnamed.label": {
+            "en": "Unnamed passkey",
+            "es": "Llave de acceso sin nombre"
+        },
+        "passkeys.label": {
+            "en": "Passkeys",
+            "es": "Llaves de acceso"
+        },
+        "passkeys.none.text": {
+            "en": "You haven't added a passkey.",
+            "es": "No has añadido ninguna llave de acceso."
+        },
+        "password.label": {
+            "en": "Password",
+            "es": "Contraseña"
+        },
+        "securityKey.unnamed.label": {
+            "en": "Unnamed security key",
+            "es": "Llave de seguridad sin nombre"
+        },
+        "securityKeys.label": {
+            "en": "Security keys",
+            "es": "Llaves de seguridad"
+        },
+        "securityKeys.none.text": {
+            "en": "You haven't added a security key.",
+            "es": "No has añadido ninguna llave de seguridad."
+        },
+        "setUp.text": {
+            "en": "Set up",
+            "es": "Configurada"
+        },
+        "unknown.text": {
+            "en": "Unknown",
+            "es": "Desconocido"
+        }
+    }
+}

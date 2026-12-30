@@ -22,14 +22,10 @@ vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTrac
 // A draft's records are kept in a store the tests do not open.
 vi.mock('@/features/studio/dataViews/_state/dataViewStore', () => ({ forgetDataViewLoads: vi.fn(), forgetDraftLoad: vi.fn(), promoteDraftLoad: vi.fn() }));
 
-// Whether the account's connections have arrived, and which account's store is open, are refs a test can set.
+// Whether the account's connections have arrived is a ref a test can set.
 vi.mock('@/state/session', async (importOriginal) => {
     const { ref } = await import('vue');
     return { ...(await importOriginal<object>()), accountConnectionsStatusTypeId: ref('ready') };
-});
-vi.mock('@/services/workspaceStore', async (importOriginal) => {
-    const { ref } = await import('vue');
-    return { ...(await importOriginal<object>()), workspaceStoreId: ref<string>() };
 });
 
 // The app builds its connections from the connectors it is sent, so the list is replaced with one a test can set.
@@ -61,7 +57,6 @@ describe('useDataViewRedirects', () => {
         setConnections([WORK_CONNECTION]);
         (configStatus as unknown as { value: object }).value = { typeId: 'ready' };
         await setAccountConnectionsStatus('ready');
-        await setWorkspaceStoreId(undefined);
     });
 
     describe('leaving unsaved changes', () => {
@@ -155,26 +150,6 @@ describe('useDataViewRedirects', () => {
 
             expect(router.currentRoute.value.name).toBe('item');
         });
-
-        it('goes back to the view with nothing selected when the user moves to another account’s store', async () => {
-            await setWorkspaceStoreId('guest');
-            const { router } = await mountRedirects('/dataViews/a/items', { hasChanges: true });
-
-            await setWorkspaceStoreId('account');
-            await settle();
-
-            expect(router.currentRoute.value.fullPath).toBe('/dataViews/list');
-            expect(dataViewHasChanges.value).toBe(false);
-        });
-
-        it('stays put when the first store is chosen after the session check', async () => {
-            const { router } = await mountRedirects('/dataViews/a/items', { hasChanges: true });
-
-            await setWorkspaceStoreId('guest');
-            await settle();
-
-            expect(router.currentRoute.value.name).toBe('item');
-        });
     });
 });
 
@@ -242,9 +217,4 @@ function setConnections(configs: LocalisedConfig<ConnectionConfig>[]): void {
 async function setAccountConnectionsStatus(typeId: 'pending' | 'ready'): Promise<void> {
     const module_ = (await import('@/state/session')) as unknown as { accountConnectionsStatusTypeId: { value: string } };
     module_.accountConnectionsStatusTypeId.value = typeId;
-}
-
-async function setWorkspaceStoreId(id: string | undefined): Promise<void> {
-    const module_ = (await import('@/services/workspaceStore')) as unknown as { workspaceStoreId: { value: string | undefined } };
-    module_.workspaceStoreId.value = id;
 }

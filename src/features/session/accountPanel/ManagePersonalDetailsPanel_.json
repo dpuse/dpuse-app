@@ -1,0 +1,52 @@
+{
+    "TEXT": {
+        "accountId.label": {
+            "en": "Account ID",
+            "es": "ID de cuenta"
+        },
+        "createdAt.label": {
+            "en": "Created",
+            "es": "Creada"
+        },
+        "emailAddresses.label": {
+            "en": "Email addresses",
+            "es": "Correos electrónicos"
+        },
+        "emailAddresses.none.text": {
+            "en": "Your account has no email address.",
+            "es": "Tu cuenta no tiene ningún correo electrónico."
+        },
+        "intro.text": {
+            "en": "The details that identify you. DPUse uses Hanko to sign you in, and Hanko keeps these details. You can't change them here yet.",
+            "es": "Los datos que te identifican. DPUse usa Hanko para iniciar tu sesión, y Hanko guarda estos datos. Todavía no puedes cambiarlos aquí."
+        },
+        "name.label": {
+            "en": "Name",
+            "es": "Nombre"
+        },
+        "primary.label": {
+            "en": "Primary",
+            "es": "Principal"
+        },
+        "unknown.text": {
+            "en": "Unknown",
+            "es": "Desconocido"
+        },
+        "unverified.label": {
+            "en": "Not verified",
+            "es": "Sin verificar"
+        },
+        "updatedAt.label": {
+            "en": "Last updated",
+            "es": "Última actualización"
+        },
+        "username.label": {
+            "en": "Username",
+            "es": "Nombre de usuario"
+        },
+        "verified.label": {
+            "en": "Verified",
+            "es": "Verificado"
+        }
+    }
+}

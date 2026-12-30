@@ -27,8 +27,7 @@ import {
     getWorkspaceStoreRecord,
     removeWorkspaceStoreRecord,
     retrieveWorkspaceStoreRecords,
-    upsertWorkspaceStoreRecord,
-    workspaceStoreId
+    upsertWorkspaceStoreRecord
 } from '@/services/workspaceStore';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -266,14 +265,13 @@ function restoreDataViewConfig(storedDataViewConfig: DataViewConfig): DataViewCo
     return { ...storedDataViewConfig, icon: dataViewIcon };
 }
 
-// The cache is written here rather than in 'onSuccess', because only here is the store the change went to known.
 async function saveDataViewConfig(dataViewConfig: DataViewConfig): Promise<DataViewConfig> {
     try {
         // The sample's records are left out where its text can give them again, so the sample is not stored twice.
         const sampleConfig = dataViewConfig.sampleConfig == null ? undefined : constructSavedSampleConfig(dataViewConfig.sampleConfig);
-        const storeId = await upsertWorkspaceStoreRecord('dataViews', { ...dataViewConfig, icon: null, iconDark: null, sampleConfig }); // The icon is added on reading, so it is not stored.
+        await upsertWorkspaceStoreRecord('dataViews', { ...dataViewConfig, icon: null, iconDark: null, sampleConfig }); // The icon is added on reading, so it is not stored.
         const savedDataViewConfig = { ...dataViewConfig, icon: dataViewIcon, sampleConfig };
-        if (storeId === workspaceStoreId.value) writeDataViewConfigToCache(savedDataViewConfig); // A save that finishes after signing in or out stays out of the next user's lists.
+        writeDataViewConfigToCache(savedDataViewConfig);
         return savedDataViewConfig;
     } catch (error) {
         throw new AppError('Failed to save data view.', 'dpuse-app.dataViews.saveDataViewConfig', { data: { typeId: 'handled' }, cause: error });
@@ -282,8 +280,8 @@ async function saveDataViewConfig(dataViewConfig: DataViewConfig): Promise<DataV
 
 async function removeDataViewConfig(id: string): Promise<void> {
     try {
-        const storeId = await removeWorkspaceStoreRecord('dataViews', id);
-        if (storeId === workspaceStoreId.value) removeDataViewConfigFromCache(id); // As for a save.
+        await removeWorkspaceStoreRecord('dataViews', id);
+        removeDataViewConfigFromCache(id);
         forgetDataViewLoads(id);
     } catch (error) {
         throw new AppError('Failed to remove data view.', 'dpuse-app.dataViews.removeDataViewConfig', { data: { typeId: 'handled' }, cause: error });

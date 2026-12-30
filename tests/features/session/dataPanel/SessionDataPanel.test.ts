@@ -282,11 +282,14 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = undefined;
     });
 
-    it('lists the overview first, then a group for each place the data is kept', async () => {
+    it('lists the overview first, then what is stored, what was recorded and what it says', async () => {
         const wrapper = await mountPanel(undefined);
 
         expect(
-            wrapper.findAll('h4, [data-region="ManageListItem"]').map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
+            wrapper
+                .findAll('h4, [data-region="ManageListItem"]')
+                .filter((element) => element.element.closest('[data-region="ServiceList"]') == null)
+                .map((element) => (element.element.tagName === 'H4' ? element.text() : element.find('span').text()))
         ).toStrictEqual([
             'Overview',
             'This browser',
@@ -295,35 +298,27 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Session storage',
             'IndexedDB',
             'File system (OPFS)',
-            'Your account',
-            'Account',
+            'Your connections',
             'Connections',
-            'Sessions',
             'Your activity',
-            'Actions and page views',
-            'Errors',
-            'Interface performance',
-            'Third-party services',
-            'Axiom',
-            'Cloudflare',
-            'Hanko'
+            'Session history',
+            'Usage history',
+            'Activity analysis',
+            'Interface performance'
         ]);
-        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(15);
+        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(10);
     });
 
-    it('disables the parts of an account for a guest, and no others', async () => {
+    it('disables the connections of an account for a guest, and nothing else', async () => {
         sessionIsAuthenticated.value = false;
         const guestWrapper = await mountPanel(undefined);
-        expect(['Account', 'Connections', 'Sessions', 'Errors'].map((label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null)).toStrictEqual([
-            true,
-            true,
-            true,
-            false
-        ]);
+        expect(
+            ['Connections', 'Session history', 'Usage history', 'Interface performance'].map((label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null)
+        ).toStrictEqual([true, false, false, false]);
 
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
-        expect(findItemButton(wrapper, 'Sessions')?.attributes('disabled')).toBeUndefined();
+        expect(findItemButton(wrapper, 'Connections')?.attributes('disabled')).toBeUndefined();
     });
 
     it('opens the overview with a statement of what the page covers', async () => {
@@ -332,26 +327,27 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(wrapper.text()).toContain("This page shows what's kept in each place.");
     });
 
-    it('groups the overview as the list is grouped', async () => {
+    it('groups the overview as the list is grouped, and ends it with the services', async () => {
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your account', 'Your activity', 'Third-party services']);
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual([
+            'This browser',
+            'Your connections',
+            'Your activity',
+            'Activity analysis',
+            'Services DPUse uses'
+        ]);
     });
 
-    it('names each part of the account and the activity in the overview with the service that keeps it, and each service alone', async () => {
+    it('names each part kept outside the browser in the overview with the service that keeps it', async () => {
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('ul > li').map((item) => item.text())).toStrictEqual([
-            'AccountKept by Cloudflare',
+        expect(wrapper.findAll('[data-held] > li').map((item) => item.text())).toStrictEqual([
             'ConnectionsKept by Cloudflare',
-            'SessionsKept by Hanko',
-            'Actions and page viewsKept by Axiom',
-            'ErrorsKept by Axiom',
-            'Interface performanceKept by Axiom',
-            'Axiom',
-            'Cloudflare',
-            'Hanko'
+            'Session historyKept by Hanko',
+            'Usage historyKept by Axiom',
+            'Interface performanceKept by Axiom'
         ]);
     });
 
@@ -374,45 +370,47 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = false;
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual([
-            'Actions and page views',
-            'Errors',
-            'Interface performance',
-            'Axiom',
-            'Cloudflare',
-            'Hanko'
-        ]);
+        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Session history', 'Usage history', 'Interface performance']);
         await wrapper.find('ul > li button:not([disabled])').trigger('click');
 
-        expect(findItemButton(wrapper, 'Actions and page views')?.attributes('aria-current')).toBe('true');
+        expect(findItemButton(wrapper, 'Session history')?.attributes('aria-current')).toBe('true');
     });
 
-    it('says under each service, and not in the overview, what the service is used for and what it receives', async () => {
+    it('says in the overview what each service is used for and what it receives', async () => {
         const wrapper = await mountPanel(undefined);
-        expect(wrapper.find('[data-region="ServiceDetail"]').exists()).toBe(false);
 
-        await findItemButton(wrapper, 'Hanko')?.trigger('click');
-        expect(wrapper.findAll('[data-region="ServiceDetail"] dt').map((term) => term.text())).toStrictEqual(['Used for', 'Receives']);
-        expect(wrapper.find('[data-region="ServiceDetail"]').text()).toContain('Signs you in');
+        const services = wrapper.findAll('[data-region="ServiceList"] > li');
+        expect(services.map((service) => service.find('h4').text())).toStrictEqual(['Axiom', 'Cloudflare', 'Hanko']);
+        expect(services.map((service) => service.findAll('dt').map((term) => term.text()))).toStrictEqual([
+            ['Used for', 'Receives'],
+            ['Used for', 'Receives'],
+            ['Used for', 'Receives']
+        ]);
+        expect(services[1]?.text()).toContain('Hosts the app');
+    });
 
-        await findItemButton(wrapper, 'Cloudflare')?.trigger('click');
-        expect(wrapper.find('[data-region="ServiceDetail"]').text()).toContain('Hosts the app');
+    it('lists the sessions Hanko recorded in the session history', async () => {
+        const wrapper = await mountPanel(undefined);
+
+        await findItemButton(wrapper, 'Session history')?.trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('[data-region="AuditLogList"]').text()).toContain('DPUse uses Hanko to sign you in. Hanko receives your email address');
         expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
     });
 
-    it('lists every type of event a service stores under the service, and none under a kind of activity', async () => {
+    it('lists every type of event in the usage history, and none in its analysis', async () => {
         vi.mocked(retrieveTelemetryEventCounts).mockResolvedValue([]);
         const wrapper = await mountPanel(undefined);
 
-        await findItemButton(wrapper, 'Errors')?.trigger('click');
+        await findItemButton(wrapper, 'Interface performance')?.trigger('click');
         await flushPromises();
         expect(retrieveTelemetryEventCounts).not.toHaveBeenCalled();
         expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
 
-        await findItemButton(wrapper, 'Axiom')?.trigger('click');
+        await findItemButton(wrapper, 'Usage history')?.trigger('click');
         await flushPromises();
         expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith(['error', 'interaction', 'page', 'performance'], expect.any(String));
-        expect(wrapper.find('[data-region="ServiceDetail"]').exists()).toBe(false);
         expect(wrapper.find('[data-region="ActivityEventList"]').text()).toContain('DPUse uses Axiom to record how you use the app');
     });
 });

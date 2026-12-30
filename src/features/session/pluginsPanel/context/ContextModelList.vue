@@ -78,7 +78,7 @@ function handleSelectModel(modelReference: GridListItem<LocalisedConfig<Componen
                      that divides its models from the area before. The first area has no line. -->
                 <div
                     v-if="item.isHeader"
-                    class="mt-1.5 flex h-[calc(100%-0.375rem)] items-end pb-0.5 pl-2 text-left group-label"
+                    class="mx-2 mt-1.5 flex h-[calc(100%-0.375rem)] items-end pb-0.5 text-left group-label"
                     :class="{ 'border-t border-separator': item.id !== modelReferencesByArea[0]?.id }"
                 >
                     {{ item.label }}

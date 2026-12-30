@@ -1,18 +1,17 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { GraphStarIcon, LayoutGridIcon } from '@lucide/vue';
-import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
+import { type RouteLocationRaw, useRoute } from 'vue-router';
 
 // ── Local Framework
 import { contextConfig } from '@/state/configs';
+import { navigationPendingDepth } from '@/router';
 import { resolveEventQueryDiagramFocus } from './_eventQueryDiagram';
 import type { TaskTrailContent } from '@/components/ui/taskTrail';
 import { TEXT } from './EventQueriesLayout_.json';
 import { useEventQueries } from './_eventQueries';
-import { workspaceStoreId } from '@/services/workspaceStore';
 import { constructContextDiagramRoute, constructContextDiagramTrail, readContextDiagramFocus, useContextDiagramFocus } from './_contextDiagramFocus';
-import { ignoreReportedNavigationFailure, navigationPendingDepth } from '@/router';
 import { localeId, t } from '@/state/locale';
 
 // ── Static Components
@@ -22,7 +21,6 @@ import TaskLayout, { type TaskLayoutView } from '@/features/studio/_components/T
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const route = useRoute();
-const router = useRouter();
 const { data: eventQueryConfigs } = useEventQueries();
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -41,7 +39,12 @@ const viewItems = computed((): TaskLayoutView[] => {
             ? { name: 'eventQueryDiagram', query: route.query }
             : constructContextDiagramRoute(resolveEventQueryDiagramFocus({}, selectedEventQueryConfig.value), route.query, eventQueryId);
     return [
-        { id: 'eventQueryList', icon: LayoutGridIcon, label: t(TEXT, 'list.label'), to: { name: 'eventQueryList', params: { eventQueryId: eventQueryId ?? null }, query: route.query } },
+        {
+            id: 'eventQueryList',
+            icon: LayoutGridIcon,
+            label: t(TEXT, 'list.label'),
+            to: { name: 'eventQueryList', params: { eventQueryId: eventQueryId ?? null }, query: route.query }
+        },
         { id: 'eventQueryDiagram', icon: GraphStarIcon, label: t(TEXT, 'diagram.label'), to: diagramRoute }
     ];
 });
@@ -71,25 +74,10 @@ const trail = computed((): TaskTrailContent => {
 // The layout's own 'RouterView' sits one level in, so the layout shows the spinner while a view loads. 'App.vue' shows
 // the spinner for the layout itself, which keeps the header and tabs in place.
 const viewIsLoading = computed(() => navigationPendingDepth.value === 1);
-
-// ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
-
-// Signing in or out moves to another account's store, where the selected event query does not exist, so the list
-// shows nothing selected. The first store chosen after the session check is not a move.
-watch(workspaceStoreId, (_newWorkspaceStoreId, oldWorkspaceStoreId) => {
-    if (oldWorkspaceStoreId == null || route.name !== 'eventQueryList' || route.params.eventQueryId === '') return;
-    void ignoreReportedNavigationFailure(router.replace({ name: 'eventQueryList', params: { eventQueryId: null }, query: route.query }));
-});
 </script>
 
 <template>
-    <TaskLayout
-        :current-view-id="String(route.name)"
-        :title="t(TEXT, 'contextualiseData.title')"
-        :trail="trail"
-        :view-items="viewItems"
-        :views-label="t(TEXT, 'views.aria')"
-    >
+    <TaskLayout :current-view-id="String(route.name)" :title="t(TEXT, 'contextualiseData.title')" :trail="trail" :view-items="viewItems" :views-label="t(TEXT, 'views.aria')">
         <!-- Diagram or List -->
         <RouterViewTransition v-slot="{ component }" class="min-h-0 flex-1" :is-loading="viewIsLoading">
             <component :is="component" class="min-h-0 flex-1" />

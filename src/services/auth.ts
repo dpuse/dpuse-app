@@ -1,5 +1,5 @@
 // ── External Dependencies & Registrations
-import type { AnyState, Claims, FlowName, Hanko } from '@teamhanko/hanko-frontend-sdk';
+import type { AnyState, Claims, FlowName, Hanko, User } from '@teamhanko/hanko-frontend-sdk';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -42,6 +42,12 @@ export async function loadAuthClient(handleSessionChange: (changeId: AuthSession
 export async function validateAuthSession(): Promise<Claims | undefined> {
     const result = await state.hankoInstance?.validateSession();
     return result?.is_valid === true ? result.claims : undefined;
+}
+
+// Everything Hanko keeps about the signed-in user, such as their email addresses and passkeys. Undefined when Hanko has
+// not loaded.
+export async function retrieveAuthUser(): Promise<User | undefined> {
+    return await state.hankoInstance?.getCurrentUser();
 }
 
 // The signed-in user's session token, which the DPUse API checks before it answers for an account. Undefined when

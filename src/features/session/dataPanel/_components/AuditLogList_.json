@@ -1,0 +1,232 @@
+{
+    "TEXT": {
+        "accountChange.label": {
+            "en": "Account change",
+            "es": "Cambio en la cuenta"
+        },
+        "emailCreated.label": {
+            "en": "Email address added",
+            "es": "Correo electrónico añadido"
+        },
+        "emailDeleted.label": {
+            "en": "Email address deleted",
+            "es": "Correo electrónico eliminado"
+        },
+        "emailVerified.label": {
+            "en": "Email address verified",
+            "es": "Correo electrónico verificado"
+        },
+        "event.label": {
+            "en": "Event",
+            "es": "Evento"
+        },
+        "example.text": {
+            "en": "These are example events, not your own. DPUse can't read your events from Hanko yet.",
+            "es": "Estos son eventos de ejemplo, no los tuyos. DPUse todavía no puede leer tus eventos de Hanko."
+        },
+        "failure.label": {
+            "en": "Failure",
+            "es": "Fallo"
+        },
+        "intro.text": {
+            "en": "DPUse uses Hanko to sign you in. Hanko receives your email address, how you sign in, such as a passkey, and when you sign in. It keeps a history of your sign-ins and sign-outs, any attempt that fails, and changes to your account. Select an event to see everything recorded for it.",
+            "es": "DPUse usa Hanko para iniciar tu sesión. Hanko recibe tu correo electrónico, cómo inicias sesión, como una llave de acceso, y cuándo inicias sesión. Guarda un historial de tus inicios y cierres de sesión, cualquier intento fallido y los cambios en tu cuenta. Selecciona un evento para ver todo lo registrado."
+        },
+        "ipAddress.label": {
+            "en": "IP address",
+            "es": "Dirección IP"
+        },
+        "list.aria": {
+            "en": "Events",
+            "es": "Eventos"
+        },
+        "loginFailure.label": {
+            "en": "Sign-in failed",
+            "es": "Error al iniciar sesión"
+        },
+        "loginSuccess.label": {
+            "en": "Signed in",
+            "es": "Sesión iniciada"
+        },
+        "noSelection.text": {
+            "en": "Select an event to see everything recorded for it.",
+            "es": "Selecciona un evento para ver todo lo registrado."
+        },
+        "none.filtered.text": {
+            "en": "No events of the types chosen in the period chosen.",
+            "es": "No hay eventos de los tipos elegidos en el periodo elegido."
+        },
+        "none.text": {
+            "en": "Nothing has been recorded in the last 30 days.",
+            "es": "No se ha registrado nada en los últimos 30 días."
+        },
+        "otpCreated.label": {
+            "en": "Authenticator app added",
+            "es": "Aplicación de autenticación añadida"
+        },
+        "passcodeLoginFinalFailed.label": {
+            "en": "Passcode sign-in failed",
+            "es": "Error al iniciar sesión con código de acceso"
+        },
+        "passcodeLoginFinalSucceeded.label": {
+            "en": "Passcode accepted",
+            "es": "Código de acceso aceptado"
+        },
+        "passcodeLoginInitFailed.label": {
+            "en": "Sending a passcode failed",
+            "es": "Error al enviar el código de acceso"
+        },
+        "passcodeLoginInitSucceeded.label": {
+            "en": "Passcode sent",
+            "es": "Código de acceso enviado"
+        },
+        "passkeyCreated.label": {
+            "en": "Passkey added",
+            "es": "Llave de acceso añadida"
+        },
+        "passkeyDeleted.label": {
+            "en": "Passkey deleted",
+            "es": "Llave de acceso eliminada"
+        },
+        "passwordChanged.label": {
+            "en": "Password changed",
+            "es": "Contraseña cambiada"
+        },
+        "passwordDeleted.label": {
+            "en": "Password deleted",
+            "es": "Contraseña eliminada"
+        },
+        "passwordLoginFailed.label": {
+            "en": "Password sign-in failed",
+            "es": "Error al iniciar sesión con contraseña"
+        },
+        "passwordLoginSucceeded.label": {
+            "en": "Password accepted",
+            "es": "Contraseña aceptada"
+        },
+        "passwordSetFailed.label": {
+            "en": "Setting a password failed",
+            "es": "Error al establecer la contraseña"
+        },
+        "passwordSetSucceeded.label": {
+            "en": "Password set",
+            "es": "Contraseña establecida"
+        },
+        "primaryEmailChanged.label": {
+            "en": "Primary email address changed",
+            "es": "Correo electrónico principal cambiado"
+        },
+        "securityKeyCreated.label": {
+            "en": "Security key added",
+            "es": "Llave de seguridad añadida"
+        },
+        "securityNotificationSent.label": {
+            "en": "Security notification sent",
+            "es": "Notificación de seguridad enviada"
+        },
+        "showing.one.text": {
+            "en": "Showing {shown} of {total} event",
+            "es": "Mostrando {shown} de {total} evento"
+        },
+        "showing.other.text": {
+            "en": "Showing {shown} of {total} events",
+            "es": "Mostrando {shown} de {total} eventos"
+        },
+        "signIn.label": {
+            "en": "Sign-in",
+            "es": "Inicio de sesión"
+        },
+        "signOut.label": {
+            "en": "Sign-out",
+            "es": "Cierre de sesión"
+        },
+        "thirdpartyLinkingSucceeded.label": {
+            "en": "Provider linked",
+            "es": "Proveedor vinculado"
+        },
+        "thirdpartySigninSignupFailed.label": {
+            "en": "Sign-in with another provider failed",
+            "es": "Error al iniciar sesión con otro proveedor"
+        },
+        "thirdpartySigninSucceeded.label": {
+            "en": "Signed in with another provider",
+            "es": "Sesión iniciada con otro proveedor"
+        },
+        "thirdpartySignupSucceeded.label": {
+            "en": "Signed up with another provider",
+            "es": "Registro con otro proveedor"
+        },
+        "time.label": {
+            "en": "Time",
+            "es": "Hora"
+        },
+        "tokenExchangeFailed.label": {
+            "en": "Exchanging a sign-in token failed",
+            "es": "Error al canjear el token de inicio de sesión"
+        },
+        "tokenExchangeSucceeded.label": {
+            "en": "Sign-in token exchanged",
+            "es": "Token de inicio de sesión canjeado"
+        },
+        "userCreated.label": {
+            "en": "Account created",
+            "es": "Cuenta creada"
+        },
+        "userDeleted.label": {
+            "en": "Account deleted",
+            "es": "Cuenta eliminada"
+        },
+        "userLoggedOut.label": {
+            "en": "Signed out",
+            "es": "Sesión cerrada"
+        },
+        "usernameChanged.label": {
+            "en": "Username changed",
+            "es": "Nombre de usuario cambiado"
+        },
+        "usernameDeleted.label": {
+            "en": "Username deleted",
+            "es": "Nombre de usuario eliminado"
+        },
+        "webauthnAuthenticationFinalFailed.label": {
+            "en": "Passkey sign-in failed",
+            "es": "Error al iniciar sesión con llave de acceso"
+        },
+        "webauthnAuthenticationFinalSucceeded.label": {
+            "en": "Passkey accepted",
+            "es": "Llave de acceso aceptada"
+        },
+        "webauthnAuthenticationInitFailed.label": {
+            "en": "Requesting a passkey failed",
+            "es": "Error al solicitar la llave de acceso"
+        },
+        "webauthnAuthenticationInitSucceeded.label": {
+            "en": "Passkey requested",
+            "es": "Llave de acceso solicitada"
+        },
+        "webauthnCredentialDeleted.label": {
+            "en": "Passkey or security key deleted",
+            "es": "Llave de acceso o de seguridad eliminada"
+        },
+        "webauthnCredentialUpdated.label": {
+            "en": "Passkey or security key updated",
+            "es": "Llave de acceso o de seguridad actualizada"
+        },
+        "webauthnRegistrationFinalFailed.label": {
+            "en": "Passkey setup failed",
+            "es": "Error al configurar la llave de acceso"
+        },
+        "webauthnRegistrationFinalSucceeded.label": {
+            "en": "Passkey setup completed",
+            "es": "Configuración de llave de acceso completada"
+        },
+        "webauthnRegistrationInitFailed.label": {
+            "en": "Starting passkey setup failed",
+            "es": "Error al iniciar la configuración de la llave de acceso"
+        },
+        "webauthnRegistrationInitSucceeded.label": {
+            "en": "Passkey setup started",
+            "es": "Configuración de llave de acceso iniciada"
+        }
+    }
+}

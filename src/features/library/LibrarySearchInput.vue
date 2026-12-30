@@ -75,7 +75,7 @@ defineExpose({
             :aria-controls="resultsAreListed ? resultsElementId : undefined"
             :aria-expanded="resultsAreListed"
             :aria-label="t(TEXT, 'search.aria')"
-            class="h-8 w-full min-w-0 rounded-md border border-boundary bg-surface pr-15 pl-7.5 text-sm text-content placeholder:text-subtle focus-visible:-outline-offset-1 [&::-webkit-search-cancel-button]:appearance-none"
+            class="h-8 w-full min-w-0 rounded-md border border-separator bg-surface pr-15 pl-7.5 text-sm text-content placeholder:text-subtle focus-visible:-outline-offset-1 [&::-webkit-search-cancel-button]:appearance-none"
             enterkeyhint="search"
             :placeholder="t(TEXT, 'search.placeholder')"
             role="combobox"

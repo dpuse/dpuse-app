@@ -13,7 +13,7 @@ import { useStudioOptionTint } from '@/features/studio/options/useStudioOptions'
 import { appFailures, clearAppFailures, retryAppFailures } from '@/state/errors';
 import { appPaneSplitterIsVisible, assistantPaneIsOpen, assistantPaneIsVisible, assistantPaneWasOpened, currentAppPaneId } from '@/state/appPanes';
 import { currentMainPaneId, LIBRARY_PANE_NARROW_WIDTH_PX, LIBRARY_PANE_WIDE_WIDTH_PX, libraryPaneIsOpen } from '@/state/appPanes';
-import { initialiseServices, sessionStartFailureIsVisible, signInFollowsGuestUse } from '@/state/session';
+import { initialiseServices, sessionStartFailureIsVisible } from '@/state/session';
 import { isPWA, isSafariBrowser, viewportIsWide } from '@/state/device';
 import { libraryPaneIsVisible, libraryPaneIsWide, libraryPaneWasOpened } from '@/state/appPanes';
 import { loadAssistantLayout, prefetchAssistant } from '@/features/assistant/assistantLoaders';
@@ -34,7 +34,6 @@ import StudioPaneToggle from '@/features/studio/StudioPaneToggle.vue'; // Static
 
 // ── Dynamic Components
 const AssistantLayout = defineLazyComponent(loadAssistantLayout, 'AssistantLayout');
-const GuestWorkNotice = defineLazyComponent(() => import('@/features/session/GuestWorkNotice.vue'), 'GuestWorkNotice', { hasPlaceholder: false });
 const LibraryLayout = defineLazyComponent(loadLibraryLayout, 'LibraryLayout');
 const OptionBar = defineLazyComponent(() => import('@/features/studio/options/OptionBar.vue'), 'OptionBar', { hasPlaceholder: false });
 const PaneSplitter = defineLazyComponent(() => import('@/components/ui/PaneSplitter.vue'), 'PaneSplitter', { hasPlaceholder: false });
@@ -211,11 +210,7 @@ function syncPaneQuery(): void {
 </script>
 
 <template>
-    <div
-        class="flex bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-content"
-        :class="isPWA ? 'h-screen w-screen' : 'h-dvh w-dvw'"
-        data-region="App"
-    >
+    <div class="flex bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-content" :class="isPWA ? 'h-screen w-screen' : 'h-dvh w-dvw'" data-region="App">
         <!-- App Failures ─ Failures that no pane or panel shows itself, in the app-level failure dialog. -->
         <ErrorDialog v-if="appFailures.length > 0" :can-retry="appFailuresCanRetry" :failures="appFailures" is-dismissible @dismiss="clearAppFailures" @retry="retryAppFailures" />
 
@@ -239,10 +234,6 @@ function syncPaneQuery(): void {
         >
             <!-- New Version Notice ─ For users who stay on one screen, since moving to another loads the new version. -->
             <NewVersionNotice v-if="newAppVersionIsAvailable || moduleUpdateIsAvailable" />
-
-            <!-- Guest Work Notice ─ Only after signing in from a page used signed out, not on a page that loads signed
-                 in. -->
-            <GuestWorkNotice v-if="signInFollowsGuestUse" />
         </div>
 
         <!-- Top Edge Line ─ Full width on wide viewports, lying exactly over the option bar's own line. -->

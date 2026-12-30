@@ -56,7 +56,7 @@ describe('ManageHeader', () => {
         expect(findCrumbLabels(wrapper)).toStrictEqual(['Contexts']);
     });
 
-    it('leads back to the sidebar from the house on a narrow dialog', async () => {
+    it('leads back to the sidebar from the Workspace logo on a narrow dialog', async () => {
         const { closeDetail, wrapper } = await mountHeader({ isNarrow: true });
 
         await wrapper.get('[aria-label="Workspace"]').trigger('click');
@@ -64,12 +64,13 @@ describe('ManageHeader', () => {
         expect(closeDetail).toHaveBeenCalledOnce();
     });
 
-    it('keeps the house, as an icon that cannot be selected, on a wide dialog', async () => {
+    it('keeps the Workspace logo, as an icon that cannot be selected, on a wide dialog', async () => {
         const { closeDetail, wrapper } = await mountHeader({ isNarrow: false });
 
-        const house = wrapper.get('[title="Workspace"]');
-        expect(house.attributes('data-region')).toBeUndefined(); // Not an 'ActionWrapper', so not a link or button.
-        await house.trigger('click');
+        const logo = wrapper.get('[title="Workspace"]');
+        expect(logo.find('[data-region="WorkspaceLogo"]').exists()).toBe(true);
+        expect(logo.attributes('data-region')).toBeUndefined(); // Not an 'ActionWrapper', so not a link or button.
+        await logo.trigger('click');
         expect(closeDetail).not.toHaveBeenCalled();
     });
 });
@@ -123,7 +124,7 @@ function buildPageCrumb(): ManageCrumb {
     return { id: 'contexts', label: 'Contexts' };
 }
 
-// The crumbs with a name, which leaves out the house.
+// The crumbs with a name, which leaves out the Workspace logo.
 function findCrumbLabels(wrapper: VueWrapper): string[] {
     return wrapper.findAll('[data-region="TaskTrail"] span.truncate').map((label) => label.text());
 }

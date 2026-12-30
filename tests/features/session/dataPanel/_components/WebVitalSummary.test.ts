@@ -101,7 +101,7 @@ describe('WebVitalSummary bar', () => {
         const wrapper = await mountSummary([buildStatistics({ percentile75: 1800 })]);
 
         const labels = findLcpRow(wrapper)
-            .findAll('[role="img"]')
+            .findAll('[role="img"]:not([data-block])')
             .map((bar) => bar.attributes('aria-label'));
         expect(labels).toStrictEqual(Array.from({ length: 2 }, () => 'Very good is up to 750 ms, good is up to 2,500 ms and poor is above 4,000 ms.'));
     });
@@ -117,6 +117,32 @@ describe('WebVitalSummary bar', () => {
         expect(row.find('[data-bar="allUsers"] [data-statistics]').text()).toBe('Median 315 ms · 95th percentile 2,100 ms');
     });
 
+    it('puts a block before each figure in the colour of the range it falls in, named for screen readers', async () => {
+        const wrapper = await mountSummary(
+            [buildStatistics({ median: 750, percentile75: 2500, percentile95: 4000 })],
+            [buildBaselineStatistics({ median: 751, percentile75: 4001 })]
+        );
+
+        const row = findLcpRow(wrapper);
+        expect(readBlock(row, 'user', 'median')).toStrictEqual({ isColored: true, label: 'Very good' });
+        expect(readBlock(row, 'user', 'percentile75')).toStrictEqual({ isColored: true, label: 'Good' });
+        expect(readBlock(row, 'user', 'percentile95')).toStrictEqual({ isColored: true, label: 'Needs improvement' });
+        expect(readBlock(row, 'allUsers', 'median')).toStrictEqual({ isColored: true, label: 'Good' });
+        expect(readBlock(row, 'allUsers', 'percentile75')).toStrictEqual({ isColored: true, label: 'Poor' });
+    });
+
+    it('puts a grey block with no name before an unknown figure', async () => {
+        const wrapper = await mountSummary([]);
+
+        const blocks = findLcpRow(wrapper).findAll('[data-block]');
+        expect(blocks).toHaveLength(6);
+        for (const block of blocks) {
+            expect(block.classes()).toContain('bg-meter-free');
+            expect(block.attributes('aria-label')).toBeUndefined();
+            expect(block.attributes('aria-hidden')).toBe('true');
+        }
+    });
+
     it('draws a line across each bar from the median to the 95th percentile, which stops at the end of the bar', async () => {
         const wrapper = await mountSummary([buildStatistics({ median: 500, percentile95: 6000 })], [buildBaselineStatistics({ median: 1000, percentile95: 2500 })]);
 
@@ -129,7 +155,7 @@ describe('WebVitalSummary bar', () => {
         const wrapper = await mountSummary([]);
 
         const row = findLcpRow(wrapper);
-        expect(row.findAll('[role="img"]')).toHaveLength(2);
+        expect(row.findAll('[role="img"]:not([data-block])')).toHaveLength(2);
         expect(row.findAll('[data-marker]')).toHaveLength(0);
         expect(row.findAll('[data-range]')).toHaveLength(0);
         expect(row.find('[data-status]').text()).toBe('Unknown');
@@ -164,7 +190,7 @@ describe('WebVitalSummary help', () => {
         await wrapper.find('[data-region="HelpGuide"] [data-page-button]').trigger('click');
 
         const dialog = wrapper.findComponent({ name: 'LibraryDocumentDialog' });
-        expect(dialog.props()).toStrictEqual({ anchor: 'review-your-activity', slug: 'settings/manage-data' });
+        expect(dialog.props()).toStrictEqual({ anchor: 'analyse-your-activity', slug: 'settings/manage-data' });
 
         dialog.vm.$emit('close');
         await flushPromises();
@@ -311,6 +337,13 @@ function findLcpRow(wrapper: VueWrapper): ReturnType<VueWrapper['find']> {
     const row = wrapper.findAll('li').find((item) => item.text().includes('Largest Contentful Paint (LCP)'));
     if (!row) throw new Error('No row for Largest Contentful Paint.');
     return row;
+}
+
+function readBlock(row: ReturnType<VueWrapper['find']>, barId: string, figureId: string): { isColored: boolean; label: string | undefined } {
+    const colorClassByLabel: Record<string, string> = { Good: 'bg-band-success', 'Needs improvement': 'bg-band-warning', Poor: 'bg-band-danger', 'Very good': 'bg-success-mark' };
+    const block = row.get(`[data-bar="${barId}"] [data-block="${figureId}"]`);
+    const label = block.attributes('aria-label');
+    return { isColored: block.classes().includes(colorClassByLabel[label ?? ''] ?? ''), label };
 }
 
 // Attached to the document only for a test that reads focus or visibility, which need it.

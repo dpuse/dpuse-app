@@ -61,8 +61,8 @@ export type WebVitalPartId =
     | 'ttfbRequestDuration'
     | 'ttfbWaitingDuration';
 
-// A kind of activity the list shows on its own.
-export type ActivityId = 'actions' | 'errors' | 'performance';
+// A kind of analysis worked out from the user's usage history.
+export type ActivityId = 'performance';
 
 export type TelemetryEventTypeId = 'error' | 'interaction' | 'page' | 'performance'; // The types 'eventTracking' sends.
 

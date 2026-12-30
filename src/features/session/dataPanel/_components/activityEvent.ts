@@ -15,6 +15,15 @@ export interface ActivityEvent {
     typeLabel: string;
 }
 
+// One item of the chart's legend, which shows or leaves out the events it stands for.
+export interface EventLegendItem<T extends string> {
+    countText: string;
+    id: T;
+    isSelected: boolean;
+    label: string;
+    markClasses: string;
+}
+
 // One day of the chart, with how many events of each tone were recorded in it.
 export interface ActivityDay {
     counts: Record<ToneId, number>;

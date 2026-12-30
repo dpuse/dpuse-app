@@ -12,7 +12,7 @@ import SelectInput from '@/components/ui/SelectInput.vue';
 describe('SelectInput', () => {
     it('stays untinted without a tone', () => {
         expect(getValueClasses()).toContain('border-transparent');
-        expect(getValueClasses(undefined, false)).toEqual(expect.arrayContaining(['border-boundary', 'bg-surface']));
+        expect(getValueClasses(undefined, false)).toEqual(expect.arrayContaining(['border-separator', 'bg-surface']));
     });
 
     it('marks a compact select with a dot by its tone, not a tint', () => {

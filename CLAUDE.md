@@ -98,11 +98,12 @@ Design rules:
   as other headers' titles are, so the two read as the same thing. The last section, "About DPUse", is read, not
   managed, so its label does not start with "Manage your". It holds what the user is running, such as the Workbench's
   and the engine's versions, which belong to no other section. The header has no back arrow. The trail under it says
-  where the user is: a house, the page the sidebar item shows, then each item opened inside that page. A section starts
-  the trail with `provideManageTrail`, and a list that opens an item adds it with `useManageTrailLevel`, giving its
-  depth and how to close the item. A crumb leads back to its level by closing the item at the next one, and the last
-  crumb is text. The house leads back to the sidebar on a narrow dialog. On a wide one the sidebar is beside the page,
-  so the house stays in place as an icon that cannot be selected. A page inside the dialog has no trail row of its own.
+  where the user is: the Workspace logo, the page the sidebar item shows, then each item opened inside that page. A
+  section starts the trail with `provideManageTrail`, and a list that opens an item adds it with `useManageTrailLevel`,
+  giving its depth and how to close the item. A crumb leads back to its level by closing the item at the next one, and
+  the last crumb is text. The logo leads back to the sidebar on a narrow dialog. On a wide one the sidebar is beside the
+  page, so the logo stays in place as an icon that cannot be selected. A page inside the dialog has no trail row of its
+  own.
 
 ### Services
 
@@ -314,12 +315,11 @@ dialog is one grey lighter than the page and its header one lighter again, becau
 and the lighter header is what marks the dialog from the page. The session menu takes a dialog's dark greys through
 `data-dialog-surface`, not `dialog-backdrop`, which would also dim the page behind it.
 
-The session menu follows the dialogs too. Its header is 55px with a medium-weight title. Its language and Workspace
-choices are plain list rows, inset 8px, as the Workspace dialog's sidebar rows are. All its labels take `group-label`,
-Appearance and Screen included, because there they head groups. Only signing in or out and reloading are filled buttons,
-because they are actions, not choices. Its lines are the exception to a line being as wide as a row's fill: they are
-inset 16px, because the menu mixes rows with boxes and buttons, and a wider line would stick out past those. A line has
-12px between it and a box or button, and 8px between it and a row.
+The session menu follows the dialogs too. Its header is 55px with a medium-weight title. Its Workspace choices are plain
+list rows, inset 8px, as the Workspace dialog's sidebar rows are. The language is a select (`SelectInput`), so the menu
+keeps its height however many languages there are. All its labels take `group-label`, Appearance and Screen included,
+because there they head groups. Only signing in or out and reloading are filled buttons, because they are actions, not
+choices. A line has 12px between it and a box or button, and 8px between it and a row.
 
 A sheet's content runs to the bottom of the screen, under the iPhone's home indicator, as a page's does. `Dialog` adds
 no padding at its foot. It sets `--dialog-foot-inset` to the indicator's height on a sheet, and the variable is `0px`
@@ -351,8 +351,10 @@ Floating notices sit above the bottom row of controls (the session button and th
   on its outer edge, because a second line beside the header's or footer's reads as a double border.
 - **Padding belongs to the content.** Prose and forms take the 16px padding. A list, viewer, table or diagram sits
   flush against the lines around it.
-- **Inset lines only inside a region**, such as between the rows of one list. Never between regions. A line inside a
-  list takes the same 8px inset as the rows' fill, so the line and a selected or hovered row share their edges.
+- **Inset lines only inside a region**, such as between the rows of one list. Never between regions. An inset line is at
+  least 16px from both edges of its region, in a list, a menu or a page, so it lines up with the text and never sticks
+  out past a box or button. A row's selected or hovered fill is inset 8px, so it reaches 8px past the lines on each
+  side. The lines between a table's rows are not inset, because they are part of the table's grid.
 
 ### Saving
 
@@ -560,14 +562,13 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   group that follows a separator. The label is 12px and semibold in the darkest text colour, from the `group-label`
   utility, because it is the smallest heading: it is smaller than its rows, so weight and colour mark it where size
   marks the others. Muted is for a field's label, not a group's. It is in sentence case and never capitals, and starts
-  where its rows' text does, after a tick's column where the rows have one, as a select's options do. The line is as
-  wide as a row's fill, with 8px above it, and the label has 8px above it and 4px under it, in every list. Where the
-  groups sit inside an expanded section, as the Workspace dialog's sidebar groups do (`ManageListItem`,
-  `ManageListLabel`), the rows' text and the labels start under the section's name, and the rows' fill and the line
-  start 8px before that text, so the groups read as part of that section. A label held at the top of a scrolling list
-  shows a line under it only while it is held (`stuck-line`). `OptionList` is the worked example. A menu uses
-  `Menu.Group`, which draws the line itself (`menu-group`, `menu-group-label`), so no `Menu.Separator` goes before a
-  group.
+  where its rows' text does, after a tick's column where the rows have one, as a select's options do. The line is inset
+  16px, 8px more than a row's fill, with 8px above it, and the label has 8px above it and 4px under it, in every list.
+  Where the groups sit inside an expanded section, as the Workspace dialog's sidebar groups do (`ManageListItem`,
+  `ManageListLabel`), the rows' text, the labels and the lines start under the section's name, and the rows' fill starts
+  8px before that text, so the groups read as part of that section. A label held at the top of a scrolling list shows a
+  line under it only while it is held (`stuck-line`). `OptionList` is the worked example. A menu uses `Menu.Group`,
+  which draws the line itself (`menu-group`, `menu-group-label`), so no `Menu.Separator` goes before a group.
 - **Headings and labels on the app's own pages** ─ a dialog's page, a detail panel or any other page that is not a
   document has three levels under its title, each with one look everywhere. Every heading, the title
   included, is medium weight in the text colour, so size alone marks its level: 18px for the title, then 16px and
@@ -585,6 +586,8 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
 - **Introductions on the app's own pages** ─ the sentence under a page's title or a section's heading that says what
   the page or section covers is 14px and muted (`text-sm text-muted`), so the content under it leads. A message that
   stands in for content, such as an empty list's, stays in the text colour.
+- **Chart legends** ─ a legend sits under its chart or bar, 8px below it (`mt-2`), or below the chart's axis labels where
+  it has them. A legend in a table's column header, which names the colours of the bars in its cells, is the exception.
 - **Charts in a narrow panel** ─ a row of name, bar and value keeps its three columns only while the bar has room. In a
   panel under 32rem (`@lg`) the name and value share a line and the bar runs the full width under them
   (`WebVitalSummary`).

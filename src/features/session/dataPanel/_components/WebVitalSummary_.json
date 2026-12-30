@@ -1,7 +1,6 @@
 {
     "TEXT": {
         "allUsers.label": { "en": "All users", "es": "Todos los usuarios" },
-        "allUsersStatistics.text": { "en": "Median {median} · 95th percentile {percentile95}", "es": "Mediana {median} · Percentil 95 {percentile95}" },
         "bar.aria": {
             "en": "Very good is up to {veryGood}, good is up to {good} and poor is above {poor}.",
             "es": "Muy bueno es hasta {veryGood}, bueno es hasta {good} y deficiente es por encima de {poor}."
@@ -43,8 +42,8 @@
         "help.questionEmpty.text": { "en": "Explain what the Web Vitals measure and what a good result is.", "es": "Explica qué miden las Web Vitals y qué es un buen resultado." },
         "help.questionResult.text": { "en": "{label} {value} ({status})", "es": "{label} {value} ({status})" },
         "help.ranges.text": {
-            "en": "The colours show the ranges: dark green is very good, green is good, yellow needs improvement and red is poor.",
-            "es": "Los colores muestran los rangos: el verde oscuro es muy bueno, el verde es bueno, el amarillo necesita mejorar y el rojo es deficiente."
+            "en": "The colours show the ranges: dark green is very good, green is good, yellow needs improvement and red is poor. The block beside each figure shows the range it falls in.",
+            "es": "Los colores muestran los rangos: el verde oscuro es muy bueno, el verde es bueno, el amarillo necesita mejorar y el rojo es deficiente. El bloque junto a cada cifra muestra el rango en el que se encuentra."
         },
         "help.spread.text": {
             "en": "The thin line across a bar runs from the median, which represents a typical visit, to the 95th percentile, which represents the slowest visits.",
@@ -67,6 +66,10 @@
             "es": "El tiempo hasta que la imagen o el bloque de texto más grande es visible, lo que indica cuándo se ha cargado el contenido principal."
         },
         "lcpShort.label": { "en": "LCP", "es": "LCP" },
+        "measurement.one.text": { "en": "{count} measurement", "es": "{count} medición" },
+        "measurement.other.text": { "en": "{count} measurements", "es": "{count} mediciones" },
+        "median.text": { "en": "Median {value}", "es": "Mediana {value}" },
+        "percentile95.text": { "en": "95th percentile {value}", "es": "Percentil 95 {value}" },
         "presentationDelay.label": { "en": "Presentation delay", "es": "Retraso de presentación" },
         "processingDuration.label": { "en": "Processing duration", "es": "Duración del procesamiento" },
         "ranges.text": { "en": "75th percentile · Very good: up to {veryGood} · Good: up to {good}", "es": "Percentil 75 · Muy bueno: hasta {veryGood} · Bueno: hasta {good}" },
@@ -88,14 +91,6 @@
         "ttfbShort.label": { "en": "TTFB", "es": "TTFB" },
         "unknown.text": { "en": "Unknown", "es": "Desconocido" },
         "user.label": { "en": "You", "es": "Tú" },
-        "userStatistics.one.text": {
-            "en": "Median {median} · 95th percentile {percentile95} · {count} measurement",
-            "es": "Mediana {median} · Percentil 95 {percentile95} · {count} medición"
-        },
-        "userStatistics.other.text": {
-            "en": "Median {median} · 95th percentile {percentile95} · {count} measurements",
-            "es": "Mediana {median} · Percentil 95 {percentile95} · {count} mediciones"
-        },
         "waitingDuration.label": { "en": "Waiting", "es": "Espera" }
     }
 }

@@ -16,8 +16,7 @@ import {
     getWorkspaceStoreRecord,
     removeWorkspaceStoreRecord,
     retrieveWorkspaceStoreRecords,
-    upsertWorkspaceStoreRecord,
-    workspaceStoreId
+    upsertWorkspaceStoreRecord
 } from '@/services/workspaceStore';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -123,12 +122,11 @@ function restoreEventQueryConfig(storedEventQueryConfig: EventQueryConfig): Even
     return { ...storedEventQueryConfig, icon: eventQueryIcon };
 }
 
-// The cache is written here rather than in 'onSuccess', because only here is the store the change went to known.
 async function saveEventQueryConfig(eventQueryConfig: EventQueryConfig): Promise<EventQueryConfig> {
     try {
-        const storeId = await upsertWorkspaceStoreRecord('eventQueries', { ...eventQueryConfig, icon: null, iconDark: null }); // The icon is added on reading, so it is not stored.
+        await upsertWorkspaceStoreRecord('eventQueries', { ...eventQueryConfig, icon: null, iconDark: null }); // The icon is added on reading, so it is not stored.
         const savedEventQueryConfig = { ...eventQueryConfig, icon: eventQueryIcon };
-        if (storeId === workspaceStoreId.value) writeEventQueryConfigToCache(savedEventQueryConfig); // A save that finishes after signing in or out stays out of the next user's lists.
+        writeEventQueryConfigToCache(savedEventQueryConfig);
         return savedEventQueryConfig;
     } catch (error) {
         throw new AppError('Failed to save event query.', 'dpuse-app.eventQueries.saveEventQueryConfig', { data: { typeId: 'handled' }, cause: error });
@@ -137,8 +135,8 @@ async function saveEventQueryConfig(eventQueryConfig: EventQueryConfig): Promise
 
 async function removeEventQueryConfig(id: string): Promise<void> {
     try {
-        const storeId = await removeWorkspaceStoreRecord('eventQueries', id);
-        if (storeId === workspaceStoreId.value) removeEventQueryConfigFromCache(id); // As for a save.
+        await removeWorkspaceStoreRecord('eventQueries', id);
+        removeEventQueryConfigFromCache(id);
     } catch (error) {
         throw new AppError('Failed to remove event query.', 'dpuse-app.eventQueries.removeEventQueryConfig', { data: { typeId: 'handled' }, cause: error });
     }

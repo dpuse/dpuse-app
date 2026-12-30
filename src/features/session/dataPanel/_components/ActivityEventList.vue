@@ -17,7 +17,17 @@ import { AppError } from '@dpuse/dpuse-shared';
 import { sessionIsAuthenticated } from '@/state/session';
 import { TEXT } from './ActivityEventList_.json';
 import { useManageTrailLevel } from '@/features/session/_manage/manageSection';
-import { type ActivityDay, type ActivityEvent, type ActivityPeriod, TONE_IDS, TONE_LABEL_CLASSES, TONE_MARK_CLASSES, type ToneId, TYPE_TONE_IDS } from './activityEvent';
+import {
+    type ActivityDay,
+    type ActivityEvent,
+    type ActivityPeriod,
+    type EventLegendItem,
+    TONE_IDS,
+    TONE_LABEL_CLASSES,
+    TONE_MARK_CLASSES,
+    type ToneId,
+    TYPE_TONE_IDS
+} from './activityEvent';
 import { type AppFailure, raiseFailure } from '@/state/errors';
 import { dateLocaleId, localeId, t } from '@/state/locale';
 import { retrieveTelemetryEventCounts, retrieveTelemetryEvents, type TelemetryEvent, type TelemetryEventFilter, type TelemetryEventTypeId } from '../_telemetryQuery';
@@ -25,8 +35,8 @@ import { retrieveTelemetryEventCounts, retrieveTelemetryEvents, type TelemetryEv
 // ── Static Components
 import ActivityEventDetail from './ActivityEventDetail.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
-import Checkbox from '@/components/ui/action/Checkbox.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
+import EventLegend from './EventLegend.vue';
 import EventVolumeChart from './EventVolumeChart.vue';
 import MasterDetailPanel from '@/components/ui/MasterDetailPanel.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
@@ -39,14 +49,6 @@ interface ActivityRow {
     activityEvent: ActivityEvent | undefined;
     index: number;
     start: number;
-}
-
-interface TypeFilter {
-    countText: string;
-    id: TelemetryEventTypeId;
-    isSelected: boolean;
-    label: string;
-    markClasses: string;
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -95,7 +97,7 @@ const {
 // ── Filter ─ Every type and every day to start with.
 const selectedTypeIds = ref<TelemetryEventTypeId[]>([...typeIds]);
 const selectedPeriod = ref<ActivityPeriod>();
-const typeFilters = computed<TypeFilter[]>(() =>
+const legendItems = computed<EventLegendItem<TelemetryEventTypeId>[]>(() =>
     typeIds.map((typeId) => ({
         countText: new Intl.NumberFormat(localeId.value).format(establishCount([typeId], undefined)),
         id: typeId,
@@ -316,22 +318,14 @@ function constructSummaryText(event: TelemetryEvent, typeId: string): string {
         <ErrorNotice v-else-if="retrievalFailure" class="mx-4" :failures="[retrievalFailure]" @retry="handleRetry" />
 
         <template v-else>
-            <!-- Filter ─ Each type's mark is the colour of its events in the chart and the list, so the filter is their
-                 legend too. A type with no events keeps its place, with a count of 0. -->
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-1 px-4 text-sm">
-                <fieldset class="flex flex-wrap gap-x-5 gap-y-1">
-                    <legend class="sr-only">{{ t(TEXT, 'type.legend.label') }}</legend>
-                    <label v-for="filter in typeFilters" :key="filter.id" class="flex items-start gap-x-1.5" :data-type="filter.id">
-                        <Checkbox :model-value="filter.isSelected" @update:model-value="handleToggleType(filter.id)" />
-                        <span aria-hidden="true" class="mt-[calc((1lh-0.5rem)/2)] size-2 flex-none rounded-full" :class="filter.markClasses" />
-                        <span>{{ filter.label }}</span>
-                        <span class="text-muted tabular-nums">{{ filter.countText }}</span>
-                    </label>
-                </fieldset>
+            <EventVolumeChart v-model:period="selectedPeriod" class="px-4" :days="activityDays" />
+
+            <!-- Legend ─ Under the chart, as other charts' legends are. '-mt-1' leaves 8px over it, as under the
+                 overview's bars. A type with no events keeps its place, with a count of 0. -->
+            <div class="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 px-4 text-sm">
+                <EventLegend :items="legendItems" @toggle="handleToggleType" />
                 <span aria-live="polite" class="ml-auto text-muted" data-count>{{ countText }}</span>
             </div>
-
-            <EventVolumeChart v-model:period="selectedPeriod" class="px-4" :days="activityDays" />
 
             <!-- Events ─ The list beside the selected event's detail, or under it as a sheet on a narrow screen. The
                  empty 'detail-summary' slot is what makes the detail a sheet there. The panel fills the room under the

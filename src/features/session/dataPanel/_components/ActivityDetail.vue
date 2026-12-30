@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One kind of the user's activity, made sense of: for performance, the figures for each web vital. A kind with nothing
-// worked out for it yet shows nothing. The events themselves are listed apart, under the service that stores them.
+// One analysis of the user's usage history: for performance, the figures for each web vital. The events themselves are
+// listed apart, in the usage history.
 
 // ── Local Framework
 import type { ActivityId } from '../_telemetryQuery';

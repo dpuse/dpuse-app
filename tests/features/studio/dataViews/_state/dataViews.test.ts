@@ -12,7 +12,6 @@ import { DEFAULT_DELIMITED_TEXT_READING_CONFIG } from '@dpuse/dpuse-shared';
 import { establishEngineWorker } from '@/services/engine';
 import { findConnectionLocalisedConfig } from '@/state/configs';
 import { queryClient } from '@/services/queryClient';
-import { sessionIsAuthenticated } from '@/state/session';
 import { settle } from '~/tests/support/settle';
 import {
     abortDataViewContentAudit,
@@ -48,9 +47,9 @@ vi.mock('@/services/workspaceStore', async (importOriginal) => ({
     // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Vitest's documented pattern for typing 'importOriginal'.
     ...(await importOriginal<typeof import('@/services/workspaceStore')>()),
     getWorkspaceStoreRecord: vi.fn(),
-    removeWorkspaceStoreRecord: vi.fn(() => Promise.resolve(GUEST_WORKSPACE_STORE_ID)),
+    removeWorkspaceStoreRecord: vi.fn(),
     retrieveWorkspaceStoreRecords: vi.fn(),
-    upsertWorkspaceStoreRecord: vi.fn(() => Promise.resolve(GUEST_WORKSPACE_STORE_ID))
+    upsertWorkspaceStoreRecord: vi.fn()
 }));
 
 // The audit goes through the engine worker too. The connection is looked up by id, so only that lookup is replaced.
@@ -64,9 +63,7 @@ vi.mock('@/state/configs', async (importOriginal) => ({
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const DELIMITED_TEXT_READING_CONFIG = { ...DEFAULT_DELIMITED_TEXT_READING_CONFIG, commentCharacter: '#', skippedLineCount: 2 }; // Settings the user chose, which an audit reads with.
-const GUEST_WORKSPACE_STORE_ID = 'dpuseWorkspaceStore'; // The store in use while signed out, which every test is.
 const LIST_KEY = constructWorkspaceStoreListKey('dataViews');
-const PREVIOUS_WORKSPACE_STORE_ID = 'dpuseWorkspaceStore-previous'; // Stands for the store of a user who signed out while a change was under way.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -76,14 +73,12 @@ const wrappers: VueWrapper[] = []; // Unmounted after each test, so no query fro
 
 describe('data views', () => {
     beforeEach(() => {
-        sessionIsAuthenticated.value = false;
         vi.mocked(retrieveWorkspaceStoreRecords).mockResolvedValue([buildDataView('a', 'Sales'), buildDataView('b', 'Stock')]);
     });
 
     afterEach(() => {
         for (const wrapper of wrappers.splice(0)) wrapper.unmount();
         queryClient.clear();
-        sessionIsAuthenticated.value = undefined;
         vi.clearAllMocks();
     });
 
@@ -206,26 +201,6 @@ describe('data views', () => {
             expect(removeWorkspaceStoreRecord).toHaveBeenCalledWith('dataViews', 'a');
             expect(cachedList()?.map((config) => config.id)).toStrictEqual(['b']);
             expect(queryClient.getQueryData(constructWorkspaceStoreRecordKey('dataViews', 'a'))).toBeUndefined();
-        });
-
-        it('keeps a save that finishes after signing in or out out of the next user’s list', async () => {
-            await runInComponent(() => useDataViews());
-            const { mutateAsync } = await runInComponent(() => useUpdateDataView());
-            vi.mocked(upsertWorkspaceStoreRecord).mockResolvedValueOnce(PREVIOUS_WORKSPACE_STORE_ID);
-
-            await mutateAsync(buildDataView('a', 'Sales by region'));
-
-            expect(cachedList()?.map((config) => config.label)).toStrictEqual([{ en: 'Sales' }, { en: 'Stock' }]);
-        });
-
-        it('keeps a delete that finishes after signing in or out out of the next user’s list', async () => {
-            await runInComponent(() => useDataViews());
-            const { mutateAsync } = await runInComponent(() => useDeleteDataView());
-            vi.mocked(removeWorkspaceStoreRecord).mockResolvedValueOnce(PREVIOUS_WORKSPACE_STORE_ID);
-
-            await mutateAsync('a');
-
-            expect(cachedList()?.map((config) => config.id)).toStrictEqual(['a', 'b']);
         });
     });
 

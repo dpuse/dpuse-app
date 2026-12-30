@@ -9,7 +9,6 @@ import type { ContextEventReference, EventQueryConfig } from '@dpuse/dpuse-share
 
 // ── Local Framework
 import { queryClient } from '@/services/queryClient';
-import { sessionIsAuthenticated } from '@/state/session';
 import { settle } from '~/tests/support/settle';
 import {
     cancelEventQueryRetrieval,
@@ -36,17 +35,15 @@ vi.mock('@/services/workspaceStore', async (importOriginal) => ({
     // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Vitest's documented pattern for typing 'importOriginal'.
     ...(await importOriginal<typeof import('@/services/workspaceStore')>()),
     getWorkspaceStoreRecord: vi.fn(),
-    removeWorkspaceStoreRecord: vi.fn(() => Promise.resolve(GUEST_WORKSPACE_STORE_ID)),
+    removeWorkspaceStoreRecord: vi.fn(),
     retrieveWorkspaceStoreRecords: vi.fn(),
-    upsertWorkspaceStoreRecord: vi.fn(() => Promise.resolve(GUEST_WORKSPACE_STORE_ID))
+    upsertWorkspaceStoreRecord: vi.fn()
 }));
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const CONTEXT_EVENT_REFERENCE: ContextEventReference = { areaId: 'fdn', modelId: 'party', entityId: 'person', eventId: 'activation' };
-const GUEST_WORKSPACE_STORE_ID = 'dpuseWorkspaceStore'; // The store in use while signed out, which every test is.
 const LIST_KEY = constructWorkspaceStoreListKey('eventQueries');
-const PREVIOUS_WORKSPACE_STORE_ID = 'dpuseWorkspaceStore-previous'; // Stands for the store of a user who signed out while a change was under way.
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -56,14 +53,12 @@ const wrappers: VueWrapper[] = []; // Unmounted after each test, so no query fro
 
 describe('event queries', () => {
     beforeEach(() => {
-        sessionIsAuthenticated.value = false;
         vi.mocked(retrieveWorkspaceStoreRecords).mockResolvedValue([buildEventQuery('a', 'Hires'), buildEventQuery('b', 'Sales')]);
     });
 
     afterEach(() => {
         for (const wrapper of wrappers.splice(0)) wrapper.unmount();
         queryClient.clear();
-        sessionIsAuthenticated.value = undefined;
         vi.clearAllMocks();
     });
 
@@ -200,26 +195,6 @@ describe('event queries', () => {
             const { mutateAsync } = await runInComponent(() => useDeleteEventQuery());
 
             await expect(mutateAsync('a')).rejects.toThrow('Failed to remove event query.');
-        });
-
-        it('keeps a save that finishes after signing in or out out of the next user’s list', async () => {
-            await runInComponent(() => useEventQueries());
-            const { mutateAsync } = await runInComponent(() => useUpdateEventQuery());
-            vi.mocked(upsertWorkspaceStoreRecord).mockResolvedValueOnce(PREVIOUS_WORKSPACE_STORE_ID);
-
-            await mutateAsync(buildEventQuery('a', 'Hires by month'));
-
-            expect(cachedList()?.map((config) => config.label)).toStrictEqual([{ en: 'Hires' }, { en: 'Sales' }]);
-        });
-
-        it('keeps a delete that finishes after signing in or out out of the next user’s list', async () => {
-            await runInComponent(() => useEventQueries());
-            const { mutateAsync } = await runInComponent(() => useDeleteEventQuery());
-            vi.mocked(removeWorkspaceStoreRecord).mockResolvedValueOnce(PREVIOUS_WORKSPACE_STORE_ID);
-
-            await mutateAsync('a');
-
-            expect(cachedList()?.map((config) => config.id)).toStrictEqual(['a', 'b']);
         });
     });
 });

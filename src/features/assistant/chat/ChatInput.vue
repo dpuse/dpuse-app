@@ -101,7 +101,7 @@ function reportHeight(): void {
         ref="inputElement"
         :class="[
             'absolute bottom-0 mb-9.75 flex flex-none flex-col bg-surface shadow-md',
-            'rounded-lg border border-boundary',
+            'rounded-lg border border-separator',
             // Two separate questions, and one breakpoint used to answer both — which is what made this wrong once.
             //
             // Where the composer may start is about the session button, which is fixed to the viewport's bottom-left

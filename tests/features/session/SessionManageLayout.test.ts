@@ -67,6 +67,14 @@ describe('SessionManageLayout', () => {
         });
     });
 
+    it('leads the sidebar’s title with the Workspace logo, which screen readers skip', async () => {
+        const { wrapper } = await mountLayout('?dlg=data');
+
+        const title = wrapper.get('h2');
+        expect(title.text()).toBe('Workspace');
+        expect(title.get('[data-region="WorkspaceLogo"]').attributes('aria-hidden')).toBe('true');
+    });
+
     it('disables the account section for a guest, who has no account', async () => {
         sessionIsAuthenticated.value = false;
         const { wrapper } = await mountLayout('?dlg=data');

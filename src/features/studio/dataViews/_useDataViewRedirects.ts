@@ -11,7 +11,6 @@ import type { DataViewConfig } from '@dpuse/dpuse-shared';
 import { accountConnectionsStatusTypeId } from '@/state/session';
 import { ignoreReportedNavigationFailure } from '@/router';
 import { isDataViewTaskRoute } from './_useDataViewTasks';
-import { workspaceStoreId } from '@/services/workspaceStore';
 import { configStatus, connectionLocalisedConfigs } from '@/state/configs';
 import { constructDataViewsViewRoute, type DataViewsViewId, lastDataViewsViewId, NEW_DATA_VIEW_ID } from '@/features/studio/dataViews/_state/dataViews';
 import { dataViewHasChanges, discardDataViewDraft } from '@/features/studio/dataViews/_state/dataViewDraft';
@@ -78,15 +77,6 @@ export function useDataViewRedirects({ constructOpenDataViewRoute, dataViewConfi
         },
         { immediate: true }
     );
-
-    // Signing in or out moves to another account's store, where the open or selected data view does not exist, so go
-    // back to the diagram or list with nothing selected. The first store chosen after the session check is not a move.
-    watch(workspaceStoreId, (_newWorkspaceStoreId, oldWorkspaceStoreId) => {
-        if (oldWorkspaceStoreId == null || (!routeIsTask.value && (typeof route.params.dataViewId !== 'string' || route.params.dataViewId === ''))) return;
-
-        discardDataViewDraft(); // The draft belongs to the account just left.
-        void ignoreReportedNavigationFailure(router.replace(constructDataViewsViewRoute(lastDataViewsViewId.value, route.query)));
-    });
 
     // Saving a new data view moves from 'new' to its real id, which is still the same data view. The diagram starts a
     // new data view on the list, with its connection already chosen, and then opens it: that draft is being entered, not

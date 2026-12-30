@@ -716,7 +716,7 @@ function constructOtherValuesLabel(otherDistinctCount: number, hasListedRows: bo
                         </span>
                         <!-- Legend ─ One line, wrapping only when the panel is too narrow for it. The shares are left out
                          of a narrow panel, because the counts say everything and the bar shows the proportions. -->
-                        <ul class="mt-1.5 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+                        <ul class="mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
                             <li v-for="segment in valueSegments" :key="segment.id" class="flex items-center gap-x-1.5">
                                 <span aria-hidden="true" class="size-2 rounded-full" :class="segment.colorClass" />
                                 <span class="text-muted">{{ segment.label }}</span>

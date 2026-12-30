@@ -691,11 +691,11 @@ function formatDateTime(timestamp: number): string {
                                     :segments="detail.barSegments"
                                 />
                                 <!-- Legend ─ Under a duration's bar, each part's name and time beside a dot in its
-                                     colour, wrapping onto more lines as the panel narrows. Spaced and coloured as the
-                                     columns table's bars and counts are. 'my-0' and 'text-xs' on each item undo the
-                                     prose list items' margins and taller lines, which would push the legend away from
-                                     the bar. -->
-                                <ul v-if="detail.legend" class="mt-0.5 flex max-w-prose flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
+                                     colour, wrapping onto more lines as the panel narrows. Its text is sized and coloured
+                                     as the columns table's counts are. 'my-0' and 'text-xs' on each item undo the prose
+                                     list items' margins and taller lines, which would push the legend away from the
+                                     bar. -->
+                                <ul v-if="detail.legend" class="mt-2 flex max-w-prose flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted tabular-nums">
                                     <li v-for="item in detail.legend" :key="item.id" class="my-0 flex items-center gap-x-1 text-xs whitespace-nowrap">
                                         <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="item.colorClass" />
                                         <span>{{ item.label }}</span>

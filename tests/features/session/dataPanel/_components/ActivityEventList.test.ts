@@ -40,7 +40,7 @@ describe('ActivityEventList counts', () => {
     it('shows how many events each type has, with 0 for a type that has none, and how many are shown of the total', async () => {
         const wrapper = await mountList(COUNTS);
 
-        expect(wrapper.findAll('label').map((label) => label.text())).toStrictEqual(['Error3', 'Action0', 'Page view12', 'Performance0']);
+        expect(wrapper.findAll('[data-item]').map((item) => item.text())).toStrictEqual(['Error 3', 'Action 0', 'Page view 12', 'Performance 0']);
         expect(wrapper.find('[data-count]').text()).toBe('Showing 15 of 15 events');
     });
 
@@ -62,7 +62,7 @@ describe('ActivityEventList counts', () => {
 
     it('shows a failure to count in place of the list, and counts again on retry', async () => {
         const wrapper = await mountList(new Error('offline'));
-        expect(wrapper.find('label').exists()).toBe(false);
+        expect(wrapper.find('[data-region="EventLegend"]').exists()).toBe(false);
 
         vi.mocked(retrieveTelemetryEventCounts).mockResolvedValue(COUNTS);
         await wrapper.findComponent({ name: 'ErrorNotice' }).vm.$emit('retry');
@@ -76,7 +76,7 @@ describe('ActivityEventList filter', () => {
     it('reads the newest events again for the types left when one is taken out, without counting again', async () => {
         const wrapper = await mountList(COUNTS);
 
-        await wrapper.find('[data-type="page"] input').setValue(false);
+        await wrapper.find('[data-item="page"]').trigger('click');
         await flushPromises();
 
         expect(retrieveTelemetryEvents).toHaveBeenLastCalledWith({ endTime: expect.any(String) as unknown, typeIds: ['error', 'interaction', 'performance'] }, undefined);
@@ -89,8 +89,8 @@ describe('ActivityEventList filter', () => {
         const wrapper = await mountList(COUNTS);
         vi.mocked(retrieveTelemetryEvents).mockClear();
 
-        await wrapper.find('[data-type="page"] input').setValue(false);
-        await wrapper.find('[data-type="error"] input').setValue(false);
+        await wrapper.find('[data-item="page"]').trigger('click');
+        await wrapper.find('[data-item="error"]').trigger('click');
         await flushPromises();
 
         expect(wrapper.text()).toContain('No events of the types chosen in the period chosen.');

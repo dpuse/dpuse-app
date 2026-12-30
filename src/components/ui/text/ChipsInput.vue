@@ -89,7 +89,7 @@ function commitPendingText(): void {
              to it. -->
         <div
             class="flex min-h-8.5 w-full flex-wrap items-center gap-1 rounded border bg-surface px-1.5 py-1 text-sm text-content transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus-ring"
-            :class="[errors.length > 0 ? 'border-danger-ring' : 'border-boundary', { 'opacity-50': disabled }]"
+            :class="[errors.length > 0 ? 'border-danger-ring' : 'border-separator', { 'opacity-50': disabled }]"
         >
             <!-- Chips ─ A list, so a screen reader says how many there are. -->
             <ul v-if="chips.length > 0" class="contents">
