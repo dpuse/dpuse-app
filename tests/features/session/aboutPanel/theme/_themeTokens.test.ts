@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // ── Local Framework
-import { parseThemeTokens } from '@/features/studio/theme/_themeTokens';
+import { parseThemeTokens } from '@/features/session/aboutPanel/theme/_themeTokens';
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

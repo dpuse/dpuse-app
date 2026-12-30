@@ -33,7 +33,6 @@ const EventQueryDiagram = defineLazyLoader('EventQueryDiagram', 2, () => import(
 const EventQueryList = defineLazyLoader('EventQueryList', 2, () => import('@/features/studio/eventQueries/EventQueryList.vue'));
 const PresentationsPanel = defineLazyLoader('PresentationsPanel', 0, () => import('@/features/studio/presentations/PresentationsPanel.vue'));
 const DataAppsPanel = defineLazyLoader('DataAppsPanel', 0, () => import('@/features/studio/dataApps/DataAppsPanel.vue'));
-const ThemePanel = import.meta.env.DEV ? defineLazyLoader('ThemePanel', 0, () => import('@/features/studio/theme/ThemePanel.vue')) : undefined; // Development only. Production builds drop the branch, so the page is never built.
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -101,8 +100,7 @@ export const APP_ROUTES: RouteRecordRaw[] = [
                 ]
             },
             { name: 'presentations', path: 'presentations', component: PresentationsPanel },
-            { name: 'dataApps', path: 'dataApps', component: DataAppsPanel },
-            ...(ThemePanel ? [{ name: 'theme', path: 'theme', component: ThemePanel }] : [])
+            { name: 'dataApps', path: 'dataApps', component: DataAppsPanel }
         ]
     },
     { path: '/:catchAll(.*)', redirect: '/' }

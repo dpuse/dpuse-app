@@ -11,6 +11,10 @@ import { engineConfig } from '@/state/configs';
 import SessionAboutPanel from '@/features/session/aboutPanel/SessionAboutPanel.vue';
 import { version } from '~/package.json';
 
+// ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const PAGE_LOAD_TIMEOUT_MS = 4000; // The icons page reads every source file, which is slow on a busy machine.
+
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('SessionAboutPanel', () => {
@@ -66,6 +70,36 @@ describe('SessionAboutPanel', () => {
         expect(wrapper.get('[data-about="api"] dd').text()).toBe('Unknown');
     });
 
+    it.each([
+        ['workbench', 'WorkbenchLogo'],
+        ['engine', 'EngineLogo'],
+        ['api', 'APILogo']
+    ])('shows the logo of the %s beside its heading, hidden from screen readers', (sectionId, logoRegion) => {
+        const wrapper = mountPanel();
+
+        const logo = wrapper.get(`[data-about="${sectionId}"] h3 [data-region="${logoRegion}"]`);
+        expect(logo.attributes('aria-hidden')).toBe('true');
+    });
+
+    it.each([
+        ['Icons', 'IconsPanel'],
+        ['Theme', 'ThemePanel']
+    ])('opens the %s page in place of the summary, and names it in the trail', async (label, pageRegion) => {
+        const wrapper = mountPanel(false);
+
+        await wrapper
+            .findAll('[data-region="ManageListItem"]')
+            .find((item) => item.text() === label)
+            ?.trigger('click');
+
+        // The page is loaded the first time it is opened.
+        await vi.waitFor(() => {
+            expect(wrapper.find(`[data-region="${pageRegion}"]`).exists()).toBe(true);
+        }, PAGE_LOAD_TIMEOUT_MS);
+        expect(wrapper.find('[data-about="workbench"]').exists()).toBe(false);
+        expect(wrapper.get('[data-region="TaskTrail"]').text()).toContain(label);
+    });
+
     it('names its page in the trail', () => {
         const wrapper = mountPanel();
 
@@ -75,9 +109,11 @@ describe('SessionAboutPanel', () => {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Without the dialog's sidebar, so the section's own sidebar item has nowhere to go and is left out. Each panel has a
-// query client of its own, so one test's answer from the API is not cached for the next.
-function mountPanel(): VueWrapper {
+// Without the dialog's sidebar, so the section's own sidebar items have nowhere to go. They are left out, or drawn in
+// place for a test that selects one. Each panel has a query client of its own, so one test's answer from the API is not
+// cached for the next.
+function mountPanel(listIsHidden = true): VueWrapper {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    return mount(SessionAboutPanel, { global: { plugins: [[VueQueryPlugin, { queryClient }]], stubs: { ManageList: true } } });
+    const stubs = { ManageList: listIsHidden ? true : { template: '<div><slot /></div>' } };
+    return mount(SessionAboutPanel, { global: { plugins: [[VueQueryPlugin, { queryClient }]], stubs } });
 }
