@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// The dialog where the user manages their account, data and plugins, and reads about DPUse. Its sidebar names the four
-// sections, with the items of the open one listed under its name, and the chosen item's details show beside it. Each
+// The dialog where the user manages their account, settings, data and plugins, and reads about DPUse. Its sidebar
+// names the sections, with the items of the open one listed under its name, and the chosen item's details show beside it. Each
 // section has its own 'dlg' value in the URL, so a link can open any of them.
 
 // ── External Dependencies & Registrations
 import { useRoute } from 'vue-router';
 import { useScroll } from '@vueuse/core';
-import { ChevronRightIcon, HardDriveIcon, InfoIcon, PuzzleIcon, UserCogIcon } from '@lucide/vue';
+import { ChevronRightIcon, HardDriveIcon, InfoIcon, PaletteIcon, PuzzleIcon, UserCogIcon } from '@lucide/vue';
 import { type Component, computed, provide, shallowRef, useTemplateRef } from 'vue';
 
 // ── Local Framework
@@ -27,6 +27,7 @@ import WorkspaceLogo from '@/components/branding/WorkspaceLogo.vue';
 // ── Dynamic Components
 const SessionAboutPanel = defineLazyComponent(() => import('./aboutPanel/SessionAboutPanel.vue'), 'SessionAboutPanel');
 const SessionAccountPanel = defineLazyComponent(() => import('./accountPanel/SessionAccountPanel.vue'), 'SessionAccountPanel');
+const SessionAppearancePanel = defineLazyComponent(() => import('./appearancePanel/SessionAppearancePanel.vue'), 'SessionAppearancePanel');
 const SessionDataPanel = defineLazyComponent(() => import('./dataPanel/SessionDataPanel.vue'), 'SessionDataPanel');
 const SessionPluginsPanel = defineLazyComponent(() => import('./pluginsPanel/SessionPluginsPanel.vue'), 'SessionPluginsPanel');
 
@@ -52,6 +53,7 @@ const { currentDialogId, openDialog } = useDialogs();
 // A guest has no account to manage, so that section is disabled.
 const sections = computed<Section[]>(() => [
     { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.label') },
+    { component: SessionAppearancePanel, icon: PaletteIcon, id: 'appearance', isDisabled: false, label: t(TEXT, 'appearance.label') },
     { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.label') },
     { component: SessionPluginsPanel, icon: PuzzleIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') },
     { component: SessionAboutPanel, icon: InfoIcon, id: 'about', isDisabled: false, label: t(TEXT, 'about.label') }

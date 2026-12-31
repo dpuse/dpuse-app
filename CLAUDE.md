@@ -96,14 +96,16 @@ Design rules:
 - The Workspace dialog's header (`ManageHeader`) names the section, with the section's icon, and does not change inside
   a section. Its name is the sidebar's own label for the section, in sentence case ("Manage your data"), not Title Case
   as other headers' titles are, so the two read as the same thing. The last section, "About DPUse", is read, not
-  managed, so its label does not start with "Manage your". It holds what the user is running, such as the Workbench's
-  and the engine's versions, which belong to no other section. The header has no back arrow. The trail under it says
-  where the user is: the home icon, as the library's trail starts, the page the sidebar item shows, then each item
-  opened inside that page. A section starts the trail with `provideManageTrail`, and a list that opens an item adds it
-  with `useManageTrailLevel`, giving its depth and how to close the item. A crumb leads back to its level by closing the
-  item at the next one, and the last crumb is text. The home icon leads back to the sidebar on a narrow dialog. On a
-  wide one the sidebar is beside the page, so it stays in place as an icon that cannot be selected. A page inside the
-  dialog has no trail row of its own.
+  managed, so its label does not start with "Manage your". "Appearance and language" has no "Manage your" either,
+  because the whole name would be too long for the sidebar. Its settings are the session menu's own, drawn by the same
+  components (`_settings/`), and are saved in the browser, so a guest can change them. "About DPUse" holds what the user
+  is running, such as the Workbench's and the engine's versions, which belong to no other section. The header has no
+  back arrow. The trail under it says where the user is: the home icon, as the library's trail starts, the page the
+  sidebar item shows, then each item opened inside that page. A section starts the trail with `provideManageTrail`, and
+  a list that opens an item adds it with `useManageTrailLevel`, giving its depth and how to close the item. A crumb
+  leads back to its level by closing the item at the next one, and the last crumb is text. The home icon leads back to
+  the sidebar on a narrow dialog. On a wide one the sidebar is beside the page, so it stays in place as an icon that
+  cannot be selected. A page inside the dialog has no trail row of its own.
 
 ### Services
 
@@ -648,7 +650,7 @@ Each state looks the same everywhere, by meaning. The states are layers over an 
   and arrow keys. The
   website's appearance switch (dpuse-kb `AppearanceSwitch.vue`) has its segments inside a border of its own, with
   lines between them and no bar, because its navigation bar is too tall for full-height segments. The session menu's
-  appearance chooser (`SessionMenu`) has the same bordered group, with a label under each icon, because it is in a
+  appearance chooser (`AppearanceChooser`) has the same bordered group, with a label under each icon, because it is in a
   menu, not a bar. A detail panel's own tabs (`ColumnDetail`) stay underline tabs, under the column tabs.
 - **View icons in a heading row** ─ the icons that switch a studio screen's views (`TaskLayout`) are one bordered
   group, as the session menu's appearance chooser is: 28px high, 6px corners, a line between the segments, and the

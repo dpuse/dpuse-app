@@ -17,6 +17,7 @@ const SCREENS = [
     { id: 'studioAndAssistant', paneRegion: 'AssistantPane', url: '/?studio=1&assistant=1' }, // Side by side, so their splitter is checked too.
     { id: 'data', paneRegion: 'Dialog', url: '/?dlg=data' }, // A dialog, opened over the studio by the URL.
     { id: 'plugins', paneRegion: 'Dialog', url: '/?dlg=plugins' }, // The same dialog, open on another section.
+    { id: 'appearance', paneRegion: 'Dialog', url: '/?dlg=appearance' },
     { id: 'about', paneRegion: 'Dialog', url: '/?dlg=about' }
 ];
 

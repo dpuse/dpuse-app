@@ -81,6 +81,24 @@ export interface TelemetryEventFilter {
     typeIds: TelemetryEventTypeId[];
 }
 
+// The errors this user met that are the same problem, with where its fix stands.
+export interface ErrorGroup {
+    count: number;
+    errors: ErrorGroupError[]; // The latest of them: what the user met first, and its root cause last.
+    firstOccurredAt: string;
+    id: string;
+    lastOccurredAt: string;
+    statusId: ErrorGroupStatusId | null; // Null when the status is not known.
+}
+
+export interface ErrorGroupError {
+    locator: string; // Empty for an error raised outside DPUse.
+    message: string;
+    name: string;
+}
+
+export type ErrorGroupStatusId = 'fixed' | 'noActionPlanned' | 'open' | 'recurred';
+
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // How many events of each of the given types were recorded in each hour up to the given time, so a list knows its
@@ -108,6 +126,14 @@ export async function retrieveWebVitalStatistics(): Promise<WebVitalReport> {
     if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your web vitals.', 'dpuse-app._telemetryQuery.retrieveWebVitalStatistics');
 
     return (await response.json()) as WebVitalReport;
+}
+
+// The errors this user met in the last 30 days, one entry for each problem, latest first.
+export async function retrieveErrorGroups(): Promise<ErrorGroup[]> {
+    const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/errors`, constructQueryInit({}));
+    if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your errors.', 'dpuse-app._telemetryQuery.retrieveErrorGroups');
+
+    return ((await response.json()) as { errorGroups: ErrorGroup[] }).errorGroups;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

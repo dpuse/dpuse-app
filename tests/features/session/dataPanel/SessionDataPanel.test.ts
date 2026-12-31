@@ -9,19 +9,24 @@ import { formatNumberAsStorageSize, formatNumberAsStorageSizeParts } from '@dpus
 import type { BrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
 import { buildMemoryRouter } from '~/tests/support/router';
 import { closeStoreForRemoval } from '@/services/storeUse';
-import { retrieveTelemetryEventCounts } from '@/features/session/dataPanel/_telemetryQuery';
 import SessionDataPanel from '@/features/session/dataPanel/SessionDataPanel.vue';
 import { sessionIsAuthenticated } from '@/state/session';
 import { askAssistant, assistantReturn, clearAssistantReturn, restoredSelectionId } from '@/state/assistantHandoff';
 import { clearLocalStorage, removeOpfsItem, retrieveBrowserStorageSnapshot } from '@/features/session/dataPanel/_browserStorage';
 import { forgetAllLoads, forgetStoreLoads } from '@/state/dataViewLoads';
+import { retrieveErrorGroups, retrieveTelemetryEventCounts } from '@/features/session/dataPanel/_telemetryQuery';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 vi.mock('@/observability/errorTracking', () => import('~/tests/support/errorTracking'));
 vi.mock('@/services/workspaceStore', () => ({ resetWorkspaceStoreQueries: vi.fn() }));
 vi.mock('@/features/session/dataPanel/_browserStorage', () => ({ clearLocalStorage: vi.fn(), removeOpfsItem: vi.fn(), retrieveBrowserStorageSnapshot: vi.fn() }));
-vi.mock('@/features/session/dataPanel/_telemetryQuery', () => ({ retrieveTelemetryEventCounts: vi.fn(), retrieveTelemetryEvents: vi.fn(), retrieveWebVitalStatistics: vi.fn() }));
+vi.mock('@/features/session/dataPanel/_telemetryQuery', () => ({
+    retrieveErrorGroups: vi.fn(),
+    retrieveTelemetryEventCounts: vi.fn(),
+    retrieveTelemetryEvents: vi.fn(),
+    retrieveWebVitalStatistics: vi.fn()
+}));
 vi.mock('@/services/storeUse', () => ({ closeStoreForRemoval: vi.fn() }));
 vi.mock('@/state/dataViewLoads', () => ({ forgetAllLoads: vi.fn(), forgetStoreLoads: vi.fn() }));
 
@@ -304,17 +309,20 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Session history',
             'Usage history',
             'Activity analysis',
+            'Errors',
             'Interface performance'
         ]);
-        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(10);
+        expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(11);
     });
 
     it('disables the connections of an account for a guest, and nothing else', async () => {
         sessionIsAuthenticated.value = false;
         const guestWrapper = await mountPanel(undefined);
         expect(
-            ['Connections', 'Session history', 'Usage history', 'Interface performance'].map((label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null)
-        ).toStrictEqual([true, false, false, false]);
+            ['Connections', 'Session history', 'Usage history', 'Errors', 'Interface performance'].map(
+                (label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null
+            )
+        ).toStrictEqual([true, false, false, false, false]);
 
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
@@ -347,6 +355,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'ConnectionsKept by Cloudflare',
             'Session historyKept by Hanko',
             'Usage historyKept by Axiom',
+            'ErrorsKept by Better Stack',
             'Interface performanceKept by Axiom'
         ]);
     });
@@ -370,7 +379,12 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = false;
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Session history', 'Usage history', 'Interface performance']);
+        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual([
+            'Session history',
+            'Usage history',
+            'Errors',
+            'Interface performance'
+        ]);
         await wrapper.find('ul > li button:not([disabled])').trigger('click');
 
         expect(findItemButton(wrapper, 'Session history')?.attributes('aria-current')).toBe('true');
@@ -397,6 +411,17 @@ describe('SessionDataPanel data kept elsewhere', () => {
         await flushPromises();
 
         expect(wrapper.find('[data-region="AuditLogList"]').text()).toContain('DPUse uses Hanko to sign you in. Hanko receives your email address');
+        expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
+    });
+
+    it('lists the errors the user met, apart from their other activity', async () => {
+        vi.mocked(retrieveErrorGroups).mockResolvedValue([]);
+        const wrapper = await mountPanel(undefined);
+
+        await findItemButton(wrapper, 'Errors')?.trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('[data-region="ErrorGroupList"]').text()).toContain('No errors in the last 30 days.');
         expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
     });
 

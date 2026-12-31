@@ -13,6 +13,7 @@ import SessionManageLayout from '@/features/session/SessionManageLayout.vue';
 // Each section is a text field, so a test can see whether what the user typed is still there.
 vi.mock('@/features/session/aboutPanel/SessionAboutPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="about" />' } }));
 vi.mock('@/features/session/accountPanel/SessionAccountPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="account" />' } }));
+vi.mock('@/features/session/appearancePanel/SessionAppearancePanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="appearance" />' } }));
 vi.mock('@/features/session/dataPanel/SessionDataPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="data" />' } }));
 vi.mock('@/features/session/pluginsPanel/SessionPluginsPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="plugins" />' } }));
 
@@ -57,10 +58,16 @@ describe('SessionManageLayout', () => {
         expect(wrapper.find<HTMLInputElement>('[data-section="data"]').element.value).toBe('kept');
     });
 
-    it('lists the sections in the session menu’s order, with About DPUse last', async () => {
+    it('lists the sections in order, with About DPUse last', async () => {
         const { wrapper } = await mountLayout('?dlg=about');
 
-        expect(wrapper.findAll('nav h3 button').map((button) => button.text())).toEqual(['Manage your account', 'Manage your data', 'Manage your plugins', 'About DPUse']);
+        expect(wrapper.findAll('nav h3 button').map((button) => button.text())).toEqual([
+            'Manage your account',
+            'Appearance and language',
+            'Manage your data',
+            'Manage your plugins',
+            'About DPUse'
+        ]);
         expect(findSectionButton(wrapper, 'About DPUse').attributes('aria-expanded')).toBe('true');
         await vi.waitFor(() => {
             expect(wrapper.find('[data-section="about"]').exists()).toBe(true);
@@ -80,6 +87,7 @@ describe('SessionManageLayout', () => {
         const { wrapper } = await mountLayout('?dlg=data');
 
         expect(findSectionButton(wrapper, 'Manage your account').attributes('disabled')).toBeDefined();
+        expect(findSectionButton(wrapper, 'Appearance and language').attributes('disabled')).toBeUndefined();
         expect(findSectionButton(wrapper, 'Manage your plugins').attributes('disabled')).toBeUndefined();
     });
 

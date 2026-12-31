@@ -1,0 +1,27 @@
+{
+    "TEXT": {
+        "intro.text": {
+            "en": "The errors you've had in the last 30 days. Each problem is listed once, however often it happened, with the status of its fix. DPUse uses Better Stack to group errors and track their fixes.",
+            "es": "Los errores que has tenido en los últimos 30 días. Cada problema aparece una sola vez, sin importar cuántas veces haya ocurrido, con el estado de su corrección. DPUse usa Better Stack para agrupar los errores y hacer el seguimiento de sus correcciones."
+        },
+        "list.aria": { "en": "Errors", "es": "Errores" },
+        "noSelection.text": { "en": "Select an error to see its details.", "es": "Selecciona un error para ver sus detalles." },
+        "none.text": { "en": "No errors in the last 30 days.", "es": "No hay errores en los últimos 30 días." },
+        "status.fixed.label": { "en": "Fixed", "es": "Corregido" },
+        "status.fixed.text": {
+            "en": "This problem has been fixed. If you still see it, reload the app to get the latest version.",
+            "es": "Este problema se ha corregido. Si sigue apareciendo, recarga la aplicación para obtener la última versión."
+        },
+        "status.noActionPlanned.label": { "en": "No action planned", "es": "Sin acción prevista" },
+        "status.noActionPlanned.text": { "en": "This problem has been reviewed, and no change is planned.", "es": "Este problema se ha revisado y no hay ningún cambio previsto." },
+        "status.open.label": { "en": "Open", "es": "Abierto" },
+        "status.open.text": { "en": "This problem has been reported to DPUse and isn't fixed yet.", "es": "Este problema se ha notificado a DPUse y todavía no se ha corregido." },
+        "status.recurred.label": { "en": "Happened again", "es": "Ha vuelto a ocurrir" },
+        "status.recurred.text": { "en": "This problem was fixed, but it has happened again.", "es": "Este problema se había corregido, pero ha vuelto a ocurrir." },
+        "status.unknown.label": { "en": "Unknown", "es": "Desconocido" },
+        "status.unknown.text": { "en": "The status of this problem isn't available.", "es": "El estado de este problema no está disponible." },
+        "summary.one.text": { "en": "Happened once, on {time}", "es": "Ocurrió una vez, el {time}" },
+        "summary.other.text": { "en": "Happened {count} times, last on {time}", "es": "Ocurrió {count} veces, la última el {time}" },
+        "unnamed.label": { "en": "Unknown error", "es": "Error desconocido" }
+    }
+}

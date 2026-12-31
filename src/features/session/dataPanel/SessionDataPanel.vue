@@ -38,6 +38,7 @@ import AuditLogList from './_components/AuditLogList.vue';
 import BusyBar from '@/components/ui/BusyBar.vue';
 import ConfirmDialog from '@/components/ui/dialog/ConfirmDialog.vue';
 import ConnectionsDetail from './_components/ConnectionsDetail.vue';
+import ErrorGroupList from './_components/ErrorGroupList.vue';
 import ErrorNotice from '@/components/ui/error/ErrorNotice.vue';
 import IconButton from '@/components/ui/action/IconButton.vue';
 import ManageHeader from '../_manage/ManageHeader.vue';
@@ -77,7 +78,7 @@ interface HeldItem {
     serviceLabel: string; // The service that keeps it, which its details and the overview name.
 }
 
-type HeldItemId = ActivityId | 'connections' | 'sessionHistory' | 'usageHistory';
+type HeldItemId = ActivityId | 'connections' | 'errors' | 'sessionHistory' | 'usageHistory';
 
 interface HeldItemConfig {
     groupId: 'activity' | 'analysis' | 'connections';
@@ -142,6 +143,7 @@ const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
     { groupId: 'connections', id: 'connections', labelKey: 'connections.label', serviceId: 'cloudflare' },
     { groupId: 'activity', id: 'sessionHistory', labelKey: 'sessionHistory.label', serviceId: 'hanko' },
     { groupId: 'activity', id: 'usageHistory', labelKey: 'usageHistory.label', serviceId: 'axiom' },
+    { groupId: 'analysis', id: 'errors', labelKey: 'errors.label', serviceId: 'betterStack' },
     { groupId: 'analysis', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' }
 ];
 // The usage history lists every type of event together, apart from the analysis pages that make sense of them.
@@ -807,15 +809,16 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
             </SplitterGroup>
         </template>
 
-        <!-- Histories ─ Each list scrolls by itself under its filter, which stays in view, so it is outside the scroll
-             area the other details share. On a screen too short for the filter, the chart and a usable list, the list
+        <!-- Histories and Errors ─ Each list scrolls by itself under what stays in view over it, such as a history's
+             filter, so it is outside the scroll area the other details share. On a screen too short for both, the list
              keeps a minimum height and the whole page scrolls. The session history shows example events, until DPUse
              can read the user's own from Hanko. -->
         <div
-            v-else-if="currentHeldItem?.id === 'sessionHistory' || currentHeldItem?.id === 'usageHistory'"
+            v-else-if="currentHeldItem?.id === 'errors' || currentHeldItem?.id === 'sessionHistory' || currentHeldItem?.id === 'usageHistory'"
             class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none pt-4 focus-visible:-outline-offset-2"
         >
-            <AuditLogList v-if="currentHeldItem.id === 'sessionHistory'" />
+            <ErrorGroupList v-if="currentHeldItem.id === 'errors'" />
+            <AuditLogList v-else-if="currentHeldItem.id === 'sessionHistory'" />
             <ActivityEventList v-else :type-ids="STORED_EVENT_TYPE_IDS" />
         </div>
 

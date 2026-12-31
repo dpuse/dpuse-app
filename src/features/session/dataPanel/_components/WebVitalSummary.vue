@@ -525,7 +525,7 @@ function formatValue(value: number | null | undefined, isUnitless: boolean): str
                             <h3 :id="constructVitalElementId(row.id)" ref="vitalHeading" class="min-w-0 flex-1 heading-section" tabindex="-1">{{ row.label }}</h3>
                             <Tag class="flex-none" :color="row.status?.color" data-status :text="row.status?.label ?? t(TEXT, 'unknown.text')" />
                         </div>
-                        <p class="mt-2" data-description>{{ row.descriptionText }}</p>
+                        <p class="mt-2 text-muted" data-description>{{ row.descriptionText }}</p>
                         <span class="mt-1 block text-muted">{{ row.rangesText }}</span>
                     </div>
 
