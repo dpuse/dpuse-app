@@ -1,6 +1,6 @@
 // ── External Dependencies & Registrations
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -32,10 +32,31 @@ test.describe('Accessibility', () => {
             await page.goto(screen.url);
             await expect(page.locator(`[data-region="${screen.paneRegion}"] h1, [data-region="${screen.paneRegion}"] h2`).first()).toBeVisible(); // The pane's view has rendered, not just its frame.
 
-            const results = await new AxeBuilder({ page }).analyze();
-
-            const violations = results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target.join(' ')) })); // axe's full report runs to hundreds of lines per screen.
-            expect(violations).toEqual([]);
+            await expectNoViolations(page);
         });
     }
+
+    // The URL opens the About section on its summary, so its other pages are opened from the sidebar.
+    test('logosAndIcons has no axe violations, and scrolls with the keyboard', async ({ page }) => {
+        await page.goto('/?dlg=about');
+        await page.getByRole('button', { name: 'Logos and icons' }).click();
+        await expect(page.locator('[data-icon-group="lucide"]')).toBeVisible();
+
+        await expectNoViolations(page);
+
+        const scrollArea = page.getByRole('region', { exact: true, name: 'Logos and icons' });
+        await expect(scrollArea).toHaveAttribute('tabindex', '0'); // Safari only lets the keyboard focus a scrolling area that has one.
+        await scrollArea.focus();
+        await page.keyboard.press('End');
+        await expect.poll(async () => scrollArea.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    });
 });
+
+// ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+async function expectNoViolations(page: Page): Promise<void> {
+    const results = await new AxeBuilder({ page }).analyze();
+
+    const violations = results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target.join(' ')) })); // axe's full report runs to hundreds of lines per screen.
+    expect(violations).toEqual([]);
+}

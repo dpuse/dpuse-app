@@ -13,7 +13,7 @@ import {
     CreditCardIcon,
     DecimalsArrowRightIcon,
     EthernetPortIcon,
-    FingerprintIcon,
+    FingerprintPatternIcon,
     FlagIcon,
     HashIcon,
     LandmarkIcon,
@@ -64,9 +64,9 @@ export const DATA_SUBTYPE_ICONS: Record<DataSubtypeId, Component> = {
     paymentCard: CreditCardIcon,
     plain: TextAlignStartIcon,
     time: ClockIcon,
-    ulid: FingerprintIcon,
+    ulid: FingerprintPatternIcon,
     url: LinkIcon,
-    uuid: FingerprintIcon
+    uuid: FingerprintPatternIcon
 };
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────

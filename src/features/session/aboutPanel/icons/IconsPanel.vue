@@ -22,7 +22,7 @@ import { DATA_FORMAT_ICON_CONFIGS } from '@/features/studio/dataViews/_component
 import { TEXT } from './IconsPanel_.json';
 import { usePluginTabs } from '@/features/session/pluginsPanel/usePluginTabs';
 import { connectorConfigs, contextConfig, cookbookConfigs, presenterConfigs, toolConfigs } from '@/state/configs';
-import { constructLucideIconLabel, LUCIDE_ICONS } from './_lucideIcons';
+import { constructLucideIconLabel, constructLucideIconUsage, LUCIDE_ICONS } from './_lucideIcons';
 import { localeId, t } from '@/state/locale';
 import { resolveNeutralColor, useStudioOptions } from '@/features/studio/options/useStudioOptions';
 
@@ -47,6 +47,7 @@ interface IconItem {
     icon?: null | string | undefined;
     iconDark?: null | string | undefined;
     imageURL?: string;
+    usageLabel?: string; // Only for a Lucide icon, because any other icon's label already says what it is for.
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -60,14 +61,6 @@ const APP_ICON_ITEMS: IconItem[] = [
     ...constructComponentItems(import.meta.glob<Component>('@/components/icons/*.vue', { eager: true, import: 'default' }), /Icon$/),
     { id: 'HeadersIcon', component: HeadersIcon, componentProps: { hasHeaders: true, strokeWidth: 1.5 }, label: 'Headers' }
 ];
-
-// ── Lucide
-const LUCIDE_ITEMS = Object.entries(LUCIDE_ICONS).map(([name, component]): IconItem => ({
-    id: name,
-    component,
-    componentProps: { strokeWidth: 1.5 },
-    label: constructLucideIconLabel(name)
-}));
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -87,6 +80,15 @@ const dataFormatItems = computed(() =>
     Object.entries(DATA_FORMAT_ICON_CONFIGS).map(([id, iconConfig]): IconItem => ({ id, ...iconConfig, label: constructDataFormatLabel(id as DataFormatId) }))
 );
 const languageItems = SUPPORTED_LANGUAGES.map((language): IconItem => ({ id: language.id, imageURL: FLAG_URLS[language.flag], label: language.label }));
+const lucideItems = computed(() =>
+    Object.entries(LUCIDE_ICONS).map(([name, component]): IconItem => ({
+        id: name,
+        component,
+        componentProps: { strokeWidth: 1.5 },
+        label: constructLucideIconLabel(name),
+        usageLabel: constructLucideIconUsage(name)
+    }))
+);
 
 const iconGroups = computed((): IconGroup[] => [
     { id: 'logos', items: LOGO_ITEMS.filter((item) => !SIGN_IN_LOGO_NAMES.has(item.id)), titleKey: 'logos.title' },
@@ -101,7 +103,7 @@ const iconGroups = computed((): IconGroup[] => [
     { id: 'tools', items: localiseConfigs(toolConfigs.value, localeId.value, true), titleKey: 'tools.title' },
     { id: 'signIn', items: LOGO_ITEMS.filter((item) => SIGN_IN_LOGO_NAMES.has(item.id)), titleKey: 'signIn.title' },
     { id: 'languages', items: languageItems, titleKey: 'languages.title' },
-    { id: 'lucide', items: LUCIDE_ITEMS, titleKey: 'lucide.title' }
+    { id: 'lucide', items: lucideItems.value, titleKey: 'lucide.title' }
 ]);
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -126,7 +128,7 @@ function constructComponentItems(components: Record<string, Component>, suffixPa
             :data-icon-group="group.id"
         >
             <h3 :id="`icons-${group.id}`" class="heading-section">
-                {{ t(TEXT, group.titleKey) }} <span class="font-normal text-muted tabular-nums">{{ group.items.length }}</span>
+                {{ t(TEXT, group.titleKey) }} <span class="text-sm font-normal text-muted tabular-nums">({{ group.items.length }})</span>
             </h3>
             <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-5">
                 <li v-for="item in group.items" :key="item.id" class="flex min-w-0 flex-col items-center gap-y-2 text-center text-xs">
@@ -134,6 +136,7 @@ function constructComponentItems(components: Record<string, Component>, suffixPa
                     <img v-else-if="item.imageURL" alt="" class="h-7 w-auto flex-none" :src="item.imageURL" />
                     <ConfigIcon v-else class="size-7" :icon="item.icon" :icon-dark="item.iconDark" />
                     <span class="max-w-full wrap-anywhere">{{ item.label }}</span>
+                    <span v-if="item.usageLabel" class="-mt-1.5 max-w-full wrap-break-word text-muted">{{ item.usageLabel }}</span>
                 </li>
             </ul>
         </section>

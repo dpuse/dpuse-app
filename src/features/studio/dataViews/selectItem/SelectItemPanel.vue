@@ -36,7 +36,7 @@ import {
     ScanTextIcon,
     SeparatorVerticalIcon,
     SheetIcon,
-    TextIcon,
+    TextAlignStartIcon,
     TriangleAlertIcon
 } from '@lucide/vue';
 import { BAR_CELL_CLASSES, BAR_CLASSES, SEGMENT_GROUP_CLASSES } from '@/components/ui/action/action';
@@ -275,7 +275,7 @@ type ReadChoiceId = 'encoding' | 'format' | 'headers' | 'previewAgain' | 'valueD
 const PREVIEW_TABS: PreviewTab[] = [
     { icon: markRaw(ListTreeIcon), id: 'structure', labelKey: 'tab.structure.label' },
     { icon: markRaw(SheetIcon), id: 'table', labelKey: 'tab.table.label' },
-    { icon: markRaw(TextIcon), id: 'text', labelKey: 'tab.text.label' },
+    { icon: markRaw(TextAlignStartIcon), id: 'text', labelKey: 'tab.text.label' },
     { icon: markRaw(InfoIcon), id: 'details', labelKey: 'tab.details.label' }
 ];
 

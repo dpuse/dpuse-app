@@ -27,6 +27,13 @@ describe('IconsPanel', () => {
         expect(wrapper.get('[data-icon-group="lucide"]').findAll('li').length).toBeGreaterThan(0);
     });
 
+    it('shows how many icons a group has in brackets after its title', () => {
+        const wrapper = mount(IconsPanel);
+
+        const logos = wrapper.get('[data-icon-group="logos"]');
+        expect(logos.get('h3').text()).toBe(`Logos (${String(logos.findAll('li').length)})`);
+    });
+
     it('lists DPUse’s own logos apart from those of the sign-in providers', () => {
         const wrapper = mount(IconsPanel);
 
@@ -36,12 +43,25 @@ describe('IconsPanel', () => {
         expect(wrapper.get('[data-icon-group="signIn"]').find('[data-region="GitHubLogo"]').exists()).toBe(true);
     });
 
-    it('adds the connectors when they arrive', async () => {
+    it('says what a Lucide icon is used for under its name', () => {
+        const wrapper = mount(IconsPanel);
+
+        const saveIcon = wrapper
+            .get('[data-icon-group="lucide"]')
+            .findAll('li')
+            .find((item) => item.get('span').text() === 'save');
+        expect(saveIcon?.findAll('span').map((label) => label.text())).toEqual(['save', 'Save changes']);
+    });
+
+    it('adds the connectors when they arrive, by name alone', async () => {
         const wrapper = mount(IconsPanel);
         const connectors = wrapper.get('[data-icon-group="connectors"]');
         expect(connectors.findAll('li')).toHaveLength(0);
 
-        connectorConfigs.value = [{ description: {}, icon: '<svg />', iconDark: null, id: 'dropbox', label: { en: 'Dropbox' }, typeId: 'connector' } as unknown as ConnectorConfig];
+        const usage = { label: { en: 'Source' } }; // A connector's own usage is not text for this page.
+        connectorConfigs.value = [
+            { description: {}, icon: '<svg />', iconDark: null, id: 'dropbox', label: { en: 'Dropbox' }, typeId: 'connector', usage } as unknown as ConnectorConfig
+        ];
         await wrapper.vm.$nextTick();
 
         expect(connectors.get('li').text()).toBe('Dropbox');

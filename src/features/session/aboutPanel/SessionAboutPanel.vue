@@ -77,8 +77,9 @@ function handleSelectPage(pageId: Page['id']): void {
     <ManageHeader />
 
     <!-- 'contain-inline-size' keeps the page to the width of the dialog, because a scroll area grows to fit its content's
-         width. Keyed by page, so each one opens at its top. -->
-    <ScrollArea :key="currentPageId" class="flex-1" :scroll-area-padding-right="0">
+         width. Keyed by page, so each one opens at its top. Labelled, because a
+         page with nothing in it to focus can then still be focused and scrolled with the keyboard. -->
+    <ScrollArea :key="currentPageId" class="flex-1" :label="t(TEXT, currentPage.labelKey)" :scroll-area-padding-right="0">
         <div class="flex max-w-4xl flex-col px-page pt-4 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size" data-region="SessionAboutPanel">
             <component :is="currentPage.component" v-if="currentPage.component" />
             <template v-else>

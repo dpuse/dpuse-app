@@ -82,7 +82,7 @@ describe('SessionAboutPanel', () => {
     });
 
     it.each([
-        ['Icons', 'IconsPanel'],
+        ['Logos and icons', 'IconsPanel'],
         ['Theme', 'ThemePanel']
     ])('opens the %s page in place of the summary, and names it in the trail', async (label, pageRegion) => {
         const wrapper = mountPanel(false);

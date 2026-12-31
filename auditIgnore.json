@@ -1,4 +1,25 @@
 {
     "advisories": [],
-    "shippedAdvisories": []
+    "shippedAdvisories": [
+        {
+            "id": "GHSA-25qv-j4h4-x525",
+            "reason": "'ws', an optional dependency of 'tinybase' that the app does not use or ship",
+            "reviewBy": "2027-01-31"
+        },
+        {
+            "id": "GHSA-8862-65x6-997w",
+            "reason": "'ws', an optional dependency of 'tinybase' that the app does not use or ship",
+            "reviewBy": "2027-01-31"
+        },
+        {
+            "id": "GHSA-rx28-c24h-x234",
+            "reason": "'ws', an optional dependency of 'tinybase' that the app does not use or ship",
+            "reviewBy": "2027-01-31"
+        },
+        {
+            "id": "GHSA-w7p6-25gg-jppr",
+            "reason": "'ws', an optional dependency of 'tinybase' that the app does not use or ship",
+            "reviewBy": "2027-01-31"
+        }
+    ]
 }

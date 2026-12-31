@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ── External Dependencies & Registrations
 import type { ColumnDef } from '@tanstack/vue-table';
-import { ArrowLeftRightIcon, CheckIcon, SheetIcon, TextIcon, XIcon } from '@lucide/vue';
+import { ArrowLeftRightIcon, CheckIcon, SheetIcon, TextAlignStartIcon, XIcon } from '@lucide/vue';
 import { type Component, computed, markRaw, onBeforeUnmount, ref, shallowReactive, shallowRef, useId, watch } from 'vue';
 
 // ── DPUse Framework
@@ -46,7 +46,7 @@ export type EncodingPreviewRow = Record<string, string | null>; // A record's va
 
 const PREVIEW_TABS: { icon: Component; id: PreviewTabId; labelKey: 'tab.table.label' | 'tab.text.label' }[] = [
     { icon: markRaw(SheetIcon), id: 'table', labelKey: 'tab.table.label' },
-    { icon: markRaw(TextIcon), id: 'text', labelKey: 'tab.text.label' }
+    { icon: markRaw(TextAlignStartIcon), id: 'text', labelKey: 'tab.text.label' }
 ]; // In the order, and with the icons, of the item's own preview tabs.
 const MINIMUM_COLUMN_WIDTH_PX = 72; // As in the preview table, so a column of short values keeps its label in view.
 const CHARACTER_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });

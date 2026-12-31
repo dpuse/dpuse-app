@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 // ── Local Framework
-import { constructLucideIconLabel, LUCIDE_ICONS } from '@/features/session/aboutPanel/icons/_lucideIcons';
+import { TEXT } from '@/features/session/aboutPanel/icons/_lucideIcons_.json';
+import { constructLucideIconLabel, constructLucideIconUsage, LUCIDE_ICONS } from '@/features/session/aboutPanel/icons/_lucideIcons';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -26,6 +27,15 @@ describe('constructLucideIconLabel', () => {
         ['XIcon', 'x']
     ])('names %s as lucide.dev does', (name, label) => {
         expect(constructLucideIconLabel(name)).toBe(label);
+    });
+});
+
+describe('constructLucideIconUsage', () => {
+    it('has a label for every icon, and none for an icon that is no longer listed', () => {
+        const names = Object.keys(LUCIDE_ICONS);
+        const namesWithoutUsage = names.filter((name) => constructLucideIconUsage(name).endsWith('.label')); // A key with no label is shown as itself.
+        expect(namesWithoutUsage).toEqual([]);
+        expect(Object.keys(TEXT)).toHaveLength(names.length);
     });
 });
 

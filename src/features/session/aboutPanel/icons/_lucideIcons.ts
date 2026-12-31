@@ -8,17 +8,21 @@ import { ChevronUpIcon, CircleAlertIcon, CircleOffIcon, CircleQuestionMarkIcon, 
 import { CircleXIcon, ClockIcon, CoinsIcon, Columns3CogIcon, CornerDownLeftIcon, CreditCardIcon } from '@lucide/vue';
 import { DatabaseIcon, DatabaseSearchIcon, DecimalsArrowRightIcon, DiffIcon, DownloadIcon } from '@lucide/vue';
 import { EllipsisIcon, EqualApproximatelyIcon, EthernetPortIcon, ExpandIcon, ExternalLinkIcon } from '@lucide/vue';
-import { FileIcon, FileTextIcon, FingerprintIcon, FingerprintPatternIcon, FlagIcon, FolderIcon } from '@lucide/vue';
-import { FoldHorizontalIcon, FunnelIcon, GalleryVerticalEndIcon, GraphStarIcon, GripVerticalIcon } from '@lucide/vue';
-import { HardDriveIcon, HashIcon, InfoIcon, ItalicIcon, KeyRoundIcon, LandmarkIcon, LanguagesIcon } from '@lucide/vue';
-import { LayoutGridIcon, LayoutListIcon, LinkIcon, ListTreeIcon, LoaderCircleIcon, MailIcon } from '@lucide/vue';
-import { Maximize2Icon, MaximizeIcon, MinusIcon, MonitorIcon, MoonIcon, MoveRightIcon, NetworkIcon } from '@lucide/vue';
-import { PaletteIcon, PencilIcon, PlusIcon, PuzzleIcon, RefreshCwIcon, RepeatIcon, RouterIcon } from '@lucide/vue';
-import { RulerIcon, SaveIcon, ScanTextIcon, SearchIcon, SeparatorVerticalIcon, SheetIcon, ShrinkIcon } from '@lucide/vue';
+import { FileIcon, FileTextIcon, FingerprintPatternIcon, FlagIcon, FolderIcon, FoldHorizontalIcon } from '@lucide/vue';
+import { FunnelIcon, GalleryVerticalEndIcon, GraphStarIcon, GripVerticalIcon, HardDriveIcon } from '@lucide/vue';
+import { HashIcon, InfoIcon, ItalicIcon, KeyRoundIcon, LandmarkIcon, LanguagesIcon, LayoutGridIcon } from '@lucide/vue';
+import { LayoutListIcon, LinkIcon, ListTreeIcon, LoaderCircleIcon, MailIcon, Maximize2Icon } from '@lucide/vue';
+import { MaximizeIcon, MinusIcon, MonitorIcon, MoonIcon, MoveRightIcon, NetworkIcon, PaletteIcon } from '@lucide/vue';
+import { PencilIcon, PlusIcon, PuzzleIcon, RefreshCwIcon, RepeatIcon, RouterIcon, RulerIcon } from '@lucide/vue';
+import { SaveIcon, ScanTextIcon, SearchIcon, SeparatorVerticalIcon, SheetIcon, ShrinkIcon } from '@lucide/vue';
 import { SlidersHorizontalIcon, SpaceIcon, SquareDashedIcon, SquareIcon, SquarePenIcon, StarIcon } from '@lucide/vue';
-import { SunIcon, TagsIcon, Tally5Icon, TextAlignStartIcon, TextIcon, ToggleLeftIcon, TrashIcon } from '@lucide/vue';
+import { SunIcon, TagsIcon, Tally5Icon, TextAlignStartIcon, ToggleLeftIcon, TrashIcon } from '@lucide/vue';
 import { TriangleAlertIcon, TypeIcon, UnderlineIcon, UploadIcon, UserCogIcon, UserRoundKeyIcon } from '@lucide/vue';
 import { XIcon, ZoomInIcon, ZoomOutIcon } from '@lucide/vue';
+
+// ── Local Framework
+import { t } from '@/state/locale';
+import { TEXT } from './_lucideIcons_.json'; // TODO: Every label needs its Spanish text ('es'). Until then Spanish shows the English.
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -72,7 +76,6 @@ export const LUCIDE_ICONS = {
     ExternalLinkIcon,
     FileIcon,
     FileTextIcon,
-    FingerprintIcon,
     FingerprintPatternIcon,
     FlagIcon,
     FolderIcon,
@@ -125,7 +128,6 @@ export const LUCIDE_ICONS = {
     TagsIcon,
     Tally5Icon,
     TextAlignStartIcon,
-    TextIcon,
     ToggleLeftIcon,
     TrashIcon,
     TriangleAlertIcon,
@@ -147,4 +149,11 @@ export function constructLucideIconLabel(name: string): string {
         .replace(/Icon$/, '')
         .replaceAll(/(?<=[a-z\d])(?=[A-Z])|(?<=[a-z])(?=\d)/g, '-')
         .toLowerCase();
+}
+
+// What the app uses an icon for. Written by hand, so a new use of an icon is added to its label. A test fails when an
+// icon has no label.
+export function constructLucideIconUsage(name: string): string {
+    const subject = name.charAt(0).toLowerCase() + name.slice(1).replace(/Icon$/, '');
+    return t(TEXT, `${subject}.label` as keyof typeof TEXT);
 }
