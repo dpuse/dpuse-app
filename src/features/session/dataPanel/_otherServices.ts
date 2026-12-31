@@ -1,6 +1,6 @@
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type OtherServiceId = 'axiom' | 'cloudflare' | 'hanko';
+export type OtherServiceId = 'axiom' | 'betterStack' | 'cloudflare' | 'hanko';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -8,6 +8,7 @@ export type OtherServiceId = 'axiom' | 'cloudflare' | 'hanko';
 // not translated.
 export const OTHER_SERVICE_CONFIGS: { id: OtherServiceId; label: string }[] = [
     { id: 'axiom', label: 'Axiom' },
+    { id: 'betterStack', label: 'Better Stack' },
     { id: 'cloudflare', label: 'Cloudflare' },
     { id: 'hanko', label: 'Hanko' }
 ];

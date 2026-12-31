@@ -10,11 +10,13 @@ import { OTHER_SERVICE_CONFIGS, type OtherServiceId } from '../_otherServices';
 
 const PURPOSE_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
     axiom: 'axiom.purpose.text',
+    betterStack: 'betterStack.purpose.text',
     cloudflare: 'cloudflare.purpose.text',
     hanko: 'hanko.purpose.text'
 };
 const RECEIVED_KEYS: Record<OtherServiceId, keyof typeof TEXT> = {
     axiom: 'axiom.received.text',
+    betterStack: 'betterStack.received.text',
     cloudflare: 'cloudflare.received.text',
     hanko: 'hanko.received.text'
 };

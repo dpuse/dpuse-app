@@ -380,13 +380,14 @@ describe('SessionDataPanel data kept elsewhere', () => {
         const wrapper = await mountPanel(undefined);
 
         const services = wrapper.findAll('[data-region="ServiceList"] > li');
-        expect(services.map((service) => service.find('h4').text())).toStrictEqual(['Axiom', 'Cloudflare', 'Hanko']);
+        expect(services.map((service) => service.find('h4').text())).toStrictEqual(['Axiom', 'Better Stack', 'Cloudflare', 'Hanko']);
         expect(services.map((service) => service.findAll('dt').map((term) => term.text()))).toStrictEqual([
+            ['Used for', 'Receives'],
             ['Used for', 'Receives'],
             ['Used for', 'Receives'],
             ['Used for', 'Receives']
         ]);
-        expect(services[1]?.text()).toContain('Hosts the app');
+        expect(services[2]?.text()).toContain('Hosts the app');
     });
 
     it('lists the sessions Hanko recorded in the session history', async () => {
