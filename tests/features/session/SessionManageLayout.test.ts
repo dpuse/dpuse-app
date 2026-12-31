@@ -13,8 +13,8 @@ import SessionManageLayout from '@/features/session/SessionManageLayout.vue';
 // Each section is a text field, so a test can see whether what the user typed is still there.
 vi.mock('@/features/session/aboutPanel/SessionAboutPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="about" />' } }));
 vi.mock('@/features/session/accountPanel/SessionAccountPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="account" />' } }));
-vi.mock('@/features/session/appearancePanel/SessionAppearancePanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="appearance" />' } }));
 vi.mock('@/features/session/dataPanel/SessionDataPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="data" />' } }));
+vi.mock('@/features/session/generalPanel/SessionGeneralPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="general" />' } }));
 vi.mock('@/features/session/pluginsPanel/SessionPluginsPanel.vue', () => ({ __esModule: true, default: { template: '<input data-section="plugins" />' } }));
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -58,12 +58,12 @@ describe('SessionManageLayout', () => {
         expect(wrapper.find<HTMLInputElement>('[data-section="data"]').element.value).toBe('kept');
     });
 
-    it('lists the sections in order, with About DPUse last', async () => {
+    it('lists the sections in order, from General settings to About DPUse', async () => {
         const { wrapper } = await mountLayout('?dlg=about');
 
         expect(wrapper.findAll('nav h3 button').map((button) => button.text())).toEqual([
+            'General settings',
             'Manage your account',
-            'Appearance and language',
             'Manage your data',
             'Manage your plugins',
             'About DPUse'
@@ -72,6 +72,20 @@ describe('SessionManageLayout', () => {
         await vi.waitFor(() => {
             expect(wrapper.find('[data-section="about"]').exists()).toBe(true);
         });
+    });
+
+    it('opens a section with a single page from its name, with no items to unfold', async () => {
+        const { router, wrapper } = await mountLayout('?dlg=data');
+        const button = findSectionButton(wrapper, 'General settings');
+        expect(button.attributes('aria-expanded')).toBeUndefined();
+        expect(button.attributes('aria-current')).toBeUndefined();
+        expect(wrapper.find('#manage-list-general').exists()).toBe(false);
+
+        await openSection(wrapper, 'General settings', 'general');
+
+        expect(router.currentRoute.value.query).toEqual({ dlg: 'general' });
+        expect(findSectionButton(wrapper, 'General settings').attributes('aria-current')).toBe('true');
+        expect(findSectionButton(wrapper, 'Manage your data').attributes('aria-expanded')).toBe('false');
     });
 
     it('leads the sidebar’s title with the Workspace logo, which screen readers skip', async () => {
@@ -87,7 +101,7 @@ describe('SessionManageLayout', () => {
         const { wrapper } = await mountLayout('?dlg=data');
 
         expect(findSectionButton(wrapper, 'Manage your account').attributes('disabled')).toBeDefined();
-        expect(findSectionButton(wrapper, 'Appearance and language').attributes('disabled')).toBeUndefined();
+        expect(findSectionButton(wrapper, 'General settings').attributes('disabled')).toBeUndefined();
         expect(findSectionButton(wrapper, 'Manage your plugins').attributes('disabled')).toBeUndefined();
     });
 

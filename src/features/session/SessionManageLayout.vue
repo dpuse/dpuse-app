@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// The dialog where the user manages their account, settings, data and plugins, and reads about DPUse. Its sidebar
-// names the sections, with the items of the open one listed under its name, and the chosen item's details show beside it. Each
-// section has its own 'dlg' value in the URL, so a link can open any of them.
+// The dialog where the user manages their settings, account, data and plugins, and reads about DPUse. Its sidebar
+// names the sections, with the items of the open one listed under its name, and the chosen item's details show beside it.
+// Each section has its own 'dlg' value in the URL, so a link can open any of them.
 
 // ── External Dependencies & Registrations
 import { useRoute } from 'vue-router';
 import { useScroll } from '@vueuse/core';
-import { ChevronRightIcon, HardDriveIcon, InfoIcon, PaletteIcon, PuzzleIcon, UserCogIcon } from '@lucide/vue';
+import { ChevronRightIcon, HardDriveIcon, InfoIcon, PuzzleIcon, SettingsIcon, UserCogIcon } from '@lucide/vue';
 import { type Component, computed, provide, shallowRef, useTemplateRef } from 'vue';
 
 // ── Local Framework
@@ -27,14 +27,15 @@ import WorkspaceLogo from '@/components/branding/WorkspaceLogo.vue';
 // ── Dynamic Components
 const SessionAboutPanel = defineLazyComponent(() => import('./aboutPanel/SessionAboutPanel.vue'), 'SessionAboutPanel');
 const SessionAccountPanel = defineLazyComponent(() => import('./accountPanel/SessionAccountPanel.vue'), 'SessionAccountPanel');
-const SessionAppearancePanel = defineLazyComponent(() => import('./appearancePanel/SessionAppearancePanel.vue'), 'SessionAppearancePanel');
 const SessionDataPanel = defineLazyComponent(() => import('./dataPanel/SessionDataPanel.vue'), 'SessionDataPanel');
+const SessionGeneralPanel = defineLazyComponent(() => import('./generalPanel/SessionGeneralPanel.vue'), 'SessionGeneralPanel');
 const SessionPluginsPanel = defineLazyComponent(() => import('./pluginsPanel/SessionPluginsPanel.vue'), 'SessionPluginsPanel');
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 interface Section {
     component: Component;
+    hasSinglePage?: boolean; // Its name in the sidebar opens the page itself, with no items under it.
     icon: Component;
     id: ManageSectionId;
     isDisabled: boolean;
@@ -52,8 +53,8 @@ const { currentDialogId, openDialog } = useDialogs();
 
 // A guest has no account to manage, so that section is disabled.
 const sections = computed<Section[]>(() => [
+    { component: SessionGeneralPanel, hasSinglePage: true, icon: SettingsIcon, id: 'general', isDisabled: false, label: t(TEXT, 'general.label') },
     { component: SessionAccountPanel, icon: UserCogIcon, id: 'account', isDisabled: sessionIsAuthenticated.value !== true, label: t(TEXT, 'account.label') },
-    { component: SessionAppearancePanel, icon: PaletteIcon, id: 'appearance', isDisabled: false, label: t(TEXT, 'appearance.label') },
     { component: SessionDataPanel, icon: HardDriveIcon, id: 'data', isDisabled: false, label: t(TEXT, 'data.label') },
     { component: SessionPluginsPanel, icon: PuzzleIcon, id: 'plugins', isDisabled: false, label: t(TEXT, 'plugins.label') },
     { component: SessionAboutPanel, icon: InfoIcon, id: 'about', isDisabled: false, label: t(TEXT, 'about.label') }
@@ -79,6 +80,12 @@ const { y: sidebarScrollTop } = useScroll(sidebarScrollElement);
 
 function handleOpenSection(sectionId: ManageSectionId): void {
     if (sectionId !== currentDialogId.value) void openDialog(sectionId);
+}
+
+// On a narrow dialog the page replaces the sidebar, even when it is the page the user has just come back from.
+async function handleOpenSinglePage(sectionId: ManageSectionId): Promise<void> {
+    if (sectionId !== currentDialogId.value) await openDialog(sectionId); // Awaited so a narrow dialog never shows the section before it.
+    masterDetailPanelComponent.value?.openDetail();
 }
 </script>
 
@@ -113,9 +120,23 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                 <ScrollArea class="flex-1" has-edge-fades :scroll-area-padding-right="0" @initialised="sidebarScrollElement = $event">
                     <nav :aria-label="t(TEXT, 'workspace.title')" class="flex flex-col gap-y-1 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size">
                         <div v-for="section in sections" :key="section.id" class="flex flex-col">
-                            <!-- Name ─ One section is always open, so the open one's name does nothing when selected. -->
+                            <!-- Name ─ One section is always open, so the open one's name does nothing when selected. The name
+                                 of a section with a single page opens that page, so it looks and behaves as an item does. -->
                             <h3 class="flex px-2">
                                 <button
+                                    v-if="section.hasSinglePage"
+                                    :aria-current="section.id === currentSection?.id ? 'true' : undefined"
+                                    class="flex min-w-0 flex-1 items-center gap-x-2 rounded-md p-2 text-left heading-section focus-visible:-outline-offset-2 disabled:opacity-50"
+                                    :class="section.id === currentSection?.id ? 'state-selected hover:state-selected-hover' : 'not-disabled:hover:state-hover-row'"
+                                    :disabled="section.isDisabled"
+                                    type="button"
+                                    @click="handleOpenSinglePage(section.id)"
+                                >
+                                    <component :is="section.icon" aria-hidden="true" class="size-5 flex-none text-muted" :stroke-width="1.5" />
+                                    <span class="min-w-0 flex-1 truncate">{{ section.label }}</span>
+                                </button>
+                                <button
+                                    v-else
                                     :aria-controls="constructSectionListId(section.id)"
                                     :aria-disabled="section.id === currentSection?.id"
                                     :aria-expanded="section.id === currentSection?.id"
@@ -139,6 +160,7 @@ function handleOpenSection(sectionId: ManageSectionId): void {
                             <!-- Items ─ Filled by the section, through 'ManageList'. It folds by its row's height. Folded, its
                                  items stay on the page, so 'inert' keeps them from the keyboard and screen readers. -->
                             <div
+                                v-if="!section.hasSinglePage"
                                 class="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
                                 :class="section.id === currentSection?.id ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
                                 :inert="section.id !== currentSection?.id"

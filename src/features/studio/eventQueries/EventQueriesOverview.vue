@@ -167,6 +167,12 @@ const selectedDetailSummary = computed((): { kindLabel: string; label: string } 
     if (modelReferenceConfig) return { kindLabel: t(TEXT, 'model.label'), label: localiseReference(modelReferenceConfig, localeId.value).label };
     return { kindLabel: t(TEXT, 'area.label'), label: localiseConfig(areaConfig, localeId.value).label };
 });
+// What the detail pane says with nothing selected. A list with no event queries has nothing to select, so it asks for
+// the first one to be added. The diagram still has its context to select.
+const noSelectionText = computed(() => {
+    if (currentViewId.value === 'diagram') return t(TEXT, 'noSelection.diagram.text');
+    return t(TEXT, eventQueryConfigs.value?.length === 0 ? 'noSelection.empty.text' : 'noSelection.text');
+});
 
 // ── Focused Event ─ The event the diagram is drilled down to, which takes a new event query, and the event queries
 // saved for it, which its detail lists.
@@ -392,7 +398,7 @@ function updateEventQueryIdParameter(eventQueryId?: string): void {
             </template>
 
             <template #no-selection>
-                <SelectPlaceholder :message="t(TEXT, currentViewId === 'diagram' ? 'noSelection.diagram.text' : 'noSelection.text')" />
+                <SelectPlaceholder :message="noSelectionText" />
             </template>
         </MasterDetailPanel>
 

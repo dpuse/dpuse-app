@@ -165,10 +165,15 @@ describe('event queries overview', () => {
     });
 
     describe('detail', () => {
-        it('asks for a selection while the list has none', async () => {
+        it.each([
+            ['asks for the first event query to be added when the list has none', [], 'noSelection.empty.text'],
+            ['asks for an event query to be selected or added when the list has some', [buildEventQuery('a', 'Hires')], 'noSelection.text']
+        ] as const)('%s', async (_name, eventQueryConfigs, textKey) => {
+            const state = await getState();
+            state.eventQueryConfigs.value = [...eventQueryConfigs];
             const wrapper = await mountOverview(await buildRouter('/eventQueries/list'));
 
-            expect(wrapper.text()).toContain(t(OVERVIEW_TEXT, 'noSelection.text'));
+            expect(wrapper.text()).toContain(t(OVERVIEW_TEXT, textKey));
             wrapper.unmount();
         });
 

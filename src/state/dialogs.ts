@@ -44,12 +44,12 @@ const MANAGE_DIALOG_CONFIG: DialogConfig = { component: SessionManageLayout, fra
 const DIALOG_CONFIGS = {
     about: MANAGE_DIALOG_CONFIG,
     account: MANAGE_DIALOG_CONFIG,
-    appearance: MANAGE_DIALOG_CONFIG,
     // A minimum height rather than a fixed one, because the sign-in steps differ in height. The minimum stops the frame
     // collapsing around the loading spinner without being taller than the first step.
     auth: { component: SessionAuthPanel, frameId: 'auth', maxWidth: '24rem', minHeight: '250px', sizing: 'reserved' },
     connection: { component: ConnectionPanel, frameId: 'connection', sizing: 'full' },
     data: MANAGE_DIALOG_CONFIG,
+    general: MANAGE_DIALOG_CONFIG,
     plugins: MANAGE_DIALOG_CONFIG
 } satisfies Record<string, DialogConfig>;
 

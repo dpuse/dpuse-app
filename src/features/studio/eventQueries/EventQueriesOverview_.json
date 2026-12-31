@@ -14,7 +14,11 @@
         "newEventQuery.save.label": { "en": "Save", "es": "Guardar" },
         "newEventQuery.title": { "en": "New Event Query", "es": "Nueva consulta de eventos" },
         "noSelection.diagram.text": { "en": "Select a node in the diagram.", "es": "Selecciona un nodo en el diagrama." },
-        "noSelection.text": { "en": "Select an event query from the list.", "es": "Selecciona una consulta de eventos de la lista." },
+        "noSelection.empty.text": { "en": "Add an event query to get started.", "es": "Añade una consulta de eventos para empezar." },
+        "noSelection.text": {
+            "en": "Select an event query from the list, or add a new one.",
+            "es": "Selecciona una consulta de eventos de la lista o añade una nueva."
+        },
         "retrieval.cancelled.text": {
             "en": "Loading event queries was cancelled.",
             "en-CA": "Loading event queries was cancelled.",
