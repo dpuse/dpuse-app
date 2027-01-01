@@ -218,7 +218,7 @@ const heldItemSections = computed(() => [
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
-const selectedItemId = ref(takeRestoredSelectionId()); // The Assistant's link back reopens the dialog on the item it closed on.
+const selectedItemId = ref(takeRestoredSelectionId()); // The Assistant's link back reopens the dialog on the item it closed on, and the notice that an issue is fixed opens it on the issues.
 const currentItemId = computed(() => {
     const itemId = selectedItemId.value;
     const isSelectable = storedItems.value.some((item) => item.id === itemId) || heldItems.value.some((item) => item.id === itemId && !item.isDisabled);

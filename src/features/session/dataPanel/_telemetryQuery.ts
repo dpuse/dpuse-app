@@ -2,6 +2,7 @@
 import { buildFetchError } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
+import type { ErrorGroupStatusId } from '@/state/errorGroups';
 import { getSessionToken } from '@/services/auth';
 import { DPUSE_API_HOST, getBrowserId } from '@/observability/eventTracking';
 
@@ -96,8 +97,6 @@ export interface ErrorGroupError {
     message: string;
     name: string;
 }
-
-export type ErrorGroupStatusId = 'fixed' | 'noActionPlanned' | 'open' | 'recurred';
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

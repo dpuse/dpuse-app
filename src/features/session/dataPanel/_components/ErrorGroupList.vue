@@ -5,7 +5,7 @@
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
 // ── DPUse Framework
 import { AppError } from '@dpuse/dpuse-shared';
@@ -15,7 +15,8 @@ import type { ErrorGroupItem } from './ErrorGroupDetail.vue';
 import { TEXT } from './ErrorGroupList_.json';
 import { useManageTrailLevel } from '@/features/session/_manage/manageSection';
 import { type AppFailure, raiseFailure } from '@/state/errors';
-import { type ErrorGroup, type ErrorGroupStatusId, retrieveErrorGroups } from '../_telemetryQuery';
+import { clearFixedErrorGroups, type ErrorGroupStatusId, latestErrorGroupStatusChange } from '@/state/errorGroups';
+import { type ErrorGroup, retrieveErrorGroups } from '../_telemetryQuery';
 import { formatLocaleId, t } from '@/state/locale';
 
 // ── Static Components
@@ -38,7 +39,7 @@ const STATUS_CONFIGS: Record<ErrorGroupStatusId | 'unknown', { color?: 'danger' 
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// ── Error Groups ─ Read once as the list opens.
+// ── Error Groups ─ Read once as the list opens. A status that changes after that is sent to a signed-in user.
 const retrievalFailure = shallowRef<AppFailure>();
 const {
     executeImmediate: loadErrorGroups,
@@ -65,6 +66,15 @@ useManageTrailLevel(
         selectedItemId.value = undefined;
     }
 );
+
+// ── Side Effects ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+clearFixedErrorGroups(); // The list shows which errors are fixed, so the notice has nothing more to say.
+
+watch(latestErrorGroupStatusChange, (statusChange) => {
+    if (!statusChange) return;
+    errorGroups.value = errorGroups.value?.map((errorGroup) => (errorGroup.id === statusChange.id ? { ...errorGroup, statusId: statusChange.statusId } : errorGroup));
+});
 
 // ── Event Handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
 

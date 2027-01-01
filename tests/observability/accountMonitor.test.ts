@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectionAccountConfigs } from '@/state/configs';
 import type { useMonitorSocket } from '@/observability/monitorSocket';
 import { accountId, expiresAt } from '@/state/session';
+import { clearFixedErrorGroups, fixedErrorGroupIds, latestErrorGroupStatusChange } from '@/state/errorGroups';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -20,13 +21,14 @@ vi.mock('@/observability/monitorSocket', () => ({
     }
 }));
 
-await import('@/observability/accountMonitor');
+const { terminate } = await import('@/observability/accountMonitor');
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('accountMonitor', () => {
     afterEach(() => {
         accountId.value = undefined;
+        clearFixedErrorGroups();
         connectionAccountConfigs.value = [];
         expiresAt.value = undefined;
     });
@@ -56,5 +58,23 @@ describe('accountMonitor', () => {
         socketOptions.current?.onMessage({ config: { connections: [{ ...connection, extra: 'dropped' }] } });
 
         expect(connectionAccountConfigs.value).toStrictEqual([connection]);
+    });
+
+    it("announces an error's new status and keeps the connections", () => {
+        const connection = { connectorId: 'dpuse-connector-dropbox', externalAccountId: 'dbid:1', id: 'connection-1' };
+        connectionAccountConfigs.value = [connection];
+
+        socketOptions.current?.onMessage({ typeId: 'errorGroupStatus', id: 'a', statusId: 'fixed' });
+
+        expect(latestErrorGroupStatusChange.value).toStrictEqual({ id: 'a', statusId: 'fixed' });
+        expect(connectionAccountConfigs.value).toStrictEqual([connection]);
+    });
+
+    it('forgets the fixed errors on sign-out, so the next user is not told of them', () => {
+        socketOptions.current?.onMessage({ typeId: 'errorGroupStatus', id: 'a', statusId: 'fixed' });
+
+        terminate();
+
+        expect(fixedErrorGroupIds.value).toStrictEqual([]);
     });
 });

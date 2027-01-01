@@ -4,7 +4,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
 // ── Local Framework
 import ErrorGroupList from '@/features/session/dataPanel/_components/ErrorGroupList.vue';
-import { type ErrorGroup, type ErrorGroupStatusId, retrieveErrorGroups } from '@/features/session/dataPanel/_telemetryQuery';
+import { announceErrorGroupStatus, type ErrorGroupStatusId, fixedErrorGroupIds } from '@/state/errorGroups';
+import { type ErrorGroup, retrieveErrorGroups } from '@/features/session/dataPanel/_telemetryQuery';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,26 @@ describe('ErrorGroupList', () => {
             ['Failed to preview the file.', 'dpuse-connector-dropbox.Connector.previewObject'],
             ['Failed to fetch.', 'TypeError']
         ]);
+    });
+
+    it('shows a status that changes while the list is open, without reading the list again', async () => {
+        const wrapper = await mountList([buildErrorGroup('a'), buildErrorGroup('b')]);
+
+        announceErrorGroupStatus({ id: 'b', statusId: 'noActionPlanned' });
+        await flushPromises();
+
+        const rows = wrapper.findAll('li button').map((row) => row.text());
+        expect(rows[0]).toContain('Open');
+        expect(rows[1]).toContain('No action planned');
+        expect(retrieveErrorGroups).toHaveBeenCalledOnce();
+    });
+
+    it('clears the notice of fixed errors as it opens', async () => {
+        announceErrorGroupStatus({ id: 'a', statusId: 'fixed' });
+
+        await mountList([buildErrorGroup('a', { statusId: 'fixed' })]);
+
+        expect(fixedErrorGroupIds.value).toStrictEqual([]);
     });
 
     it('says there are no issues', async () => {

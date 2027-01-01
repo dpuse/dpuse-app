@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 // ── Local Framework
 import { defineLazyComponent } from '@/utilities/index.ts';
+import { fixedErrorGroupIds } from '@/state/errorGroups';
 import { t } from '@/state/locale';
 import { TEXT } from './App_.json';
 import { useDialogs } from '@/state/dialogs';
@@ -26,6 +27,7 @@ import { navigationPendingDepth, replaceRouteQuery } from '@/router';
 import AssistantPaneToggle from '@/features/assistant/AssistantPaneToggle.vue'; // Static, because it is always visible.
 import Dialog from '@/components/ui/dialog/Dialog.vue'; // Static, so the frame opens while the dialog's own chunk loads.
 import ErrorDialog from '@/components/ui/error/ErrorDialog.vue'; // Static, so it can show even when a chunk fails to load.
+import IssueFixedNotice from '@/components/ui/IssueFixedNotice.vue'; // Static, so it can show even when a chunk fails to load.
 import LibraryPaneToggle from '@/features/library/LibraryPaneToggle.vue'; // Static, because it is always visible.
 import NewVersionNotice from '@/components/ui/NewVersionNotice.vue'; // Static, because once a new version is deployed this version's chunks are gone.
 import RouterViewTransition from '@/components/ui/RouterViewTransition.vue'; // Static, so its spinner can show while other chunks load.
@@ -232,6 +234,9 @@ function syncPaneQuery(): void {
         <div
             class="pointer-events-none fixed right-[calc(var(--spacing-page)+env(safe-area-inset-right))] bottom-[calc(var(--safe-bottom-offset)+2.5rem+0.75rem)] left-[calc(var(--spacing-page)+env(safe-area-inset-left))] z-55 flex flex-col gap-2 sm:items-end"
         >
+            <!-- Issue Fixed Notice ─ Tells a signed-in user that an error they met is fixed. -->
+            <IssueFixedNotice v-if="fixedErrorGroupIds.length > 0" />
+
             <!-- New Version Notice ─ For users who stay on one screen, since moving to another loads the new version. -->
             <NewVersionNotice v-if="newAppVersionIsAvailable || moduleUpdateIsAvailable" />
         </div>

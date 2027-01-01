@@ -64,7 +64,7 @@ const currentSection = computed(() => sections.value.find((section) => section.i
 // ── Panes
 const masterDetailPanelComponent = useTemplateRef<{ closeDetail: () => void; isNarrow: boolean; openDetail: () => void }>('masterDetailPanel'); // Typed by what it exposes, because 'MasterDetailPanel' is generic.
 const hasPluginInUrl = route.query.dlg === 'plugins' && route.query.plg != null; // A link to a plugin opens on it, not on the sidebar, on a narrow dialog.
-const hasRestoredSelection = restoredSelectionId.value !== undefined; // The Assistant's link back opens on the item the dialog closed on, as a link to a plugin does.
+const hasRestoredSelection = restoredSelectionId.value !== undefined; // The Assistant's link back and the notice that an issue is fixed open on an item, as a link to a plugin does.
 provide(manageContextKey, {
     currentSection,
     isNarrow: computed(() => masterDetailPanelComponent.value?.isNarrow ?? false),

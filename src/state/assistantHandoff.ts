@@ -24,7 +24,7 @@ export interface AssistantReturn {
 
 export const assistantReturn: ShallowRef<AssistantReturn | undefined> = shallowRef();
 export const pendingAssistantQuestion: ShallowRef<string | undefined> = shallowRef();
-export const restoredSelectionId: ShallowRef<string | undefined> = shallowRef(); // Set while a dialog reopens from the Assistant's link back, and taken by the dialog as it opens.
+export const restoredSelectionId: ShallowRef<string | undefined> = shallowRef(); // Set while a dialog opens on a chosen item, from the Assistant's link back or the notice that an issue is fixed, and taken by the dialog as it opens.
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ export function returnFromAssistant(router: Router): void {
     void replaceRouteQuery(router, { dlg: dialogId });
 }
 
-// Hands the selection to the dialog reopening from the link back, once.
+// Hands the selection to the dialog opening on it, once.
 export function takeRestoredSelectionId(): string | undefined {
     const selectionId = restoredSelectionId.value;
     restoredSelectionId.value = undefined;

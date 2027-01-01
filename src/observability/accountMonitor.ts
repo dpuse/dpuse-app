@@ -8,11 +8,21 @@ import { raiseAppFailure } from '@/state/errors';
 import { useMonitorSocket } from '@/observability/monitorSocket';
 import { accountConfigStatus, type ConnectionAccountConfig, connectionAccountConfigs } from '@/state/configs';
 import { accountId, expiresAt } from '@/state/session';
+import { announceErrorGroupStatus, clearFixedErrorGroups, type ErrorGroupStatusChange } from '@/state/errorGroups';
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-interface AccountMessage {
+type AccountMessage = AccountConfigMessage | ErrorGroupStatusMessage;
+
+// The account's config, sent as the socket opens and whenever it changes. A deleted account's message has none.
+interface AccountConfigMessage {
     config?: { connections?: ConnectionAccountConfig[] };
+    typeId: 'delete' | 'init' | 'update';
+}
+
+// Sent when DPUse changes the status of an error this user met.
+interface ErrorGroupStatusMessage extends ErrorGroupStatusChange {
+    typeId: 'errorGroupStatus';
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -30,6 +40,10 @@ const socket = useMonitorSocket<AccountMessage>({
         accountConfigStatus.value = { typeId: 'pending' }; // Data from a previous connection can't be trusted as current until the next one has proven itself.
     },
     onMessage: (message) => {
+        if (message.typeId === 'errorGroupStatus') {
+            announceErrorGroupStatus({ id: message.id, statusId: message.statusId });
+            return;
+        }
         connectionAccountConfigs.value = (message.config?.connections ?? []).map(({ connectorId, externalAccountId, id }) => ({ connectorId, externalAccountId, id }));
         accountConfigStatus.value = { typeId: 'ready' };
     },
@@ -55,7 +69,9 @@ export function initialise(): void {
     socket.open();
 }
 
-// Sign-out closes the socket on purpose, so a tab being looked at again does not reopen it.
+// Sign-out closes the socket on purpose, so a tab being looked at again does not reopen it. The fixed errors were met
+// by the user signing out, so the next user is not told of them.
 export function terminate(): void {
     socket.close();
+    clearFixedErrorGroups();
 }
