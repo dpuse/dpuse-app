@@ -1,21 +1,42 @@
 {
     "TEXT": {
+        "address.label": { "en": "Address", "es": "Dirección" },
         "api.text": {
             "en": "The API is the part of DPUse that runs on DPUse’s servers. The Workbench calls it to sign you in, to find out which plugins are available and to send your questions to the Assistant’s AI model.",
             "es": "La API es la parte de DPUse que se ejecuta en los servidores de DPUse. El Workbench la llama para iniciar tu sesión, para saber qué complementos están disponibles y para enviar tus preguntas al modelo de IA del Asistente."
         },
         "api.title": { "en": "API", "es": "API" },
+        "authentication.text": {
+            "en": "The authentication service confirms who you are when you sign in. It’s run by Hanko, which also keeps a history of your sessions.",
+            "es": "El servicio de autenticación confirma quién eres cuando inicias sesión. Lo gestiona Hanko, que también guarda un historial de tus sesiones."
+        },
+        "authentication.title": { "en": "Authentication service", "es": "Servicio de autenticación" },
         "engine.text": {
             "en": "The engine is the part of DPUse that does the processing. It runs in the background in your browser, and runs the connectors that preview, audit and load your items.",
             "es": "El motor es la parte de DPUse que realiza el procesamiento. Se ejecuta en segundo plano en tu navegador y ejecuta los conectores que previsualizan, auditan y cargan tus elementos."
         },
         "engine.title": { "en": "Engine", "es": "Motor" },
         "icons.label": { "en": "Logos and icons", "es": "Logotipos e iconos" },
+        "sampleData.text": {
+            "en": "The sample data is a set of example files, read by the DPUse File Store Emulator and DPUse Application Emulator connectors, so you can try DPUse without using data of your own.",
+            "es": "Los datos de ejemplo son un conjunto de archivos que leen los conectores DPUse File Store Emulator y DPUse Application Emulator, para que puedas probar DPUse sin usar tus propios datos."
+        },
+        "sampleData.title": { "en": "Sample data", "es": "Datos de ejemplo" },
+        "status.text": {
+            "en": "The status page shows whether DPUse is working normally. It’s run by Better Stack, apart from the rest of DPUse.",
+            "es": "La página de estado muestra si DPUse funciona con normalidad. La gestiona Better Stack, aparte del resto de DPUse."
+        },
+        "status.title": { "en": "Status page", "es": "Página de estado" },
         "summary.label": { "en": "Summary", "es": "Resumen" },
         "theme.label": { "en": "Theme", "es": "Tema" },
         "unknown.text": { "en": "Unknown", "es": "Desconocida" },
         "version.label": { "en": "Version", "es": "Versión" },
         "version.text": { "en": "v{version}", "es": "v{version}" },
+        "website.text": {
+            "en": "The website introduces DPUse, and is the home of its documentation and blog. The Library in the Workbench shows the same pages beside your work.",
+            "es": "El sitio web presenta DPUse y reúne su documentación y su blog. La Biblioteca del Workbench muestra las mismas páginas junto a tu trabajo."
+        },
+        "website.title": { "en": "Website", "es": "Sitio web" },
         "workbench.text": {
             "en": "The Workbench is the DPUse app you open in your browser. It gives you the Studio and the Assistant to work with your data, and the Library to read the help beside them.",
             "es": "El Workbench es la aplicación de DPUse que abres en tu navegador. Te ofrece el Estudio y el Asistente para trabajar con tus datos, y la Biblioteca para leer la ayuda junto a ellos."

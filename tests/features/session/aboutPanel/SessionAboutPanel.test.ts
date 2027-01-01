@@ -19,7 +19,10 @@ const PAGE_LOAD_TIMEOUT_MS = 4000; // The icons page reads every source file, wh
 
 describe('SessionAboutPanel', () => {
     beforeEach(() => {
-        vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 'dpuse-api', typeId: 'api', version: '1.0.171' })));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string) => Promise.resolve(Response.json({ version: url === 'https://api.dpuse.app/ping' ? '1.0.171' : '1.0.147' })))
+        );
     });
 
     afterEach(() => {
@@ -61,19 +64,66 @@ describe('SessionAboutPanel', () => {
         expect(api.get('dd').text()).toBe('v1.0.171');
     });
 
-    it('keeps the API’s version as unknown when the API cannot be reached', async () => {
+    it('shows the sample data’s version as unknown until it is read, and then its version', async () => {
+        const wrapper = mountPanel();
+        const sampleData = wrapper.get('[data-about="sampleData"]');
+        expect(sampleData.get('dd').text()).toBe('Unknown');
+
+        await flushPromises();
+
+        expect(fetch).toHaveBeenCalledWith('https://sample-data-eu.dpuse.app/config.json');
+        expect(sampleData.get('dd').text()).toBe('v1.0.147');
+    });
+
+    it('keeps the versions of the API and the sample data as unknown when neither can be reached', async () => {
         vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')));
         const wrapper = mountPanel();
 
         await flushPromises();
 
         expect(wrapper.get('[data-about="api"] dd').text()).toBe('Unknown');
+        expect(wrapper.get('[data-about="sampleData"] dd').text()).toBe('Unknown');
+    });
+
+    it('lists each part of DPUse with its address, from the website to the status page', () => {
+        const wrapper = mountPanel();
+
+        expect(wrapper.findAll('[data-about]').map((part) => [part.get('h3').text(), part.findAll('dd').at(-1)?.text()])).toStrictEqual([
+            ['Website', 'www.dpuse.app'],
+            ['Workbench', 'my.dpuse.app'],
+            ['Engine', 'engine-eu.dpuse.app'],
+            ['API', 'api.dpuse.app'],
+            ['Authentication service', 'auth.dpuse.app'],
+            ['Sample data', 'sample-data-eu.dpuse.app'],
+            ['Status page', 'status.dpuse.app']
+        ]);
+    });
+
+    it('links only the addresses that open a page', () => {
+        const wrapper = mountPanel();
+
+        expect(wrapper.findAll('[data-about] a').map((link) => link.attributes('href'))).toStrictEqual([
+            'https://www.dpuse.app',
+            'https://my.dpuse.app',
+            'https://status.dpuse.app'
+        ]);
+    });
+
+    it('shows a version only for the parts whose version the app can read', () => {
+        const wrapper = mountPanel();
+
+        const versionedParts = wrapper.findAll('[data-about]').filter((part) => part.findAll('dt').some((term) => term.text() === 'Version'));
+        expect(versionedParts.map((part) => part.attributes('data-about'))).toStrictEqual(['workbench', 'engine', 'api', 'sampleData']);
     });
 
     it.each([
         ['workbench', 'WorkbenchLogo'],
         ['engine', 'EngineLogo'],
-        ['api', 'APILogo']
+        ['api', 'APILogo'],
+        ['website', 'DPUseLogo'],
+        ['status', 'StatusLogo'],
+        ['authentication', 'AuthenticationLogo'],
+        ['sampleData', 'SampleDataLogo']
     ])('shows the logo of the %s beside its heading, hidden from screen readers', (sectionId, logoRegion) => {
         const wrapper = mountPanel();
 
