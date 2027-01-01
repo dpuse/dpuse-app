@@ -8,12 +8,18 @@ import type { EngineConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { engineConfig } from '@/state/configs';
+import { version as hankoSdkVersion } from '~/node_modules/@teamhanko/hanko-frontend-sdk/package.json';
 import SessionAboutPanel from '@/features/session/aboutPanel/SessionAboutPanel.vue';
 import { version } from '~/package.json';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const PAGE_LOAD_TIMEOUT_MS = 4000; // The icons page reads every source file, which is slow on a busy machine.
+const PUBLISHED_VERSIONS: Record<string, string | undefined> = {
+    'https://api.dpuse.app/ping': '1.0.171',
+    'https://sample-data-eu.dpuse.app/config.json': '1.0.147',
+    'https://www.dpuse.app/kb/config.json': '1.0.209'
+};
 
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -21,7 +27,7 @@ describe('SessionAboutPanel', () => {
     beforeEach(() => {
         vi.stubGlobal(
             'fetch',
-            vi.fn((url: string) => Promise.resolve(Response.json({ version: url === 'https://api.dpuse.app/ping' ? '1.0.171' : '1.0.147' })))
+            vi.fn((url: string) => Promise.resolve(Response.json({ version: PUBLISHED_VERSIONS[url] })))
         );
     });
 
@@ -75,7 +81,18 @@ describe('SessionAboutPanel', () => {
         expect(sampleData.get('dd').text()).toBe('v1.0.147');
     });
 
-    it('keeps the versions of the API and the sample data as unknown when neither can be reached', async () => {
+    it('shows the website’s version as unknown until it is read, and then its version', async () => {
+        const wrapper = mountPanel();
+        const website = wrapper.get('[data-about="website"]');
+        expect(website.get('dd').text()).toBe('Unknown');
+
+        await flushPromises();
+
+        expect(fetch).toHaveBeenCalledWith('https://www.dpuse.app/kb/config.json');
+        expect(website.get('dd').text()).toBe('v1.0.209');
+    });
+
+    it('keeps the versions of the API, the sample data and the website as unknown when none can be reached', async () => {
         vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')));
         const wrapper = mountPanel();
 
@@ -83,25 +100,36 @@ describe('SessionAboutPanel', () => {
 
         expect(wrapper.get('[data-about="api"] dd').text()).toBe('Unknown');
         expect(wrapper.get('[data-about="sampleData"] dd').text()).toBe('Unknown');
+        expect(wrapper.get('[data-about="website"] dd').text()).toBe('Unknown');
     });
 
-    it('lists each part of DPUse with its address, from the website to the status page', () => {
+    it('shows the version of the Hanko SDK for authentication, labelled as the SDK’s', () => {
         const wrapper = mountPanel();
 
-        expect(wrapper.findAll('[data-about]').map((part) => [part.get('h3').text(), part.findAll('dd').at(-1)?.text()])).toStrictEqual([
-            ['Website', 'www.dpuse.app'],
-            ['Workbench', 'my.dpuse.app'],
-            ['Engine', 'engine-eu.dpuse.app'],
-            ['API', 'api.dpuse.app'],
-            ['Authentication service', 'auth.dpuse.app'],
-            ['Sample data', 'sample-data-eu.dpuse.app'],
-            ['Status page', 'status.dpuse.app']
+        const authentication = wrapper.get('[data-about="authentication"]');
+        expect(authentication.findAll('dt').map((term) => term.text())).toStrictEqual(['SDK version']);
+        expect(authentication.get('dd').text()).toBe(`v${hankoSdkVersion}`);
+    });
+
+    it('lists each part of DPUse, from the website to the status page', () => {
+        const wrapper = mountPanel();
+
+        expect(wrapper.findAll('[data-about] h3').map((heading) => heading.text())).toStrictEqual([
+            'Website',
+            'Workbench',
+            'Engine',
+            'API',
+            'Authentication',
+            'Sample data',
+            'Status page'
         ]);
     });
 
-    it('links only the addresses that open a page', () => {
+    it('shows an address, as a link, only for the parts whose address opens a page', () => {
         const wrapper = mountPanel();
 
+        const addressedParts = wrapper.findAll('[data-about]').filter((part) => part.findAll('dt').some((term) => term.text() === 'Address'));
+        expect(addressedParts.map((part) => part.attributes('data-about'))).toStrictEqual(['website', 'workbench', 'status']);
         expect(wrapper.findAll('[data-about] a').map((link) => link.attributes('href'))).toStrictEqual([
             'https://www.dpuse.app',
             'https://my.dpuse.app',
@@ -109,11 +137,11 @@ describe('SessionAboutPanel', () => {
         ]);
     });
 
-    it('shows a version only for the parts whose version the app can read', () => {
+    it('shows a version of its own only for the parts whose version the app can read', () => {
         const wrapper = mountPanel();
 
         const versionedParts = wrapper.findAll('[data-about]').filter((part) => part.findAll('dt').some((term) => term.text() === 'Version'));
-        expect(versionedParts.map((part) => part.attributes('data-about'))).toStrictEqual(['workbench', 'engine', 'api', 'sampleData']);
+        expect(versionedParts.map((part) => part.attributes('data-about'))).toStrictEqual(['website', 'workbench', 'engine', 'api', 'sampleData']);
     });
 
     it.each([

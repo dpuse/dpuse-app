@@ -315,18 +315,32 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(11);
     });
 
-    it('disables the connections of an account for a guest, and nothing else', async () => {
+    it('disables the connections and the session history of an account for a guest, and nothing else', async () => {
         sessionIsAuthenticated.value = false;
         const guestWrapper = await mountPanel(undefined);
         expect(
             ['Connections', 'Session history', 'Usage history', 'Issues', 'Interface performance'].map(
                 (label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null
             )
-        ).toStrictEqual([true, false, false, false, false]);
+        ).toStrictEqual([true, true, false, false, false]);
 
         sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
         expect(findItemButton(wrapper, 'Connections')?.attributes('disabled')).toBeUndefined();
+        expect(findItemButton(wrapper, 'Session history')?.attributes('disabled')).toBeUndefined();
+    });
+
+    it('returns to the overview when the user signs out with their session history open', async () => {
+        sessionIsAuthenticated.value = true;
+        const wrapper = await mountPanel(undefined);
+        await findItemButton(wrapper, 'Session history')?.trigger('click');
+        expect(wrapper.find('[data-region="AuditLogList"]').exists()).toBe(true);
+
+        sessionIsAuthenticated.value = false;
+        await flushPromises();
+
+        expect(wrapper.find('[data-region="AuditLogList"]').exists()).toBe(false);
+        expect(findItemButton(wrapper, 'Overview')?.attributes('aria-current')).toBe('true');
     });
 
     it('opens the overview with a statement of what the page covers', async () => {
@@ -373,15 +387,10 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = false;
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual([
-            'Session history',
-            'Usage history',
-            'Issues',
-            'Interface performance'
-        ]);
+        expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual(['Usage history', 'Issues', 'Interface performance']);
         await wrapper.find('ul > li button:not([disabled])').trigger('click');
 
-        expect(findItemButton(wrapper, 'Session history')?.attributes('aria-current')).toBe('true');
+        expect(findItemButton(wrapper, 'Usage history')?.attributes('aria-current')).toBe('true');
     });
 
     it('says in the overview what each service is used for and what it receives', async () => {
@@ -399,6 +408,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
     });
 
     it('lists the sessions Hanko recorded in the session history', async () => {
+        sessionIsAuthenticated.value = true;
         const wrapper = await mountPanel(undefined);
 
         await findItemButton(wrapper, 'Session history')?.trigger('click');

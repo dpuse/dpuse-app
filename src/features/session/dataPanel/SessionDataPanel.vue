@@ -83,6 +83,7 @@ type HeldItemId = ActivityId | 'connections' | 'issues' | 'sessionHistory' | 'us
 interface HeldItemConfig {
     groupId: 'activity' | 'appHealth' | 'connections';
     id: HeldItemId;
+    isAccountOnly?: boolean; // Belongs to an account, so a guest has none.
     labelKey: keyof typeof TEXT;
     serviceId: OtherServiceId;
 }
@@ -138,10 +139,10 @@ const CLEAR_LABEL_KEYS: Record<EntryStoreId, keyof typeof TEXT> = {
 const DEXIE_STORE_DATABASE_NAME = 'dpuse-store';
 const DUCKDB_STORE_DATABASE_NAME = 'default';
 const ACTIVITY_IDS: ActivityId[] = ['performance'];
-// Each group in alphabetical order. Connections belong to an account, so they exist only while signed in.
+// Each group in alphabetical order.
 const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
-    { groupId: 'connections', id: 'connections', labelKey: 'connections.label', serviceId: 'cloudflare' },
-    { groupId: 'activity', id: 'sessionHistory', labelKey: 'sessionHistory.label', serviceId: 'hanko' },
+    { groupId: 'connections', id: 'connections', isAccountOnly: true, labelKey: 'connections.label', serviceId: 'cloudflare' },
+    { groupId: 'activity', id: 'sessionHistory', isAccountOnly: true, labelKey: 'sessionHistory.label', serviceId: 'hanko' },
     { groupId: 'activity', id: 'usageHistory', labelKey: 'usageHistory.label', serviceId: 'axiom' },
     { groupId: 'appHealth', id: 'issues', labelKey: 'issues.label', serviceId: 'betterStack' },
     { groupId: 'appHealth', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' }
@@ -196,15 +197,15 @@ const storedItems = computed<StoredItem[]>(() => {
     ];
 });
 
-// ── Held Elsewhere ─ A guest has no account, so their connections are disabled.
+// ── Held Elsewhere ─ A guest has no account, so what belongs to one is disabled.
 const heldItems = computed<HeldItem[]>(() => {
     const isGuest = sessionIsAuthenticated.value !== true;
-    return HELD_ITEM_CONFIGS.map(({ groupId, id, labelKey, serviceId }) => {
+    return HELD_ITEM_CONFIGS.map(({ groupId, id, isAccountOnly, labelKey, serviceId }) => {
         const serviceLabel = assertDefined(OTHER_SERVICE_CONFIGS.find((serviceConfig) => serviceConfig.id === serviceId)).label;
         return {
             groupId,
             id,
-            isDisabled: groupId === 'connections' && isGuest,
+            isDisabled: isAccountOnly === true && isGuest,
             label: t(TEXT, labelKey),
             serviceLabel
         };

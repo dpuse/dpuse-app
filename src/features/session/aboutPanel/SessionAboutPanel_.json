@@ -10,7 +10,7 @@
             "en": "The authentication service confirms who you are when you sign in. It’s run by Hanko, which also keeps a history of your sessions.",
             "es": "El servicio de autenticación confirma quién eres cuando inicias sesión. Lo gestiona Hanko, que también guarda un historial de tus sesiones."
         },
-        "authentication.title": { "en": "Authentication service", "es": "Servicio de autenticación" },
+        "authentication.title": { "en": "Authentication", "es": "Autenticación" },
         "engine.text": {
             "en": "The engine is the part of DPUse that does the processing. It runs in the background in your browser, and runs the connectors that preview, audit and load your items.",
             "es": "El motor es la parte de DPUse que realiza el procesamiento. Se ejecuta en segundo plano en tu navegador y ejecuta los conectores que previsualizan, auditan y cargan tus elementos."
@@ -22,6 +22,7 @@
             "es": "Los datos de ejemplo son un conjunto de archivos que leen los conectores DPUse File Store Emulator y DPUse Application Emulator, para que puedas probar DPUse sin usar tus propios datos."
         },
         "sampleData.title": { "en": "Sample data", "es": "Datos de ejemplo" },
+        "sdkVersion.label": { "en": "SDK version", "es": "Versión del SDK" },
         "status.text": {
             "en": "The status page shows whether DPUse is working normally. It’s run by Better Stack, apart from the rest of DPUse.",
             "es": "La página de estado muestra si DPUse funciona con normalidad. La gestiona Better Stack, aparte del resto de DPUse."

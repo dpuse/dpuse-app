@@ -97,9 +97,10 @@ Design rules:
   a section. Its name is the sidebar's own label for the section, in sentence case ("Manage your data"), not Title Case
   as other headers' titles are, so the two read as the same thing. The last section, "About DPUse", is read, not
   managed, so its label does not start with "Manage your". "About DPUse" holds what the user is running, such as the
-  Workbench's and the engine's versions, which belong to no other section. Its summary lists every DPUse address (the
-  website, the Workbench, the services behind it, then the status page), so a new domain gets an entry there. The header
-  has no back arrow. The trail under it says where the user is: the Workspace icon, an outline of the Workspace logo,
+  Workbench's and the engine's versions, which belong to no other section. Its summary lists every part of DPUse
+  (the website, the Workbench, the services behind it, then the status page), so a new domain gets an entry there. Only
+  a part whose address opens a page shows its address, because the others answer only the app. The header has no back
+  arrow. The trail under it says where the user is: the Workspace icon, an outline of the Workspace logo,
   then the page the sidebar item shows, then each item opened inside that page. A section starts the trail with
   `provideManageTrail`, and a list that opens an item adds it with `useManageTrailLevel`, giving its depth and how to
   close the item. A crumb leads back to its level by closing the item at the next one, and the last crumb is text. The

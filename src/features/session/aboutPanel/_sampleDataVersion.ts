@@ -3,7 +3,7 @@ import { buildFetchError } from '@dpuse/dpuse-shared';
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const SAMPLE_DATA_HOST = 'sample-data-eu.dpuse.app';
+const SAMPLE_DATA_HOST = 'sample-data-eu.dpuse.app';
 
 // ── Actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

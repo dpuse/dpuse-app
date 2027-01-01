@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// What DPUse is made of: the app, its website and the services behind them, each with its address, what it does and, where
-// the app can read it, its version. None is a plugin, so they have a section of their own in the manage dialog. The app's
-// icons and theme are pages beside it.
+// What DPUse is made of: the app, its website and the services behind them, each with what it does, its address where
+// that opens a page and, where the app can read it, its version. None is a plugin, so they have a section of their own
+// in the manage dialog. The app's icons and theme are pages beside it.
 
 // ── External Dependencies & Registrations
 import { ExternalLinkIcon } from '@lucide/vue';
@@ -9,15 +9,16 @@ import { useQuery } from '@tanstack/vue-query';
 import { type Component, computed, ref } from 'vue';
 
 // ── Local Framework
-import { DPUSE_API_HOST } from '@/observability/eventTracking';
 import { engineConfig } from '@/state/configs';
+import { version as hankoSdkVersion } from '~/node_modules/@teamhanko/hanko-frontend-sdk/package.json'; // By path, because the package does not export its 'package.json'.
 import { provideManageTrail } from '../_manage/manageSection';
 import { retrieveApiVersion } from './_apiVersion';
+import { retrieveSampleDataVersion } from './_sampleDataVersion';
+import { retrieveWebsiteVersion } from './_websiteVersion';
 import { t } from '@/state/locale';
 import { TEXT } from './SessionAboutPanel_.json';
 import { version } from '~/package.json';
 import { assertDefined, defineLazyComponent } from '@/utilities/index.ts';
-import { retrieveSampleDataVersion, SAMPLE_DATA_HOST } from './_sampleDataVersion';
 
 // ── Static Components
 import APILogo from '@/components/branding/APILogo.vue';
@@ -45,12 +46,12 @@ interface Page {
 }
 
 interface Part {
-    host: string;
+    host?: string; // Only for a part whose address opens a page. The others answer only the app, so no address is shown.
     id: 'api' | 'authentication' | 'engine' | 'sampleData' | 'status' | 'website' | 'workbench';
-    isPage?: boolean; // Its address opens a page. The others answer only the app, so their addresses are not links.
     logo: Component;
     textKey: keyof typeof TEXT;
     titleKey: keyof typeof TEXT;
+    versionLabelKey?: keyof typeof TEXT; // Only where the version is not the part's own.
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -62,13 +63,13 @@ const PAGES: Page[] = [
 ];
 // The website comes first, as where people meet DPUse, then the app, the services behind it, and the status of them all.
 const PARTS: Part[] = [
-    { host: 'www.dpuse.app', id: 'website', isPage: true, logo: DPUseLogo, textKey: 'website.text', titleKey: 'website.title' },
-    { host: 'my.dpuse.app', id: 'workbench', isPage: true, logo: WorkbenchLogo, textKey: 'workbench.text', titleKey: 'workbench.title' },
-    { host: 'engine-eu.dpuse.app', id: 'engine', logo: EngineLogo, textKey: 'engine.text', titleKey: 'engine.title' },
-    { host: DPUSE_API_HOST, id: 'api', logo: APILogo, textKey: 'api.text', titleKey: 'api.title' },
-    { host: 'auth.dpuse.app', id: 'authentication', logo: AuthenticationLogo, textKey: 'authentication.text', titleKey: 'authentication.title' },
-    { host: SAMPLE_DATA_HOST, id: 'sampleData', logo: SampleDataLogo, textKey: 'sampleData.text', titleKey: 'sampleData.title' },
-    { host: 'status.dpuse.app', id: 'status', isPage: true, logo: StatusLogo, textKey: 'status.text', titleKey: 'status.title' }
+    { host: 'www.dpuse.app', id: 'website', logo: DPUseLogo, textKey: 'website.text', titleKey: 'website.title' },
+    { host: 'my.dpuse.app', id: 'workbench', logo: WorkbenchLogo, textKey: 'workbench.text', titleKey: 'workbench.title' },
+    { id: 'engine', logo: EngineLogo, textKey: 'engine.text', titleKey: 'engine.title' },
+    { id: 'api', logo: APILogo, textKey: 'api.text', titleKey: 'api.title' },
+    { id: 'authentication', logo: AuthenticationLogo, textKey: 'authentication.text', titleKey: 'authentication.title', versionLabelKey: 'sdkVersion.label' },
+    { id: 'sampleData', logo: SampleDataLogo, textKey: 'sampleData.text', titleKey: 'sampleData.title' },
+    { host: 'status.dpuse.app', id: 'status', logo: StatusLogo, textKey: 'status.text', titleKey: 'status.title' }
 ];
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -77,6 +78,7 @@ const currentPageId = ref<Page['id']>('summary');
 
 const { data: apiVersion } = useQuery({ queryKey: ['apiVersion'], queryFn: retrieveApiVersion });
 const { data: sampleDataVersion } = useQuery({ queryKey: ['sampleDataVersion'], queryFn: retrieveSampleDataVersion });
+const { data: websiteVersion } = useQuery({ queryKey: ['websiteVersion'], queryFn: retrieveWebsiteVersion });
 
 // ── Derived State ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -84,11 +86,15 @@ const currentPage = computed(() => assertDefined(PAGES.find((page) => page.id ==
 provideManageTrail(() => ({ id: currentPage.value.id, label: t(TEXT, currentPage.value.labelKey) }));
 
 // The versions the app can read. The engine's is unknown until the configuration service announces the engine, and the
-// API's and the sample data's until each answers. The Workbench's is the page's that is running, which may be older than the one deployed.
+// API's, the sample data's and the website's until each answers. The Workbench's is the page's that is running, which
+// may be older than the one deployed.
+// Hanko does not publish the version of its service, so authentication shows that of the Hanko SDK in the app.
 const versionTexts = computed((): Partial<Record<Part['id'], string>> => ({
     api: constructVersionText(apiVersion.value),
+    authentication: constructVersionText(hankoSdkVersion),
     engine: constructVersionText(engineConfig.value?.version),
     sampleData: constructVersionText(sampleDataVersion.value),
+    website: constructVersionText(websiteVersion.value),
     workbench: constructVersionText(version)
 }));
 
@@ -132,25 +138,25 @@ function constructVersionText(partVersion: string | undefined): string {
                         {{ t(TEXT, part.titleKey) }}
                     </h3>
                     <p class="text-sm text-muted">{{ t(TEXT, part.textKey) }}</p>
-                    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+                    <dl v-if="versionTexts[part.id] || part.host" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
                         <template v-if="versionTexts[part.id]">
-                            <dt class="text-muted">{{ t(TEXT, 'version.label') }}</dt>
+                            <dt class="text-muted">{{ t(TEXT, part.versionLabelKey ?? 'version.label') }}</dt>
                             <dd class="tabular-nums">{{ versionTexts[part.id] }}</dd>
                         </template>
-                        <dt class="text-muted">{{ t(TEXT, 'address.label') }}</dt>
-                        <dd class="min-w-0">
-                            <a
-                                v-if="part.isPage"
-                                class="inline-flex max-w-full items-center gap-x-1 text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
-                                :href="`https://${part.host}`"
-                                rel="noopener noreferrer"
-                                target="_blank"
-                            >
-                                <span class="min-w-0 truncate">{{ part.host }}</span>
-                                <ExternalLinkIcon aria-hidden="true" class="size-3.5 flex-none" :stroke-width="2" />
-                            </a>
-                            <span v-else class="wrap-anywhere">{{ part.host }}</span>
-                        </dd>
+                        <template v-if="part.host">
+                            <dt class="text-muted">{{ t(TEXT, 'address.label') }}</dt>
+                            <dd class="min-w-0">
+                                <a
+                                    class="inline-flex max-w-full items-center gap-x-1 text-accent hover:text-accent-hover hover:underline hover:decoration-accent-hover/40 hover:underline-offset-2"
+                                    :href="`https://${part.host}`"
+                                    rel="noopener noreferrer"
+                                    target="_blank"
+                                >
+                                    <span class="min-w-0 truncate">{{ part.host }}</span>
+                                    <ExternalLinkIcon aria-hidden="true" class="size-3.5 flex-none" :stroke-width="2" />
+                                </a>
+                            </dd>
+                        </template>
                     </dl>
                 </section>
             </template>
