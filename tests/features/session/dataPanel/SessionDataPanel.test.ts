@@ -441,7 +441,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         await findItemButton(wrapper, 'Usage history')?.trigger('click');
         await flushPromises();
         expect(retrieveTelemetryEventCounts).toHaveBeenLastCalledWith(['error', 'interaction', 'page', 'performance'], expect.any(String));
-        expect(wrapper.find('[data-region="ActivityEventList"]').text()).toContain('DPUse uses Axiom to record how you use the app');
+        expect(wrapper.find('[data-region="ActivityEventList"]').text()).toContain('DPUse also keeps a copy with Cloudflare for 90 days.');
     });
 });
 

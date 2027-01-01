@@ -17,8 +17,8 @@
             "es": "Qué falló y en qué parte de la aplicación, la versión de la aplicación, y un identificador codificado para ti o tu navegador."
         },
         "cloudflare.purpose.text": {
-            "en": "Hosts the app and DPUse's servers, and stores your account and connections.",
-            "es": "Aloja la aplicación y los servidores de DPUse, y almacena tu cuenta y tus conexiones."
+            "en": "Hosts the app and DPUse's servers, stores your account and connections, and keeps a copy of your activity for 90 days.",
+            "es": "Aloja la aplicación y los servidores de DPUse, almacena tu cuenta y tus conexiones, y conserva una copia de tu actividad durante 90 días."
         },
         "cloudflare.received.text": {
             "en": "Every request to DPUse, including those a connector sends through DPUse to another service.",
