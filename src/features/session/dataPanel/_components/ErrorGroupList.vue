@@ -46,7 +46,7 @@ const {
     state: errorGroups
 } = useAsyncState(retrieveErrorGroups, undefined, {
     onError: (error) => {
-        retrievalFailure.value = raiseFailure(new AppError('Failed to retrieve your errors.', 'dpuse-app.ErrorGroupList.loadErrorGroups', { cause: error }));
+        retrievalFailure.value = raiseFailure(new AppError('Failed to retrieve your issues.', 'dpuse-app.ErrorGroupList.loadErrorGroups', { cause: error }));
     },
     onSuccess: () => {
         retrievalFailure.value = undefined;

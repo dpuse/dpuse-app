@@ -308,8 +308,8 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'Your activity',
             'Session history',
             'Usage history',
-            'Activity analysis',
-            'Errors',
+            'App health',
+            'Issues',
             'Interface performance'
         ]);
         expect(wrapper.findAll('[data-region="ManageListItem"]')).toHaveLength(11);
@@ -319,7 +319,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         sessionIsAuthenticated.value = false;
         const guestWrapper = await mountPanel(undefined);
         expect(
-            ['Connections', 'Session history', 'Usage history', 'Errors', 'Interface performance'].map(
+            ['Connections', 'Session history', 'Usage history', 'Issues', 'Interface performance'].map(
                 (label) => findItemButton(guestWrapper, label)?.attributes('disabled') != null
             )
         ).toStrictEqual([true, false, false, false, false]);
@@ -338,13 +338,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
     it('groups the overview as the list is grouped, and ends it with the services', async () => {
         const wrapper = await mountPanel(undefined);
 
-        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual([
-            'This browser',
-            'Your connections',
-            'Your activity',
-            'Activity analysis',
-            'Services DPUse uses'
-        ]);
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toStrictEqual(['This browser', 'Your connections', 'Your activity', 'App health', 'Services DPUse uses']);
     });
 
     it('names each part kept outside the browser in the overview with the service that keeps it', async () => {
@@ -355,7 +349,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
             'ConnectionsKept by Cloudflare',
             'Session historyKept by Hanko',
             'Usage historyKept by Axiom',
-            'ErrorsKept by Better Stack',
+            'IssuesKept by Better Stack',
             'Interface performanceKept by Axiom'
         ]);
     });
@@ -382,7 +376,7 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(wrapper.findAll('ul > li button:not([disabled])').map((button) => button.text())).toStrictEqual([
             'Session history',
             'Usage history',
-            'Errors',
+            'Issues',
             'Interface performance'
         ]);
         await wrapper.find('ul > li button:not([disabled])').trigger('click');
@@ -414,14 +408,14 @@ describe('SessionDataPanel data kept elsewhere', () => {
         expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
     });
 
-    it('lists the errors the user met, apart from their other activity', async () => {
+    it('lists the issues the user met, apart from their other activity', async () => {
         vi.mocked(retrieveErrorGroups).mockResolvedValue([]);
         const wrapper = await mountPanel(undefined);
 
-        await findItemButton(wrapper, 'Errors')?.trigger('click');
+        await findItemButton(wrapper, 'Issues')?.trigger('click');
         await flushPromises();
 
-        expect(wrapper.find('[data-region="ErrorGroupList"]').text()).toContain('No errors in the last 30 days.');
+        expect(wrapper.find('[data-region="ErrorGroupList"]').text()).toContain('No issues in the last 30 days.');
         expect(wrapper.find('[data-region="ActivityEventList"]').exists()).toBe(false);
     });
 

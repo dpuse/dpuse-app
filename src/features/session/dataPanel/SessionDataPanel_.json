@@ -1,8 +1,8 @@
 {
     "TEXT": {
-        "activityAnalysis.label": {
-            "en": "Activity analysis",
-            "es": "Análisis de actividad"
+        "appHealth.label": {
+            "en": "App health",
+            "es": "Estado de la aplicación"
         },
         "browser.label": {
             "en": "This browser",
@@ -124,10 +124,6 @@
             "en": "Select an entry to see its value.",
             "es": "Selecciona una entrada para ver su valor."
         },
-        "errors.label": {
-            "en": "Errors",
-            "es": "Errores"
-        },
         "estimate.text": {
             "en": "Sizes are the browser's estimates. The browser sets the space allowed from your disk, and it may be different next time.",
             "es": "Los tamaños son estimaciones del navegador. El navegador fija el espacio permitido según tu disco, y puede ser distinto la próxima vez."
@@ -143,6 +139,10 @@
         "indexedDatabaseAndOther.label": {
             "en": "IndexedDB and other",
             "es": "IndexedDB y otros"
+        },
+        "issues.label": {
+            "en": "Issues",
+            "es": "Problemas"
         },
         "itemCount.label": {
             "en": "Items",

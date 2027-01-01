@@ -61,10 +61,10 @@ describe('ErrorGroupList', () => {
         ]);
     });
 
-    it('says there are no errors', async () => {
+    it('says there are no issues', async () => {
         const wrapper = await mountList([]);
 
-        expect(wrapper.text()).toContain('No errors in the last 30 days.');
+        expect(wrapper.text()).toContain('No issues in the last 30 days.');
     });
 
     it('shows a failure in place of the list, and reads again on retry', async () => {

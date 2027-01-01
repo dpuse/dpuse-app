@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Lists the user's data from what is stored to what it says: what this browser keeps, the services they have connected,
-// the histories of their sessions and their use of the app, and the analysis worked out from the latter. Beside the
+// the histories of their sessions and their use of the app, and how well the app has worked for them. Beside the
 // list are the details of the item chosen. The overview covers them all, with the third-party services that keep the
 // data. Browser items can be removed one at a time or all together. Open whether or not the user is signed in, because
 // use without an account keeps data too.
@@ -68,8 +68,8 @@ type RemovableItem =
     | { database: IndexedDatabaseSummary; facts: Fact[]; id: string; label: string; typeId: 'indexedDatabase' }
     | { facts: Fact[]; id: string; label: string; opfsItem: OpfsItemSummary; typeId: 'opfs' };
 
-// What is kept outside the browser, named for what it is: the user's connections, a history of what they did, or an
-// analysis of one.
+// What is kept outside the browser, named for what it is: the user's connections, a history of what they did, or how
+// well the app worked for them.
 interface HeldItem {
     groupId: HeldItemConfig['groupId'];
     id: HeldItemId;
@@ -78,10 +78,10 @@ interface HeldItem {
     serviceLabel: string; // The service that keeps it, which its details and the overview name.
 }
 
-type HeldItemId = ActivityId | 'connections' | 'errors' | 'sessionHistory' | 'usageHistory';
+type HeldItemId = ActivityId | 'connections' | 'issues' | 'sessionHistory' | 'usageHistory';
 
 interface HeldItemConfig {
-    groupId: 'activity' | 'analysis' | 'connections';
+    groupId: 'activity' | 'appHealth' | 'connections';
     id: HeldItemId;
     labelKey: keyof typeof TEXT;
     serviceId: OtherServiceId;
@@ -143,8 +143,8 @@ const HELD_ITEM_CONFIGS: HeldItemConfig[] = [
     { groupId: 'connections', id: 'connections', labelKey: 'connections.label', serviceId: 'cloudflare' },
     { groupId: 'activity', id: 'sessionHistory', labelKey: 'sessionHistory.label', serviceId: 'hanko' },
     { groupId: 'activity', id: 'usageHistory', labelKey: 'usageHistory.label', serviceId: 'axiom' },
-    { groupId: 'analysis', id: 'errors', labelKey: 'errors.label', serviceId: 'betterStack' },
-    { groupId: 'analysis', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' }
+    { groupId: 'appHealth', id: 'issues', labelKey: 'issues.label', serviceId: 'betterStack' },
+    { groupId: 'appHealth', id: 'performance', labelKey: 'performance.label', serviceId: 'axiom' }
 ];
 // The usage history lists every type of event together, apart from the analysis pages that make sense of them.
 const STORED_EVENT_TYPE_IDS: TelemetryEventTypeId[] = ['error', 'interaction', 'page', 'performance'];
@@ -213,7 +213,7 @@ const heldItems = computed<HeldItem[]>(() => {
 const heldItemSections = computed(() => [
     { id: 'connections', items: heldItems.value.filter((item) => item.groupId === 'connections'), label: t(TEXT, 'yourConnections.label') },
     { id: 'activity', items: heldItems.value.filter((item) => item.groupId === 'activity'), label: t(TEXT, 'yourActivity.label') },
-    { id: 'analysis', items: heldItems.value.filter((item) => item.groupId === 'analysis'), label: t(TEXT, 'activityAnalysis.label') }
+    { id: 'appHealth', items: heldItems.value.filter((item) => item.groupId === 'appHealth'), label: t(TEXT, 'appHealth.label') }
 ]);
 
 // ── Selection ─ The overview until the user chooses, and again when an item they chose is disabled by signing out.
@@ -814,10 +814,10 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
              keeps a minimum height and the whole page scrolls. The session history shows example events, until DPUse
              can read the user's own from Hanko. -->
         <div
-            v-else-if="currentHeldItem?.id === 'errors' || currentHeldItem?.id === 'sessionHistory' || currentHeldItem?.id === 'usageHistory'"
+            v-else-if="currentHeldItem?.id === 'issues' || currentHeldItem?.id === 'sessionHistory' || currentHeldItem?.id === 'usageHistory'"
             class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none pt-4 focus-visible:-outline-offset-2"
         >
-            <ErrorGroupList v-if="currentHeldItem.id === 'errors'" />
+            <ErrorGroupList v-if="currentHeldItem.id === 'issues'" />
             <AuditLogList v-else-if="currentHeldItem.id === 'sessionHistory'" />
             <ActivityEventList v-else :type-ids="STORED_EVENT_TYPE_IDS" />
         </div>
@@ -974,7 +974,7 @@ async function runRemoval(locator: string, message: string, remove: () => Promis
                                 {{ t(TEXT, 'clearAll.label') }}
                             </RectangleButton>
 
-                            <!-- Overview Connections, Activity and Analysis ─ What is kept outside the browser has no
+                            <!-- Overview Connections, Activity and App Health ─ What is kept outside the browser has no
                                  size the app can read, so each part is named with the service that keeps it. A name
                                  opens its details. A part that cannot be opened stays in its place as a disabled
                                  button. -->

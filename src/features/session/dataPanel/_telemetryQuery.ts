@@ -131,7 +131,7 @@ export async function retrieveWebVitalStatistics(): Promise<WebVitalReport> {
 // The errors this user met in the last 30 days, one entry for each problem, latest first.
 export async function retrieveErrorGroups(): Promise<ErrorGroup[]> {
     const response = await fetch(`https://${DPUSE_API_HOST}/telemetry/errors`, constructQueryInit({}));
-    if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your errors.', 'dpuse-app._telemetryQuery.retrieveErrorGroups');
+    if (!response.ok) throw await buildFetchError(response, 'Failed to retrieve your issues.', 'dpuse-app._telemetryQuery.retrieveErrorGroups');
 
     return ((await response.json()) as { errorGroups: ErrorGroup[] }).errorGroups;
 }
