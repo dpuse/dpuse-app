@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // How the app looks and the language it is in. The session menu has the same settings for quick access. They are saved in
-// the browser, not the user's account, so a guest can change them too. It is the section's only page, so the sidebar has no items for it.
+// the browser, not the user's account, so a guest can change them too. It is the section's only page, so the sidebar has
+// no items for it and the header's trail no name.
 
 // ── Local Framework
-import { provideManageTrail } from '../_manage/manageSection';
 import { t } from '@/state/locale';
 import { TEXT } from './SessionGeneralPanel_.json';
 
@@ -13,10 +13,6 @@ import LanguageSelect from '../_settings/LanguageSelect.vue';
 import ManageHeader from '../_manage/ManageHeader.vue';
 import RegionSelect from '../_settings/RegionSelect.vue';
 import ScrollArea from '@/components/ui/scroll/ScrollArea.vue';
-
-// ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-provideManageTrail(() => ({ id: 'summary', label: t(TEXT, 'summary.label') }));
 </script>
 
 <template>
@@ -24,7 +20,7 @@ provideManageTrail(() => ({ id: 'summary', label: t(TEXT, 'summary.label') }));
 
     <!-- Page ─ 'contain-inline-size' keeps the page to the width of the dialog, because a scroll area grows to fit its
          content's width. -->
-    <ScrollArea class="flex-1" :label="t(TEXT, 'summary.label')" :scroll-area-padding-right="0">
+    <ScrollArea class="flex-1" :label="t(TEXT, 'page.aria')" :scroll-area-padding-right="0">
         <div class="flex max-w-4xl flex-col px-page pt-4 pb-[calc(1.5rem+var(--dialog-foot-inset))] contain-inline-size" data-region="SessionGeneralPanel">
             <p class="text-sm text-muted">{{ t(TEXT, 'summary.text') }}</p>
 

@@ -16,11 +16,11 @@ describe('SessionGeneralPanel', () => {
         selectedRegionId.value = AUTOMATIC_ID;
     });
 
-    it('shows every setting on one page, and names it in the trail', () => {
+    it('shows every setting on one page, which the trail does not name', () => {
         const wrapper = mountPanel();
 
         expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Appearance', 'Language and region']);
-        expect(wrapper.get('[data-region="TaskTrail"]').text()).toContain('Appearance and language');
+        expect(wrapper.get('[data-region="TaskTrail"]').text()).toBe('');
     });
 
     it('changes the appearance', async () => {

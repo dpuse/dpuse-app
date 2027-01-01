@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The header over a section's details in the manage dialog. It names the section, with the section's icon, and does not
 // change while the user moves through the section. The trail under it says where they are: the page the sidebar item
-// shows, then each item opened inside it. The home icon at its start leads back to the sidebar on a narrow dialog.
+// shows, then each item opened inside it. The Workspace icon at its start leads back to the sidebar on a narrow dialog. A
+// section with a single page starts no trail of its own, so the icon is alone.
 
 // ── External Dependencies & Registrations
 import { computed, inject } from 'vue';
@@ -13,8 +14,8 @@ import { TEXT } from './ManageHeader_.json';
 import { manageContextKey, manageTrailKey } from './manageSection';
 
 // ── Static Components
-import HomeIcon from '@/components/icons/HomeIcon.vue';
 import TaskTrail from '@/components/ui/TaskTrail.vue';
+import WorkspaceIcon from '@/components/icons/WorkspaceIcon.vue';
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -25,21 +26,24 @@ const manageTrail = inject(manageTrailKey, null);
 
 const currentSection = computed(() => manageContext?.currentSection.value);
 
-// A wide dialog shows the sidebar beside the details, so the home icon has nowhere to lead and is text. A crumb leads back
-// to its own level by closing the item open at the next one. The last crumb is where the user is, so it is text.
+// A wide dialog shows the sidebar beside the details, so the Workspace icon has nowhere to lead and is text. A crumb
+// leads back to its own level by closing the item open at the next one. The last crumb is where the user is, so it is
+// text.
 const trail = computed((): TaskTrailContent => {
     const levels = Object.entries(manageTrail?.levels.value ?? {})
         .toSorted(([depthA], [depthB]) => Number(depthA) - Number(depthB))
         .flatMap(([, level]) => (level ? [level] : []));
     const crumbs = manageTrail ? [manageTrail.page(), ...levels.map((level) => level.crumb)] : [];
+    const isNarrow = manageContext?.isNarrow.value === true;
     return {
         items: [
             {
-                icon: HomeIcon,
+                icon: WorkspaceIcon,
+                iconClass: isNarrow ? undefined : 'text-muted', // Muted even when it is alone, and so the last crumb, which the trail does not mute.
                 id: 'manageSidebar',
                 isLabelHidden: true,
                 label: t(TEXT, 'workspace.aria'),
-                ...(manageContext?.isNarrow.value === true && { select: manageContext.closeDetail })
+                ...(isNarrow && { select: manageContext.closeDetail })
             },
             ...crumbs.map((crumb, index) => ({ id: `manageLevel${String(index)}:${crumb.id}`, label: crumb.label, select: levels[index]?.leave }))
         ],

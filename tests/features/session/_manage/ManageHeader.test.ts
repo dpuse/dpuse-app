@@ -56,7 +56,7 @@ describe('ManageHeader', () => {
         expect(findCrumbLabels(wrapper)).toStrictEqual(['Contexts']);
     });
 
-    it('leads back to the sidebar from the home icon on a narrow dialog', async () => {
+    it('leads back to the sidebar from the Workspace icon on a narrow dialog', async () => {
         const { closeDetail, wrapper } = await mountHeader({ isNarrow: true });
 
         await wrapper.get('[aria-label="Workspace"]').trigger('click');
@@ -64,14 +64,30 @@ describe('ManageHeader', () => {
         expect(closeDetail).toHaveBeenCalledOnce();
     });
 
-    it('keeps the home icon, as an icon that cannot be selected, on a wide dialog', async () => {
+    it('keeps the Workspace icon, as an icon that cannot be selected, on a wide dialog', async () => {
         const { closeDetail, wrapper } = await mountHeader({ isNarrow: false });
 
-        const homeIcon = wrapper.get('[title="Workspace"]');
-        expect(homeIcon.find('[data-region="HomeIcon"]').exists()).toBe(true);
-        expect(homeIcon.attributes('data-region')).toBeUndefined(); // Not an 'ActionWrapper', so not a link or button.
-        await homeIcon.trigger('click');
+        const workspaceIcon = wrapper.get('[title="Workspace"]');
+        expect(workspaceIcon.find('[data-region="WorkspaceIcon"]').exists()).toBe(true);
+        expect(workspaceIcon.attributes('data-region')).toBeUndefined(); // Not an 'ActionWrapper', so not a link or button.
+        await workspaceIcon.trigger('click');
         expect(closeDetail).not.toHaveBeenCalled();
+    });
+
+    it('shows the Workspace icon alone, muted, for a section that starts no trail, on a wide dialog', async () => {
+        const { wrapper } = await mountHeader({ hasTrail: false, isNarrow: false });
+
+        expect(findCrumbLabels(wrapper)).toStrictEqual([]);
+        expect(wrapper.get('[data-region="WorkspaceIcon"]').classes()).toContain('text-muted');
+        expect(wrapper.find('[data-region="ActionWrapper"]').exists()).toBe(false);
+    });
+
+    it('leads back from the Workspace icon alone for a section that starts no trail, on a narrow dialog', async () => {
+        const { closeDetail, wrapper } = await mountHeader({ hasTrail: false, isNarrow: true });
+
+        expect(findCrumbLabels(wrapper)).toStrictEqual([]);
+        await wrapper.get('[aria-label="Workspace"]').trigger('click');
+        expect(closeDetail).toHaveBeenCalledOnce();
     });
 });
 
@@ -79,7 +95,7 @@ describe('ManageHeader', () => {
 
 // Mounts the header as a section does: the trail starts with the section's page, and a list on the page and a list
 // inside that one's item each add the item they have open.
-async function mountHeader(options: { innerItemLabel?: string; isNarrow: boolean; itemLabel?: string }): Promise<{
+async function mountHeader(options: { hasTrail?: boolean; innerItemLabel?: string; isNarrow: boolean; itemLabel?: string }): Promise<{
     closeDetail: ReturnType<typeof vi.fn>;
     itemLabel: Ref<string | undefined>;
     leaveInnerItem: ReturnType<typeof vi.fn>;
@@ -112,7 +128,7 @@ async function mountHeader(options: { innerItemLabel?: string; isNarrow: boolean
                     isNarrow: ref(options.isNarrow),
                     openDetail: vi.fn()
                 },
-                [manageTrailKey as symbol]: { levels: shallowRef({}), page: buildPageCrumb }
+                [manageTrailKey as symbol]: options.hasTrail === false ? null : { levels: shallowRef({}), page: buildPageCrumb }
             }
         }
     });
@@ -124,7 +140,7 @@ function buildPageCrumb(): ManageCrumb {
     return { id: 'contexts', label: 'Contexts' };
 }
 
-// The crumbs with a name, which leaves out the home icon.
+// The crumbs with a name, which leaves out the Workspace icon.
 function findCrumbLabels(wrapper: VueWrapper): string[] {
     return wrapper.findAll('[data-region="TaskTrail"] span.truncate').map((label) => label.text());
 }
