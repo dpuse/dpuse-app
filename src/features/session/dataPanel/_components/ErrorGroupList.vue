@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Shows the errors the user met, with the same problem listed once however often it happened, beside the selected one's
-// detail. Each has the status of its fix, so the user can see whether a problem they met is still open. Better Stack
-// groups the errors of every user and holds the status, and the API picks out this user's.
+// detail. Each has the status of its fix, so the user can see whether a problem they met is still open. The API groups
+// this user's errors from its own database, which keeps a copy of each status set in Better Stack.
 
 // ── External Dependencies & Registrations
 import { useAsyncState } from '@vueuse/core';

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.185",
+  "version": "1.1.186",
   "name": "dpuse-app",
   "dependencies": {
     "@axe-core/playwright": {
@@ -243,8 +243,8 @@
       "overridden": false
     },
     "@dpuse/dpuse-development": {
-      "version": "1.1.137",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.137.tgz",
+      "version": "1.1.138",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-development/-/dpuse-development-1.1.138.tgz",
       "overridden": false,
       "dependencies": {
         "@cyclonedx/cyclonedx-npm": {
@@ -3713,8 +3713,8 @@
       "overridden": false
     },
     "reka-ui": {
-      "version": "2.13.2",
-      "resolved": "https://registry.npmjs.org/reka-ui/-/reka-ui-2.13.2.tgz",
+      "version": "2.13.3",
+      "resolved": "https://registry.npmjs.org/reka-ui/-/reka-ui-2.13.3.tgz",
       "overridden": false,
       "dependencies": {
         "@floating-ui/vue": {
@@ -4363,34 +4363,34 @@
       }
     },
     "vue-tsc": {
-      "version": "3.4.5",
-      "resolved": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.4.5.tgz",
+      "version": "3.4.6",
+      "resolved": "https://registry.npmjs.org/vue-tsc/-/vue-tsc-3.4.6.tgz",
       "overridden": false,
       "dependencies": {
         "@volar/typescript": {
-          "version": "2.5.0-alpha.3",
-          "resolved": "https://registry.npmjs.org/@volar/typescript/-/typescript-2.5.0-alpha.3.tgz",
+          "version": "2.5.0-alpha.4",
+          "resolved": "https://registry.npmjs.org/@volar/typescript/-/typescript-2.5.0-alpha.4.tgz",
           "overridden": false,
           "dependencies": {
             "@volar/language-core": {
-              "version": "2.5.0-alpha.3",
-              "resolved": "https://registry.npmjs.org/@volar/language-core/-/language-core-2.5.0-alpha.3.tgz",
+              "version": "2.5.0-alpha.4",
+              "resolved": "https://registry.npmjs.org/@volar/language-core/-/language-core-2.5.0-alpha.4.tgz",
               "overridden": false,
               "dependencies": {
                 "@volar/source-map": {
-                  "version": "2.5.0-alpha.3",
-                  "resolved": "https://registry.npmjs.org/@volar/source-map/-/source-map-2.5.0-alpha.3.tgz",
+                  "version": "2.5.0-alpha.4",
+                  "resolved": "https://registry.npmjs.org/@volar/source-map/-/source-map-2.5.0-alpha.4.tgz",
                   "overridden": false
                 }
               }
             },
             "@volar/language-service": {
-              "version": "2.5.0-alpha.3",
-              "resolved": "https://registry.npmjs.org/@volar/language-service/-/language-service-2.5.0-alpha.3.tgz",
+              "version": "2.5.0-alpha.4",
+              "resolved": "https://registry.npmjs.org/@volar/language-service/-/language-service-2.5.0-alpha.4.tgz",
               "overridden": false,
               "dependencies": {
                 "@volar/language-core": {
-                  "version": "2.5.0-alpha.3"
+                  "version": "2.5.0-alpha.4"
                 },
                 "typescript": {
                   "version": "6.0.3"
@@ -4438,12 +4438,12 @@
           }
         },
         "@vue/language-core": {
-          "version": "3.4.5",
-          "resolved": "https://registry.npmjs.org/@vue/language-core/-/language-core-3.4.5.tgz",
+          "version": "3.4.6",
+          "resolved": "https://registry.npmjs.org/@vue/language-core/-/language-core-3.4.6.tgz",
           "overridden": false,
           "dependencies": {
             "@volar/language-core": {
-              "version": "2.5.0-alpha.3"
+              "version": "2.5.0-alpha.4"
             },
             "@vue/compiler-dom": {
               "version": "3.5.49"

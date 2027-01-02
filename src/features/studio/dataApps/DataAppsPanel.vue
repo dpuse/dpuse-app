@@ -18,9 +18,11 @@ import StudioLayout from '@/features/studio/_components/StudioLayout.vue';
 // TODO: Temporary, for checking that errors reach Better Stack and are grouped there. Remove it, its button and its text
 // once they do.
 //
-// Thrown rather than reported directly, so it takes the same path as an error nothing else handled.
+// Thrown rather than reported directly, so it takes the same path as an error nothing else handled. Errors are grouped
+// by locator, so each one ends its locator with a new code and counts as a new problem. The message shows the code too.
 function handleGenerateTestError(): never {
-    throw new AppError('Test error.', 'dpuse-app.DataAppsPanel.handleGenerateTestError');
+    const code = crypto.randomUUID().slice(0, 8);
+    throw new AppError(`Test error ${code}.`, `dpuse-app.DataAppsPanel.handleGenerateTestError.${code}`);
 }
 </script>
 

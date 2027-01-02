@@ -1,6 +1,6 @@
 {
     "name": "dpuse-app",
-    "version": "1.1.186",
+    "version": "1.1.187",
     "private": false,
     "description": "The DPUse browser application.",
     "license": "MIT",
@@ -78,7 +78,7 @@
         "dompurify": "^3.5.3",
         "flag-icons": "^7.10.0",
         "minisearch": "^7.3.0",
-        "reka-ui": "^2.13.2",
+        "reka-ui": "^2.13.3",
         "squire-rte": "^2.4.11",
         "tinybase": "10.1.0",
         "vue": "^3.5.49",
@@ -89,7 +89,7 @@
         "@axe-core/playwright": "^4.14.1",
         "@cloudflare/vite-plugin": "2.2.3",
         "@cloudflare/workers-types": "^5.20261229.1",
-        "@dpuse/dpuse-development": "^1.1.137",
+        "@dpuse/dpuse-development": "^1.1.138",
         "@dpuse/eslint-config-dpuse": "^1.1.112",
         "@eslint/css": "^2.0.1",
         "@eslint/js": "^10.0.1",
@@ -130,6 +130,6 @@
         "typescript": "^6.0.3",
         "vite": "^8.4.6",
         "vitest": "^5.1.2",
-        "vue-tsc": "^3.4.5"
+        "vue-tsc": "^3.4.6"
     }
 }

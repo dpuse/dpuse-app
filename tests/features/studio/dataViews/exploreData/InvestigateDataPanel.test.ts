@@ -205,6 +205,7 @@ afterEach(() => {
     tableToolbar.labelsAreHidden = false;
     history.replaceState(null, '');
     vi.clearAllMocks();
+    vi.useRealTimers();
 });
 
 describe('InvestigateDataPanel', () => {
@@ -581,6 +582,7 @@ describe('InvestigateDataPanel', () => {
     });
 
     it('shows how far a running load has got, with its records, share of the item and time, and no busy bar', async () => {
+        stopLoadClock();
         dataView.config = SIZED_DATA_VIEW;
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
@@ -598,6 +600,7 @@ describe('InvestigateDataPanel', () => {
     });
 
     it('shows how far a running load from a store has got, in records out of the total the store counted', async () => {
+        stopLoadClock();
         dataView.config = SIZED_DATA_VIEW;
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
@@ -628,6 +631,7 @@ describe('InvestigateDataPanel', () => {
     });
 
     it('shows a running load’s records and time without a bar when the source counts neither its bytes nor its records', async () => {
+        stopLoadClock();
         dataView.config = SIZED_DATA_VIEW;
         vi.mocked(isDataViewLoaded).mockReturnValue(false);
         history.replaceState({ loadIsRequested: true }, '');
@@ -1023,6 +1027,12 @@ function mountPanel(): ReturnType<typeof mount> {
 function findStoreSelect(wrapper: ReturnType<typeof mount>): DOMWrapper<HTMLSelectElement> {
     const storeLabel = wrapper.findAll('label').find((label) => label.text() === t(TEXT, 'load.again.store.aria'));
     return wrapper.find<HTMLSelectElement>(`select[id="${String(storeLabel?.attributes('for'))}"]`);
+}
+
+// Keeps a running load's time at zero. On a busy computer, the panel's timer can otherwise move it on before the test
+// reads it.
+function stopLoadClock(): void {
+    vi.useFakeTimers({ toFake: ['clearInterval', 'performance', 'setInterval'] });
 }
 
 function constructRecordsText(recordCount: number): string {

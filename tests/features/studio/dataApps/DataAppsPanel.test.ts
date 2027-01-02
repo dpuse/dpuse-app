@@ -11,14 +11,17 @@ import DataAppsPanel from '@/features/studio/dataApps/DataAppsPanel.vue';
 // ── Tests ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('DataAppsPanel', () => {
-    it('leaves the test error for the app’s own error handler to report', async () => {
+    it('leaves a new test error each time for the app’s own error handler to report', async () => {
         const errorHandler = vi.fn<(error: unknown) => void>();
         const wrapper = mount(DataAppsPanel, { global: { config: { errorHandler } } });
 
         const button = wrapper.findAll('button').find((candidate) => candidate.text() === 'Generate test error');
         await button?.trigger('click');
+        await button?.trigger('click');
 
-        expect(errorHandler).toHaveBeenCalledOnce();
-        expect((errorHandler.mock.calls[0]?.[0] as AppError).locator).toBe('dpuse-app.DataAppsPanel.handleGenerateTestError');
+        const locators = errorHandler.mock.calls.map(([error]) => (error as AppError).locator);
+        expect(locators).toHaveLength(2);
+        expect(new Set(locators).size).toBe(2);
+        for (const locator of locators) expect(locator).toMatch(/^dpuse-app\.DataAppsPanel\.handleGenerateTestError\.[\da-f]{8}$/u);
     });
 });
